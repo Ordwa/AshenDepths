@@ -418,7 +418,7 @@ function showGbcMenu() {
     <button data-m="skills">Gemme</button><button data-m="tree">Passive${treePoints(G.p) > 0 ? ' +' + treePoints(G.p) : ''}</button>
     <button id="toTown" ${G.zone.town ? 'disabled' : ''}>Accampamento</button><button id="sound">Audio: ${muted ? 'no' : 'sì'}</button>
     <button id="filter">Oggetti bianchi: ${G.showAll ? 'sì' : 'no'}</button><button id="toTitle">Menu principale</button></div>
-    <div class="hint">Levetta: muovi ·A: attacca / raccogli / parla · B: schiva<br>Tasti piccoli: skill · ❤ 💧: ampolle · SELECT: mappa<br>La mira è automatica. Le aree rosse vanno schivate.</div>`);
+    <div class="hint">Levetta: muovi ·A: attacca / raccogli / parla · B: schiva<br>X e Y: in arrivo · SELECT: mappa<br>La mira è automatica. Le aree rosse vanno schivate.</div>`);
   $('resume').onclick = unpause;
   $('screen').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { unpause(); togglePanel(b.dataset.m); });
   $('toTown').onclick = () => { unpause(); townPortal(); };

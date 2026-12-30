@@ -15,7 +15,6 @@ function startGame(cls, cont) {
   $('hud').classList.remove('hidden');
   $('log').innerHTML = '';
   buildHud();
-  buildGbcSkills();
   if (cont) enterTown();
   else {
     enterZone(makeZone(0));

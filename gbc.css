@@ -5,53 +5,46 @@ body.gbc { position: fixed; inset: 0; background: linear-gradient(160deg, #7a4fc
 body.gbc #stage {
   position: absolute; transform: translateZ(0); overflow: hidden; background: #07070a;
   top: calc(env(safe-area-inset-top) + 10px); left: 10px; right: 10px; height: 57%;
-  border: 8px solid #1d1b26; border-radius: 10px 10px 34px 10px; box-shadow: 0 0 0 2px #2d1760, 0 6px 14px rgba(0,0,0,.4);
+  border: 8px solid #1d1b26; border-radius: 18px; isolation: isolate; box-shadow: 0 0 0 2px #2d1760, 0 6px 14px rgba(0,0,0,.4);
 }
 body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; top: calc(env(safe-area-inset-top) + 57% + 16px); padding-bottom: env(safe-area-inset-bottom); touch-action: none; }
 #console div { touch-action: none; }
-#brand { position: absolute; top: 2px; left: 0; right: 0; text-align: center; font: italic bold 14px Georgia, serif; color: #d8c9ff; letter-spacing: 2px; }
-#brand i:nth-child(1) { color: #ff5f7a; } #brand i:nth-child(2) { color: #b7ff6a; } #brand i:nth-child(3) { color: #ffe45f; } #brand i:nth-child(4) { color: #62e6ff; } #brand i:nth-child(5) { color: #ffa94d; }
-
-#stick { position: absolute; left: 5%; top: 28%; width: min(35vw, 23vh); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #0c0b12 55%, #1d1b26 72%); box-shadow: inset 0 3px 8px #000, 0 2px 0 rgba(255,255,255,.15); }
+/* levetta a sinistra e croce di tasti a destra, centrate sulla stessa altezza */
+#console { --cross: min(52vw, 29vh); --stick: min(35vw, 23vh); --base: calc(env(safe-area-inset-bottom) + 54px); }
+#stick { position: absolute; left: 5%; bottom: calc(var(--base) + (var(--cross) - var(--stick)) / 2); width: var(--stick); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #0c0b12 55%, #1d1b26 72%); box-shadow: inset 0 3px 8px #000, 0 2px 0 rgba(255,255,255,.15); }
 #stick .knob { position: absolute; left: 22%; top: 22%; width: 56%; height: 56%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 40% 30%, #3a3a40, #111114 60%, #000); border: 2px solid #000; box-shadow: 0 5px 8px rgba(0,0,0,.6); }
 #stick.down { transform: none !important; filter: none !important; }
 
-#buttons { position: absolute; right: 2%; top: 9%; width: min(53vw, 34vh); aspect-ratio: 1; }
-.btn { position: absolute; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #1d1b26; box-shadow: 0 3px 0 #0c0b12; border: 2px solid #3b3650; }
-.btn.a, .btn.b { background: #b0245c; border-color: #d0487c; box-shadow: 0 4px 0 #5e0f30; }
-.btn.a { right: 0; top: 46%; width: 40%; height: 40%; font-size: 30px; }
-.btn.b { left: 24%; top: 67%; width: 33%; height: 33%; font-size: 23px; }
+#buttons { position: absolute; right: 3%; bottom: var(--base); width: var(--cross); aspect-ratio: 1; }
+.btn { position: absolute; width: 36%; height: 36%; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 23px; background: #b0245c; border: 2px solid #d0487c; box-shadow: 0 4px 0 #5e0f30; }
+.btn.x { left: 32%; top: 0; } .btn.y { left: 0; top: 32%; } .btn.a { right: 0; top: 32%; } .btn.b { left: 32%; bottom: 0; }
 .btn small { position: absolute; bottom: 2px; font-size: 10px; font-weight: bold; color: #ffd4e4; }
-.btn.skill { width: 25%; height: 25%; font-size: 20px; }
-.btn.s1 { left: 2%; top: 40%; } .btn.s2 { left: 15%; top: 14%; } .btn.s3 { left: 43%; top: 1%; } .btn.s4 { left: 72%; top: 10%; }
 .btn .ico { position: relative; pointer-events: none; }
 .btn .cd { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.72); pointer-events: none; }
-.btn.locked { opacity: .35; } .btn.nomana { filter: saturate(.2) brightness(.7); }
+.btn.nomana { filter: saturate(.2) brightness(.7); }
 #console .down { filter: brightness(1.6); transform: translateY(2px); }
 
-.pot { position: absolute; top: 9%; width: 54px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.45); font-size: 13px; }
-.pot.life { left: 5%; background: #8c1f1f; } .pot.mana { left: calc(5% + 62px); background: #1f438c; }
-#pills { position: absolute; left: 0; right: 30%; bottom: calc(env(safe-area-inset-bottom) + 4px); display: flex; justify-content: center; gap: 22px; }
+#pills { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 4px); display: flex; justify-content: center; gap: 22px; }
 .pill { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 6px; font-size: 10px; font-weight: bold; color: #cbb8ff; letter-spacing: 1px; }
 .pill i { display: block; width: 46px; height: 13px; border-radius: 8px; background: #1d1b26; box-shadow: 0 2px 0 #0c0b12; transform: rotate(-22deg); }
 
 /* HUD ridotto dentro il piccolo schermo */
 body.gbc #skillbar, body.gbc #menubar, body.gbc #flasks { display: none; }
-body.gbc #bottom { padding: 4px; gap: 6px; justify-content: space-between; }
-body.gbc .orb { width: 58px; height: 58px; border-width: 2px; }
+body.gbc #bottom { padding: 8px 10px; gap: 8px; justify-content: space-between; align-items: center; }
+body.gbc .orb { width: 52px; height: 52px; border-width: 2px; }
 body.gbc .orb span { font-size: 10px; line-height: 1.15; }
 body.gbc #center { flex: 1; }
 body.gbc #xpbar { width: 100%; height: 12px; }
 body.gbc #xpText { font-size: 9px; line-height: 10px; }
-body.gbc #zoneInfo { top: 5px; left: 7px; right: 94px; }
+body.gbc #zoneInfo { top: 8px; left: 10px; right: 100px; }
 body.gbc #zoneName { font-size: 14px; }
 body.gbc #zoneSub { font-size: 10px; }
-body.gbc #minimap { width: 84px; height: 84px; top: 5px; right: 5px; }
+body.gbc #minimap { width: 82px; height: 82px; top: 8px; right: 8px; border-radius: 8px; }
 body.gbc #minimap.big { width: 96%; height: auto; aspect-ratio: 1; top: 50%; right: 50%; }
 body.gbc #bossBar { top: 92px; width: 85%; }
 body.gbc #bossName { font-size: 13px; }
 body.gbc .bar { height: 9px; }
-body.gbc #log { left: 7px; bottom: 68px; font-size: 11px; max-width: 80%; }
+body.gbc #log { left: 10px; bottom: 68px; font-size: 11px; max-width: 80%; }
 
 /* pannelli e schermate a tutto schermo, scorribili col dito */
 body.gbc #panel, body.gbc #screen { touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }

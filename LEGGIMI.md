@@ -5,7 +5,7 @@ Action RPG isometrico da browser, ispirato al genere di Diablo e Path of Exile 2
 **Per giocare:** doppio clic su `index.html` (Chrome, Edge o Firefox).
 
 ## iPhone (in verticale)
-Su un telefono il gioco diventa una console portatile: levetta per muoverti, **A** attacca / raccoglie / parla, **B** schiva, tasti piccoli per le skill, ampolle, **START** menu, **SELECT** mappa. La mira è automatica.
+Su un telefono il gioco diventa una console portatile: levetta per muoverti, **A** attacca / raccoglie / parla, **B** schiva, **X** e **Y** ancora da definire, **START** menu, **SELECT** mappa. La mira è automatica.
 Per usarlo sull'iPhone i file vanno messi online. Per provarlo su PC: `index.html?gbc`.
 
 ## Comandi (PC)

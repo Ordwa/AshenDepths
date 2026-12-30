@@ -4,7 +4,7 @@
 
 const btnHeld = [false, false, false, false, false];
 const stick = { x: 0, y: 0 };
-let gbcSkills = [], gbcPots = [], gbcA = null;
+let gbcA = null;
 
 function autoAim() {
   const p = G.p;
@@ -29,19 +29,10 @@ function contextAction() {
 function updateGbc() {
   if (!GBC || !gbcA) return;
   const p = G.p, st = p.stats;
-  CLASSES[p.cls].skills.forEach((s, i) => {
-    const el = gbcSkills[i], info = skillInfo(s), locked = p.level < SKILL_UNLOCK[i];
-    el.classList.toggle('locked', locked);
-    el.classList.toggle('nomana', !locked && info.cost > (st.bloodMagic ? p.life : p.mana));
-    el.querySelector('.cd').style.height = (p.cds[s] > 0 && info.cd ? p.cds[s] / info.cd * 100 : 0) + '%';
-  });
-  gbcA.querySelector('.ico').textContent = contextAction() || SKILLS[CLASSES[p.cls].skills[0]].icon;
-  gbcPots.forEach(el => el.querySelector('b').textContent = Math.floor(p.flask[el.dataset.flask] / 10));
-}
-
-function buildGbcSkills() {
-  if (!GBC) return;
-  CLASSES[G.p.cls].skills.forEach((s, i) => { if (i) gbcSkills[i].querySelector('.ico').textContent = SKILLS[s].icon; });
+  const s = CLASSES[p.cls].skills[0], info = skillInfo(s);
+  gbcA.classList.toggle('nomana', info.cost > (st.bloodMagic ? p.life : p.mana));
+  gbcA.querySelector('.cd').style.height = (p.cds[s] > 0 && info.cd ? p.cds[s] / info.cd * 100 : 0) + '%';
+  gbcA.querySelector('.ico').textContent = contextAction() || SKILLS[s].icon;
 }
 
 function releaseAll() {
@@ -91,15 +82,13 @@ function setupGbc() {
   const con = document.createElement('div');
   con.id = 'console';
   con.innerHTML = `
-    <div id="brand">ASHEN <i>C</i><i>O</i><i>L</i><i>O</i><i>R</i></div>
     <div id="stick"><div class="knob"></div></div>
     <div id="buttons">
-      ${[1, 2, 3, 4].map(i => `<div class="btn skill s${i}" data-slot="${i}"><span class="ico"></span><div class="cd"></div></div>`).join('')}
-      <div class="btn a" data-slot="0"><span class="ico"></span><div class="cd"></div><small>A</small></div>
+      <div class="btn x"><small>X</small></div>
+      <div class="btn y"><small>Y</small></div>
+      <div class="btn a"><span class="ico"></span><div class="cd"></div><small>A</small></div>
       <div class="btn b"><span class="ico">💨</span><small>B</small></div>
     </div>
-    <div class="pot life" data-flask="life">❤ <b>3</b></div>
-    <div class="pot mana" data-flask="mana">💧 <b>3</b></div>
     <div id="pills"><div class="pill" id="select"><i></i>SELECT</div><div class="pill" id="start"><i></i>START</div></div>`;
   document.body.appendChild(con);
 
@@ -117,19 +106,16 @@ function setupGbc() {
   const stickPointer = holdButton(base, steer, resetStick);
   base.addEventListener('pointermove', e => { if (e.pointerId === stickPointer()) steer(e); });
 
-  con.querySelectorAll('[data-slot]').forEach(el => {
-    const i = +el.dataset.slot;
-    gbcSkills[i] = el;
-    holdButton(el, () => {
-      if (!playing()) return;
-      if (i === 0 && (contextAction() || G.zone.town)) return interact();
-      btnHeld[i] = true;
-    }, () => btnHeld[i] = false);
-  });
-  gbcA = gbcSkills[0];
+  gbcA = con.querySelector('.btn.a');
+  holdButton(gbcA, () => {
+    if (!playing()) return;
+    if (contextAction() || G.zone.town) return interact();
+    btnHeld[0] = true;
+  }, () => btnHeld[0] = false);
+  // X e Y: funzioni ancora da decidere
+  holdButton(con.querySelector('.btn.x'), () => {});
+  holdButton(con.querySelector('.btn.y'), () => {});
   holdButton(con.querySelector('.btn.b'), () => { if (playing()) keys[' '] = true; }, () => keys[' '] = false);
-  gbcPots = [...con.querySelectorAll('.pot')];
-  gbcPots.forEach(el => holdButton(el, () => { if (playing()) useFlask(el.dataset.flask); }));
   holdButton($('start'), () => {
     if (G.mode !== 'play') return;
     releaseAll();
