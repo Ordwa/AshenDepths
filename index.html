@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Ashen Depths</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="gbc.css">
+</head>
+<body>
+<div id="stage">
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="zoneInfo"><div id="zoneName"></div><div id="zoneSub"></div></div>
+  <canvas id="minimap" width="220" height="220"></canvas>
+  <div id="bossBar" class="hidden"><div id="bossName"></div><div class="bar"><div id="bossFill"></div></div></div>
+  <div id="log"></div>
+  <div id="bottom">
+    <div class="orb life"><div class="fill" id="lifeFill"></div><div class="es" id="esFill"></div><span id="lifeText"></span></div>
+    <div id="center">
+      <div id="flasks"></div>
+      <div id="skillbar"></div>
+      <div id="menubar">
+        <button data-panel="inv">Inventario <b>I</b></button>
+        <button data-panel="skills">Gemme <b>K</b></button>
+        <button data-panel="tree">Passive <b>P</b><i id="ptsBadge"></i></button>
+        <button data-panel="help">Comandi <b>H</b></button>
+      </div>
+      <div id="xpbar"><div id="xpFill"></div><span id="xpText"></span></div>
+    </div>
+    <div class="orb mana"><div class="fill" id="manaFill"></div><span id="manaText"></span></div>
+  </div>
+</div>
+
+<div id="panel" class="hidden"></div>
+<div id="tooltip" class="hidden"></div>
+<div id="screen"></div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/items.js"></script>
+<script src="js/world.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/gbc.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,232 @@
+'use strict';
+// Input, ciclo di gioco, passaggi di zona.
+
+const keys = {};
+const mouse = { x: 0, y: 0, l: false, r: false, swallow: false };
+
+function startGame(cls, cont) {
+  const p = newPlayer(cls);
+  if (cont) Object.assign(p, loadSave());
+  G.p = p;
+  refresh();
+  p.life = p.stats.maxLife; p.mana = p.stats.maxMana; p.es = p.stats.maxEs;
+  G.saved = null; G.mode = 'play'; G.paused = false;
+  screen('');
+  $('hud').classList.remove('hidden');
+  $('log').innerHTML = '';
+  buildHud();
+  buildGbcSkills();
+  if (cont) enterTown();
+  else {
+    enterZone(makeZone(0));
+    log(GBC ? 'Levetta per muoverti, A attacca, B schiva.' : 'WASD per muoverti, clic per attaccare, Spazio per schivare.', 'up');
+    log(GBC ? 'Trova il portale in fondo alla zona. START per il menu.' : 'Trova il portale in fondo alla zona. H per i comandi.');
+  }
+  save();
+}
+
+function enterZone(z, at) {
+  const p = G.p;
+  G.zone = z;
+  p.x = (at || z.start).x; p.y = (at || z.start).y;
+  p.act = null; p.roll = null; p.inv_t = 1.2;
+  G.flowT = 0;
+  if (openPanel) closePanel();
+}
+function enterTown() {
+  const p = G.p;
+  const z = makeTown();
+  p.life = p.stats.maxLife; p.mana = p.stats.maxMana; p.es = p.stats.maxEs;
+  p.flask.life = p.flask.mana = 30;
+  enterZone(z);
+  save();
+}
+function townPortal() {
+  const p = G.p;
+  if (G.zone.town) return;
+  if (G.zone.mobs.some(m => m.aggro && dist(m, p) < 7)) return log('Non puoi aprire un portale con nemici vicini.');
+  G.saved = { zone: G.zone, x: p.x, y: p.y };
+  enterTown();
+}
+function usePortal(o) {
+  const p = G.p;
+  if (o.to === 'next') {
+    p.zoneIdx = G.zone.idx + 1;
+    G.saved = null;
+    enterZone(makeZone(p.zoneIdx));
+    log(G.zone.name, 'r-rare');
+  } else if (G.saved) { const s = G.saved; G.saved = null; enterZone(s.zone, s); }
+  else enterZone(makeZone(p.zoneIdx));
+  save();
+}
+function interact() {
+  const p = G.p, z = G.zone;
+  const npc = z.npcs.find(n => !n.open && dist(n, p) < 1.8);
+  if (npc) {
+    if (npc.type === 'vendor') return togglePanel('vendor');
+    npc.open = true;
+    dropLoot(npc.x, npc.y, z.level, 'rare');
+    return sfx('rare');
+  }
+  if (z.portal && dist(z.portal, p) < 1.8) return usePortal(z.portal);
+  const d = z.drops.filter(d => dist(d, p) < 2.5 && d.type !== 'gold').sort((a, b) => dist(a, p) - dist(b, p))[0];
+  if (d) takeDrop(d);
+}
+
+function useFlask(kind) {
+  const p = G.p;
+  if (G.mode !== 'play' || G.paused || p.flask[kind] < 10 || p.regenFlask[kind] > 0) return;
+  p.flask[kind] -= 10;
+  p.regenFlask[kind] = 1.5;
+  sfx('cast');
+}
+
+function die() {
+  const p = G.p;
+  G.mode = 'dead';
+  p.life = 0; p.deaths++;
+  p.xp = Math.floor(p.xp * .7);
+  G.saved = null;
+  if (openPanel) closePanel();
+  sfx('die');
+  save();
+  showDeath();
+}
+
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (e.key === 'Tab' || e.key === ' ' || e.key === 'Alt') e.preventDefault();
+  if (G.mode !== 'play') return;
+  if (k === 'escape') {
+    if (openPanel) closePanel(); else if (G.paused) unpause(); else showPause();
+    return;
+  }
+  if (G.paused) return;
+  keys[k] = true;
+  if (e.repeat) return;
+  if (k === 'i') togglePanel('inv');
+  else if (k === 'k') togglePanel('skills');
+  else if (k === 'p') togglePanel('tree');
+  else if (k === 'h') togglePanel('help');
+  else if (k === '1') useFlask('life');
+  else if (k === '2') useFlask('mana');
+  else if (k === 'f') interact();
+  else if (k === 't') townPortal();
+  else if (k === 'z') G.showAll = !G.showAll;
+  else if (k === 'm') { muted = !muted; log(muted ? 'Audio disattivato' : 'Audio attivato'); }
+  else if (k === 'tab') { G.bigMap = !G.bigMap; $('minimap').classList.toggle('big', G.bigMap); }
+});
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.l = mouse.r = false; });
+function aimMouse(e) {
+  const r = cv.getBoundingClientRect();
+  mouse.x = (e.clientX - r.left) / ZOOM; mouse.y = (e.clientY - r.top) / ZOOM;
+}
+window.addEventListener('mousemove', e => { if (!GBC) aimMouse(e); });
+window.addEventListener('mouseup', e => { if (e.button === 0) mouse.l = false; if (e.button === 2) mouse.r = false; });
+window.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('mousedown', e => {
+  if (G.mode !== 'play' || G.paused) return;
+  aimMouse(e);
+  if (openPanel) return closePanel();
+  if (e.button === 0) {
+    const l = labelAt(mouse.x, mouse.y);
+    if (l && dist(l.d, G.p) < 6) return takeDrop(l.d);
+    // clic su mercante / forziere / portale vicino
+    const w = screenToWorld(mouse.x, mouse.y + 18);
+    const near = [...G.zone.npcs.filter(n => !n.open), ...(G.zone.portal ? [G.zone.portal] : [])].find(o => dist(o, w) < 1.1 && dist(o, G.p) < 2.5);
+    if (near) return interact();
+    if (!GBC) mouse.l = true;
+    else mouse.x = mouse.y = -1;
+  }
+  if (e.button === 2) mouse.r = true;
+});
+document.querySelectorAll('#menubar button').forEach(b => b.onclick = () => { togglePanel(b.dataset.panel); b.blur(); });
+
+function moveInput() {
+  let sx = 0, sy = 0;
+  if (keys.w || keys.arrowup) sy--;
+  if (keys.s || keys.arrowdown) sy++;
+  if (keys.a || keys.arrowleft) sx--;
+  if (keys.d || keys.arrowright) sx++;
+  if (stick.x || stick.y) { sx = stick.x; sy = stick.y; }
+  if (!sx && !sy) return [0, 0];
+  const wx = sx / (TW / 2) + sy / (TH / 2), wy = sy / (TH / 2) - sx / (TW / 2), l = Math.hypot(wx, wy);
+  return [wx / l, wy / l];
+}
+
+function update(dt) {
+  const p = G.p, z = G.zone, st = p.stats;
+  G.t += dt;
+  G.shake *= Math.pow(.001, dt);
+  p.inv_t -= dt; p.rollCd -= dt; p.hurtT -= dt; p.chill -= dt;
+  for (const k in p.cds) p.cds[k] -= dt;
+  if (p.buff > 0) { p.buff -= dt; if (p.buff <= 0) refresh(); }
+  if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; }
+  p.life = Math.min(st.maxLife, p.life + st.lifeRegen * dt);
+  p.mana = Math.min(st.maxMana, p.mana + st.manaRegenPs * dt);
+  if (p.hurtT <= 0) p.es = Math.min(st.maxEs, p.es + st.maxEs * .25 * dt);
+  for (const k of ['life', 'mana']) if (p.regenFlask[k] > 0) {
+    p.regenFlask[k] -= dt;
+    const max = k === 'life' ? st.maxLife : st.maxMana;
+    p[k] = Math.min(max, p[k] + max * .55 / 1.5 * dt * (1 + (st.flaskPct || 0) / 100));
+  }
+
+  // movimento
+  const [mx, my] = moveInput();
+  if (p.roll) {
+    p.roll.t -= dt;
+    moveBody(p, p.roll.dx * 11 * dt, p.roll.dy * 11 * dt);
+    if (p.roll.t <= 0) p.roll = null;
+  } else {
+    if (keys[' ']) dodgeRoll(mx, my);
+    const spd = 4.3 * (1 + st.moveSpeed / 100) * (p.chill > 0 ? .7 : 1) * (p.act && !p.act.mobile ? .3 : 1);
+    if (mx || my) {
+      moveBody(p, mx * spd * dt, my * spd * dt);
+      if (!p.act) p.face = Math.atan2(my, mx);
+    }
+  }
+  // skill: le più specifiche hanno priorità sull'attacco base
+  if (!p.act && !p.roll && !z.town) {
+    const target = GBC ? autoAim() : screenToWorld(mouse.x, mouse.y + 14);
+    const held = GBC ? btnHeld : [mouse.l, mouse.r, keys.q, keys.e, keys.r];
+    for (const i of [4, 3, 2, 1, 0]) if (held[i] && useSkill(i, target)) break;
+  }
+
+  G.flowT -= dt;
+  if (G.flowT <= 0) { G.flowT = .3; updateFlow(); }
+  updateShots(dt);
+  if (G.mode !== 'play' || G.zone !== z) return;
+  updateHazards(dt);
+  updateMobs(dt);
+
+  for (const f of z.fx) {
+    f.t -= dt;
+    if (f.type === 'dot') { f.x += f.vx * dt; f.y += f.vy * dt; f.z = Math.max(0, f.z - 40 * dt); }
+    if (f.type === 'echo' && f.t <= 0) castSkill(f.info, f.target, .6);
+  }
+  z.fx = z.fx.filter(f => f.t > 0);
+  z.texts.forEach(t => t.t -= dt);
+  z.texts = z.texts.filter(t => t.t > 0);
+  // oro, schegge e gemme si raccolgono passandoci sopra
+  for (const d of [...z.drops]) if (d.type !== 'item' && dist(d, p) < 1.1 && G.t - d.born > .4) takeDrop(d);
+}
+
+let last = performance.now(), hudT = 0, saveT = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000);
+  last = now;
+  if (G.mode === 'play' && !G.paused) {
+    // i pannelli mettono in pausa il mondo
+    if (!openPanel) update(dt);
+    hudT -= dt; saveT += dt;
+    if (hudT <= 0) { hudT = .08; updateHud(); updateGbc(); drawMinimap(); }
+    if (saveT > 15) { saveT = 0; save(); }
+  }
+  render();
+  requestAnimationFrame(frame);
+}
+window.addEventListener('beforeunload', save);
+setupGbc();
+showTitle();
+requestAnimationFrame(frame);

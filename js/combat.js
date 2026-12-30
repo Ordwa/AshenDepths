@@ -1,0 +1,406 @@
+'use strict';
+// Skill del giocatore, proiettili, zone di pericolo, IA di mostri e boss.
+
+const ELEM_COLOR = { phys: '#e8e2d0', fire: '#ff7a2a', cold: '#7fd4ff', light: '#ffe95c', chaos: '#9fdc4a' };
+const mainElem = d => Object.keys(d).reduce((a, k) => d[k] > (d[a] || 0) ? k : a, 'phys');
+
+const floatText = (x, y, text, color, size = 14) => G.zone.texts.push({ x: x + rand(-.3, .3), y: y + rand(-.3, .3), text, color, size, t: .9 });
+const ring = (x, y, r, color, t = .25) => G.zone.fx.push({ type: 'ring', x, y, r, color, t, max: t });
+function burst(x, y, color, n = 8) {
+  for (let i = 0; i < n; i++) G.zone.fx.push({ type: 'dot', x, y, vx: rand(-3, 3), vy: rand(-3, 3), z: rand(8, 24), color, t: rand(.2, .5), max: .5 });
+}
+
+// ---------- Danno ai mostri ----------
+function hitMob(m, info, scale = 1) {
+  if (m.hp <= 0) return;
+  const p = G.p;
+  const crit = Math.random() < info.crit;
+  let k = scale * (crit ? info.critMult : 1) * rand(.85, 1.15) * (m.shock > 0 ? 1.25 : 1);
+  if (m.mods.includes('armored')) k *= .65;
+  const d = info.dmg;
+  let total = 0;
+  for (const e in d) total += d[e] * k;
+  m.hp -= total;
+  m.flash = .08; m.aggro = true;
+  const main = mainElem(d);
+  floatText(m.x, m.y, Math.round(total), crit ? '#ffb12a' : ELEM_COLOR[main], crit ? 20 : 14);
+  const boss = m.rank === 'boss';
+  // afflizioni
+  if (d.fire > 0 && Math.random() < .25 + (crit ? .75 : 0)) m.ignite = { dps: Math.max(m.ignite ? m.ignite.dps : 0, d.fire * k * .35), t: 3 };
+  if (d.cold > 0) {
+    m.chill = 2;
+    m.freezeAcc += d.cold * k / m.maxHp * info.freeze * (boss ? 3 : 1);
+    if (m.freezeAcc >= .5) { m.freeze = boss ? 1 : 1.8; m.freezeAcc = boss ? -1 : 0; floatText(m.x, m.y, 'CONGELATO', '#aee6ff'); }
+  }
+  if (d.light > 0 && Math.random() < .2 + (crit ? .8 : 0)) m.shock = 3;
+  m.stunAcc += (d.phys + d.fire * .3) * k / m.maxHp * info.stun * (boss ? 1.6 : 1);
+  if (m.stunAcc >= .6) { m.stun = boss ? 2 : 1; m.stunAcc = boss ? -1 : 0; m.wind = 0; m.act = null; floatText(m.x, m.y, 'STORDITO', '#ffd86b'); }
+  if (info.leech) p.life = Math.min(p.stats.maxLife, p.life + Math.min(total * info.leech / 100, p.stats.maxLife * .06));
+  if (m.hp <= 0) killMob(m);
+}
+
+function killMob(m) {
+  const p = G.p, z = G.zone;
+  m.hp = 0;
+  p.kills++;
+  burst(m.x, m.y, m.color, m.rank === 'boss' ? 60 : 10);
+  const rankK = m.rank === 'boss' ? 1 : m.rank === 'rare' ? 5 : m.rank === 'magic' ? 2 : 1;
+  const baseXp = m.rank === 'boss' ? 180 : m.def.xp;
+  const diff = Math.max(0, p.level - z.level - 2);
+  gainXp(Math.round(baseXp * rankK * (1 + (z.level - 1) * .3) / (1 + diff * .35)));
+  const ch = m.rank === 'boss' ? 30 : m.rank === 'rare' ? 8 : m.rank === 'magic' ? 2 : 1;
+  p.flask.life = Math.min(30, p.flask.life + ch);
+  p.flask.mana = Math.min(30, p.flask.mana + ch);
+  p.life = Math.min(p.stats.maxLife, p.life + (p.stats.lifeOnKill || 0));
+  dropLoot(m.x, m.y, z.level, m.rank);
+  if (m.mods.includes('volatile')) z.hazards.push({ x: m.x, y: m.y, r: 1.8, delay: 1.1, t: 1.1, dmg: m.dmg * 1.6, elem: 'fire', enemy: true });
+  if (m.rank === 'boss') {
+    log(`${m.name} è caduto!`, 'r-unique');
+    sfx('level');
+    if (!z.tier) { p.bonusPoints++; log('Ricevi 1 punto passivo extra.', 'up'); }
+    z.portal = { x: m.x, y: m.y + 1.5, to: 'next', label: z.idx === 8 ? 'Entra nell\'Abisso' : 'Prosegui' };
+    if (!walkable(z.portal.x, z.portal.y)) z.portal.y = m.y;
+    z.hazards = z.hazards.filter(h => !h.enemy);
+    z.shots = z.shots.filter(s => !s.enemy);
+    if (z.idx === 8) showVictory();
+  }
+}
+
+function gainXp(n) {
+  const p = G.p;
+  p.xp += n;
+  while (p.xp >= xpNeeded(p.level)) {
+    p.xp -= xpNeeded(p.level);
+    p.level++;
+    refresh();
+    p.life = p.stats.maxLife; p.mana = p.stats.maxMana; p.es = p.stats.maxEs;
+    log(`Livello ${p.level}! Hai un punto passivo (P).`, 'up');
+    CLASSES[p.cls].skills.forEach((s, i) => { if (SKILL_UNLOCK[i] === p.level) log(`Nuova skill: ${SKILLS[s].name} [${SKILL_KEYS[i]}]`, 'up'); });
+    if (p.level === 12) log('Terzo incastro sbloccato per tutte le skill (K).', 'up');
+    ring(p.x, p.y, 3, '#ffe9a0', .6);
+    sfx('level');
+  }
+}
+
+// ---------- Danno al giocatore ----------
+function hurtPlayer(amount, elem = 'phys', isAttack = false, source = null) {
+  const p = G.p, st = p.stats;
+  if (p.inv_t > 0 || G.mode !== 'play') return;
+  if (isAttack) {
+    const ev = st.evasion / (st.evasion + 120 + 20 * G.zone.level);
+    if (Math.random() < Math.min(.6, ev)) { floatText(p.x, p.y, 'evitato', '#9be89b'); return; }
+  }
+  let d = amount * rand(.85, 1.15);
+  if (elem === 'phys') d *= 1 - Math.min(.8, st.armour / (st.armour + d * 7 + 20));
+  else if (st[elem + 'Res'] !== undefined) d *= 1 - st[elem + 'Res'] / 100;
+  d = Math.max(1, d);
+  const es = Math.min(p.es, d);
+  p.es -= es; p.life -= d - es;
+  p.hurtT = 3;
+  G.shake = Math.min(8, G.shake + d / st.maxLife * 30);
+  floatText(p.x, p.y, '-' + Math.round(d), '#ff5b5b', 15);
+  if (elem === 'cold') p.chill = 1.5;
+  sfx('hurt');
+  if (p.life <= 0) die();
+}
+
+// ---------- Skill ----------
+function useSkill(slot, target) {
+  const p = G.p, c = CLASSES[p.cls];
+  const id = c.skills[slot];
+  if (!id || p.level < SKILL_UNLOCK[slot] || p.act || p.roll || (p.cds[id] || 0) > 0) return false;
+  const info = skillInfo(id);
+  const blood = p.stats.bloodMagic;
+  if (info.cost > (blood ? p.life - 1 : p.mana)) return false;
+  if (blood) p.life -= info.cost; else p.mana -= info.cost;
+  if (info.cd) p.cds[id] = info.cd;
+  p.face = Math.atan2(target.y - p.y, target.x - p.x);
+  p.act = { t: info.time, max: info.time, mobile: info.sk.mobile };
+  castSkill(info, target, 1);
+  if (info.echo) G.zone.fx.push({ type: 'echo', t: .28, max: .28, info, target: { ...target } });
+  return true;
+}
+
+function castSkill(info, target, scale) {
+  const p = G.p, z = G.zone, id = info.id, sk = info.sk;
+  const ang = Math.atan2(target.y - p.y, target.x - p.x);
+  const td = Math.hypot(target.x - p.x, target.y - p.y);
+  const at = max => ({ x: p.x + Math.cos(ang) * Math.min(td, max), y: p.y + Math.sin(ang) * Math.min(td, max) });
+  const inRadius = (c, r) => z.mobs.filter(m => m.hp > 0 && dist(c, m) < r + m.r);
+  const boom = (c, r, color) => { ring(c.x, c.y, r, color, .3); inRadius(c, r).forEach(m => hitMob(m, info, scale)); };
+  const shoot = (spread, opts) => z.shots.push({ x: p.x, y: p.y, vx: Math.cos(ang + spread) * sk.speed, vy: Math.sin(ang + spread) * sk.speed, life: 1.1, r: .2, info, scale, pierce: info.pierce, hit: new Set(), color: ELEM_COLOR[mainElem(info.dmg)], ...opts });
+  const fan = opts => { for (let i = 0; i < info.proj; i++) shoot((i - (info.proj - 1) / 2) * .17, opts); };
+  const later = (c, delay, r, color, extra) => z.hazards.push({ x: c.x, y: c.y, r, delay, t: delay, info, scale, color, ...extra });
+
+  switch (id) {
+    case 'cleave': {
+      z.fx.push({ type: 'arc', x: p.x, y: p.y, a: ang, r: info.radius, t: .18, max: .18, color: '#f2e8d0' });
+      inRadius(p, info.radius).forEach(m => {
+        let da = Math.atan2(m.y - p.y, m.x - p.x) - ang;
+        da = Math.atan2(Math.sin(da), Math.cos(da));
+        if (Math.abs(da) < 1.25 || dist(p, m) < m.r + .6) hitMob(m, info, scale);
+      });
+      sfx('hit'); break;
+    }
+    case 'slam': later(at(3), .4, info.radius, '#e0a060', { shake: 5 }); break;
+    case 'charge': {
+      const hit = new Set();
+      for (let i = 0; i < 14 && td > i * .45; i++) {
+        moveBody(p, Math.cos(ang) * .45, Math.sin(ang) * .45);
+        inRadius(p, info.radius * .7).forEach(m => hit.add(m));
+        burst(p.x, p.y, '#c98a55', 1);
+      }
+      inRadius(p, info.radius).forEach(m => hit.add(m));
+      hit.forEach(m => hitMob(m, info, scale));
+      ring(p.x, p.y, info.radius, '#ffb060'); p.inv_t = Math.max(p.inv_t, .25); sfx('boom'); break;
+    }
+    case 'warcry': p.buff = 6; refresh(); boom(p, info.radius, '#ff6a3a'); sfx('boom'); break;
+    case 'whirl': boom(p, info.radius, '#cfd6e0'); sfx('hit'); break;
+    case 'spark': case 'arrow': case 'volley': fan({ arrow: p.cls === 'ranger' }); sfx('cast'); break;
+    case 'fireball': fan({ explode: info.radius, r: .32 }); sfx('cast'); break;
+    case 'explosive': fan({ explode: info.radius, arrow: true }); sfx('cast'); break;
+    case 'frostnova': boom(p, info.radius, '#8fdcff'); ring(p.x, p.y, info.radius * .6, '#d8f4ff', .4); burst(p.x, p.y, '#cdefff', 24); sfx('boom'); break;
+    case 'chain': {
+      let from = { x: p.x, y: p.y };
+      let next = z.mobs.filter(m => m.hp > 0 && dist(p, m) < 10 && lineClear(p, m)).sort((a, b) => dist(target, a) - dist(target, b))[0];
+      const done = new Set();
+      if (!next) z.fx.push({ type: 'bolt', a: from, b: at(5), t: .15, max: .15 });
+      for (let i = 0; i <= info.chains && next; i++) {
+        z.fx.push({ type: 'bolt', a: from, b: { x: next.x, y: next.y }, t: .18, max: .18 });
+        done.add(next); from = { x: next.x, y: next.y };
+        hitMob(next, info, scale * Math.pow(.88, i));
+        next = z.mobs.filter(m => m.hp > 0 && !done.has(m) && dist(from, m) < 5.5).sort((a, b) => dist(from, a) - dist(from, b))[0];
+      }
+      sfx('cast'); break;
+    }
+    case 'meteor': later(at(11), .9, info.radius, '#ff6a20', { shake: 8, meteor: true }); sfx('cast'); break;
+    case 'rain': { const c = at(10); for (let i = 0; i < 6; i++) later(c, .3 + i * .32, info.radius, '#cfe0a0', { quiet: true }); sfx('cast'); break; }
+    case 'vault': {
+      boom(p, info.radius, '#8fdcff'); burst(p.x, p.y, '#cdefff', 18);
+      for (let i = 0; i < 12; i++) moveBody(p, -Math.cos(ang) * .4, -Math.sin(ang) * .4);
+      p.inv_t = Math.max(p.inv_t, .3); sfx('dodge'); break;
+    }
+  }
+}
+
+function dodgeRoll(dx, dy) {
+  const p = G.p;
+  if (p.roll || p.rollCd > 0) return;
+  if (!dx && !dy) { dx = Math.cos(p.face); dy = Math.sin(p.face); }
+  p.roll = { t: .28, dx, dy };
+  p.rollCd = .75; p.inv_t = Math.max(p.inv_t, .32); p.act = null;
+  p.face = Math.atan2(dy, dx);
+  sfx('dodge');
+}
+
+// ---------- Proiettili e zone ----------
+function updateShots(dt) {
+  const z = G.zone, p = G.p;
+  for (const s of z.shots) {
+    s.life -= dt;
+    const n = Math.ceil(Math.hypot(s.vx, s.vy) * dt / .2) || 1;
+    for (let i = 0; i < n && s.life > 0; i++) {
+      s.x += s.vx * dt / n; s.y += s.vy * dt / n;
+      const blocked = !walkable(s.x, s.y);
+      if (s.enemy) {
+        if (blocked) s.life = 0;
+        else if (p.inv_t <= 0 && dist(s, p) < s.r + p.r) { hurtPlayer(s.dmg, s.elem, true); s.life = 0; }
+        continue;
+      }
+      let impact = blocked;
+      if (!blocked) for (const m of z.mobs) {
+        if (m.hp <= 0 || s.hit.has(m) || dist(s, m) > s.r + m.r) continue;
+        s.hit.add(m);
+        if (s.explode) { impact = true; break; }
+        hitMob(m, s.info, s.scale);
+        if (s.pierce-- <= 0) { s.life = 0; break; }
+      }
+      if (impact) {
+        if (s.explode) {
+          ring(s.x, s.y, s.explode, s.color, .3); burst(s.x, s.y, s.color, 14); sfx('boom');
+          z.mobs.filter(m => m.hp > 0 && dist(s, m) < s.explode + m.r).forEach(m => hitMob(m, s.info, s.scale));
+        }
+        s.life = 0;
+      }
+    }
+  }
+  z.shots = z.shots.filter(s => s.life > 0);
+}
+
+function updateHazards(dt) {
+  const z = G.zone, p = G.p;
+  for (const h of [...z.hazards]) {
+    if (h.pool) {
+      h.life -= dt; h.tick -= dt;
+      if (h.tick <= 0) { h.tick = .5; if (dist(h, p) < h.r) hurtPlayer(h.dmg, h.elem); }
+      continue;
+    }
+    h.t -= dt;
+    if (h.t > 0) continue;
+    h.done = true;
+    const color = h.color || ELEM_COLOR[h.elem] || '#f55';
+    ring(h.x, h.y, h.r, color, .3); burst(h.x, h.y, color, h.quiet ? 6 : 14);
+    if (h.shake) G.shake = h.shake;
+    if (h.enemy) {
+      if (dist(h, p) < h.r + p.r * .5) hurtPlayer(h.dmg, h.elem);
+      if (h.leave) z.hazards.push({ pool: true, enemy: true, x: h.x, y: h.y, r: h.r, life: 4, tick: 0, dmg: h.dmg * .3, elem: 'chaos' });
+    } else z.mobs.filter(m => m.hp > 0 && dist(h, m) < h.r + m.r).forEach(m => hitMob(m, h.info, h.scale));
+    if (!h.quiet) sfx('boom');
+  }
+  z.hazards = z.hazards.filter(h => h.pool ? h.life > 0 : !h.done);
+}
+
+// ---------- IA ----------
+const enemyShot = (m, ang, speed, dmg, elem, life = 2.2) =>
+  G.zone.shots.push({ enemy: true, x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, dmg, elem, r: .22, life, color: elem === 'phys' ? '#e8dcc0' : ELEM_COLOR[elem] });
+const danger = (x, y, r, delay, dmg, elem, extra = {}) => G.zone.hazards.push({ x, y, r, delay, t: delay, dmg, elem, enemy: true, ...extra });
+const meleeElem = m => m.mods.includes('burning') ? 'fire' : m.mods.includes('freezing') ? 'cold' : m.mods.includes('shocking') ? 'light' : null;
+
+function bossAI(m, dt, d) {
+  const p = G.p, z = G.zone;
+  const enraged = m.hp < m.maxHp * .5;
+  if (m.act) {
+    m.act.t -= dt;
+    if (m.act.type === 'charging') {
+      const bx = m.x, by = m.y;
+      moveBody(m, m.act.dx * 11 * dt, m.act.dy * 11 * dt);
+      if (!m.act.hit && dist(m, p) < m.r + p.r + .3) { hurtPlayer(m.dmg * 1.3); m.act.hit = true; }
+      if (Math.hypot(m.x - bx, m.y - by) < 3 * dt) m.act.t = 0;
+    }
+    if (m.act.t <= 0) {
+      if (m.act.type === 'charge') m.act = { type: 'charging', t: .7, dx: m.act.dx, dy: m.act.dy };
+      else if (m.act.type === 'spiral' && m.act.n > 0) {
+        m.act.n--; m.act.a += .42; m.act.t = .1;
+        for (let k = 0; k < (enraged ? 3 : 2); k++) enemyShot(m, m.act.a + k * Math.PI * 2 / (enraged ? 3 : 2), 6, m.dmg * .55, 'fire');
+      } else m.act = null;
+    }
+    return;
+  }
+  m.cd -= dt * (enraged ? 1.4 : 1);
+  if (d > m.r + 1.2) {
+    const dir = lineClear(m, p) ? [(p.x - m.x) / d, (p.y - m.y) / d] : flowDir(m);
+    if (dir) moveBody(m, dir[0] * m.spd * dt * (m.chill > 0 ? .8 : 1), dir[1] * m.spd * dt * (m.chill > 0 ? .8 : 1));
+  }
+  m.face = Math.atan2(p.y - m.y, p.x - m.x);
+  if (m.cd > 0) return;
+  m.cd = rand(1.4, 2.2);
+  const move = d < 3 && Math.random() < .45 ? 'melee' : pick(m.def.moves);
+  switch (move) {
+    case 'melee': danger(m.x + Math.cos(m.face) * 1.6, m.y + Math.sin(m.face) * 1.6, 2, .75, m.dmg * 1.2, 'phys'); m.act = { type: 'wait', t: .9 }; break;
+    case 'slam':
+      for (let i = 1; i <= 5; i++) danger(m.x + Math.cos(m.face) * i * 1.8, m.y + Math.sin(m.face) * i * 1.8, 1.3 + i * .12, .6 + i * .16, m.dmg * 1.3, 'fire', { shake: 3 });
+      m.act = { type: 'wait', t: 1.2 }; break;
+    case 'charge':
+      for (let i = 1; i <= 6; i++) z.fx.push({ type: 'warn', x: m.x + Math.cos(m.face) * i, y: m.y + Math.sin(m.face) * i, r: .7, t: .7, max: .7 });
+      m.act = { type: 'charge', t: .7, dx: Math.cos(m.face), dy: Math.sin(m.face) }; break;
+    case 'ring': {
+      const n = enraged ? 22 : 16, off = rand(0, 1);
+      for (let i = 0; i < n; i++) enemyShot(m, off + i * Math.PI * 2 / n, 5.5, m.dmg * .7, 'fire', 3);
+      m.act = { type: 'wait', t: .6 }; break;
+    }
+    case 'spiral': m.act = { type: 'spiral', t: .4, n: enraged ? 26 : 18, a: m.face }; break;
+    case 'pools':
+      danger(p.x, p.y, 1.8, 1, m.dmg, 'chaos', { leave: true });
+      for (let i = 0; i < (enraged ? 5 : 3); i++) danger(p.x + rand(-4, 4), p.y + rand(-4, 4), 1.5, rand(.9, 1.5), m.dmg, 'chaos', { leave: true });
+      break;
+    case 'spawn':
+      if (z.mobs.filter(o => o.hp > 0 && o.type === 'skitter').length < 10)
+        for (let i = 0; i < 4; i++) {
+          let x = m.x + rand(-2, 2), y = m.y + rand(-2, 2);
+          if (!fits(x, y, .3)) { x = m.x; y = m.y; }
+          spawnMob(z, 'skitter', x, y, 'normal').aggro = true;
+          ring(x, y, .8, '#9fdc4a', .4);
+        }
+      break;
+    case 'meteors':
+      danger(p.x, p.y, 2.2, 1.1, m.dmg * 1.5, 'fire', { shake: 5 });
+      for (let i = 0; i < (enraged ? 9 : 6); i++) danger(p.x + rand(-6, 6), p.y + rand(-6, 6), 1.7, rand(1, 2), m.dmg * 1.2, 'fire');
+      break;
+    case 'blink': {
+      ring(m.x, m.y, 2, '#b98cff', .4);
+      for (let i = 0; i < 20; i++) {
+        const x = p.x + rand(-5, 5), y = p.y + rand(-5, 5);
+        if (fits(x, y, .45) && Math.hypot(x - p.x, y - p.y) > 2) { m.x = x; m.y = y; break; }
+      }
+      danger(m.x, m.y, 2.6, .8, m.dmg * 1.3, 'cold');
+      m.act = { type: 'wait', t: .9 }; break;
+    }
+  }
+}
+
+function updateMobs(dt) {
+  const z = G.zone, p = G.p;
+  for (const m of z.mobs) {
+    if (m.hp <= 0) continue;
+    m.flash -= dt; m.chill -= dt; m.shock -= dt;
+    m.freezeAcc = m.freezeAcc < 0 ? m.freezeAcc + dt * .1 : Math.max(0, m.freezeAcc - dt * .12);
+    m.stunAcc = m.stunAcc < 0 ? m.stunAcc + dt * .1 : Math.max(0, m.stunAcc - dt * .12);
+    if (m.ignite) {
+      m.hp -= m.ignite.dps * dt; m.ignite.t -= dt;
+      if (Math.random() < dt * 8) burst(m.x, m.y, '#ff8a30', 1);
+      if (m.ignite.t <= 0) m.ignite = null;
+      if (m.hp <= 0) { killMob(m); continue; }
+    }
+    if (m.mods.includes('regen') && m.hp < m.maxHp) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * .025 * dt);
+    const d = dist(m, p);
+    if (!m.aggro) {
+      if (d < (m.rank === 'boss' ? 7.5 : 9) && lineClear(m, p)) {
+        m.aggro = true;
+        if (m.rank !== 'boss') z.mobs.forEach(o => { if (dist(o, m) < 4 && o.rank !== 'boss') o.aggro = true; });
+      }
+      continue;
+    }
+    if (m.freeze > 0) { m.freeze -= dt; continue; }
+    if (m.stun > 0) { m.stun -= dt; continue; }
+    if (m.rank === 'boss') { bossAI(m, dt, d); continue; }
+
+    const def = m.def, slow = m.chill > 0 ? .65 : 1;
+    if (m.lunge) {
+      m.lunge.t -= dt;
+      moveBody(m, m.lunge.dx * 12 * dt, m.lunge.dy * 12 * dt);
+      if (!m.lunge.hit && dist(m, p) < m.r + p.r + .25) { m.lunge.hit = true; hurtPlayer(m.dmg, meleeElem(m) || 'phys', true); }
+      if (m.lunge.t <= 0) m.lunge = null;
+      continue;
+    }
+    if (m.wind > 0) {
+      m.wind -= dt * slow;
+      if (m.wind > 0) continue;
+      // l'attacco parte
+      const el = meleeElem(m);
+      if (def.ai === 'melee') { if (dist(m, p) < def.range + m.r + .35) hurtPlayer(m.dmg, el || 'phys', true); }
+      else if (def.ai === 'ranged') {
+        const a = Math.atan2(p.y - m.y, p.x - m.x), n = m.rank === 'rare' ? 3 : 1;
+        for (let i = 0; i < n; i++) enemyShot(m, a + (i - (n - 1) / 2) * .22, def.pspd, m.dmg, el || def.elem);
+      } else if (def.ai === 'bomb') { m.hp = 0; danger(m.x, m.y, 2.1, .05, m.dmg, 'fire'); burst(m.x, m.y, m.color, 20); killMob(m); }
+      else if (def.ai === 'lunge') m.lunge = { t: .42, dx: Math.cos(m.face), dy: Math.sin(m.face) };
+      m.cd = def.ai === 'ranged' ? rand(1.4, 2.4) : def.ai === 'lunge' ? rand(1.6, 2.6) : rand(.5, 1.1);
+      continue;
+    }
+    m.cd -= dt * slow;
+    const see = d < 10 && lineClear(m, p);
+    m.face = Math.atan2(p.y - m.y, p.x - m.x);
+    const reach = def.ai === 'ranged' || def.ai === 'lunge' ? def.range : def.range + m.r - .2;
+    if (d < reach && see && m.cd <= 0) {
+      m.wind = def.wind;
+      if (def.ai === 'slam') { danger(m.x + Math.cos(m.face) * 1.4, m.y + Math.sin(m.face) * 1.4, 1.7, def.wind / slow, m.dmg, meleeElem(m) || 'phys'); m.cd = 2.2; }
+      continue;
+    }
+    const stop = def.ai === 'ranged' ? see && d < def.range * .8 : d < m.r + p.r + .2;
+    if (!stop) {
+      const dir = see ? [(p.x - m.x) / d, (p.y - m.y) / d] : flowDir(m);
+      if (dir) moveBody(m, dir[0] * m.spd * slow * dt, dir[1] * m.spd * slow * dt);
+    }
+  }
+  // separazione tra mostri
+  const live = z.mobs.filter(m => m.hp > 0 && m.aggro);
+  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+    const a = live[i], b = live[j], dx = b.x - a.x, dy = b.y - a.y, min = (a.r + b.r) * .85;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < min * min && d2 > .0001) {
+      const d = Math.sqrt(d2), push = (min - d) / d * .25;
+      if (a.rank !== 'boss') moveBody(a, -dx * push, -dy * push);
+      if (b.rank !== 'boss') moveBody(b, dx * push, dy * push);
+    }
+  }
+  z.mobs = z.mobs.filter(m => m.hp > 0);
+}
