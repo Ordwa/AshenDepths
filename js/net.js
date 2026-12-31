@@ -513,7 +513,7 @@ const GUEST_MESSAGES = {
     z.mobs = z.mobs.filter(o => o.hp > 0);
     if (z.boss && !z.mobs.includes(z.boss)) z.boss = null;
     z.portal = m.portal || null; z.campPortal = m.camp || null;
-    if (m.out && !z.out) z.out = { x: z.exit.x - 2, y: z.exit.y + 2, to: 'up', camp: true };
+    if (m.out && !z.out) z.out = { x: z.exit.x - 2, y: z.exit.y + 2, to: 'up', camp: true, born: G.t };
     (m.doors || []).forEach((open, i) => open && setDoorOpen(z, i));
     const chest = z.npcs.find(n => n.type === 'chest'); if (chest) chest.open = !!m.chest;
     const statue = z.npcs.find(n => n.type === 'statue'); if (statue) statue.used = !!m.statue;

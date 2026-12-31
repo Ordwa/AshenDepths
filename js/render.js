@@ -257,7 +257,7 @@ function interactTarget() {
   if (npc) return { o: npc, talk: npc.type === 'vendor' };
   const door = nearDoor();
   if (door) return { o: door };
-  const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && dist(o, p) < 1.8);
+  const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && arrived(o) && dist(o, p) < 1.8);
   if (gate) return { o: gate };
   const drop = z.drops.find(d => (d.type === 'item' || d.dropped) && dist(d, p) < 2.5);
   return drop ? { o: drop } : null;
@@ -361,6 +361,7 @@ function render() {
   drawHighlight();
   if (z.town) { drawFireLight(z); z.decor.forEach(d => solids.push({ d: d.x + d.y, f: () => drawDecor(d) })); }
   if (!z.town) drawDoors(z, solids);
+  if (!z.town) drawRemains(z, solids);
   for (const o of [z.up, z.out]) if (o && explored(z, o)) drawUpStairs(z, solids, o);
   if (z.portal && z.portal.to === 'next') { if (explored(z, z.portal)) stairPosts(z, solids); }
   else if (z.portal) solids.push(z.portal.to === 'entrance' ? { d: GATE.x + GATE.y, f: () => drawGate(z.portal) } : { d: z.portal.x + z.portal.y, f: () => drawPortal(z.portal) });

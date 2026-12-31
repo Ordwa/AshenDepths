@@ -79,7 +79,11 @@ function intoStairs(e, x, y) {
   if (e !== G.p || G.trans) return false;
   const half = STAIR.side / 2 - .1;
   // neither over the opening going down, nor through the flight going up
-  return [o && o.to === 'next' && o, G.zone.up, G.zone.out].some(s => {
+  const z = G.zone, ups = [z.up, z.out].filter(Boolean);
+  // the wagon and what is left of the camp are solid too
+  if (ups.some(s => toCamp(z, s) && arrived(s) && onWagon(z, s, x, y) && !onWagon(z, s, e.x, e.y))) return true;
+  if (campRemains(z).some(d => d.r && Math.hypot(x - d.x, y - d.y) < d.r + .15 && Math.hypot(e.x - d.x, e.y - d.y) >= d.r + .15)) return true;
+  return [o && o.to === 'next' && o, ...ups.filter(s => !toCamp(z, s))].some(s => {
     const inside = (px, py) => Math.abs(px - s.x) < half && Math.abs(py - s.y) < half;
     return !!s && inside(x, y) && !inside(e.x, e.y);
   });
@@ -120,36 +124,180 @@ function upSprite(key, theme) {
 }
 // ---------- The wagon back to camp ----------
 const toCamp = (z, o) => !z.idx || !!o.camp;
-// A western covered wagon, side view: canvas on hoops, plank bed, spoked wheels, the pole in front.
+// Drawn in the same isometry as the floor: P(u, v, h) is u tiles along the wagon, v across it, h art pixels up.
+// The wagon heads towards +u; mirrored, it heads the other way down the screen.
+const ISO = { cx: 24, cy: 42, w: 82, h: 80 };
+const P = (u, v, h) => [ISO.cx + (u - v) * 12, ISO.cy + (u + v) * 6 - h];
+
+function wheel(g, u, v, r) {
+  const ring = k => Array.from({ length: 16 }, (_, i) => P(u + Math.cos(i * Math.PI / 8) * r * k / 12, v, r + Math.sin(i * Math.PI / 8) * r * k));
+  g.p('#3a2418', ring(1)); g.p('#b9854a', ring(.82)); g.p('#241610', ring(.6));
+  const rim = ring(.7);
+  for (let i = 0; i < 8; i++) g.l('#b9854a', [P(u, v, r), rim[i * 2]]);
+  const [x, y] = P(u, v, r);
+  g.e('#3a2418', Math.round(x), Math.round(y), 2); g.r('#e0b866', x, y);
+}
+
 function wagonSprite() {
-  return sprite('wagon', () => paint(66, 46, g => {
-    const wood = '#8a5a30', dark = '#3a2418', light = '#b9854a', cloth = '#eee4cc', shadeCloth = '#c6b795';
-    g.l(dark, [[48, 33], [64, 40]], 2);
-    g.p(cloth, [[6, 27], [4, 15], [8, 7], [15, 3], [23, 6], [30, 2], [39, 6], [46, 3], [52, 9], [54, 17], [50, 27]]);
-    g.p(shadeCloth, [[6, 27], [5, 20], [53, 20], [50, 27]]);
-    for (const x of [15, 26, 38]) { g.l('#a8977a', [[x - 1, 5], [x - 2, 15], [x - 1, 26]]); g.l('#fbf5e4', [[x, 6], [x - 1, 15]]); }
-    g.e(shadeCloth, 49, 17, 5, 10); g.e('#2a1c14', 49, 18, 3, 8); // the open end
-    g.p(wood, [[3, 26], [55, 26], [51, 36], [7, 36]]);
-    g.r(light, 3, 26, 52, 2); g.r(dark, 5, 31, 48, 1);
-    for (const x of [14, 28, 42]) g.r(dark, x, 28, 1, 8);
-    for (const [cx, cy, r] of [[15, 36, 8], [44, 37, 7]]) {
-      g.e(dark, cx, cy, r); g.e(light, cx, cy, r - 1); g.e('#241610', cx, cy, r - 3);
-      for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
-        const k = dx && dy ? .7 : 1, n = Math.round((r - 2) * k);
-        g.l(light, [[cx - dx * n, cy - dy * n], [cx + dx * n, cy + dy * n]]);
-      }
-      g.e(dark, cx, cy, 2); g.r('#e0b866', cx, cy);
-    }
+  return sprite('wagon', () => paint(ISO.w, ISO.h, g => {
+    const L = 2, W = 1.1, low = 7, rim = 15, N = 8;
+    wheel(g, .45, -.08, 8); wheel(g, 1.6, -.08, 7);
+    // the bed: the long side and the front board
+    g.p('#8a5a30', [P(0, W, low), P(L, W, low), P(L, W, rim), P(0, W, rim)]);
+    g.p('#6b4422', [P(L, 0, low), P(L, W, low), P(L, W, rim), P(L, 0, rim)]);
+    g.l('#b9854a', [P(0, W, rim), P(L, W, rim), P(L, 0, rim)]);
+    g.l('#3a2418', [P(0, W, 11), P(L, W, 11), P(L, 0, 11)]);
+    for (const u of [.5, 1, 1.5]) g.l('#3a2418', [P(u, W, low), P(u, W, rim)]);
+    // the canvas, strip by strip from the far side to the near one
+    const arch = (u, i, k = 1) => { const a = Math.PI * i / N; return P(u, W / 2 - Math.cos(a) * W / 2 * k, rim + Math.sin(a) * 22 * k); };
+    const tones = ['#b9a888', '#d8ccb0', '#efe6d0', '#fbf5e4', '#f4ecd8', '#e6dcc2', '#d3c6a8', '#bfb092'];
+    for (let i = 0; i < N; i++) g.p(tones[i], [arch(.1, i), arch(1.9, i), arch(1.9, i + 1), arch(.1, i + 1)]);
+    for (const u of [.1, .7, 1.3, 1.9]) g.l('#a8977a', Array.from({ length: N + 1 }, (_, i) => arch(u, i)));
+    // the open mouth at the front
+    g.p('#e6dcc2', Array.from({ length: N + 1 }, (_, i) => arch(1.9, i)));
+    g.p('#2a1c14', Array.from({ length: N + 1 }, (_, i) => arch(1.9, i, .72)));
+    g.l('#fbf5e4', Array.from({ length: N + 1 }, (_, i) => arch(1.9, i)));
+    wheel(g, .45, W + .12, 8); wheel(g, 1.6, W + .12, 7);
   }));
 }
-function drawWagon(z, solids, o) {
-  solids.push({ d: o.x + o.y, f: () => {
-    const [sx, sy] = scr(o.x, o.y);
-    shadow(o.x, o.y, 1);
-    blitScenery(wagonSprite(), sx, sy, o.x + o.y, { lift: 8 });
-  } });
-  if (!(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say('Torna al campo', lx, ly - 106, '#ffe2a8', '13px Georgia') }); }
+
+// frame 0 stands; 1 and 2 are the two halves of the walk
+function horseSprite(frame) {
+  return sprite('horse|' + frame, () => paint(ISO.w, ISO.h, g => {
+    const coat = '#8b5a34', dark = '#5d3a22', mane = '#2e1c12', hoof = '#1d130c';
+    const step = frame === 1 ? .12 : frame === 2 ? -.12 : 0;
+    const leg = (u, v, move, col) => { g.l(col, [P(u, v, 12), P(u + move, v, 1)], 2); const [x, y] = P(u + move, v, 1); g.r(hoof, x - 1, y, 3, 2); };
+    g.l('#3a2418', [P(0, .55, 9), P(1.2, .55, 11)], 2); // the pole
+    leg(.75, .3, -step, dark); leg(1.6, .3, step, dark);
+    g.l(mane, [P(.6, .55, 19), P(.35, .55, 12), P(.4, .55, 7)], 2); // tail
+    g.p(dark, [P(.65, .3, 11), P(1.7, .3, 11), P(1.7, .3, 20), P(.65, .3, 20)]);
+    g.p(coat, [P(.65, .8, 11), P(1.7, .8, 11), P(1.75, .8, 19), P(1.2, .8, 18), P(.65, .8, 20)]);
+    g.p('#a06c40', [P(.65, .3, 20), P(1.7, .3, 20), P(1.75, .8, 19), P(.65, .8, 20)]);
+    g.p(coat, [P(1.7, .3, 12), P(1.7, .8, 12), P(1.75, .8, 19), P(1.7, .3, 20)]);
+    leg(.75, .8, step, coat); leg(1.6, .8, -step, coat);
+    g.p(coat, [P(1.45, .55, 18), P(1.8, .55, 15), P(2.2, .55, 27), P(1.9, .55, 30)]); // neck
+    g.p(coat, [P(1.9, .55, 30), P(2.15, .55, 31), P(2.6, .55, 24), P(2.45, .55, 21), P(2.1, .55, 25)]); // head
+    g.l(mane, [P(1.45, .55, 20), P(1.9, .55, 31)], 2);
+    const [ex, ey] = P(1.95, .55, 31); g.r(dark, ex, ey - 2, 2, 3);
+    const [ix, iy] = P(2.2, .55, 27); g.r(hoof, ix, iy, 1, 1);
+    g.l('#e0b866', [P(1.55, .8, 19), P(1.55, .8, 11)]); // harness
+  }));
 }
+
+// the driver: a little ghost holding the reins
+function ghostSprite() {
+  return sprite('wagon-ghost', () => paint(16, 18, g => {
+    g.e('#e4f2ff', 8, 6, 6, 6); g.r('#e4f2ff', 2, 6, 13, 9);
+    for (const x of [2, 7, 12]) g.r('#e4f2ff', x, 15, 3, 2);
+    g.r('#b4cbe6', 12, 6, 3, 9); g.r('#ffffff', 4, 2, 3, 2);
+    g.r('#1c2036', 6, 6, 2, 3); g.r('#1c2036', 11, 6, 2, 3); g.r('#1c2036', 9, 11, 2, 2);
+    g.r('#ff9ab4', 4, 10, 2, 1); g.r('#ff9ab4', 13, 10, 1, 1);
+    g.e('#ffffff', 13, 12, 2, 1); // the little hand
+  }));
+}
+function drawDriver(x, y, hx, hy, dir, flip) {
+  const [sx, sy] = scr(x + dir.x * 1.05, y + dir.y * 1.05), float = Math.round(Math.sin(G.t * 3)) * U;
+  const seat = sy - 15 * U + float;
+  blit(ghostSprite(), sx, seat, { flip, alpha: .92 });
+  // the reins, from its hand to the horse's mouth
+  const [mx, my] = scr(hx + dir.x * 1.15, hy + dir.y * 1.15);
+  ctx.strokeStyle = '#2e1c12'; ctx.lineWidth = U;
+  ctx.beginPath(); ctx.moveTo(sx + (flip ? -5 : 5) * U, seat - 6 * U); ctx.quadraticCurveTo((sx + mx) / 2, seat - 2 * U, mx, my - 25 * U); ctx.stroke();
+}
+
+// where the wagon heads: it comes in from the side of the screen with more open ground behind it
+function heading(z, o) {
+  if (!z.idx) return { x: 1, y: 0 };
+  const open = (dx, dy) => { let n = 0; while (n < 20 && z.map[Math.floor(o.y - dy * n) * z.w + Math.floor(o.x - dx * n)] === 1) n++; return n; };
+  return open(1, 0) >= open(0, 1) ? { x: 1, y: 0 } : { x: 0, y: 1 };
+}
+
+// ---------- The arrival ----------
+const ARRIVE = { wait: .9, drive: 3, from: 14 }; // seconds, seconds, tiles
+const arrived = o => !o || !o.born || G.t - o.born >= ARRIVE.wait + ARRIVE.drive;
+
+// the pixel (ax, ay) of an iso sprite goes on the screen point of (x, y)
+function blitIso(img, x, y, ax, ay, flip) {
+  const [sx, sy] = scr(x, y), px = flip ? img.width - ax : ax;
+  blitScenery(img, sx - px * U + img.width * U / 2, sy - ay * U + img.height * U, x + y, { flip });
+}
+function drawWagon(z, solids, o) {
+  const t = o.born ? G.t - o.born - ARRIVE.wait : ARRIVE.drive;
+  if (t < 0) return;
+  const k = clamp(t / ARRIVE.drive, 0, 1), back = ARRIVE.from * (1 - k) ** 2, moving = k < 1;
+  const dir = heading(z, o), flip = !!dir.y;
+  const x = o.x - dir.x * back, y = o.y - dir.y * back, hx = x + dir.x * 1.9, hy = y + dir.y * 1.9;
+  const bump = moving && Math.floor(G.t * 10) % 2 ? .04 : 0;
+  solids.push({ d: x + y, f: () => {
+    for (const s of [-.6, .1, .8]) shadow(x + dir.x * s, y + dir.y * s, .7);
+    if (moving) for (let i = 0; i < 4; i++) { // dust behind the wheels
+      const age = (G.t * 2 + i / 4) % 1;
+      ctx.fillStyle = `rgba(190,165,125,${.35 * (1 - age) * (1 - k * k)})`;
+      groundEllipse(x - dir.x * (1 + age * 1.6), y - dir.y * (1 + age * 1.6), .18 + age * .45); ctx.fill();
+    }
+    blitIso(wagonSprite(), x - bump, y - bump, ISO.cx + 1 + (1 - .55) * 12, ISO.cy + 1 + 1.55 * 6, flip);
+  } });
+  solids.push({ d: hx + hy, f: () => {
+    shadow(hx, hy, .5);
+    // in the horse's sprite the middle of its body is at u = 1.2
+    blitIso(horseSprite(moving ? 1 + Math.floor(G.t * 8) % 2 : 0), hx, hy, ISO.cx + 1 + (1.2 - .55) * 12, ISO.cy + 1 + 1.75 * 6, flip);
+    drawDriver(x, y, hx, hy, dir, flip);
+  } });
+  if (!moving && !(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say('Torna al campo', lx, ly - 112, '#ffe2a8', '13px Georgia') }); }
+}
+// the parked wagon and horse cannot be walked through
+function onWagon(z, o, x, y) {
+  const dir = heading(z, o), along = (x - o.x) * dir.x + (y - o.y) * dir.y, across = Math.abs((x - o.x) * dir.y - (y - o.y) * dir.x);
+  return along > -1 && along < 2.6 && across < .6;
+}
+
+// ---------- What is left of the old camp, where the wood begins ----------
+function campRemains(z) {
+  if (z.town || z.idx) return [];
+  const w = upStairsAt(z.start), at = (type, dx, dy, r) => ({ type, x: w.x + dx, y: w.y + dy, r });
+  return [at('barrel', 2.2, -1.5, .35), at('barrel', 2.9, -1.1, .35), at('crate', -1.9, 1.3, .4), at('barrel', -2.5, .5, .35),
+    at('fallen', -1.2, 2.6, .35), at('planks', .4, 2.5, 0), at('planks', -2.2, -1.4, 0), at('ashes', .2, 3.9, .35), at('crate', 4, -.4, .4), at('wheel', -.4, -1.7, .3)];
+}
+const REMAINS = {
+  barrel: () => paint(14, 19, g => {
+    g.r('#8a5a30', 2, 3, 10, 14); g.r('#8a5a30', 1, 6, 12, 8); g.r('#b9854a', 3, 4, 3, 12); g.r('#5d3a22', 10, 4, 2, 12);
+    g.r('#4a4650', 1, 6, 12, 2); g.r('#4a4650', 1, 13, 12, 2); g.e('#6b4422', 7, 3, 5, 2); g.e('#3a2418', 7, 3, 3, 1);
+  }),
+  crate: () => paint(22, 22, g => {
+    g.p('#8a5a30', [[1, 6], [11, 11], [11, 21], [1, 16]]); g.p('#6b4422', [[11, 11], [21, 6], [21, 16], [11, 21]]);
+    g.p('#b9854a', [[11, 1], [21, 6], [11, 11], [1, 6]]);
+    g.l('#3a2418', [[1, 6], [11, 16], [11, 11]]); g.l('#3a2418', [[11, 16], [20, 7]]); g.l('#5d3a22', [[6, 4], [16, 9]]);
+  }),
+  fallen: () => paint(22, 16, g => { // a barrel on its side
+    g.r('#8a5a30', 4, 3, 13, 11); g.r('#b9854a', 4, 4, 13, 3); g.r('#4a4650', 6, 3, 2, 11); g.r('#4a4650', 14, 3, 2, 11);
+    g.e('#6b4422', 17, 8, 3, 5); g.e('#241610', 17, 8, 2, 3);
+  }),
+  planks: () => paint(30, 17, g => {
+    for (const [col, pts] of [['#8a5a30', [[1, 4], [4, 2], [23, 12], [20, 14]]], ['#b9854a', [[8, 2], [11, 1], [28, 9], [25, 11]]], ['#6b4422', [[3, 13], [5, 15], [24, 5], [22, 3]]]]) g.p(col, pts);
+    g.r('#3a2418', 6, 4, 1, 1); g.r('#3a2418', 20, 12, 1, 1); g.r('#3a2418', 22, 7, 1, 1);
+  }),
+  ashes: () => paint(24, 14, g => {
+    g.e('#2a2630', 12, 7, 8, 4); g.e('#4a4650', 12, 7, 5, 2); g.l('#3a2418', [[7, 4], [16, 10]], 2); g.l('#241610', [[16, 4], [8, 10]], 2);
+    for (const [x, y] of [[3, 7], [6, 11], [12, 12], [18, 11], [21, 7], [18, 3], [12, 2], [6, 3]]) { g.e('#7a7684', x, y, 2, 1); g.r('#a29db0', x - 1, y - 1, 2, 1); }
+  }),
+  wheel: () => paint(19, 19, g => {
+    g.e('#3a2418', 9, 9, 9); g.e('#b9854a', 9, 9, 7); g.e('#241610', 9, 9, 5);
+    g.l('#b9854a', [[3, 9], [15, 9]]); g.l('#b9854a', [[9, 3], [9, 15]]); g.l('#b9854a', [[5, 5], [13, 13]]); g.e('#3a2418', 9, 9, 2);
+  }),
+};
+function drawRemains(z, solids) {
+  for (const d of campRemains(z)) {
+    if (!explored(z, d)) continue;
+    const img = sprite('remains|' + d.type, REMAINS[d.type]), draw = () => {
+      const [sx, sy] = scr(d.x, d.y);
+      if (d.r) shadow(d.x, d.y, d.r);
+      blitScenery(img, sx, sy, d.x + d.y, { lift: d.r ? 3 : 7 });
+    };
+    // flat things lie under whoever walks over them
+    solids.push({ d: d.r ? d.x + d.y : d.x + d.y - 2, f: draw });
+  }
+}
+
 // climbing aboard: up to the wagon, then gone under the canvas
 function stepWagonWalk(tr) {
   const p = G.p, o = tr.gate;

@@ -79,6 +79,7 @@ function killMob(m) {
     log(`${m.name}: sconfitto!`, 'r-unique');
     sfx('fanfare');
     openBossGates(z);
+    if (z.out) z.out.born = G.t; // the wagon drives in
     z.hazards = z.hazards.filter(h => !h.enemy);
     z.shots = z.shots.filter(s => !s.enemy);
     save();
