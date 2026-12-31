@@ -53,8 +53,10 @@ function enterFloor(idx, at) {
   questEvent('floor', idx + 1);
   save();
 }
-function enterTown() {
-  enterZone(makeTown());
+// next to your own portal when you come back through it, otherwise in the middle of the camp
+const BY_PORTAL = { x: 16.4, y: 12.1 };
+function enterTown(at) {
+  enterZone(makeTown(), at);
   refresh();
   save();
 }
@@ -81,7 +83,7 @@ function usePortal(o) {
     // remember the spot; the portal is used up
     p.world.portal = { idx: z.idx, x: p.x, y: p.y };
     z.campPortal = null;
-    return enterTown();
+    return enterTown(BY_PORTAL);
   }
   if (o.to === 'return') {
     const back = p.world.portal;
