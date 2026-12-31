@@ -35,7 +35,7 @@ Il colore della console si sceglie da Impostazioni > Aspetto.
 - Visti tutti i biomi, la mercante offre un incarico: abbattere 10 alberi (Bosco Antico e Palude) per avere il tavolo da costruzione, che trasforma il legno del deposito in materiali
 - La Gemma del Portale è tua dall'inizio e si risveglia dopo il primo guardiano e la fine del tutorial: apre quando vuoi un portale per l'accampamento; uscendo si torna dov'eri. Sconfitto il guardiano del bosco, un carretto riporta al campo
 - Tre salvataggi separati (personaggio e mondo), scelti dalla schermata iniziale
-- Salvataggio automatico nel browser, esportabile con un codice dalle impostazioni
+- Salvataggio automatico nel browser, esportabile e importabile come file
 
 ## Dungeon e accampamento
 - I piani restano come li hai scoperti; i mostri uccisi non tornano. La mercante vende la Campana della Rinascita (fa tornare mostri e materiali raccolti) e la Clessidra (dungeon nuovo)

@@ -630,23 +630,48 @@ function showMenu() {
   $('resume').onclick = unpause;
 }
 
-// Both run from a button release, which browsers require for the clipboard.
+// Saves travel as files. Both run from a button release, which browsers require for the file
+// picker and the share sheet.
 function showExport(goBack) {
-  const code = exportCode();
-  const done = text => {
-    screen(`<h2>Salvataggio</h2><p>${text}</p><button id="back">Indietro</button>`);
+  const text = exportText(), who = (myName() || 'salvataggio').replace(/[^\p{L}\p{N}_-]+/gu, '-');
+  const name = `ashendepths-${who}-${new Date().toISOString().slice(0, 10)}.json`;
+  const done = message => {
+    screen(`<h2>Salvataggio</h2><p>${message}</p><button id="back">Indietro</button>`);
     $('back').onclick = goBack;
   };
-  const manual = () => { window.prompt('Copia tutto questo codice:', code); done('Conserva il codice e importalo sull\'altro dispositivo.'); };
-  if (!navigator.clipboard) return manual();
-  navigator.clipboard.writeText(code).then(() => done('Codice copiato. Incollalo in una nota, poi importalo sull\'altro dispositivo.'), manual);
+  const download = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    done(`File scaricato: ${esc(name)}`);
+  };
+  // on a phone the share sheet lets you choose where it goes (Files, a message, the cloud)
+  const file = new File([text], name, { type: 'application/json' });
+  if (COMPUTER || !navigator.canShare || !navigator.canShare({ files: [file] })) return download();
+  navigator.share({ files: [file] }).then(() => done('File esportato.'), e => e.name === 'AbortError' ? goBack() : download());
 }
 function askImport(goBack) {
-  const text = window.prompt('Incolla il codice del salvataggio:');
-  if (!text) return;
-  const data = readCode(text);
+  // a controller's buttons are not allowed to open the file picker: a key or a touch is
+  if (navigator.userActivation && !navigator.userActivation.isActive) {
+    screen(`<h2>Importa</h2><p>Per scegliere il file premi ${keyName('a', 'A')} dalla tastiera o tocca lo schermo.</p><button id="pick">Scegli il file</button><button id="back">Indietro</button>`);
+    $('pick').onclick = () => askImport(goBack);
+    $('back').onclick = goBack;
+    return;
+  }
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,.txt,application/json,text/plain';
+  input.onchange = () => {
+    const file = input.files[0];
+    if (file) file.text().then(text => confirmImport(readCode(text), goBack), () => confirmImport(null, goBack));
+  };
+  input.click();
+}
+function confirmImport(data, goBack) {
   if (!data) {
-    screen(`<h2>Codice non valido</h2><p>Controlla di averlo copiato per intero.</p><button id="back">Indietro</button>`);
+    screen(`<h2>File non valido</h2><p>Scegli un file esportato da Ashen Depths.</p><button id="back">Indietro</button>`);
     $('back').onclick = goBack;
     return;
   }

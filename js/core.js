@@ -5,7 +5,7 @@
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
 const GOD_DAMAGE = 10;
-const VERSION = '2.58';
+const VERSION = '2.59';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -204,17 +204,21 @@ function loadSave() {
 
 // ---------- Moving a save to another device ----------
 const CODE_PREFIX = 'AD1.';
-function exportCode() {
+// what goes in the exported file
+function exportText() {
   save();
-  const bytes = new TextEncoder().encode(JSON.stringify({ save: loadSave(), options: OPTIONS }));
-  return CODE_PREFIX + btoa(Array.from(bytes, b => String.fromCharCode(b)).join(''));
+  return JSON.stringify({ save: loadSave(), options: OPTIONS });
 }
-// Returns the decoded data, or null if the text is not a valid code.
+// Reads an exported file, or the text code of older versions. Null if it is neither.
 function readCode(text) {
   try {
-    const t = String(text).replace(/\s+/g, '');
-    if (!t.startsWith(CODE_PREFIX)) return null;
-    const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.slice(CODE_PREFIX.length)), c => c.charCodeAt(0))));
+    let t = String(text).trim();
+    if (!t.startsWith('{')) {
+      t = t.replace(/\s+/g, '');
+      if (!t.startsWith(CODE_PREFIX)) return null;
+      t = new TextDecoder().decode(Uint8Array.from(atob(t.slice(CODE_PREFIX.length)), c => c.charCodeAt(0)));
+    }
+    const d = JSON.parse(t);
     return d && d.save && typeof d.save.equip === 'object' && Array.isArray(d.save.inv) ? d : null;
   } catch (e) { return null; }
 }
