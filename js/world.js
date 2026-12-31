@@ -251,6 +251,7 @@ function generateFloor(idx, meta) {
   z.start = { x: rooms[0].cx + .5, y: rooms[0].cy + .5 };
   const end = rooms[rooms.length - 1];
   z.exit = { x: end.cx + .5, y: end.cy + .5 };
+  z.up = upStairsAt(z.start);
 
   rooms.forEach((r, n) => {
     if (n === 0 || (meta.boss && n === rooms.length - 1)) return;

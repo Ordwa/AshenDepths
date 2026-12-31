@@ -242,7 +242,7 @@ function interactTarget() {
   if (z.mobs.some(m => m.hp > 0 && dist(m, p) < 6 && lineClear(p, m))) return null;
   const npc = nearNpc();
   if (npc) return { o: npc, talk: npc.type === 'vendor' };
-  const gate = [z.portal, z.campPortal].find(o => o && dist(o, p) < 1.8);
+  const gate = [z.portal, z.campPortal, z.up].find(o => o && dist(o, p) < 1.8);
   if (gate) return { o: gate };
   const drop = z.drops.find(d => (d.type === 'item' || d.dropped) && dist(d, p) < 2.5);
   return drop ? { o: drop } : null;
@@ -252,7 +252,7 @@ const currentTarget = () => G.mode === 'play' && !openPanel && !G.p.sitting && !
 // Glow on the ground under an object that can be used (drawn before the objects).
 function drawHighlight() {
   const t = currentTarget();
-  if (!t || t.talk || t.o.to === 'next') return;
+  if (!t || t.talk || t.o.to === 'next' || t.o.to === 'up') return;
   const pulse = .5 + .5 * Math.sin(G.t * 6);
   ctx.fillStyle = `rgba(255,214,110,${.22 + pulse * .18})`; groundEllipse(t.o.x, t.o.y, .62); ctx.fill();
   ctx.strokeStyle = `rgba(255,236,170,${.7 + pulse * .3})`; ctx.lineWidth = 2; groundEllipse(t.o.x, t.o.y, .62 + pulse * .08); ctx.stroke();
@@ -336,6 +336,7 @@ function render() {
 
   drawHighlight();
   if (z.town) { drawFireLight(z); z.decor.forEach(d => solids.push({ d: d.x + d.y, f: () => drawDecor(d) })); }
+  if (z.up && explored(z, z.up)) drawUpStairs(z, solids);
   if (z.portal && z.portal.to === 'next') { if (explored(z, z.portal)) stairPosts(z, solids); }
   else if (z.portal) solids.push(z.portal.to === 'entrance' ? { d: GATE.x + GATE.y, f: () => drawGate(z.portal) } : { d: z.portal.x + z.portal.y, f: () => drawPortal(z.portal) });
   if (z.campPortal && explored(z, z.campPortal)) solids.push({ d: z.campPortal.x + z.campPortal.y, f: () => drawPortal(z.campPortal) });
@@ -416,14 +417,14 @@ function render() {
 // ---------- Going down a floor ----------
 // The dark closes in a circle, a card names the floor you are reaching, then it opens again.
 const DESCENT = { close: .4, card: .85, open: .4 };
-const walkTime = tr => !tr.from ? 0 : tr.gate.to === 'next' ? STAIR_WALK : ENTER.walk;
+const walkTime = tr => !tr.from ? 0 : tr.gate.to === 'entrance' ? ENTER.walk : STAIR_WALK;
 function startDescent(gate) {
   if (G.trans) return;
   if (window.NO_SCENES) return usePortal(gate); // tests walk through at once
   releaseActions(); stick.x = stick.y = 0;
   G.p.inv_t = 3; G.p.act = null;
   G.trans = { t: 0, gate, done: false };
-  if (gate.to === 'entrance' || gate.to === 'next') G.trans.from = { x: G.p.x, y: G.p.y };
+  if (gate.to === 'entrance' || gate.to === 'next' || gate.to === 'up') G.trans.from = { x: G.p.x, y: G.p.y };
   sfx('portal');
 }
 function stepDescent(dt) {
@@ -431,7 +432,7 @@ function stepDescent(dt) {
   if (!tr) return;
   tr.t += dt;
   G.p.inv_t = Math.max(G.p.inv_t, 1.5);
-  if (tr.from && !tr.done && (tr.gate.to === 'next' ? stepStairWalk(tr) : stepGateWalk(tr))) return;
+  if (tr.from && !tr.done && (tr.gate.to === 'next' ? stepStairWalk(tr) : tr.gate.to === 'up' ? stepUpWalk(tr) : stepGateWalk(tr))) return;
   const t = tr.t - walkTime(tr);
   if (!tr.done && t >= DESCENT.close) {
     tr.done = true;
@@ -511,6 +512,9 @@ function mapIcon(g, kind, color) {
       g.fillStyle = dark; g.beginPath(); g.moveTo(-3.5, 9); g.lineTo(-3.5, 0); g.arc(0, 0, 3.5, Math.PI, 0); g.lineTo(3.5, 9); g.closePath(); g.fill(); break;
     case 'stairs': // way down: steps
       g.fillStyle = color; g.beginPath(); [[-10, -8], [-3, -8], [-3, -2], [4, -2], [4, 4], [10, 4], [10, 9], [-10, 9]].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fill(); g.stroke(); break;
+    case 'upstairs': // way back: steps with an arrow
+      g.fillStyle = color; g.beginPath(); [[-10, 9], [-10, 4], [-4, 4], [-4, -1], [2, -1], [2, -6], [10, -6], [10, 9]].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fill(); g.stroke();
+      poly(color, [[-6, -10], [-1, -4], [-11, -4]]); break;
     case 'camp': poly('#ffb15c', [[0, -9], [10, 8], [-10, 8]]); poly(dark, [[0, 0], [3.5, 8], [-3.5, 8]]); break; // tent
     case 'shop': disc('#f2c230', 0, 0, 9); g.fillStyle = '#8a5e08'; g.fillRect(-1.8, -5, 3.6, 10); break; // coin
     case 'stash': case 'chest': box('#a26b36', -9, -3, 18, 11); box('#c4853f', -9, -8, 18, 5); box('#ffd76a', -2, -4, 4, 6); break;
@@ -592,6 +596,7 @@ function drawMinimap(canvas = mm, big = false) {
   const heading = f => Math.atan2((Math.cos(f) + Math.sin(f)) / 2, Math.cos(f) - Math.sin(f));
   z.drops.forEach(d => { if (d.type === 'item' && (d.item.rarity === 'unique' || d.item.rarity === 'rare')) mark(d, 'loot', RARITY_COLOR[d.item.rarity], .7); });
   z.mobs.forEach(m => { if (seen(m) && m.rank !== 'boss') mark(m, 'foe', m.rank === 'rare' ? '#f0de63' : '#ff5b4a', m.rank === 'rare' ? .8 : .55); });
+  if (z.up && seen(z.up)) mark(z.up, 'upstairs', '#8fe08f');
   if (z.town) mark(z.portal, 'door', '#6fd0ff');
   else if (foundStairs(z)) {
     if (z.portal) mark(z.portal, 'stairs', '#6fd0ff');

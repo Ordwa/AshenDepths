@@ -76,9 +76,13 @@ function stairPosts(z, solids) {
 // the hero cannot walk over the opening (but is never trapped by one appearing underfoot)
 function intoStairs(e, x, y) {
   const o = G.zone.portal;
-  if (e !== G.p || !o || o.to !== 'next' || G.trans) return false;
-  const half = STAIR.side / 2 - .1, inside = (px, py) => Math.abs(px - o.x) < half && Math.abs(py - o.y) < half;
-  return inside(x, y) && !inside(e.x, e.y);
+  if (e !== G.p || G.trans) return false;
+  const half = STAIR.side / 2 - .1;
+  // neither over the opening going down, nor through the flight going up
+  return [o && o.to === 'next' && o, G.zone.up].some(s => {
+    const inside = (px, py) => Math.abs(px - s.x) < half && Math.abs(py - s.y) < half;
+    return !!s && inside(x, y) && !inside(e.x, e.y);
+  });
 }
 
 // Walking down: to the open side, then step by step into the dark. Returns true while it lasts.
@@ -93,5 +97,46 @@ function stepStairWalk(tr) {
   p.x = x; p.y = y;
   tr.sink = Math.floor(k2 * 6) * 6; // one step at a time, in game units
   tr.fade = 1 - clamp((k2 - .6) / .4, 0, 1);
+  return true;
+}
+
+// ---------- The way back up ----------
+// A flight of steps rising from the floor, next to where you come in: to the floor above, or to camp.
+const UP_STEPS = 5, UP_RISE = 5; // art pixels per step
+const upStairsAt = start => ({ x: start.x - 2, y: start.y - 2, to: 'up' });
+
+function upSprite(key, theme) {
+  return sprite('upstairs|' + key, () => paint(52, 58, g => {
+    const [top, mid, dark] = theme.wall, S = STAIR.side, d = S / UP_STEPS;
+    const P = (u, v, h) => [26 + (u - v) * 12, 30 + (u + v) * 6 - h];
+    for (let i = UP_STEPS - 1; i >= 0; i--) { // the highest and farthest first
+      const front = S - i * d, back = front - d, h = (i + 1) * UP_RISE;
+      g.p(shade(dark, .85), [P(S, back, 0), P(S, front, 0), P(S, front, h), P(S, back, h)]); // side
+      g.p(mid, [P(0, front, 0), P(S, front, 0), P(S, front, h), P(0, front, h)]);             // riser
+      g.p(top, [P(0, back, h), P(S, back, h), P(S, front, h), P(0, front, h)]);              // tread
+      g.l(shade(dark, .7), [P(0, front, h - UP_RISE), P(S, front, h - UP_RISE)]);
+    }
+  }));
+}
+function drawUpStairs(z, solids) {
+  const o = z.up, [x, y] = stairOrigin(o);
+  solids.push({ d: o.x + o.y, f: () => {
+    const [sx, sy] = scr(x, y), img = upSprite(z.themeKey, z.theme);
+    blitScenery(img, sx - 27 * U + img.width * U / 2, sy - 31 * U + img.height * U, o.x + o.y);
+  } });
+  if (!(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say(z.idx ? 'Sali' : 'Torna al campo', lx, ly - 90, '#cdeeff', '13px Georgia') }); }
+}
+// going up: to the foot of the flight, then step by step upwards
+function stepUpWalk(tr) {
+  const p = G.p, o = tr.gate;
+  if (tr.t >= STAIR_WALK) return false;
+  const foot = { x: o.x, y: o.y + STAIR.side / 2 + .2 }, head = { x: o.x, y: o.y - .4 };
+  const k = clamp(tr.t / .4, 0, 1), k2 = clamp((tr.t - .4) / (STAIR_WALK - .4), 0, 1);
+  const x = tr.from.x + (foot.x - tr.from.x) * k + (head.x - foot.x) * k2;
+  const y = tr.from.y + (foot.y - tr.from.y) * k + (head.y - foot.y) * k2;
+  if (Math.hypot(x - p.x, y - p.y) > .001) p.face = Math.atan2(y - p.y, x - p.x);
+  p.x = x; p.y = y;
+  tr.sink = -Math.ceil(k2 * UP_STEPS) * UP_RISE * U; // one step at a time
+  tr.fade = 1 - clamp((k2 - .65) / .35, 0, 1);
   return true;
 }

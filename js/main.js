@@ -65,7 +65,11 @@ function enterZone(z, at) {
 function enterFloor(idx, at) {
   const p = G.p;
   p.zoneIdx = idx;
-  enterZone(makeZone(idx), at);
+  const zone = makeZone(idx);
+  // coming from below you appear beside the stairs that lead back down
+  if (at === FROM_BELOW) { const down = zone.portal || zone.exit; at = { x: down.x, y: down.y + 1.7 }; }
+  enterZone(zone, at);
+  if (!walkable(p.x, p.y)) { p.x = G.zone.start.x; p.y = G.zone.start.y; }
   refresh(); // the biome may weaken the character
   log(`${G.zone.biome}: ${G.zone.name}`, 'r-rare');
   const d = debuff();
@@ -73,6 +77,7 @@ function enterFloor(idx, at) {
   questEvent('floor', idx + 1);
   save();
 }
+const FROM_BELOW = {}; // see enterFloor
 // next to your own portal when you come back through it, otherwise in the middle of the camp
 const BY_PORTAL = { x: 17.2, y: 12.8 };
 function enterTown(at) {
@@ -110,6 +115,10 @@ function usePortal(o) {
   if (o.to === 'entrance' && !p.equip.weapon) return log('Prima scegli un\'arma.');
   if (o.to === 'return' && !p.equip.weapon) return log('Prima scegli un\'arma.');
   sfx('portal');
+  if (o.to === 'up') {
+    if (z.idx > 0) return enterFloor(z.idx - 1, FROM_BELOW);
+    return enterTown({ x: GATE.door, y: GATE.y + 1.6 }); // out of the gate
+  }
   if (o.to === 'town') {
     // the way back is this gate; only the owner of the world has a portal of their own
     if (!NET.home) p.world.portal = { idx: z.idx, x: o.x, y: o.y };
@@ -143,10 +152,10 @@ function interact() {
     save();
     return sfx('rare');
   }
-  const gate = [z.portal, z.campPortal].find(o => o && dist(o, p) < 1.8);
+  const gate = [z.portal, z.campPortal, z.up].find(o => o && dist(o, p) < 1.8);
   if (gate) {
     // going down (or back down) has its little scene; a locked entrance just says why
-    if ((gate.to === 'next' || gate.to === 'entrance' || gate.to === 'return') && p.equip.weapon) return startDescent(gate);
+    if ((gate.to === 'next' || gate.to === 'up' || gate.to === 'entrance' || gate.to === 'return') && p.equip.weapon) return startDescent(gate);
     return usePortal(gate);
   }
   const d = z.drops.filter(d => dist(d, p) < 2.5 && (d.type === 'item' || d.dropped)).sort((a, b) => dist(a, p) - dist(b, p))[0];
