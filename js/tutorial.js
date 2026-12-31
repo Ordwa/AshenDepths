@@ -27,8 +27,6 @@ const LESSONS = [
     text: () => `Avvicinati e premi ${btn('a', 'A')} per raccoglierlo. Oro e pozioni si prendono camminandoci sopra.` },
   { id: 'potion', when: () => inDungeon() && G.p.life < G.p.stats.maxLife * .75 && G.p.supplies.life, done: () => !!G.p.map.y, title: 'Cura al volo',
     text: () => `Nell'inventario scegli l'ampolla e "Assegna a ${btn('y', 'Y')}": poi ti curi con ${btn('y', 'Y')} mentre combatti.` },
-  { id: 'weapon', when: () => G.zone.town && !G.p.equip.weapon, done: () => !!G.p.equip.weapon, title: 'Benvenuto all\'Ultimo Fuoco',
-    text: () => `Muoviti con ${onDesk() ? 'i tasti di movimento' : 'la levetta'}. Il forziere in basso a destra contiene le armi: avvicinati e premi ${btn('a', 'A')}. L'arma decide come combatti.` },
   { id: 'enter', when: () => G.zone.town && G.p.equip.weapon && !G.p.bestiary.oldoak, done: () => !G.zone.town, title: 'Il dungeon',
     text: () => `Il portone in alto a destra porta giù. Avvicinati e premi ${btn('a', 'A')}.` },
   { id: 'attack', when: () => inDungeon() && !G.p.kills, done: () => G.p.kills > 0, title: 'Combattere',

@@ -12,12 +12,11 @@ function startGame(cont) {
   if (cont && p.world && p.world.layout !== WORLD_LAYOUT) { Object.assign(p.world, { layout: WORLD_LAYOUT, dead: {}, chests: {}, prayed: {}, seen: {}, ground: {}, stairs: {}, portal: null }); p.atCamp = true; p.pos = null; p.zoneIdx = 0; }
   p.world = Object.assign(newWorld(), p.world);
   p.quest = p.quest || newQuestState(0);
-  p.taken = chestMemory(p);
   relicSkills([...Object.values(p.equip), ...p.inv, ...(p.world.stash || [])]);
-  if (!cont) { takeWeapon('sword'); $('log').innerHTML = ''; } // ...but for a sword
   p.map = quickSlotFrom(p.map || {});
   // quests saved under the old reward rules get a new, fairer reward
   if (p.quest.rules !== REWARD_RULES) Object.assign(p.quest, { reward: rollReward(p.quest.i), rules: REWARD_RULES });
+  giveSword(p); // ...but for a sword
   refresh();
   // life and mana carry over, so reloading is not a free heal
   p.life = cont && p.life > 1 ? Math.min(p.life, p.stats.maxLife) : p.stats.maxLife;
@@ -88,32 +87,20 @@ function enterTown(at) {
   refresh();
   save();
 }
-// The camp chest holds one of each starting weapon: every one can be taken only once.
-const ARMORY = [['sword', 'Spada'], ['staff', 'Bastone'], ['bow', 'Arco']];
-function takeWeapon(slot) {
-  const p = G.p, old = p.equip.weapon;
-  if (p.taken[slot]) return log('L\'hai già presa dal forziere.');
-  if (old) {
-    if (bagFull(p)) return log('Borsa piena.');
-    p.inv.push(old);
-  }
-  p.taken[slot] = true;
-  p.equip.weapon = makeItem({ slot, ilvl: 1, rarity: 'normal', baseIdx: 0 });
+// Everyone starts as a warrior: bows and staves are only found in the dungeon. A character with
+// no weapon anywhere (new, or just reset) is handed the starting sword, which cannot be thrown away.
+function giveSword(p) {
+  const armed = [p.equip.weapon, ...p.inv, ...(p.world.stash || [])].some(it => it && WPN.includes(it.slot));
+  if (p.equip.weapon || (armed && p.tutorial !== null)) return;
+  const spare = p.inv.findIndex(it => WPN.includes(it.slot));
+  if (spare >= 0) { p.equip.weapon = p.inv.splice(spare, 1)[0]; return; }
+  p.equip.weapon = makeItem({ slot: 'sword', ilvl: 1, rarity: 'normal', baseIdx: 0 });
   p.equip.weapon.starter = true;
-  refresh();
-  log(`Impugni: ${p.equip.weapon.name}.`, 'up');
-  sfx('loot'); save();
-}
-// characters from before the chest already hold a starting weapon
-function chestMemory(p) {
-  const taken = p.taken || {};
-  for (const it of [p.equip.weapon, ...p.inv, ...(p.world.stash || [])]) if (it && it.starter) taken[it.slot] = true;
-  return taken;
 }
 function usePortal(o) {
   const p = G.p, z = G.zone;
-  if (o.to === 'entrance' && !p.equip.weapon) return log('Prima scegli un\'arma.');
-  if (o.to === 'return' && !p.equip.weapon) return log('Prima scegli un\'arma.');
+  if (o.to === 'entrance' && !p.equip.weapon) return log('Prima impugna un\'arma.');
+  if (o.to === 'return' && !p.equip.weapon) return log('Prima impugna un\'arma.');
   sfx('portal');
   if (o.to === 'up') {
     if (z.idx > 0) return enterFloor(z.idx - 1, FROM_BELOW);
@@ -136,7 +123,6 @@ const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p)
 function interact() {
   const p = G.p, z = G.zone, npc = nearNpc();
   if (npc) {
-    if (npc.type === 'armory') { showArmory(); return sfx('ok'); }
     if (npc.type === 'vendor') return togglePanel('vendor');
     if (npc.type === 'stash') return togglePanel('stash');
     if (npc.type === 'fire') { p.sitting = true; sfx('ok'); return log('Ti siedi al falò.', 'up'); }

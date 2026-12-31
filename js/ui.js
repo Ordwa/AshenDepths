@@ -459,7 +459,7 @@ const RESETS = {
     apply: s => ({ zoneIdx: s.zoneIdx, world: s.world, atCamp: true }) },
   world: { label: 'Resetta il mondo', warn: 'Dungeon nuovo di zecca e deposito svuotato. Il personaggio resta com\'è.',
     apply: s => ({ ...s, world: null, zoneIdx: 0, atCamp: true }) },
-  both: { label: 'Resetta entrambi', warn: 'Si cancella tutto e ricominci da zero.' },
+  both: { label: 'Nuova partita', warn: 'Si cancella tutto e ricominci da zero.' },
 };
 function showReset() {
   screen(`<h2>Nuova partita</h2><div class="menu">${Object.entries(RESETS).map(([k, r]) => `<button data-reset="${k}">${r.label}</button>`).join('')}
@@ -591,13 +591,4 @@ function confirmGate(kind) {
 function showDeath() {
   screen(`<h1 style="color:#c33">SEI CADUTO</h1><button id="respawn">Torna all'accampamento</button>`);
   $('respawn').onclick = () => { screen(''); G.mode = 'play'; enterTown(); };
-}
-
-// The weapon chest in camp.
-function showArmory() {
-  const taken = G.p.taken;
-  screen(`<h2>Forziere delle armi</h2><div class="menu">${ARMORY.map(([slot, name]) => `<button data-weapon="${slot}" ${taken[slot] ? 'disabled' : ''}>${itemIcon({ slot })} ${name}${taken[slot] ? ' · già presa' : ''}</button>`).join('')}
-    <div class="hint">Ogni arma si può prendere una volta sola.</div><button id="resume">Chiudi</button></div>`);
-  $('screen').querySelectorAll('[data-weapon]').forEach(b => b.onclick = () => { unpause(); takeWeapon(b.dataset.weapon); });
-  $('resume').onclick = unpause;
 }

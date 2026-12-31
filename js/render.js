@@ -224,7 +224,6 @@ function drawNpc(n) {
   if (n.type === 'statue') { drawSanctuary(n, sx, sy); return say(n.used ? 'Santuario spento' : n.name, sx, sy - 112, '#ffe9a0'); }
   shadow(n.x, n.y, .45);
   if (n.type === 'vendor') blit(prop('merchant', Math.floor(G.t * 3) % 2), sx, sy, { lift: 4 });
-  else if (n.type === 'armory') blit(prop('chest', ARMORY.every(([slot]) => G.p.taken[slot])), sx, sy, { lift: 3 });
   else blit(prop('chest', !!n.open), sx, sy, { lift: 3 });
   if (!n.open) say(n.name, sx, sy - (n.type === 'vendor' ? 90 : 52), '#e8dcb8');
 }
@@ -603,7 +602,7 @@ function drawMinimap(canvas = mm, big = false) {
     else if (z.exit) mark(z.exit, 'stairs', '#ff7a3a'); // still guarded
   }
   if (z.campPortal && seen(z.campPortal)) mark(z.campPortal, 'camp');
-  const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', armory: 'chest', travel: 'travel', statue: 'statue' };
+  const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', travel: 'travel', statue: 'statue' };
   z.npcs.forEach(n => { if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type], null, .9); });
   z.mobs.forEach(m => { if (seen(m) && m.rank === 'boss') mark(m, 'boss', null, 1.25); });
   if (otherIn(z)) mark(NET.other, 'hero', '#9fe8ff', .9, heading(NET.other.face));

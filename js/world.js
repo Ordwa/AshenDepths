@@ -148,7 +148,7 @@ function emptyZone(W) {
 }
 
 // where things stand in camp
-const CAMP = { merchant: { x: 6.8, y: 12.4 }, hut: { x: 5.6, y: 15.8 }, stash: { x: 6.8, y: 15.6 }, armory: { x: 19.6, y: 14.4 }, stone: { x: 9.2, y: 8.6 } };
+const CAMP = { merchant: { x: 6.8, y: 12.4 }, hut: { x: 5.6, y: 15.8 }, stash: { x: 6.8, y: 15.6 }, stone: { x: 9.2, y: 8.6 } };
 
 function makeTown() {
   const z = emptyZone(26);
@@ -174,12 +174,11 @@ function makeTown() {
   // the dungeon gate takes the ground it is built on, and no tree grows against it
   for (let y = GATE.y - GATE.depth; y < GATE.y; y++) for (let x = GATE.x; x < GATE.x + GATE.w; x++) z.map[y * 26 + x] = 0;
   z.decor = z.decor.filter(d => d.type !== 'tree' || Math.hypot(d.x - GATE.door, d.y - GATE.y + 1) > 4);
-  // upper left (facing the gate): merchant and storage; lower right: the weapon chest
+  // upper left (facing the gate): merchant and storage
   z.npcs.push({ ...CAMP.merchant, name: 'Mirel - Merchant', type: 'vendor' });
   z.npcs.push({ ...CAMP.stash, name: 'Deposito', type: 'stash' });
   z.npcs.push({ x: 12.5, y: 13.5, name: '', type: 'fire' });
   z.npcs.push({ ...CAMP.stone, name: '', type: 'travel' });
-  z.npcs.push({ ...CAMP.armory, name: 'Forziere delle armi', type: 'armory' });
   // the way down: a gate in the rock, on the upper right side of the clearing
   z.portal = { x: GATE.door, y: GATE.y + .5, to: 'entrance', label: 'Ingresso del dungeon' };
   const back = G.p.world.portal;
