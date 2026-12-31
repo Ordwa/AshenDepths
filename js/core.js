@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '2.18';
+const VERSION = '2.19';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -58,7 +58,7 @@ const classOf = p => p.equip.weapon ? classOfWeapon(p.equip.weapon.slot) : 'none
 function newPlayer() {
   return {
     cls: 'none', gold: 0, zoneIdx: 0, deaths: 0, kills: 0, atCamp: false, world: null, quest: null, bestiary: {},
-    equip: {}, inv: [],
+    equip: {}, inv: [], taken: {},
     supplies: { gem: 1, life: 1 }, map: {}, relicMiss: {}, life: 1, mana: 1, es: 0,
     x: 0, y: 0, r: .35, face: 0, act: null, cds: {}, roll: null, rollCd: 0, buff: 0, hurtT: 0, stun: 0, chill: 0, inv_t: 0,
   };

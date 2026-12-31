@@ -200,7 +200,7 @@ function itemSheet(it, inBag, slotName) {
   const p = G.p, old = inBag ? p.equip[equipSlotFor(it)] : null;
   const usable = it.skill && CLASSES[p.cls].skills.includes(it.skill);
   openSheet(`<div class="acts">
-      <button data-a="use">${inBag ? 'Equipaggia' : 'Togli'}</button><button data-a="drop">Getta</button><button data-a="x">Chiudi</button></div>
+      <button data-a="use">${inBag ? 'Equipaggia' : 'Togli'}</button>${it.starter ? '' : '<button data-a="drop">Getta</button>'}<button data-a="x">Chiudi</button></div>
     ${usable ? (inBag ? `<div class="hint">Equipaggialo per assegnarlo a ${keyName('y', 'Y')}.</div>` : mapButtons({ skill: it.skill })) : ''}
     ${old ? compareTips(old, it) : itemTip(it, inBag ? '' : 'Indossato')}`, data => {
     if (data.map) { toggleMap(data.map, { skill: it.skill }); renderPanel(); return itemSheet(it, inBag, slotName); }
@@ -281,7 +281,9 @@ function renderStash() {
     updateHud(); save(); if (openPanel) renderPanel();
   };
   // what "Getta" does for the thing in a cell, whichever side it is on
-  const discard = el => () => {
+  // the chest weapons cannot be thrown away: they are given only once
+  const starter = el => (el.hasAttribute('data-box') && w.stash[el.getAttribute('data-box')]?.starter) || (el.hasAttribute('data-bag') && p.inv[el.getAttribute('data-bag')]?.starter);
+  const discard = el => starter(el) ? null : () => {
     if (NET.home && el.hasAttribute('data-box')) return netSend({ t: 'stashTake', uid: w.stash[el.getAttribute('data-box')].uid, then: 'drop' });
     if (NET.home && el.hasAttribute('data-box-sup')) return netSend({ t: 'stashTake', kind: el.getAttribute('data-box-sup'), then: 'drop' });
     for (const [attr, list] of [['data-box', w.stash], ['data-bag', p.inv]])
@@ -295,7 +297,7 @@ function renderStash() {
     el.quick = () => transfer(el);
     el.onclick = () => {
       const extra = action && action(el), bin = discard(el);
-      openSheet(`${html}<div class="acts"><button data-a="move">${label}</button>${extra ? `<button data-a="act">${extra[0]}</button>` : ''}<button data-a="drop">Getta</button><button data-a="x">Chiudi</button></div>`,
+      openSheet(`${html}<div class="acts"><button data-a="move">${label}</button>${extra ? `<button data-a="act">${extra[0]}</button>` : ''}${bin ? '<button data-a="drop">Getta</button>' : ''}<button data-a="x">Chiudi</button></div>`,
         data => { if (data.a === 'move') transfer(el); else if (data.a === 'act') extra[1](); else if (data.a === 'drop') bin(); });
     };
   });
@@ -534,4 +536,13 @@ function confirmGate(kind) {
 function showDeath() {
   screen(`<h1 style="color:#c33">SEI CADUTO</h1><button id="respawn">Torna all'accampamento</button>`);
   $('respawn').onclick = () => { screen(''); G.mode = 'play'; enterTown(); };
+}
+
+// The weapon chest in camp.
+function showArmory() {
+  const taken = G.p.taken;
+  screen(`<h2>Forziere delle armi</h2><div class="menu">${ARMORY.map(([slot, name]) => `<button data-weapon="${slot}" ${taken[slot] ? 'disabled' : ''}>${itemIcon({ slot })} ${name}${taken[slot] ? ' · già presa' : ''}</button>`).join('')}
+    <div class="hint">Ogni arma si può prendere una volta sola.</div><button id="resume">Chiudi</button></div>`);
+  $('screen').querySelectorAll('[data-weapon]').forEach(b => b.onclick = () => { unpause(); takeWeapon(b.dataset.weapon); });
+  $('resume').onclick = unpause;
 }

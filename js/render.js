@@ -220,13 +220,13 @@ function drawSanctuary(n, sx, sy) {
 function drawNpc(n) {
   const [sx, sy] = scr(n.x, n.y);
   if (n.type === 'fire' || n.type === 'travel') return;
-  if (n.type === 'stash') { const [hx, hy] = scr(14.8, 20.8); return say(n.name, hx, hy - 118, '#e8dcb8'); }
+  if (n.type === 'stash') { const [hx, hy] = scr(CAMP.hut.x, CAMP.hut.y); return say(n.name, hx, hy - 118, '#e8dcb8'); }
   if (n.type === 'statue') { drawSanctuary(n, sx, sy); return say(n.used ? 'Santuario spento' : n.name, sx, sy - 112, '#ffe9a0'); }
   shadow(n.x, n.y, .45);
   if (n.type === 'vendor') blit(prop('merchant', Math.floor(G.t * 3) % 2), sx, sy, { lift: 4 });
-  else if (n.type === 'weapon') blit(prop('stand', n.wpn), sx, sy, { lift: 4 });
+  else if (n.type === 'armory') blit(prop('chest', ARMORY.every(([slot]) => G.p.taken[slot])), sx, sy, { lift: 3 });
   else blit(prop('chest', !!n.open), sx, sy, { lift: 3 });
-  if (!n.open) say(n.name, sx, sy - (n.type === 'vendor' ? 90 : n.type === 'weapon' ? 62 : 52), '#e8dcb8');
+  if (!n.open) say(n.name, sx, sy - (n.type === 'vendor' ? 90 : 52), '#e8dcb8');
 }
 
 function drawPortal(o) {
@@ -554,8 +554,8 @@ function drawMinimap(canvas = mm, big = false) {
   if (z.portal) mark(z.portal, 'door', '#6fd0ff');
   else if (z.exit) mark(z.exit, 'door', '#ff7a3a');
   if (z.campPortal && seen(z.campPortal)) mark(z.campPortal, 'camp');
-  const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', weapon: 'weapon', travel: 'travel', statue: 'statue' };
-  z.npcs.forEach(n => { if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type], null, n.type === 'weapon' ? .8 : .9); });
+  const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', armory: 'chest', travel: 'travel', statue: 'statue' };
+  z.npcs.forEach(n => { if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type], null, .9); });
   z.mobs.forEach(m => { if (seen(m) && m.rank === 'boss') mark(m, 'boss', null, 1.25); });
   if (otherIn(z)) mark(NET.other, 'hero', '#9fe8ff', .9, heading(NET.other.face));
   mark(p, 'hero', '#fff', .9, heading(p.face));

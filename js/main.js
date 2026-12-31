@@ -9,6 +9,7 @@ function startGame(cont) {
   G.zone = null; // nothing from the previous game carries over
   p.world = Object.assign(newWorld(), p.world);
   p.quest = p.quest || newQuestState(0);
+  p.taken = chestMemory(p);
   p.map = quickSlotFrom(p.map || {});
   // quests saved under the old reward rules get a new, fairer reward
   if (p.quest.rules !== REWARD_RULES) Object.assign(p.quest, { reward: rollReward(p.quest.i), rules: REWARD_RULES });
@@ -32,7 +33,7 @@ function startGame(cont) {
     drawMinimap();
   }
   if (!cont) {
-    log(`Scegli un'arma: avvicinati e premi ${keyName('a', 'A')}.`, 'up');
+    log(`Prendi un'arma dal forziere: avvicinati e premi ${keyName('a', 'A')}.`, 'up');
     log(onDesk() ? `WASD per muoverti, clic sinistro attacca, clic destro attacco secondario, ${keyName('b', 'B')} schiva. ${keyName('start', 'I')} per l'inventario, ${keyName('menu', 'Esc')} per il resto.`
       : 'Levetta per muoverti, A attacca, X attacco secondario, B schiva. START per l\'inventario, MENU per il resto.');
     log('Poi parla con Mirel: ha un incarico per te.');
@@ -78,20 +79,27 @@ function enterTown(at) {
   refresh();
   save();
 }
-// Swaps the weapon in hand for one from the camp rack.
+// The camp chest holds one of each starting weapon: every one can be taken only once.
+const ARMORY = [['sword', 'Spada'], ['staff', 'Bastone'], ['bow', 'Arco']];
 function takeWeapon(slot) {
   const p = G.p, old = p.equip.weapon;
-  if (old && old.slot === slot) return log('La stai già impugnando.');
-  // rack weapons are not kept: only weapons found in the dungeon go to the bag
-  if (old && !old.starter) {
+  if (p.taken[slot]) return log('L\'hai già presa dal forziere.');
+  if (old) {
     if (bagFull(p)) return log('Borsa piena.');
     p.inv.push(old);
   }
+  p.taken[slot] = true;
   p.equip.weapon = makeItem({ slot, ilvl: 1, rarity: 'normal', baseIdx: 0 });
   p.equip.weapon.starter = true;
   refresh();
   log(`Impugni: ${p.equip.weapon.name}.`, 'up');
   sfx('loot'); save();
+}
+// characters from before the chest already hold a starting weapon
+function chestMemory(p) {
+  const taken = p.taken || {};
+  for (const it of [p.equip.weapon, ...p.inv, ...(p.world.stash || [])]) if (it && it.starter) taken[it.slot] = true;
+  return taken;
 }
 function usePortal(o) {
   const p = G.p, z = G.zone;
@@ -115,7 +123,7 @@ const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p)
 function interact() {
   const p = G.p, z = G.zone, npc = nearNpc();
   if (npc) {
-    if (npc.type === 'weapon') return takeWeapon(npc.wpn);
+    if (npc.type === 'armory') { showArmory(); return sfx('ok'); }
     if (npc.type === 'vendor') return togglePanel('vendor');
     if (npc.type === 'stash') return togglePanel('stash');
     if (npc.type === 'fire') { p.sitting = true; sfx('ok'); return log('Ti siedi al falò.', 'up'); }
