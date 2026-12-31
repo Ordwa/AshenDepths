@@ -130,6 +130,17 @@ const MONSTERS = {
   bloat:   { name: 'Gonfio', hp: 22, dmg: 16, spd: 3, r: .45, color: '#9fbf3f', h: 26, ai: 'bomb', range: 1.3, wind: .65, elem: 'fire' },
   hound:   { name: 'Segugio', hp: 30, dmg: 10, spd: 3.1, r: .4, color: '#5f6f8f', h: 22, ai: 'lunge', range: 5, wind: .5 },
 };
+// What each kind of monster can leave behind: it fits what it is. Bows come only from the skeleton
+// archers and staves only from cultists. Guardians, chests and the merchant have no such limit.
+const MONSTER_LOOT = {
+  raider: ['sword', 'helmet', 'chest', 'belt'],
+  skitter: ['gloves', 'boots', 'ring'],
+  archer: ['bow', 'gloves', 'boots'],
+  cultist: ['staff', 'amulet', 'ring'],
+  brute: ['sword', 'chest', 'helmet', 'belt'],
+  bloat: ['amulet', 'belt', 'chest'],
+  hound: ['boots', 'gloves', 'belt'],
+};
 const RARE_MODS = {
   fast: { n: 'Veloce' }, armored: { n: 'Corazzato' }, burning: { n: 'Ardente' }, freezing: { n: 'Gelido' },
   shocking: { n: 'Folgorante' }, regen: { n: 'Rigenerante' }, volatile: { n: 'Instabile' }, mighty: { n: 'Possente' },

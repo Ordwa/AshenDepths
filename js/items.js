@@ -79,8 +79,10 @@ function giveActive(it, cls) {
   return it;
 }
 
-function makeUnique(ilvl, cls) {
-  const list = UNIQUES.filter(u => !WPN.includes(u.slot) || !CLASSES[cls].weapon || u.slot === CLASSES[cls].weapon);
+// `pool`: only these kinds of item (null if there is no unique among them)
+function makeUnique(ilvl, cls, pool) {
+  const list = UNIQUES.filter(u => pool ? pool.includes(u.slot) : !WPN.includes(u.slot) || !CLASSES[cls].weapon || u.slot === CLASSES[cls].weapon);
+  if (!list.length) return null;
   const u = pick(list);
   const it = makeItem({ slot: u.slot, ilvl, rarity: 'normal', baseIdx: u.base });
   it.rarity = 'unique';
@@ -91,14 +93,18 @@ function makeUnique(ilvl, cls) {
   return it;
 }
 
-function randomDrop(ilvl, bonus = 0) {
+function randomDrop(ilvl, bonus = 0, pool) {
   const p = G.p;
   const rar = 1 + ((p.stats.rarity || 0) + bonus) / 100;
-  const rarity = rollRarity(ilvl, rar);
-  if (rarity === 'unique') return makeUnique(ilvl, p.cls);
+  let rarity = rollRarity(ilvl, rar);
+  if (rarity === 'unique') {
+    const u = makeUnique(ilvl, p.cls, pool);
+    if (u) return u;
+    rarity = 'legendary';
+  }
   // mostly the weapon in hand, sometimes another one
   const weapon = () => CLASSES[p.cls].weapon && Math.random() < .75 ? CLASSES[p.cls].weapon : pick(WPN);
-  let slot = pick(['weapon', 'weapon', 'helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring', 'belt']);
+  let slot = pick(pool || ['weapon', 'weapon', 'helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring', 'belt']);
   if (slot === 'weapon') slot = weapon();
   const it = makeItem({ slot, ilvl, rarity });
   return ilvl >= TIERS[1].from && rarity !== 'epic' && rarity !== 'legendary' ? giveActive(it, p.cls) : it;
@@ -179,7 +185,7 @@ function useSupply(kind) {
   return true;
 }
 
-function dropLoot(x, y, ilvl, kind) {
+function dropLoot(x, y, ilvl, kind, type) {
   const z = G.zone, p = G.p;
   const put = o => {
     let nx = x + rand(-1.1, 1.1), ny = y + rand(-1.1, 1.1);
@@ -196,7 +202,7 @@ function dropLoot(x, y, ilvl, kind) {
   const chance = p => Math.random() < p ? 1 : 0;
   let n = boss ? 2 : chest ? 1 : rare ? chance(.6) : magic ? chance(.1) : chance(.025);
   for (let i = 0; i < n; i++) {
-    let it = randomDrop(ilvl, boss ? 250 : rare ? 80 : chest ? 30 : magic ? 20 : 0);
+    let it = randomDrop(ilvl, boss ? 250 : rare ? 80 : chest ? 30 : magic ? 20 : 0, !boss && !chest ? MONSTER_LOOT[type] : null);
     // a guardian's first item is as good as the depth allows, up to blue (rarely a unique)
     if (boss && i === 0 && tierOf(it.rarity) < tierOf('rare')) it = ilvl >= TIERS[5].from && Math.random() < .25 ? makeUnique(ilvl, p.cls) : makeItem({ slot: it.slot, ilvl, rarity: capRarity('rare', ilvl) });
     put({ type: 'item', item: it });

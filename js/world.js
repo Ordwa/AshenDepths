@@ -47,7 +47,7 @@ function flowDir(e) {
 }
 
 // Endless dungeon: floor = idx + 1, a boss every BOSS_EVERY floors.
-const BOSS_EVERY = 3, CAMP_CHANCE = .3, SUMMONED = 100000;
+const BOSS_EVERY = 3, SUMMONED = 100000;
 
 // ---------- Persistent world ----------
 // Floors are built from the world seed, so a floor seen once stays the same. The save only
@@ -208,7 +208,6 @@ function makeZone(idx) {
 // after a boss: two gates around the room center, far enough apart not to be confused
 function openBossGates(z) {
   z.portal = { x: z.exit.x + 2, y: z.exit.y - 2, to: 'next', label: 'Scendi' };
-  z.campPortal = { x: z.exit.x - 2, y: z.exit.y + 2, to: 'town', label: 'Accampamento' };
 }
 
 function generateFloor(idx, meta) {
@@ -267,11 +266,6 @@ function generateFloor(idx, meta) {
   if (meta.boss) z.boss = spawnMob(z, 'boss', end.cx + .5, end.cy + .5, 'boss', BOSSES[meta.bossId]);
   else {
     z.portal = { x: z.exit.x, y: z.exit.y, to: 'next', label: 'Scendi' };
-    // sometimes a way back to camp shows up in one of the middle rooms
-    if (idx > 0 && Math.random() < CAMP_CHANCE) {
-      const r = rooms[randi(1, rooms.length - 2)];
-      z.campPortal = { x: r.cx + .5, y: r.cy + .5, to: 'town', label: 'Accampamento' };
-    }
   }
   if (groupOf(idx) >= HARD_GROUP && (meta.boss || Math.random() < SANCTUARY_CHANCE)) {
     const r = rooms[randi(1, rooms.length - 2)];
