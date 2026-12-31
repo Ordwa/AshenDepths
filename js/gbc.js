@@ -110,8 +110,19 @@ function navMove(dx, dy) {
     const s = ahead + side * 2.5;
     if (s < score) { score = s; best = e; }
   }
+  if (!best && dy) {
+    // long content scrolls first; at the end of a list the selection goes round to the other end
+    const el = navLayer.el, more = dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 4 : el.scrollTop > 4;
+    if (more) { el.scrollTop += dy * 80; return; }
+    let far = Infinity;
+    for (const e of items) {
+      if (e === navEl) continue;
+      const [ex, ey] = mid(e), s = ey * dy + Math.abs(ex - x) * .3;
+      if (s < far) { far = s; best = e; }
+    }
+    if (best && (mid(best)[1] - y) * dy >= -4) best = null; // nothing on the other end
+  }
   if (best) { setFocus(best); sfx('move'); }
-  else if (dy) navLayer.el.scrollTop += dy * 80;
 }
 
 function navConfirm() {

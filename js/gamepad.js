@@ -72,7 +72,13 @@ function pollGamepad() {
     // a lone Joy-Con or a controller the browser does not know has no reliable button order
     const unfamiliar = g.mapping !== 'standard' || /Joy-Con \((L|R)\)/i.test(g.id || '');
     g.buttons.forEach((b, i) => { if (b.pressed) now.set('b:' + i, [1, unfamiliar]); });
-    g.axes.forEach((v, i) => { if (Math.abs(v) > (gamepadSignals.has(`a:${i}${v < 0 ? '-' : '+'}`) ? .25 : .5)) now.set(`a:${i}${v < 0 ? '-' : '+'}`, [Math.min(1, Math.abs(v)), unfamiliar]); });
+    // the dead zone is on the stick as a whole: cutting each axis on its own would bend diagonals
+    g.axes.forEach((v, i) => {
+      const other = g.axes[i ^ 1] || 0;
+      // while teaching the controller only a clear push counts
+      const pushed = setup ? Math.abs(v) > .6 && Math.abs(v) > Math.abs(other) : Math.hypot(v, other) > .35 && Math.abs(v) > .08;
+      if (pushed) now.set(`a:${i}${v < 0 ? '-' : '+'}`, [Math.min(1, Math.abs(v)), unfamiliar]);
+    });
   }
   for (const s of [...gamepadSignals.keys()]) if (!now.has(s)) { gamepadSignals.delete(s); inputUp(s); }
   for (const [s, [strength, unfamiliar]] of now) { gamepadSignals.set(s, true); inputDown(s, strength, unfamiliar); }
