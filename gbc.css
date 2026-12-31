@@ -34,11 +34,9 @@ body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; top: calc(
 #dpad[data-dir="up"] .up, #dpad[data-dir="down"] .down-a, #dpad[data-dir="left"] .left, #dpad[data-dir="right"] .right { color: #fff; }
 
 .round { border-radius: 50%; }
-.menu-btn { --x: 50; --y: 12; --s: 8; background: #ececf2; box-shadow: 0 3px 0 #8d8d97; }
-.start-btn { --x: 50; --y: 50; --s: 10; background: #e0333a; box-shadow: 0 3px 0 #7c1217; }
+.menu-btn { --x: 50; --y: 50; --s: 10; background: #ececf2; box-shadow: 0 3px 0 #8d8d97; }
 #pad label { --x: 50; --s: 16; display: flex; justify-content: center; font-size: calc(var(--u) * 2.8); font-weight: bold; letter-spacing: 1px; color: #e3d8ff; pointer-events: none; }
-#pad > label.l-menu { top: calc(17.5 * var(--u)); height: auto; }
-#pad > label.l-start { top: calc(56.5 * var(--u)); height: auto; }
+#pad > label.l-menu { top: calc(56.5 * var(--u)); height: auto; }
 
 .btn { border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font: bold calc(var(--u) * 6) system-ui, sans-serif; color: rgba(255,255,255,.9); }
 .btn.a { --x: 86; --y: 78; --s: 18; background: #2457c9; box-shadow: 0 4px 0 #10286a; }
@@ -66,7 +64,7 @@ body.gbc #center { flex: 1; }
 body.gbc #statusbar { width: 100%; min-width: 0; font-size: 10px; }
 body.gbc #zoneInfo { top: 4px; left: 10px; right: 10px; text-align: center; }
 body.gbc #zoneName { font-size: 11px; }
-/* the map only shows up when START is pressed */
+/* the minimap is optional, see the settings */
 body.gbc:not(.show-map) #minimap:not(.big) { display: none; }
 body.gbc.show-map #minimap:not(.big) { width: 68px; height: 68px; top: 4px; right: 4px; border-radius: 6px; }
 body.gbc #minimap.big { width: 96%; height: auto; aspect-ratio: 1; top: 50%; right: 50%; }

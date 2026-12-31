@@ -184,7 +184,6 @@ function setupGbc() {
     <div id="stick"><div class="knob"></div></div>
     <div id="dpad"><i class="h"></i><i class="v"></i><span class="up">▲</span><span class="down-a">▼</span><span class="left">◀</span><span class="right">▶</span></div>
     <div class="round menu-btn" id="menuBtn"></div><label class="l-menu">MENU</label>
-    <div class="round start-btn" id="startBtn"></div><label class="l-start">START</label>
     <div class="btn z">Z</div>
     <div class="btn b">B</div>
     <div class="btn a">A<div class="cd"></div></div>
@@ -230,12 +229,6 @@ function setupGbc() {
     releaseAll();
     if (openPanel) closePanel(); else if (G.paused) unpause(); else showPause();
   });
-  holdButton($('startBtn'), () => {
-    if (!playing()) return;
-    G.bigMap = !G.bigMap;
-    $('minimap').classList.toggle('big', G.bigMap);
-  });
-
   const watch = new MutationObserver(navSync);
   watch.observe($('screen'), { childList: true, subtree: true });
   watch.observe($('panel'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
