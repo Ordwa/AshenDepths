@@ -183,3 +183,9 @@ body.gbc .compare .tip { font-size: 10px; }
 #floors i.boss { border: 2px solid #c8453a; font-size: 10px; line-height: 12px; }
 #floors i.now { min-width: 26px; height: 16px; border-radius: 8px; line-height: 14px; font-size: 11px; background: #ffd24a; color: #1b1508; box-shadow: 0 0 8px #ffd24a; }
 #floors i.now.boss { border-color: #c8453a; line-height: 12px; }
+
+/* a lesson of the first game: on top, or at the bottom while a panel is open */
+#tip { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); top: 24px; width: min(94%, 420px); box-sizing: border-box; padding: 7px 10px; background: rgba(16,13,20,.95); border: 2px solid #ffd24a; border-radius: 8px; pointer-events: none; font: 12px/1.35 system-ui, sans-serif; color: #e8dfcc; }
+#tip b { display: block; color: #ffd24a; font-size: 13px; margin-bottom: 2px; }
+#tip.low { top: auto; bottom: 6px; }
+#tip.hidden { display: none; }

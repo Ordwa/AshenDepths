@@ -53,7 +53,8 @@ const BOSS_EVERY = 3, CAMP_CHANCE = .3, SUMMONED = 100000;
 // Floors are built from the world seed, so a floor seen once stays the same. The save only
 // keeps what changed: dead monsters, opened chests, prayers, the return portal and the stash.
 const newSeed = () => (Math.random() * 2147483647) | 0;
-const newWorld = () => ({ seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {}, ground: {}, seen: {} });
+const WORLD_LAYOUT = 2; // 2: the first three floors became the wood
+const newWorld = () => ({ layout: WORLD_LAYOUT, seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {}, ground: {}, seen: {} });
 
 // ---------- What lies on the floor ----------
 // Things left in a map stay for a while after you leave it, then they are gone.
@@ -114,7 +115,9 @@ function seeded(key, fn) {
 // before any of them repeats, in an order fixed by the world seed.
 const groupOf = idx => Math.floor(idx / BOSS_EVERY);
 function bossFor(group) {
-  const ids = Object.keys(BOSSES), n = ids.length;
+  if (group === 0) return 'oldoak'; // every game starts in the wood
+  group--;
+  const ids = Object.keys(BOSSES).filter(k => !BOSSES[k].tutorial), n = ids.length;
   const order = cycle => seeded(100000 + cycle, () => ids.map(k => [Math.random(), k]).sort().map(x => x[1]));
   const cycle = Math.floor(group / n), list = order(cycle);
   if (cycle && list[0] === order(cycle - 1)[n - 1]) [list[0], list[1]] = [list[1], list[0]];

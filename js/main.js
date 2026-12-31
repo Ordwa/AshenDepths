@@ -4,9 +4,12 @@
 function startGame(cont) {
   const p = newPlayer();
   if (cont) Object.assign(p, loadSave());
+  else p.tutorial = {}; // only a new game is taught
   if (NET.peer) netStop();
   G.p = G.self = p;
   G.zone = null; // nothing from the previous game carries over
+  // the floors changed since this save was made: what was done on them starts over
+  if (cont && p.world && p.world.layout !== WORLD_LAYOUT) { Object.assign(p.world, { layout: WORLD_LAYOUT, dead: {}, chests: {}, prayed: {}, seen: {}, ground: {}, portal: null }); p.atCamp = true; p.pos = null; p.zoneIdx = 0; }
   p.world = Object.assign(newWorld(), p.world);
   p.quest = p.quest || newQuestState(0);
   p.taken = chestMemory(p);
@@ -33,12 +36,6 @@ function startGame(cont) {
     if (!fits(p.x, p.y, .3)) { p.x = G.zone.start.x; p.y = G.zone.start.y; }
     p.inv_t = 3; // a moment of safety if monsters are around
     drawMinimap();
-  }
-  if (!cont) {
-    log(`Prendi un'arma dal forziere: avvicinati e premi ${keyName('a', 'A')}.`, 'up');
-    log(onDesk() ? `WASD per muoverti, clic sinistro attacca, clic destro attacco secondario, ${keyName('b', 'B')} schiva. ${keyName('start', 'I')} per l'inventario, ${keyName('menu', 'Esc')} per il resto.`
-      : 'Levetta per muoverti, A attacca, X attacco secondario, B schiva. START per l\'inventario, MENU per il resto.');
-    log('Poi parla con Mirel: ha un incarico per te.');
   }
   save();
 }
@@ -279,7 +276,7 @@ function frame(now) {
     // walking away from the merchant ends the trade
     if ((openPanel === 'vendor' || openPanel === 'stash') && !G.zone.npcs.some(n => n.type === openPanel && dist(n, G.p) < 2.6)) closePanel();
     hudT -= dt; saveT += dt;
-    if (hudT <= 0) { hudT = .08; updateHud(); updateGbc(); drawMinimap(); if (openPanel === 'map') drawMinimap($('bigMap'), true); }
+    if (hudT <= 0) { hudT = .08; updateTutorial(.08); updateHud(); updateGbc(); drawMinimap(); if (openPanel === 'map') drawMinimap($('bigMap'), true); }
     if (saveT > 5) { saveT = 0; save(); }
   }
   render();

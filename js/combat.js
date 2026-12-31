@@ -72,6 +72,7 @@ function killMob(m) {
   if (m.rank !== 'boss') { sfx('kill'); ring(m.x, m.y, m.r + .5, m.color, .22); }
   burst(m.x, m.y, m.color, m.rank === 'boss' ? 60 : 10);
   dropLoot(m.x, m.y, z.level, m.rank);
+  if (mine) tutorialDrops(m);
   if (m.rank === 'boss') dropRelic(m);
   if (mine) relicsOnKill(m);
   if (m.mods.includes('volatile')) z.hazards.push({ x: m.x, y: m.y, r: 1.8, delay: 1.1, t: 1.1, dmg: m.dmg * 1.6, elem: 'fire', enemy: true });

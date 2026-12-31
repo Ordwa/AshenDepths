@@ -157,3 +157,7 @@ body.gbc.in-dungeon.show-map #minimap:not(.big) { top: 22px; }
 body.gbc.desk #floors { zoom: var(--ui); }
 body.gbc.desk .keys { grid-template-columns: repeat(3, 1fr); }
 body.gbc.desk .menu.settings { max-width: 420px; gap: 4px; }
+
+body.gbc #tip:not(.low) { top: 42px; }
+body.gbc.in-dungeon #tip:not(.low) { top: 62px; }
+body.gbc.desk #tip { zoom: var(--ui); }
