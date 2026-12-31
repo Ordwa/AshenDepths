@@ -23,6 +23,7 @@ function startGame(cont) {
   $('hud').classList.remove('hidden');
   $('log').innerHTML = '';
   G.god = !!p.god;
+  if (p.god) p.godKey = true; // turned on before the key was remembered
   // continue exactly where you left, if the saved spot belongs to the map being loaded
   const spot = cont && p.pos;
   if (cont && !p.atCamp && p.cls !== 'none') enterFloor(p.zoneIdx, spot && spot.zone === p.zoneIdx ? spot : undefined);
@@ -225,7 +226,7 @@ function update(dt) {
     if (!dodgeHeld) p.dodged = false;
     else if (!p.dodged) { dodgeRoll(mx, my); if (p.roll) p.dodged = true; }
     p.running = !p.roll && p.dodged && dodgeHeld && !p.act && !p.sitting && !!(mx || my);
-    const spd = 4.3 * (p.running ? RUN_SPEED : 1) * (1 + st.moveSpeed / 100) * (p.chill > 0 ? .7 : 1) * (weak === 'ice' ? .82 : 1) * (p.act && !p.act.mobile ? .3 : 1);
+    const spd = 4.3 * (G.god ? 2 : 1) * (p.running ? RUN_SPEED : 1) * (1 + st.moveSpeed / 100) * (p.chill > 0 ? .7 : 1) * (weak === 'ice' ? .82 : 1) * (p.act && !p.act.mobile ? .3 : 1);
     if (mx || my) {
       // a puff of dust and a soft step while walking
       const pace = p.running ? .11 : .27; // running kicks up more dust

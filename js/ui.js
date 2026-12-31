@@ -484,6 +484,28 @@ function askImport(goBack) {
   $('no').onclick = goBack;
 }
 
+// Immortal and twice as fast, for testing. The password is asked only the first time.
+function toggleGod() {
+  if (G.god) { G.god = G.p.god = false; log('God Mode disattivata.'); }
+  else {
+    if (!G.p.godKey) {
+      const typed = window.prompt('Password per la God Mode:');
+      if (typed === null) return;
+      if (typed.trim() !== GOD_PASSWORD) return log('Password errata.', 'down');
+      G.p.godKey = true;
+    }
+    G.god = G.p.god = true; // remembered with the character
+    log('God Mode attiva: sei immortale e più veloce.', 'up');
+  }
+  save();
+}
+window.addEventListener('keydown', e => {
+  if (e.code !== 'F10' || e.repeat || G.mode !== 'play') return;
+  e.preventDefault(); // the browser would open its menu
+  toggleGod();
+  if ($('screen').querySelector('#godBtn')) showOptions();
+});
+
 function showOptions() {
   screen(`<h2>Impostazioni</h2><div class="menu">
     ${Object.entries(VOLUME_LABELS).map(([k, label]) => `<button data-vol="${k}">${label}: ◀ ${OPTIONS[k]} ▶</button>`).join('')}
@@ -495,19 +517,7 @@ function showOptions() {
     <button id="back">Indietro</button></div>`);
   $('padBtn').onclick = () => { unpause(); startPadSetup(); };
   $('padResetBtn').onclick = () => { resetPad(); unpause(); };
-  // immortality for testing: the password is asked to turn it on
-  $('godBtn').onclick = () => {
-    if (G.god) G.god = G.p.god = false;
-    else {
-      const typed = window.prompt('Password per la God Mode:');
-      if (typed === null) return;
-      if (typed.trim() !== GOD_PASSWORD) return log('Password errata.', 'down');
-      G.god = G.p.god = true; // remembered with the character
-      log('God Mode attiva: sei immortale.', 'up');
-    }
-    save();
-    showOptions();
-  };
+  $('godBtn').onclick = () => { toggleGod(); showOptions(); };
   $('exportBtn').onclick = () => showExport(showOptions);
   $('importBtn').onclick = () => askImport(showOptions);
   // A raises the volume and wraps around; left and right on the d-pad adjust it

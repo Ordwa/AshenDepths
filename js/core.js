@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '2.19';
+const VERSION = '2.20';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -144,7 +144,7 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'quest', 'bestiary', 'relicMiss', 'life', 'mana'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'quest', 'bestiary', 'relicMiss', 'life', 'mana'];
 function save() {
   const p = G.self;
   if (!p || G.remote) return;

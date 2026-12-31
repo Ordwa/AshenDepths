@@ -145,7 +145,7 @@ function emptyZone(W) {
 }
 
 // where things stand in camp
-const CAMP = { merchant: { x: 6.8, y: 12.4 }, hut: { x: 5.6, y: 15.8 }, stash: { x: 6.8, y: 15.6 }, armory: { x: 19.6, y: 14.4 }, stone: { x: 11.5, y: 20 } };
+const CAMP = { merchant: { x: 6.8, y: 12.4 }, hut: { x: 5.6, y: 15.8 }, stash: { x: 6.8, y: 15.6 }, armory: { x: 19.6, y: 14.4 }, stone: { x: 9.2, y: 8.6 } };
 
 function makeTown() {
   const z = emptyZone(26);
