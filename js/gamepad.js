@@ -4,12 +4,30 @@
 // care of a single Joy-Con held sideways: "up" is whatever the player pushes as up.
 
 const PAD_KEY = 'ashenDepths.pad3'; // a new name asks everyone to run the setup again
+// both groups are asked in the same order: up, right, down, left
 const PAD_STEPS = [
-  ['up', 'Spingi la levetta in SU'], ['right', 'Spingi la levetta a DESTRA'], ['down', 'Spingi la levetta in GIÙ'], ['left', 'Spingi la levetta a SINISTRA'],
-  // by position in the hand, not by the arrow printed on the button
-  ['a', 'Dei 4 tondi, premi quello più a DESTRA (A)'], ['b', 'Dei 4 tondi, premi quello più in BASSO (B)'], ['x', 'Dei 4 tondi, premi quello più in ALTO (X)'], ['y', 'Dei 4 tondi, premi quello più a SINISTRA (Y)'],
-  ['menu', 'Premi il tasto MENO (Menu)'],
+  ['up', 'Levetta in SU'], ['right', 'Levetta a DESTRA'], ['down', 'Levetta in GIÙ'], ['left', 'Levetta a SINISTRA'],
+  // buttons by position in the hand, not by the arrow printed on them
+  ['x', 'Tasto in ALTO'], ['a', 'Tasto a DESTRA'], ['b', 'Tasto in BASSO'], ['y', 'Tasto a SINISTRA'],
+  ['menu', 'Tasto MENO'],
 ];
+// drawing of what to press: the stick, the four buttons, minus; what is asked lights up
+function padPicture(action) {
+  const at = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0], x: [0, -1], a: [1, 0], b: [0, 1], y: [-1, 0] };
+  const stickStep = !!DIR_VECTORS[action], [dx, dy] = at[action] || [0, 0];
+  const lit = '#ffd24a', dim = '#4a4652';
+  const stickArt = `<circle cx="70" cy="90" r="46" fill="#1b1920" stroke="${stickStep ? lit : dim}" stroke-width="4"/>
+    <circle cx="${70 + (stickStep ? dx * 24 : 0)}" cy="${90 + (stickStep ? dy * 24 : 0)}" r="24" fill="${stickStep ? lit : dim}"/>
+    ${stickStep ? `<path d="M-13 9 L0 -13 L13 9 Z" fill="${lit}" transform="translate(${70 + dx * 66} ${90 + dy * 66}) rotate(${Math.atan2(dx, -dy) * 180 / Math.PI})"/>` : ''}`;
+  const buttons = ['x', 'a', 'b', 'y'].map(n => {
+    const [bx, by] = at[n], on = n === action, x = 210 + bx * 40, y = 90 + by * 40;
+    return `<circle cx="${x}" cy="${y}" r="${on ? 22 : 18}" fill="${on ? lit : dim}"${on ? ' stroke="#fff" stroke-width="4"' : ''}/>
+      <text x="${x}" y="${y + 6}" text-anchor="middle" font="800 18px sans-serif" style="font:800 18px sans-serif" fill="${on ? '#1b1508' : '#bdb8c6'}">${n.toUpperCase()}</text>`;
+  }).join('');
+  const minus = action === 'menu';
+  return `<svg viewBox="0 0 340 180" aria-hidden="true">${stickArt}${buttons}
+    <rect x="280" y="14" width="46" height="34" rx="9" fill="${minus ? lit : dim}"${minus ? ' stroke="#fff" stroke-width="4"' : ''}/><rect x="291" y="28" width="24" height="6" rx="2" fill="${minus ? '#1b1508' : '#bdb8c6'}"/></svg>`;
+}
 const PAD_NAMES = { up: 'su', right: 'destra', down: 'giù', left: 'sinistra', a: 'A', b: 'B', x: 'X', y: 'Y', menu: 'Menu', select: 'Select', start: 'Start' };
 const DIR_VECTORS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 // used until the setup has been done: a full controller, buttons by position
@@ -162,7 +180,8 @@ function tickSetup() {
   if (left !== setup.left) { setup.left = left; drawSetup(); }
 }
 function drawSetup() {
-  const [, text] = PAD_STEPS[setup.step];
-  $('padsetup').innerHTML = `<div><h2>Configura il controller</h2><p class="count">${setup.step + 1} di ${PAD_STEPS.length}</p><p class="ask">${text}</p>
-    <p class="skip">Salta da solo tra ${10 - Math.floor((performance.now() - setup.since) / 1000)} s</p><p class="seen">Ricevuto: ${lastSignals.join('  ') || 'niente'}</p></div>`;
+  const [action, text] = PAD_STEPS[setup.step], left = 10 - Math.floor((performance.now() - setup.since) / 1000);
+  const dots = PAD_STEPS.map((_, i) => `<i class="${i < setup.step ? (setup.seen[i].size ? 'done' : 'skipped') : i === setup.step ? 'now' : ''}"></i>`).join('');
+  $('padsetup').innerHTML = `<div><div class="dots">${dots}</div>${padPicture(action)}<p class="ask">${text}</p>
+    <p class="skip">⏱ ${left}</p><p class="seen">${lastSignals.join('  ')}</p></div>`;
 }

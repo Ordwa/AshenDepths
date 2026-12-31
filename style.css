@@ -146,9 +146,13 @@ img.px { image-rendering: pixelated; width: 1.5em; height: 1.5em; vertical-align
 #padsetup { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; text-align: center; background: rgba(7,7,10,.96); padding: 16px; }
 #padsetup h2 { color: #e0b866; margin-bottom: 6px; }
 #padsetup .count, #padsetup .skip { color: #948b7c; font-size: 13px; }
-#padsetup .ask { font: 26px Georgia, serif; color: #fff; margin: 18px 0; }
+#padsetup .ask { font: 26px Georgia, serif; color: #fff; margin: 10px 0; }
+#padsetup svg { display: block; width: min(80vw, 62vh * 1.2, 560px); margin: 12px auto 0; }
+#padsetup .dots { display: flex; gap: 7px; justify-content: center; }
+#padsetup .dots i { width: 11px; height: 11px; border-radius: 50%; background: #35323d; }
+#padsetup .dots .done { background: #52e06a; } #padsetup .dots .now { background: #ffd24a; } #padsetup .dots .skipped { background: #a0503c; }
 #padsetup .note { color: #ff9a7a; min-height: 1.4em; }
-#padsetup .seen { margin-top: 14px; font: 12px monospace; color: #7fd4ff; word-break: break-all; }
+#padsetup .seen { margin-top: 8px; opacity: .6; font: 10px monospace; color: #7fd4ff; word-break: break-all; }
 
 .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; align-items: start; }
 .compare > div { border: 2px solid; border-radius: 6px; overflow: hidden; min-width: 0; }
