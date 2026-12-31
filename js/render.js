@@ -24,6 +24,7 @@ function say(text, x, y, color, font = '12px Georgia') {
   octx.fillStyle = color; octx.fillText(text, x, y);
 }
 window.addEventListener('resize', resize);
+new ResizeObserver(() => resize()).observe(cv);
 resize();
 
 const isoX = (x, y) => (x - y) * TW / 2;
@@ -380,6 +381,61 @@ function render() {
     octx.globalAlpha = clamp(t.t * 2, 0, 1);
     say(t.text, sx, sy - 45 - (1 - t.t) * 34, t.color, `bold ${t.size}px sans-serif`);
     octx.globalAlpha = 1;
+  }
+  drawDescent();
+}
+
+// ---------- Going down a floor ----------
+// The dark closes in a circle, a card names the floor you are reaching, then it opens again.
+const DESCENT = { close: .4, card: .85, open: .4 };
+function startDescent(gate) {
+  if (G.trans) return;
+  if (window.NO_SCENES) return usePortal(gate); // tests walk through at once
+  releaseActions(); stick.x = stick.y = 0;
+  G.p.inv_t = 3; G.p.act = null;
+  G.trans = { t: 0, gate, done: false };
+  sfx('portal');
+}
+function stepDescent(dt) {
+  const tr = G.trans;
+  if (!tr) return;
+  tr.t += dt;
+  G.p.inv_t = Math.max(G.p.inv_t, 1.5);
+  if (!tr.done && tr.t >= DESCENT.close) {
+    tr.done = true;
+    usePortal(tr.gate);
+    if (G.mode !== 'play' || !G.zone || G.zone.town) { G.trans = null; return; }
+  }
+  if (tr.t >= DESCENT.close + DESCENT.card + DESCENT.open) G.trans = null;
+}
+function drawDescent() {
+  const tr = G.trans;
+  $('log').style.visibility = tr ? 'hidden' : ''; // messages wait for the scene to end
+  if (!tr) return;
+  const { close, card, open } = DESCENT;
+  const k = tr.t < close ? 1 - tr.t / close : tr.t < close + card ? 0 : (tr.t - close - card) / open;
+  const [sx, sy] = scr(G.p.x, G.p.y);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#05040a';
+  ctx.beginPath(); ctx.rect(0, 0, cv.width, cv.height);
+  if (k > 0) ctx.arc(sx / U, sy / U - 8, k * Math.hypot(cv.width, cv.height), 0, 7);
+  ctx.fill('evenodd');
+  octx.setTransform(1, 0, 0, 1, 0, 0);
+  if (k < .85) octx.clearRect(0, 0, ov.width, ov.height);
+  if (k > 0 || !tr.done || !G.zone || G.zone.idx === undefined) return;
+  // the card: floor number, place and the three steps towards the guardian
+  const W = ov.width, H = ov.height, u = DPR, z = G.zone, step = z.idx % BOSS_EVERY;
+  octx.textAlign = 'center';
+  octx.fillStyle = '#e0b866'; octx.font = `${30 * u}px Georgia`; octx.fillText(`Piano ${z.idx + 1}`, W / 2, H * .42);
+  octx.fillStyle = '#c0b8a8'; octx.font = `${15 * u}px Georgia`; octx.fillText(z.name, W / 2, H * .42 + 26 * u);
+  for (let i = 0; i < BOSS_EVERY; i++) {
+    const x = W / 2 + (i - (BOSS_EVERY - 1) / 2) * 56 * u, y = H * .6;
+    octx.lineWidth = 3 * u; octx.strokeStyle = '#6a5838';
+    if (i < BOSS_EVERY - 1) { octx.beginPath(); octx.moveTo(x + 12 * u, y); octx.lineTo(x + 44 * u, y); octx.stroke(); }
+    octx.fillStyle = i < step ? '#6fdc7a' : i === step ? '#e0b866' : '#2a2430';
+    octx.beginPath(); octx.arc(x, y, (i === step ? 13 : 10) * u, 0, 7); octx.fill(); octx.stroke();
+    octx.fillStyle = i < step || i === step ? '#120c14' : '#b0a8b8'; octx.font = `bold ${12 * u}px Georgia`;
+    octx.fillText(i < step ? '✓' : i === BOSS_EVERY - 1 ? '☠' : String(z.idx - step + i + 1), x, y + 4 * u);
   }
 }
 

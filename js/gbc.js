@@ -8,6 +8,8 @@ const stick = { x: 0, y: 0 };
 let dodgeHeld = false;
 let slotHeld = false;
 const STEPS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+// what every button does, shared by the touch controls and a real controller: [press, release]
+const ACTIONS = {};
 let gbcA = null, gbcX = null, navEl = null, navLayer = null, navRepeat = 0;
 const navMemory = {};
 
@@ -170,7 +172,16 @@ function holdButton(el, down, up) {
 
 // no menu open: the buttons act in the world. Walking only needs to be in game.
 const menuOpen = () => !!openPanel || !!$('screen').firstChild;
-const playing = () => G.mode === 'play' && !menuOpen();
+const playing = () => G.mode === 'play' && !menuOpen() && !G.trans;
+
+// Stick position from -1 to 1: walks in game, moves the selection in menus.
+function steerStick(x, y) {
+  const d = Math.hypot(x, y);
+  if (navLayer) { stick.x = stick.y = 0; return navPush(x, y, d > .5); }
+  const active = d > .22 && G.mode === 'play';
+  stick.x = active ? x / d : 0;
+  stick.y = active ? y / d : 0;
+}
 
 // In menus the stick works like a d-pad: one step when pushed, repeating while held.
 let navDir = '';
@@ -209,19 +220,16 @@ function setupGbc() {
     const dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
     const d = Math.hypot(dx, dy), max = r.width * .28, k = d > max ? max / d : 1;
     moveKnob(dx * k, dy * k);
-    // with a menu open the stick moves the selection, otherwise it walks
-    if (navLayer) { stick.x = stick.y = 0; return navPush(dx, dy, d > r.width * .22); }
-    const active = d > r.width * .09 && G.mode === 'play';
-    stick.x = active ? dx / d : 0;
-    stick.y = active ? dy / d : 0;
+    steerStick(dx / (r.width * .44), dy / (r.width * .44));
   };
   const stickPointer = holdButton(base, steer, () => { navStop(); resetStick(); });
   base.addEventListener('pointermove', e => { if (e.pointerId === stickPointer()) steer(e); });
 
   gbcA = con.querySelector('.btn.a');
+  const bind = (name, el, down, up) => { ACTIONS[name] = [down, up || (() => {})]; holdButton(el, down, up); };
   // menus confirm when A is released: the clipboard and paste dialogs need a completed touch
   let confirming = false;
-  holdButton(gbcA, () => {
+  bind('a', gbcA, () => {
     if (navLayer) { confirming = true; return; }
     if (!playing()) return;
     if (interactTarget() || G.zone.town) return interact();
@@ -231,35 +239,35 @@ function setupGbc() {
     if (confirming && navLayer) navConfirm();
     confirming = false;
   });
-  holdButton(con.querySelector('.btn.b'), () => {
+  bind('b', con.querySelector('.btn.b'), () => {
     if (navLayer) return navBack();
     if (playing()) dodgeHeld = true;
   }, () => dodgeHeld = false);
   gbcX = con.querySelector('.btn.x');
-  holdButton(gbcX, () => {
+  bind('x', gbcX, () => {
     // in a menu X is the quick action of the selected entry, where there is one
     if (navLayer) { if (navEl && navEl.quick) navEl.quick(); return; }
     if (playing() && !G.zone.town) btnHeld[1] = true;
   }, () => btnHeld[1] = false);
   // Y: what the player assigned from the inventory
-  holdButton(con.querySelector('.btn.y'), () => {
+  bind('y', con.querySelector('.btn.y'), () => {
     if (!playing()) return;
     slotHeld = true;
     pressSlot();
   }, () => slotHeld = false);
   // MENU: the list of sections. START: inventory. SELECT: portal.
-  holdButton($('menuBtn'), () => {
-    if (G.mode !== 'play') return;
+  bind('menu', $('menuBtn'), () => {
+    if (G.mode !== 'play' || G.trans) return;
     if (openPanel) closePanel(); else if ($('screen').firstChild) unpause(); else showMenu();
   });
-  holdButton($('startBtn'), () => {
-    if (G.mode !== 'play') return;
+  bind('start', $('startBtn'), () => {
+    if (G.mode !== 'play' || G.trans) return;
     // also straight from the MENU list, but not over a question or the settings
     if ($('screen').firstChild && !$('screen').classList.contains('side')) return;
     if ($('screen').firstChild) unpause();
     togglePanel('inv');
   });
-  holdButton($('selectBtn'), () => {
+  bind('select', $('selectBtn'), () => {
     if (!playing()) return;
     if (!G.p.supplies.gem) return log('Non hai la Gemma del Portale.');
     useSupply('gem');

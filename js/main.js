@@ -131,7 +131,11 @@ function interact() {
     return sfx('rare');
   }
   const gate = [z.portal, z.campPortal].find(o => o && dist(o, p) < 1.8);
-  if (gate) return usePortal(gate);
+  if (gate) {
+    // going down (or back down) has its little scene; a locked entrance just says why
+    if ((gate.to === 'next' || gate.to === 'entrance' || gate.to === 'return') && p.equip.weapon) return startDescent(gate);
+    return usePortal(gate);
+  }
   const d = z.drops.filter(d => dist(d, p) < 2.5 && (d.type === 'item' || d.dropped)).sort((a, b) => dist(a, p) - dist(b, p))[0];
   if (d) takeDrop(d);
 }
@@ -142,6 +146,7 @@ function die() {
   p.life = 0; p.deaths++;
   // nothing is lost, but the portal closes: the next run starts from the entrance
   if (!NET.home) { p.zoneIdx = 0; p.atCamp = true; } // the portal stays
+  G.trans = null;
   p.life = p.stats.maxLife * .25; p.mana = p.stats.maxMana * .25;
   if (openPanel) closePanel();
   sfx('die');
@@ -163,7 +168,7 @@ function pressSlot() {
   useSupply(m.supply);
 }
 function moveInput() {
-  if (!stick.x && !stick.y) return [0, 0];
+  if (G.trans || (!stick.x && !stick.y)) return [0, 0];
   return screenToStep(stick.x, stick.y);
 }
 
@@ -241,9 +246,11 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000);
   last = now;
   if (G.mode === 'dead') simulateRemote(dt);
+  if (G.mode === 'menu') G.trans = null;
   if (G.mode === 'play') {
     // menus do not stop the world
     update(dt);
+    stepDescent(dt);
     simulateRemote(dt);
     if (G.mode !== 'play') return requestAnimationFrame(frame);
     // walking away from the merchant ends the trade

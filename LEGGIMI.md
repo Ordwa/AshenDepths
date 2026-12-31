@@ -12,6 +12,9 @@ Alla Pietra del Viaggio uno apre il suo mondo e legge il codice di 6 caratteri, 
 ## Cimeli
 Ogni guardiano può lasciare un suo oggetto unico (40%, garantito alla terza vittoria) con un potere che cambia il combattimento; vedi `js/relics.js`.
 
+## In orizzontale e col controller
+Ruotando il telefono il display va a tutto schermo. Con un controller collegato (Joy-Con, ecc.) i tasti a schermo spariscono: levetta o croce per muoversi, A B X Y come sul gioco, + inventario, − portale, L menu.
+
 ## Grafica
 Pixel art disegnata in codice (`js/pixel.js`, `js/sprites.js`, `js/creatures.js`): il mondo è dipinto a bassa risoluzione, i testi su un secondo livello nitido.
 
