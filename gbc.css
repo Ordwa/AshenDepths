@@ -57,11 +57,18 @@ body.gbc #panel *, body.gbc #screen * { scroll-margin-top: 48px; scroll-margin-b
 
 /* HUD ridotto dentro il piccolo schermo */
 body.gbc #skillbar, body.gbc #menubar, body.gbc #flasks { display: none; }
-body.gbc #bottom { padding: 8px 10px; gap: 8px; justify-content: space-between; align-items: center; }
-body.gbc .orb { width: 52px; height: 52px; border-width: 2px; }
-body.gbc .orb span { font-size: 10px; line-height: 1.15; }
-body.gbc #center { flex: 1; }
-body.gbc #statusbar { width: 100%; min-width: 0; font-size: 10px; }
+/* life and mana: two upright bars on the left; the arrow mapping on the right */
+body.gbc #bottom { padding: 8px 10px; gap: 6px; justify-content: flex-start; align-items: flex-end; }
+body.gbc #center { display: none; }
+body.gbc .orb { width: 26px; height: 78px; border-width: 2px; border-radius: 6px; }
+body.gbc .orb.mana { order: 1; }
+body.gbc .orb span { flex-direction: column; font-size: 10px; line-height: 1.05; }
+body.gbc #dmap { order: 2; margin-left: auto; display: grid; grid-template-columns: repeat(3, 19px); grid-template-rows: repeat(3, 19px); grid-template-areas: '. up .' 'left mid right' '. down .'; }
+#dmap i { display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; background: rgba(20,17,26,.9); border: 1px solid #5b4d38; }
+#dmap .up { grid-area: up; border-radius: 5px 5px 0 0; } #dmap .down { grid-area: down; border-radius: 0 0 5px 5px; }
+#dmap .left { grid-area: left; border-radius: 5px 0 0 5px; } #dmap .right { grid-area: right; border-radius: 0 5px 5px 0; }
+#dmap .mid { grid-area: mid; }
+#dmap .off { opacity: .35; }
 body.gbc #zoneInfo { top: 5px; left: 10px; line-height: 1.25; }
 body.gbc #zoneName { font-size: 11px; }
 body.gbc #zoneSub { font-size: 9px; }
@@ -72,7 +79,7 @@ body.gbc #minimap.big { width: 96%; height: auto; aspect-ratio: 1; top: 50%; rig
 body.gbc #bossBar { top: 34px; width: 80%; }
 body.gbc #bossName { font-size: 13px; }
 body.gbc .bar { height: 9px; }
-body.gbc #log { left: 10px; bottom: 68px; font-size: 11px; max-width: 80%; }
+body.gbc #log { left: 10px; bottom: 92px; font-size: 11px; max-width: 80%; }
 
 /* pannelli e schermate dentro lo schermo */
 body.gbc #panel { inset: 0; transform: none; max-width: none; max-height: none; border: none; border-radius: 0; padding: 8px; }

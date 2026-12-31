@@ -30,9 +30,11 @@ function updateHud() {
   const p = G.p, st = p.stats, z = G.zone;
   $('lifeFill').style.height = clamp(p.life / st.maxLife * 100, 0, 100) + '%';
   $('esFill').style.height = st.maxEs ? clamp(p.es / st.maxEs * 100, 0, 100) + '%' : '0';
-  $('lifeText').textContent = `${Math.ceil(Math.max(0, p.life))}/${st.maxLife}` + (st.maxEs ? `\n🛡 ${Math.ceil(p.es)}` : '');
+  // on the phone the bars are upright, so the fraction is stacked too
+  const frac = (a, b) => GBC ? `${a}\n──\n${b}` : `${a}/${b}`;
+  $('lifeText').textContent = frac(Math.ceil(Math.max(0, p.life)), st.maxLife) + (st.maxEs ? `\n🛡${Math.ceil(p.es)}` : '');
   $('manaFill').style.height = clamp(p.mana / Math.max(1, st.maxMana) * 100, 0, 100) + '%';
-  $('manaText').textContent = `${Math.floor(p.mana)}/${st.maxMana}`;
+  $('manaText').textContent = frac(Math.floor(p.mana), st.maxMana);
   $('statusText').textContent = `🪙 ${p.gold}`;
   $('zoneName').textContent = z.biome;
   $('zoneSub').textContent = z.name;
@@ -130,7 +132,7 @@ function renderInventory() {
   const equip = Object.entries(SLOTS).map(([s, n]) => cell(p.equip[s], `data-eq="${s}"`, n)).join('');
   let grid = '';
   for (let i = 0; i < 40; i++) grid += cell(p.inv[i], `data-i="${i}"`);
-  panelShell('Inventario', `<div class="cols">
+  panelShell('Inventario', `<div class="gold">🪙 ${p.gold}</div><div class="cols">
     <div><div class="equip">${equip}</div></div>
     <div><div class="grid">${grid}</div>
       <div class="hint">${GBC ? 'Croce: scegli · A: azioni sull\'oggetto · B: chiudi.' : 'Clic: equipaggia / togli · <b>Shift+clic</b>: frantuma in oro · <b>Ctrl+clic</b>: getta a terra.'}</div>

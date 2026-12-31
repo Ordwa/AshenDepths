@@ -27,7 +27,13 @@ function updateGbc() {
     const s = skills[i], el = i ? gbcC[i] : gbcA, info = s && skillInfo(s), owned = !!s && hasSkill(s);
     el.classList.toggle('nomana', owned && info.cost > p.mana);
     el.querySelector('.cd').style.height = (owned && p.cds[s] > 0 && info.cd ? p.cds[s] / info.cd * 100 : 0) + '%';
-    if (i) el.querySelector('.ico').textContent = owned ? SKILLS[s].icon : '';
+    if (i) {
+      el.querySelector('.ico').textContent = owned ? SKILLS[s].icon : '';
+      // same information on the small cross in the display
+      const cell = document.querySelector('#dmap .' + C_BUTTONS[i - 1][0]);
+      cell.textContent = owned ? SKILLS[s].icon : '';
+      cell.classList.toggle('off', owned && (info.cost > p.mana || p.cds[s] > 0));
+    }
   }
 }
 

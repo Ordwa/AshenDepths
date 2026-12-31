@@ -28,10 +28,19 @@ applyOptions();
 
 // ---------- Suoni ----------
 let actx = null;
+// iOS only lets audio start (or restart after backgrounding) from inside a touch or key event.
+// Sounds are played by the game loop, so the context is woken up on every gesture.
+function unlockAudio() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state !== 'running') actx.resume();
+  } catch (e) { /* audio not available */ }
+}
+for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) window.addEventListener(type, unlockAudio, true);
 function sfx(type) {
   if (!OPTIONS.sound) return;
   try {
-    actx = actx || new AudioContext();
+    if (!actx) return;
     const S = { hit: [180, 60, .07, 'square', .03], cast: [420, 700, .1, 'triangle', .04], boom: [110, 30, .3, 'sawtooth', .07], hurt: [130, 70, .15, 'sawtooth', .06],
       loot: [700, 1100, .14, 'sine', .06], rare: [520, 1400, .5, 'sine', .09], level: [330, 990, .7, 'triangle', .1], dodge: [300, 160, .12, 'sine', .04], die: [200, 40, .9, 'sawtooth', .09] }[type];
     const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
