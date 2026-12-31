@@ -99,6 +99,18 @@ function tutorialNext() {
   return LATER.find(s => !seen[s.id] && s.ready());
 }
 
+// B puts the card away, unless it is B the card is teaching: then the press must reach the game.
+function tutorialDismiss() {
+  const box = $('tip');
+  if (!tutorialOn() || !box || box.classList.contains('hidden')) return false;
+  if (tutNow && !tutDone && tutNow.text().includes(btn('b'))) return false;
+  tutDone = null;
+  if (tutNow) { tutNow.says = tutNow.title + tutNow.text(); tutNow.shown = TUT_SHOW + .01; }
+  tutorialCard(null);
+  sfx('back');
+  return true;
+}
+
 function tutorialCard(step, ticked) {
   let box = $('tip');
   if (!box) { box = document.createElement('div'); box.id = 'tip'; $('stage').appendChild(box); }

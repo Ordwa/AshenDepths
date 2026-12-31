@@ -257,6 +257,7 @@ function setupGbc() {
     confirming = false;
   });
   bind('b', con.querySelector('.btn.b'), () => {
+    if (tutorialDismiss()) return; // the press is spent on closing the card
     if (navLayer) return navBack();
     if (playing()) dodgeHeld = true;
   }, () => dodgeHeld = false);
