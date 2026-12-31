@@ -4,7 +4,7 @@
 const ELEM_COLOR = { phys: '#e8e2d0', fire: '#ff7a2a', cold: '#7fd4ff', light: '#ffe95c', chaos: '#9fdc4a' };
 const mainElem = d => Object.keys(d).reduce((a, k) => d[k] > (d[a] || 0) ? k : a, 'phys');
 
-const floatText = (x, y, text, color, size = 14) => G.zone.texts.push({ x: x + rand(-.3, .3), y: y + rand(-.3, .3), text, color, size, t: .9 });
+const floatText = (x, y, text, color, size = 14) => OPTIONS.numbers && G.zone.texts.push({ x: x + rand(-.3, .3), y: y + rand(-.3, .3), text, color, size, t: .9 });
 const ring = (x, y, r, color, t = .25) => G.zone.fx.push({ type: 'ring', x, y, r, color, t, max: t });
 function burst(x, y, color, n = 8) {
   for (let i = 0; i < n; i++) G.zone.fx.push({ type: 'dot', x, y, vx: rand(-3, 3), vy: rand(-3, 3), z: rand(8, 24), color, t: rand(.2, .5), max: .5 });

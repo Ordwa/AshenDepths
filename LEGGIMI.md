@@ -17,7 +17,7 @@ Per usarlo sull'iPhone i file vanno messi online. Per provarlo su PC: `index.htm
 | Spazio | schivata |
 | 1 / 2 | ampolla vita / mana |
 | F (o clic) | raccogli, parla, apri, portale |
-| I | inventario |
+| I / C | inventario / statistiche |
 | Tab | mappa grande |
 | M, Esc | audio, pausa |
 

@@ -11,10 +11,25 @@ const $ = id => document.getElementById(id);
 const GBC = matchMedia('(pointer: coarse)').matches || /[?&#]gbc/.test(location.search + location.hash);
 const G = { mode: 'menu', p: null, zone: null, t: 0, shake: 0, paused: false, bigMap: false };
 
+// ---------- Options (kept apart from the character save) ----------
+const OPTIONS = { sound: true, shake: true, numbers: true, messages: true, minimap: false };
+const OPTION_LABELS = { sound: 'Audio', shake: 'Tremolio schermo', numbers: 'Numeri di danno', messages: 'Messaggi a schermo', minimap: 'Minimappa sempre visibile' };
+try { Object.assign(OPTIONS, JSON.parse(localStorage.getItem('ashenDepths.options'))); } catch (e) { /* defaults */ }
+function applyOptions() {
+  document.body.classList.toggle('show-map', OPTIONS.minimap);
+  document.body.classList.toggle('no-messages', !OPTIONS.messages);
+}
+function toggleOption(k) {
+  OPTIONS[k] = !OPTIONS[k];
+  applyOptions();
+  try { localStorage.setItem('ashenDepths.options', JSON.stringify(OPTIONS)); } catch (e) { /* not available */ }
+}
+applyOptions();
+
 // ---------- Suoni ----------
-let actx = null, muted = false;
+let actx = null;
 function sfx(type) {
-  if (muted) return;
+  if (!OPTIONS.sound) return;
   try {
     actx = actx || new AudioContext();
     const S = { hit: [180, 60, .07, 'square', .03], cast: [420, 700, .1, 'triangle', .04], boom: [110, 30, .3, 'sawtooth', .07], hurt: [130, 70, .15, 'sawtooth', .06],

@@ -90,11 +90,11 @@ function skillTip(id) {
 }
 
 // ---------- Pannelli ----------
-let openPanel = null;
+let openPanel = null, panelFromMenu = false;
 function togglePanel(name) {
   if (G.mode !== 'play') return;
   if (openPanel === name) return closePanel();
-  openPanel = name;
+  openPanel = name; panelFromMenu = false;
   hideTip();
   $('panel').classList.remove('hidden');
   renderPanel();
@@ -107,7 +107,7 @@ function closePanel() {
 }
 function renderPanel() {
   if (!openPanel) return;
-  ({ inv: renderInventory, vendor: renderVendor, help: renderHelp })[openPanel]();
+  ({ inv: renderInventory, stats: renderStats, vendor: renderVendor, help: renderHelp })[openPanel]();
 }
 function panelShell(title, body) {
   $('panel').innerHTML = `<div class="head"><h2>${title}</h2><button id="closeBtn">${GBC ? 'Chiudi' : 'Chiudi (Esc)'}</button></div>${body}`;
@@ -129,12 +129,8 @@ function renderInventory() {
   const equip = Object.entries(SLOTS).map(([s, n]) => cell(p.equip[s], `data-eq="${s}"`, n)).join('');
   let grid = '';
   for (let i = 0; i < 40; i++) grid += cell(p.inv[i], `data-i="${i}"`);
-  const main = skillInfo(CLASSES[p.cls].skills[0]);
-  const rows = [['Vita', st.maxLife], ['Scudo energetico', st.maxEs], ['Mana', st.maxMana], ['Forza / Des / Int', `${st.str} / ${st.dex} / ${st.int}`], ['Armatura', st.armour], ['Evasione', st.evasion],
-    ['Res. fuoco', st.fireRes + '%'], ['Res. gelo', st.coldRes + '%'], ['Res. fulmine', st.lightRes + '%'], ['Danno base skill', Math.round(main.avg)], ['Critico', (st.critChance * 100).toFixed(1) + '%'],
-    ['Vel. movimento', '+' + st.moveSpeed + '%'], ['Rarità', '+' + (st.rarity || 0) + '%'], ['Uccisioni', p.kills], ['Morti', p.deaths]];
   panelShell('Inventario', `<div class="cols">
-    <div><div class="equip">${equip}</div><div class="stats" style="margin-top:12px">${rows.map(r => `<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div></div>
+    <div><div class="equip">${equip}</div></div>
     <div><div class="grid">${grid}</div>
       <div class="hint">${GBC ? 'Croce: scegli · A: azioni sull\'oggetto · B: chiudi.' : 'Clic: equipaggia / togli · <b>Shift+clic</b>: frantuma in oro · <b>Ctrl+clic</b>: getta a terra.'}</div>
       <div style="margin-top:8px"><button id="junkBtn">Frantuma tutti i normali e magici</button></div></div>
@@ -211,6 +207,15 @@ function itemSheet(it, inInv, el) {
   });
 }
 
+function renderStats() {
+  const p = G.p, st = p.stats;
+  const rows = [['Vita', st.maxLife], ['Scudo energetico', st.maxEs], ['Mana', st.maxMana], ['Forza / Des / Int', `${st.str} / ${st.dex} / ${st.int}`],
+    ['Danno attacco base', Math.round(skillInfo(CLASSES[p.cls].skills[0]).avg)], ['Critico', (st.critChance * 100).toFixed(1) + '%'], ['Armatura', st.armour], ['Evasione', st.evasion],
+    ['Res. fuoco', st.fireRes + '%'], ['Res. gelo', st.coldRes + '%'], ['Res. fulmine', st.lightRes + '%'], ['Vel. movimento', '+' + st.moveSpeed + '%'],
+    ['Potenza schivata', '+' + Math.round((rollPower() - 1) * 100) + '%'], ['Rarità oggetti', '+' + (st.rarity || 0) + '%'], ['Uccisioni', p.kills], ['Morti', p.deaths]];
+  panelShell('Statistiche', `<div class="stats">${rows.map(r => `<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>`);
+}
+
 function renderVendor() {
   const p = G.p, L = p.zoneIdx + 1; // prices and item level follow the depth
   const offers = [
@@ -239,7 +244,7 @@ const HELP = `<div class="help">
   <b>Spazio</b><span>schivata: ti rende invulnerabile per un attimo</span>
   <b>1 / 2</b><span>ampolla di vita / mana</span>
   <b>F o clic sull'etichetta</b><span>raccogli, parla, apri, entra nel portale</span>
-  <b>I</b><span>inventario</span><b>Tab</b><span>mappa grande</span>
+  <b>I / C</b><span>inventario / statistiche</span><b>Tab</b><span>mappa grande</span>
   <b>M</b><span>audio</span><b>Esc</b><span>chiudi / pausa</span></div>`;
 function renderHelp() { panelShell('Comandi', HELP + '<p class="hint">Le aree rosse a terra stanno per esplodere: schivale.</p>'); }
 
@@ -272,13 +277,18 @@ function showPause() {
 }
 function showGbcMenu() {
   screen(`<h2>Menu</h2><div class="menu">
-    <button id="resume">Riprendi</button><button data-m="inv">Inventario</button>
-    <button id="sound">Audio: ${muted ? 'no' : 'sì'}</button><button id="toTitle">Menu principale</button></div>
-    <div class="hint">Levetta: muovi · A: attacca / raccogli / parla · B: schiva<br>Frecce: abilità · START: mappa<br>Nei menu: croce, A conferma, B indietro</div>`);
+    <button id="resume">Riprendi</button><button id="stats">Statistiche</button>
+    <button id="options">Impostazioni</button><button id="toTitle">Menu principale</button></div>`);
   $('resume').onclick = unpause;
-  $('screen').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { unpause(); togglePanel(b.dataset.m); });
-  $('sound').onclick = () => { muted = !muted; showGbcMenu(); };
+  $('stats').onclick = () => { unpause(); togglePanel('stats'); panelFromMenu = true; };
+  $('options').onclick = showOptions;
   $('toTitle').onclick = () => { save(); G.paused = false; showTitle(); };
+}
+function showOptions() {
+  screen(`<h2>Impostazioni</h2><div class="menu">${Object.entries(OPTION_LABELS).map(([k, label]) => `<button data-opt="${k}">${label}: ${OPTIONS[k] ? 'sì' : 'no'}</button>`).join('')}
+    <button id="back">Indietro</button></div>`);
+  $('screen').querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { toggleOption(b.dataset.opt); showOptions(); });
+  $('back').onclick = showGbcMenu;
 }
 function unpause() { G.paused = false; screen(''); }
 function showDeath() {

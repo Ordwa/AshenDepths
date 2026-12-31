@@ -44,7 +44,6 @@ body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; top: calc(
 .btn.a { --x: 86; --y: 78; --s: 18; background: #2457c9; box-shadow: 0 4px 0 #10286a; }
 .btn.b { --x: 65; --y: 71; --s: 17; background: #2a9c48; box-shadow: 0 4px 0 #11521f; }
 .btn.z { --x: 80; --y: 54; --s: 17; background: #7b35b8; box-shadow: 0 4px 0 #3c1261; }
-.btn.a .ico { position: absolute; bottom: 4%; font-size: calc(var(--u) * 5); }
 .btn.c { --s: 15.5; background: #17151d; box-shadow: 0 4px 0 #08070c; color: #9d97b3; font-size: calc(var(--u) * 5); }
 .btn.c .ico { position: absolute; right: 8%; bottom: 8%; font-size: calc(var(--u) * 4.2); }
 .btn.c-up { --x: 77; --y: 8; } .btn.c-left { --x: 64; --y: 21; } .btn.c-right { --x: 90; --y: 21; } .btn.c-down { --x: 77; --y: 34; }
@@ -68,7 +67,8 @@ body.gbc #statusbar { width: 100%; min-width: 0; font-size: 10px; }
 body.gbc #zoneInfo { top: 4px; left: 10px; right: 10px; text-align: center; }
 body.gbc #zoneName { font-size: 11px; }
 /* the map only shows up when START is pressed */
-body.gbc #minimap:not(.big) { display: none; }
+body.gbc:not(.show-map) #minimap:not(.big) { display: none; }
+body.gbc.show-map #minimap:not(.big) { width: 68px; height: 68px; top: 4px; right: 4px; border-radius: 6px; }
 body.gbc #minimap.big { width: 96%; height: auto; aspect-ratio: 1; top: 50%; right: 50%; }
 body.gbc #bossBar { top: 22px; width: 80%; }
 body.gbc #bossName { font-size: 13px; }
@@ -99,5 +99,5 @@ body.gbc .help { font-size: 12px; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 80%; overflow: auto; background: #0e0c12; border-top: 2px solid #c9a45c; padding: 8px; z-index: 4; display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .sheet .tip { width: 100%; max-width: none; }
 .sheet .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-.menu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 340px; }
+.menu { display: grid; grid-template-columns: 1fr; gap: 6px; width: 100%; max-width: 240px; }
 .menu button { padding: 9px 6px; }

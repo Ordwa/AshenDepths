@@ -19,16 +19,6 @@ function autoAim() {
   return best ? { x: best.x, y: best.y } : { x: p.x + Math.cos(p.face) * 4, y: p.y + Math.sin(p.face) * 4 };
 }
 
-// Cosa farebbe il tasto A invece di attaccare (null = attacca)
-function contextAction() {
-  const p = G.p, z = G.zone;
-  if (z.mobs.some(m => m.hp > 0 && dist(m, p) < 6 && lineClear(p, m))) return null;
-  if (z.npcs.some(n => !n.open && dist(n, p) < 1.8)) return '💬';
-  if ([z.portal, z.campPortal].some(o => o && dist(o, p) < 1.8)) return '🌀';
-  if (z.drops.some(d => d.type !== 'gold' && dist(d, p) < 2.5)) return '✋';
-  return null;
-}
-
 function updateGbc() {
   if (!GBC || !gbcA) return;
   const p = G.p;
@@ -39,7 +29,6 @@ function updateGbc() {
     el.querySelector('.cd').style.height = (owned && p.cds[s] > 0 && info.cd ? p.cds[s] / info.cd * 100 : 0) + '%';
     if (i) el.querySelector('.ico').textContent = owned ? SKILLS[s].icon : '';
   }
-  gbcA.querySelector('.ico').textContent = contextAction() || '';
 }
 
 // ---------- Navigazione dei menu ----------
@@ -111,8 +100,14 @@ function navConfirm() {
 
 function navBack() {
   if (navLayer.key === 'sheet') return navLayer.el.remove();
-  if (openPanel && !$('screen').firstChild) return closePanel();
-  const back = $('no') || $('resume');
+  if (openPanel && !$('screen').firstChild) {
+    // a panel opened from the menu goes back to the menu
+    const toMenu = panelFromMenu;
+    closePanel();
+    if (toMenu) showPause();
+    return;
+  }
+  const back = $('no') || $('back') || $('resume');
   if (back) back.click();
 }
 
@@ -192,7 +187,7 @@ function setupGbc() {
     <div class="round start-btn" id="startBtn"></div><label class="l-start">START</label>
     <div class="btn z">Z</div>
     <div class="btn b">B</div>
-    <div class="btn a">A<span class="ico"></span><div class="cd"></div></div>
+    <div class="btn a">A<div class="cd"></div></div>
     ${C_BUTTONS.map(([d, arrow], k) => `<div class="btn c c-${d}" data-slot="${k + 1}">${arrow}<span class="ico"></span><div class="cd"></div></div>`).join('')}
   </div>`;
   document.body.appendChild(con);
@@ -217,7 +212,7 @@ function setupGbc() {
   holdButton(gbcA, () => {
     if (navLayer) return navConfirm();
     if (!playing()) return;
-    if (contextAction() || G.zone.town) return interact();
+    if (interactTarget() || G.zone.town) return interact();
     btnHeld[0] = true;
   }, () => btnHeld[0] = false);
   holdButton(con.querySelector('.btn.b'), () => {

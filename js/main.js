@@ -137,7 +137,8 @@ window.addEventListener('keydown', e => {
   else if (k === '1') useFlask('life');
   else if (k === '2') useFlask('mana');
   else if (k === 'f') interact();
-  else if (k === 'm') { muted = !muted; log(muted ? 'Audio disattivato' : 'Audio attivato'); }
+  else if (k === 'm') { toggleOption('sound'); log(OPTIONS.sound ? 'Audio attivato' : 'Audio disattivato'); }
+  else if (k === 'c') togglePanel('stats');
   else if (k === 'tab') { G.bigMap = !G.bigMap; $('minimap').classList.toggle('big', G.bigMap); }
 });
 window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);

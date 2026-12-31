@@ -244,6 +244,29 @@ function drawPortal(o) {
   ctx.fillStyle = camp ? '#ffdcae' : '#bfe8ff'; ctx.font = '13px Georgia'; ctx.fillText(o.label, sx, sy - 58);
 }
 
+// What A would act on right now (null = it attacks). `lift` = how high the prompt floats.
+function interactTarget() {
+  const p = G.p, z = G.zone;
+  if (z.mobs.some(m => m.hp > 0 && dist(m, p) < 6 && lineClear(p, m))) return null;
+  const npc = z.npcs.find(n => !n.open && dist(n, p) < 1.8);
+  if (npc) return { o: npc, icon: npc.type === 'vendor' ? '💬' : '✋', lift: 72 };
+  const gate = [z.portal, z.campPortal].find(o => o && dist(o, p) < 1.8);
+  if (gate) return { o: gate, icon: '🌀', lift: 82 };
+  const drop = z.drops.find(d => d.type !== 'gold' && dist(d, p) < 2.5);
+  return drop ? { o: drop, icon: '✋', lift: 44 } : null;
+}
+
+// Small bubble above the thing you can interact with.
+function drawPrompt() {
+  const t = G.mode === 'play' && interactTarget();
+  if (!t) return;
+  const [sx, sy] = scr(t.o.x, t.o.y), y = sy - t.lift + Math.sin(G.t * 5) * 2;
+  ctx.fillStyle = 'rgba(245,240,230,.95)';
+  ctx.beginPath(); ctx.arc(sx, y, 13, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(sx - 5, y + 11); ctx.lineTo(sx, y + 18); ctx.lineTo(sx + 5, y + 11); ctx.fill();
+  ctx.font = '15px sans-serif'; ctx.fillStyle = '#000'; ctx.fillText(t.icon, sx, y + 5);
+}
+
 function render() {
   ctx.setTransform(DPR * ZOOM, 0, 0, DPR * ZOOM, 0, 0);
   const z = G.zone, p = G.p;
@@ -251,7 +274,7 @@ function render() {
   drawBackdrop(z.theme);
   ctx.textAlign = 'center';
   camX = VW / 2 - isoX(p.x, p.y); camY = VH / 2 - 30 - isoY(p.x, p.y);
-  if (G.shake > .2) { camX += rand(-G.shake, G.shake); camY += rand(-G.shake, G.shake); }
+  if (OPTIONS.shake && G.shake > .2) { camX += rand(-G.shake, G.shake); camY += rand(-G.shake, G.shake); }
 
   const R = Math.ceil(VW / TW + VH / TH) / 2 + 3;
   const x0 = Math.max(0, Math.floor(p.x - R)), x1 = Math.min(z.w - 1, Math.ceil(p.x + R));
@@ -347,6 +370,7 @@ function render() {
   }
 
   drawLabels();
+  drawPrompt();
   for (const t of z.texts) {
     const [sx, sy] = scr(t.x, t.y);
     ctx.globalAlpha = clamp(t.t * 2, 0, 1);
