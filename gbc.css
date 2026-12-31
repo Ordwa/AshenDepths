@@ -131,3 +131,4 @@ body.gbc #panel.shopview .head { background: #e3d3ac; top: -5px; }
 body.gbc #panel.shopview .head button { border: 1px solid #8a6a3a; }
 body.gbc #panel.shopview .focus { background: #6b4426 !important; color: #fff3d6 !important; outline-color: #4a2e17 !important; }
 body.gbc #panel.shopview .focus b { color: #ffd76a !important; }
+body.gbc #panel.wide .sheet { left: 0; }

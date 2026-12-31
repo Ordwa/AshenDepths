@@ -247,7 +247,7 @@ function renderStash() {
     }
     return html;
   };
-  panelShell('Deposito', `<div class="hint">A sposta l'oggetto da una parte all'altra.</div><div class="two">
+  panelShell('Deposito', `<div class="hint">${GBC ? 'Z: sposta al volo · A: dettagli' : 'Clic: dettagli · Shift+clic: sposta'}</div><div class="two">
     <div><h3>Deposito ${w.stash.length}/${STASH_SIZE}</h3><div class="grid">${cells(w.stash, w.stashSupplies, 'box', STASH_SIZE)}</div></div>
     <div><h3>Borsa ${p.inv.length}/40</h3><div class="grid">${cells(p.inv, p.supplies, 'bag', 40)}</div></div></div>`);
   const move = (from, to, i, limit) => {
@@ -256,11 +256,23 @@ function renderStash() {
     to.push(from.splice(i, 1)[0]); sfx('loot'); save(); renderPanel();
   };
   const moveStack = (from, to, k) => { to[k] = (to[k] || 0) + from[k]; delete from[k]; sfx('loot'); save(); renderPanel(); };
+  // every full cell can be moved at once (Z) or opened to read it first (A)
   const root = $('panel');
-  root.querySelectorAll('[data-box]').forEach(el => el.onclick = () => move(w.stash, p.inv, +el.dataset.box, 40));
-  root.querySelectorAll('[data-bag]').forEach(el => el.onclick = () => move(p.inv, w.stash, +el.dataset.bag, STASH_SIZE));
-  root.querySelectorAll('[data-box-sup]').forEach(el => el.onclick = () => moveStack(w.stashSupplies, p.supplies, el.getAttribute('data-box-sup')));
-  root.querySelectorAll('[data-bag-sup]').forEach(el => el.onclick = () => moveStack(p.supplies, w.stashSupplies, el.getAttribute('data-bag-sup')));
+  const bind = (selector, card, transfer, label) => root.querySelectorAll(selector).forEach(el => {
+    const html = card(el);
+    if (!html) return;
+    el.quick = () => transfer(el);
+    el.onclick = e => {
+      if (e.shiftKey) return transfer(el);
+      openSheet(`${html}<div class="acts"><button data-a="move">${label}</button><button data-a="x">Chiudi</button></div>`,
+        data => { if (data.a === 'move') transfer(el); });
+    };
+  });
+  const supplyCard = k => `<div class="tip"><div class="name">${SUPPLIES[k].icon} ${SUPPLIES[k].name}</div><div class="sub">${SUPPLIES[k].desc}</div></div>`;
+  bind('[data-box]', el => w.stash[el.dataset.box] && itemTip(w.stash[el.dataset.box]), el => move(w.stash, p.inv, +el.dataset.box, 40), 'Prendi');
+  bind('[data-bag]', el => p.inv[el.dataset.bag] && itemTip(p.inv[el.dataset.bag]), el => move(p.inv, w.stash, +el.dataset.bag, STASH_SIZE), 'Deposita');
+  bind('[data-box-sup]', el => supplyCard(el.getAttribute('data-box-sup')), el => moveStack(w.stashSupplies, p.supplies, el.getAttribute('data-box-sup')), 'Prendi');
+  bind('[data-bag-sup]', el => supplyCard(el.getAttribute('data-bag-sup')), el => moveStack(p.supplies, w.stashSupplies, el.getAttribute('data-bag-sup')), 'Deposita');
 }
 
 // ---------- Bestiary ----------

@@ -253,7 +253,11 @@ function setupGbc() {
     if (playing()) keys[' '] = true;
   }, () => keys[' '] = false);
   gbcZ = con.querySelector('.btn.z');
-  holdButton(gbcZ, () => { if (playing() && !G.zone.town) btnHeld[1] = true; }, () => btnHeld[1] = false);
+  holdButton(gbcZ, () => {
+    // in a menu Z is the quick action of the selected entry, where there is one
+    if (navLayer) { if (navEl && navEl.quick) navEl.quick(); return; }
+    if (playing() && !G.zone.town) btnHeld[1] = true;
+  }, () => btnHeld[1] = false);
   // in menus the arrows move, in game they do what the player mapped on them
   con.querySelectorAll('[data-arrow]').forEach(el => {
     const d = el.dataset.arrow;
