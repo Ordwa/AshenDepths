@@ -116,8 +116,7 @@ function interact() {
   if (npc) {
     if (npc.type === 'weapon') return takeWeapon(npc.wpn);
     if (npc.type === 'vendor') return togglePanel('vendor');
-    // shared storage comes with the next step
-    if (npc.type === 'stash') return NET.home ? log('Il deposito condiviso arriva col prossimo passo.') : togglePanel('stash');
+    if (npc.type === 'stash') return togglePanel('stash');
     if (npc.type === 'fire') { p.sitting = true; sfx('ok'); return log('Ti siedi al falò.', 'up'); }
     if (npc.type === 'statue') return pray(npc);
     if (npc.type === 'travel') { showTravel(); return sfx('ok'); }

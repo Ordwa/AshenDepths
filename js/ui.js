@@ -218,13 +218,24 @@ function renderStash() {
   const move = (from, to, i, full) => {
     if (!from[i]) return;
     if (full()) return log('Non c\'è più spazio.');
+    if (NET.home) {
+      if (from === w.stash) return netSend({ t: 'stashTake', uid: from[i].uid, then: 'bag' });
+      netSend({ t: 'stashPut', item: from.splice(i, 1)[0] }); sfx('loot'); save(); return renderPanel();
+    }
     to.push(from.splice(i, 1)[0]); sfx('loot'); save(); renderPanel();
   };
-  const moveStack = (from, to, k, full) => { if (!to[k] && full()) return log('Non c\'è più spazio.'); to[k] = (to[k] || 0) + from[k]; delete from[k]; sfx('loot'); save(); renderPanel(); };
+  const moveStack = (from, to, k, full) => {
+    if (!to[k] && full()) return log('Non c\'è più spazio.');
+    if (NET.home) {
+      if (from === w.stashSupplies) return netSend({ t: 'stashTake', kind: k, then: 'bag' });
+      netSend({ t: 'stashPut', kind: k, n: from[k] }); delete from[k]; sfx('loot'); save(); return renderPanel();
+    }
+    to[k] = (to[k] || 0) + from[k]; delete from[k]; sfx('loot'); save(); renderPanel(); };
   // every full cell can be moved at once (Z) or opened to read it first (A)
   const root = $('panel');
   // wear an item straight from either side: what was worn takes its place there
   const equipFrom = (list, i) => {
+    if (NET.home && list === w.stash) return netSend({ t: 'stashTake', uid: list[i].uid, then: 'equip' });
     const it = list[i], slot = equipSlotFor(it), old = p.equip[slot];
     list.splice(i, 1);
     if (old) list.push(old);
@@ -233,6 +244,7 @@ function renderStash() {
   };
   // drink or apply a consumable, also one that is lying in storage
   const useFrom = (supplies, kind) => {
+    if (NET.home && supplies === w.stashSupplies) return netSend({ t: 'stashTake', kind, then: 'use' });
     if (supplies !== p.supplies) { supplies[kind]--; p.supplies[kind] = (p.supplies[kind] || 0) + 1; }
     if (!useSupply(kind) && supplies !== p.supplies) { p.supplies[kind]--; supplies[kind]++; }
     if (supplies[kind] <= 0) delete supplies[kind];
@@ -240,6 +252,8 @@ function renderStash() {
   };
   // what "Getta" does for the thing in a cell, whichever side it is on
   const discard = el => () => {
+    if (NET.home && el.hasAttribute('data-box')) return netSend({ t: 'stashTake', uid: w.stash[el.getAttribute('data-box')].uid, then: 'drop' });
+    if (NET.home && el.hasAttribute('data-box-sup')) return netSend({ t: 'stashTake', kind: el.getAttribute('data-box-sup'), then: 'drop' });
     for (const [attr, list] of [['data-box', w.stash], ['data-bag', p.inv]])
       if (el.hasAttribute(attr)) { const [it] = list.splice(+el.getAttribute(attr), 1); dropOnFloor({ type: 'item', item: it }); return renderPanel(); }
     for (const [attr, supplies] of [['data-box-sup', w.stashSupplies], ['data-bag-sup', p.supplies]])

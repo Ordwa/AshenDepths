@@ -5,7 +5,7 @@
 // also on a floor where only the guest is. Each phone runs its own character (movement, attacks,
 // damage taken), so controls answer at once. The floors come from the host's seed on both phones.
 
-const NET = { peer: null, conn: null, role: null, code: null, status: '', other: null, heard: 0, server: false, ice: [], found: {}, diag: '', home: null, remote: null, hostPortal: null, sent: '' };
+const NET = { peer: null, conn: null, role: null, code: null, status: '', other: null, heard: 0, server: false, ice: [], found: {}, diag: '', home: null, remote: null, hostPortal: null, sent: '', stashSent: '' };
 const hosting = () => NET.role === 'host' && connected();
 const netSend = msg => { if (connected()) NET.conn.send(msg); };
 // is the other player in the map I am in (or in the one being simulated right now)?
@@ -67,7 +67,7 @@ function netStatus(text) {
 function netStop(status = '', diag = '') {
   const { peer, conn } = NET;
   clearTimeout(NET.retry);
-  Object.assign(NET, { peer: null, conn: null, role: null, code: null, other: null, server: false, ice: [], found: {}, diag, remote: null, hostPortal: null, sent: '' });
+  Object.assign(NET, { peer: null, conn: null, role: null, code: null, other: null, server: false, ice: [], found: {}, diag, remote: null, hostPortal: null, sent: '', stashSent: '' });
   if (conn) conn.close();
   if (peer) peer.destroy();
   goHome();
@@ -86,7 +86,7 @@ function goHome() {
 // the other one is gone: put down what was being kept for them
 function hostAlone() {
   if (NET.remote && G.self) { keepZone(NET.remote); NET.remote = null; }
-  NET.sent = '';
+  NET.sent = NET.stashSent = '';
 }
 
 function netLost(why) {
@@ -268,7 +268,45 @@ function simulateRemote(dt) {
   });
 }
 
+// ---------- Shared storage ----------
+// The host owns it. The guest sees a copy and asks for every change, so nothing is taken twice.
+const validItem = it => !!it && !!BASES[it.slot] && typeof it.name === 'string' && !!it.mods;
+function sendStash() {
+  const w = G.self.world, msg = { t: 'stash', stash: w.stash, supplies: w.stashSupplies, bonus: w.stashBonus || 0 };
+  const text = JSON.stringify(msg);
+  if (text !== NET.stashSent) { NET.stashSent = text; netSend(msg); }
+}
+const stashChanged = () => { save(); if (openPanel === 'stash') renderPanel(); };
+
 const HOST_MESSAGES = {
+  // the guest takes something out: then says what they mean to do with it
+  stashTake(m) {
+    const w = G.self.world;
+    if (m.kind) {
+      const have = w.stashSupplies[m.kind] || 0, n = m.then === 'use' ? Math.min(1, have) : have;
+      if (!n) return;
+      if (have === n) delete w.stashSupplies[m.kind]; else w.stashSupplies[m.kind] = have - n;
+      netSend({ t: 'stashGot', kind: m.kind, n, then: m.then });
+    } else {
+      const i = w.stash.findIndex(it => it.uid === m.uid);
+      if (i < 0) return;
+      netSend({ t: 'stashGot', item: w.stash.splice(i, 1)[0], then: m.then });
+    }
+    stashChanged();
+  },
+  stashPut(m) {
+    const w = G.self.world, full = w.stash.length + stacksIn(w.stashSupplies) >= stashSize(G.self);
+    if (m.kind) {
+      if (!SUPPLIES[m.kind] || !(m.n > 0)) return;
+      if (full && !w.stashSupplies[m.kind]) return netSend({ t: 'stashGot', kind: m.kind, n: m.n, then: 'back' });
+      w.stashSupplies[m.kind] = (w.stashSupplies[m.kind] || 0) + m.n;
+    } else {
+      if (!validItem(m.item)) return;
+      if (full) return netSend({ t: 'stashGot', item: m.item, then: 'back' });
+      w.stash.push(m.item);
+    }
+    stashChanged();
+  },
   hit(m) {
     const z = guestZone(), mob = z && z.mobs.find(o => o.id === m.id);
     if (!mob || !m.dmg || !['phys', 'fire', 'cold', 'light'].every(k => Number.isFinite(m.dmg[k]))) return;
@@ -319,10 +357,34 @@ function sendZone() {
   }
   netSend(msg);
 }
-setInterval(() => { if (hosting() && G.self && G.mode !== 'menu') sendZone(); }, 100);
+setInterval(() => { if (hosting() && G.self && G.mode !== 'menu') { sendZone(); sendStash(); } }, 100);
 
 // ---------- Guest side ----------
 const GUEST_MESSAGES = {
+  stash(m) {
+    const w = G.self.world;
+    w.stash = (m.stash || []).filter(validItem); w.stashSupplies = m.supplies || {}; w.stashBonus = m.bonus || 0;
+    if (openPanel === 'stash') renderPanel();
+  },
+  stashGot(m) {
+    const p = G.self;
+    if (m.kind) {
+      if (!SUPPLIES[m.kind]) return;
+      p.supplies[m.kind] = (p.supplies[m.kind] || 0) + m.n;
+      if (m.then === 'use' && !useSupply(m.kind)) { p.supplies[m.kind] -= m.n; netSend({ t: 'stashPut', kind: m.kind, n: m.n }); }
+      if (m.then === 'drop') dropSupply(m.kind);
+    } else {
+      if (!validItem(m.item)) return;
+      if (m.then === 'drop') dropOnFloor({ type: 'item', item: m.item });
+      else if (m.then === 'equip') {
+        const slot = equipSlotFor(m.item), worn = p.equip[slot];
+        p.equip[slot] = m.item; refresh();
+        if (worn) netSend({ t: 'stashPut', item: worn }); // what was worn takes its place
+      } else p.inv.push(m.item);
+    }
+    if (m.then === 'back') log('Deposito pieno.');
+    sfx('loot'); updateHud(); stashChanged();
+  },
   // step into the host's world: the character is mine, the world is theirs
   world(m) {
     const p = G.self;
