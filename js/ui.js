@@ -106,7 +106,8 @@ function closePanel() {
 }
 function renderPanel() {
   if (!openPanel) return;
-  $('panel').classList.toggle('wide', openPanel === 'stash' || openPanel === 'bestiary');
+  $('panel').classList.toggle('wide', openPanel === 'stash' || openPanel === 'bestiary' || openPanel === 'vendor');
+  $('panel').classList.toggle('shopview', openPanel === 'vendor');
   ({ inv: renderInventory, stats: renderStats, vendor: renderVendor, stash: renderStash, bestiary: renderBestiary, help: renderHelp })[openPanel]();
 }
 function panelShell(title, body) {
@@ -293,10 +294,14 @@ function renderVendor() {
   const card = `<div class="quest ${q.state}"><b>${def.title}</b><span>${def.text}</span>
     ${q.state === 'active' ? `<span class="count">${q.n}/${def.n}</span>` : ''}<span class="prize">Premio: ${rewardText(q.reward)}</span>
     ${q.state === 'offer' ? '<button id="acceptBtn">Accetta incarico</button>' : q.state === 'done' ? '<button id="deliverBtn">Consegna</button>' : ''}</div>`;
-  panelShell(`Mirel - Merchant <span class="money">${p.gold} ${COIN}</span>`, `${card}<div class="shop">
+  // Mirel on the left, the shop on the right
+  $('panel').innerHTML = `<canvas class="portrait" width="90" height="195"></canvas><div class="counter">
+    <div class="head"><h2>Bottega <span class="money">${p.gold} ${COIN}</span></h2><button id="closeBtn">Chiudi</button></div>${card}<div class="shop">
     ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
     ${offers.map((o, i) => row(`data-off="${i}"`, '🎁', o[0], o[1])).join('')}
-    </div>`);
+    </div></div>`;
+  $('closeBtn').onclick = closePanel;
+  drawMerchantPortrait($('panel').querySelector('.portrait'));
   if ($('acceptBtn')) $('acceptBtn').onclick = () => { acceptQuest(); renderPanel(); };
   if ($('deliverBtn')) $('deliverBtn').onclick = () => { deliverQuest(); renderPanel(); };
   const root = $('panel');

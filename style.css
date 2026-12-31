@@ -105,3 +105,16 @@ h1, h2, h3 { font-family: Georgia, serif; color: #e0b866; font-weight: normal; l
 .beast canvas { width: 48px; height: 48px; flex: none; }
 .beast b, .beast small { display: block; } .beast small { font-size: 9px; color: #948b7c; }
 .beast.unknown { opacity: .6; }
+
+/* the shop: portrait beside a parchment price list */
+#panel.shopview { display: flex; padding: 0; overflow: hidden; }
+#panel .portrait { width: 50%; height: 100%; min-height: 390px; object-fit: cover; object-position: 50% 45%; image-rendering: pixelated; flex: none; }
+#panel.shopview .counter { flex: 1; min-width: 320px; overflow: auto; padding: 8px; background: #e3d3ac; color: #3a2410; border-left: 4px solid #4a2e17; }
+#panel.shopview h2 { color: #4a2e17; }
+#panel.shopview .money { color: #7a5208; font-weight: 700; }
+#panel.shopview button { background: transparent; color: #3a2410; border: none; border-bottom: 1px dashed #b79c66; border-radius: 4px; }
+#panel.shopview button:disabled { opacity: .45; }
+#panel.shopview .shop .row b { color: #7a5208; }
+#panel.shopview .quest { background: #f1e5c4; border-color: #8a6a3a; }
+#panel.shopview .quest b { color: #4a2e17; } #panel.shopview .quest .prize, #panel.shopview .quest .count { color: #7a5208; }
+#panel.shopview .quest button { background: #4a2e17; color: #fff3d6; border: none; }

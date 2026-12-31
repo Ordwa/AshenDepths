@@ -123,3 +123,11 @@ body.gbc #panel button.beast { padding: 3px; font-size: 10px; }
 body.gbc .beast canvas { width: 40px; height: 40px; }
 body.gbc #debuff { display: block; position: absolute; left: 10px; bottom: 68px; font-size: 9px; color: #ff9a7a; text-shadow: 0 1px 3px #000; }
 body.gbc #screen.side p { font-size: 11px; }
+
+body.gbc #panel.shopview { padding: 0; }
+body.gbc #panel .portrait { min-height: 0; }
+body.gbc #panel.shopview .counter { min-width: 0; padding: 5px; }
+body.gbc #panel.shopview .head { background: #e3d3ac; top: -5px; }
+body.gbc #panel.shopview .head button { border: 1px solid #8a6a3a; }
+body.gbc #panel.shopview .focus { background: #6b4426 !important; color: #fff3d6 !important; outline-color: #4a2e17 !important; }
+body.gbc #panel.shopview .focus b { color: #ffd76a !important; }
