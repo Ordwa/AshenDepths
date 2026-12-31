@@ -49,13 +49,12 @@ function itemTip(it, title = '') {
   return h + '</div>';
 }
 // ---------- Pannelli ----------
-let openPanel = null;
-// the sections reached with MENU, shown as tabs on top of each of them
-const TABS = [['inv', 'Inventario'], ['map', 'Mappa'], ['stats', 'Statistiche'], ['bestiary', 'Bestiario'], ['options', 'Impostazioni'], ['quit', 'Menu principale']];
+// fromMenu: opened from the MENU list, so going back returns to the list
+let openPanel = null, panelFromMenu = false;
 function togglePanel(name) {
   if (G.mode !== 'play') return;
   if (openPanel === name) return closePanel();
-  openPanel = name;
+  openPanel = name; panelFromMenu = false;
   $('panel').classList.remove('hidden');
   renderPanel();
 }
@@ -69,17 +68,15 @@ function renderPanel() {
   $('panel').classList.toggle('shopview', openPanel === 'vendor');
   ({ inv: renderInventory, stats: renderStats, vendor: renderVendor, stash: renderStash, bestiary: renderBestiary, map: renderMap })[openPanel]();
 }
+// Indietro / B: back to the MENU list if the section was opened from there
+function leavePanel() {
+  const toMenu = panelFromMenu;
+  closePanel();
+  if (toMenu) showMenu();
+}
 function panelShell(title, body) {
-  const tabs = TABS.some(t => t[0] === openPanel) ? `<div class="tabs">${TABS.map(([k, label]) => `<button data-tab="${k}" class="${k === openPanel ? 'active' : ''}">${label}</button>`).join('')}</div>` : '';
-  $('panel').innerHTML = `<div class="head"><h2>${title}</h2><button id="closeBtn">Chiudi</button></div>${tabs}${body}`;
-  $('closeBtn').onclick = closePanel;
-  $('panel').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
-    const k = b.dataset.tab;
-    if (k === openPanel) return;
-    if (k === 'options') { closePanel(); return showOptions(); }
-    if (k === 'quit') { closePanel(); save(); return showTitle(); }
-    togglePanel(k);
-  });
+  $('panel').innerHTML = `<div class="head"><h2>${title}</h2><button id="closeBtn">${panelFromMenu ? 'Indietro' : 'Chiudi'}</button></div>${body}`;
+  $('closeBtn').onclick = leavePanel;
 }
 
 const itemIcon = it => SLOT_ICON[it.slot];
@@ -396,7 +393,8 @@ function buySheet({ icon, name, desc, price, room, buy }) {
 }
 
 // ---------- Schermate ----------
-function screen(html) {
+function screen(html, side = false) {
+  $('screen').classList.toggle('side', side);
   $('screen').innerHTML = html;
 }
 
@@ -439,6 +437,17 @@ function confirmReset(r) {
     startGame(true);
   };
   $('no').onclick = showReset;
+}
+
+// The list of sections, on the right like in Pokémon. Each one opens alone, full screen.
+function showMenu() {
+  const items = [['inv', 'Inventario'], ['map', 'Mappa'], ['stats', 'Statistiche'], ['bestiary', 'Bestiario']];
+  screen(`<h2>Menu</h2><div class="menu">${items.map(([k, label]) => `<button data-go="${k}">${label}</button>`).join('')}
+    <button id="options">Impostazioni</button><button id="toTitle">Menu principale</button><button id="resume">Chiudi</button></div>`, true);
+  $('screen').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { unpause(); togglePanel(b.dataset.go); panelFromMenu = true; renderPanel(); });
+  $('options').onclick = showOptions;
+  $('toTitle').onclick = () => { save(); showTitle(); };
+  $('resume').onclick = unpause;
 }
 
 // Both run from a button release, which browsers require for the clipboard.
@@ -491,7 +500,7 @@ function showOptions() {
   // A raises the volume and wraps around; left and right on the d-pad adjust it
   $('screen').querySelectorAll('[data-vol]').forEach(b => b.onclick = () => changeVolume(b.dataset.vol, 1, true));
   $('screen').querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { toggleOption(b.dataset.opt); showOptions(); });
-  $('back').onclick = () => { unpause(); togglePanel('inv'); };
+  $('back').onclick = showMenu;
 }
 function changeVolume(key, step, wrap) {
   const v = OPTIONS[key] + step;

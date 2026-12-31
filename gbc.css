@@ -1,37 +1,36 @@
 /* Modalità console portatile: schermo sopra, comandi sotto */
-body.gbc { position: fixed; inset: 0; background: linear-gradient(160deg, #7a4fc4, #4c2a8a); touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body.gbc { --u: min(1vw, calc(42vh / 80)); --padh: calc(var(--u) * 80 + 6px + env(safe-area-inset-bottom)); position: fixed; inset: 0; background: linear-gradient(160deg, #7a4fc4, #4c2a8a); touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 
 /* il transform fa sì che HUD e pannelli "fixed" restino dentro lo schermo */
 body.gbc #stage {
   position: absolute; transform: translateZ(0); overflow: hidden; background: #07070a;
-  top: calc(env(safe-area-inset-top) + 8px); left: 8px; right: 8px; height: 50%;
-  border: 8px solid #1d1b26; border-radius: 18px; isolation: isolate; box-shadow: 0 0 0 2px #2d1760, 0 6px 14px rgba(0,0,0,.4);
+  top: env(safe-area-inset-top); left: 0; right: 0; height: calc(100% - env(safe-area-inset-top) - var(--padh)); isolation: isolate;
 }
 /* lo schermo non si tocca: si comanda tutto dalla console */
 body.gbc #stage, body.gbc #stage * { pointer-events: none !important; }
-body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; top: calc(env(safe-area-inset-top) + 50% + 12px); padding-bottom: env(safe-area-inset-bottom); display: flex; align-items: center; justify-content: center; touch-action: none; }
+body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; height: var(--padh); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; display: flex; align-items: center; justify-content: center; touch-action: none; }
 #console div { touch-action: none; }
 
-/* la console è disegnata su una griglia di 100 x 90 unità */
-#pad { --u: min(1vw, calc((50vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px) / 90)); position: relative; width: calc(var(--u) * 100); height: calc(var(--u) * 90); }
-@supports (height: 1dvh) { #pad { --u: min(1vw, calc((50dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px) / 90)); } }
+/* la console è disegnata su una griglia di 100 x 80 unità */
+#pad { position: relative; width: calc(var(--u) * 100); height: calc(var(--u) * 80); }
+@supports (height: 1dvh) { body.gbc { --u: min(1vw, calc(42dvh / 80)); } }
 #pad > * { position: absolute; left: calc((var(--x) - var(--s) / 2) * var(--u)); top: calc((var(--y) - var(--s) / 2) * var(--u)); width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); }
-#stick { --x: 23; --y: 40; --s: 36; border-radius: 50%; background: radial-gradient(circle, #0c0b12 55%, #1d1b26 72%); box-shadow: inset 0 3px 8px #000, 0 2px 0 rgba(255,255,255,.15); }
+#stick { --x: 23; --y: 32; --s: 36; border-radius: 50%; background: radial-gradient(circle, #0c0b12 55%, #1d1b26 72%); box-shadow: inset 0 3px 8px #000, 0 2px 0 rgba(255,255,255,.15); }
 #stick .knob { position: absolute; left: 19%; top: 19%; width: 62%; height: 62%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 40% 30%, #3a3a40, #111114 60%, #000); border: 2px solid #000; box-shadow: 0 5px 8px rgba(0,0,0,.6); }
 
 /* MENU, SELECT, START: small round buttons with their name below */
 .small { border-radius: 50%; background: #17151d; box-shadow: 0 3px 0 #08070c; }
 .small::after { content: ''; position: absolute; inset: -35%; }
-.menu-btn { --x: 15; --y: 76; --s: 7; } .select-btn { --x: 43; --y: 76; --s: 7; } .start-btn { --x: 61; --y: 76; --s: 7; }
-#pad > label { --s: 16; display: flex; justify-content: center; top: calc(81 * var(--u)); height: auto; font-size: calc(var(--u) * 3); font-weight: 800; letter-spacing: 1px; color: #e3d8ff; pointer-events: none; }
+.menu-btn { --x: 15; --y: 68; --s: 7; } .select-btn { --x: 43; --y: 68; --s: 7; } .start-btn { --x: 61; --y: 68; --s: 7; }
+#pad > label { --s: 16; display: flex; justify-content: center; top: calc(73 * var(--u)); height: auto; font-size: calc(var(--u) * 3); font-weight: 800; letter-spacing: 1px; color: #e3d8ff; pointer-events: none; }
 #pad > label.l-menu { --x: 15; } #pad > label.l-select { --x: 43; } #pad > label.l-start { --x: 61; }
 
 /* the four buttons in a diamond */
 .btn { border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font: bold calc(var(--u) * 6.5) system-ui, sans-serif; color: #fff; background: #17151d; box-shadow: 0 4px 0 #08070c; --s: 17; }
-.btn.x { --x: 74; --y: 20; }
-.btn.y { --x: 59; --y: 38; }
-.btn.a { --x: 89; --y: 38; }
-.btn.b { --x: 74; --y: 56; }
+.btn.x { --x: 74; --y: 12; }
+.btn.y { --x: 59; --y: 30; }
+.btn.a { --x: 89; --y: 30; }
+.btn.b { --x: 74; --y: 48; }
 .btn .cd { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0,0,0,.65); pointer-events: none; }
 .btn.nomana { filter: saturate(.2) brightness(.7); }
 #console .down { filter: brightness(1.6); transform: translateY(2px); }
@@ -69,8 +68,10 @@ body.gbc #panel { inset: 0; width: 100%; transform: none; max-width: none; max-h
 body.gbc #panel .head { position: sticky; top: -6px; background: #120f16; z-index: 2; padding: 4px 0; margin-bottom: 5px; gap: 6px; }
 body.gbc #panel h2 { font-size: 14px; letter-spacing: 0; }
 body.gbc #panel button { font-size: 11px; padding: 5px 6px; }
-body.gbc .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-bottom: 6px; }
-body.gbc .tabs button.active { border-color: #c9a45c; background: #3a3040; color: #fff; }
+/* the MENU list: a column on the right, the world stays visible beside it */
+body.gbc #screen.side { left: auto; width: 46%; padding: 8px; gap: 8px; background: rgba(14,12,18,.96); border-left: 2px solid #6b5a3e; }
+body.gbc #screen.side h2 { font-size: 16px; }
+body.gbc #screen.side button { font-size: 13px; }
 /* the map fills what is left of the display */
 body.gbc #panel:has(#bigMap) { display: flex; flex-direction: column; }
 body.gbc #panel #bigMap { flex: 1; min-height: 0; width: 100%; aspect-ratio: auto; }

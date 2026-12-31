@@ -83,10 +83,10 @@ function navSync() {
   if (layer.key === 'sheet' && !same) delete navMemory.sheet;
   let i = navMemory[layer.key];
   if (i === undefined) {
-    // nelle conferme parte da "Annulla"; nei pannelli salta "Chiudi" e le schede
+    // nelle conferme parte da "Annulla"; nei pannelli salta il tasto in testata
     const no = items.findIndex(e => e.id === 'no');
-    const body = items.findIndex(e => e.id !== 'closeBtn' && !e.closest('.tabs'));
-    i = no >= 0 ? no : Math.max(0, body >= 0 ? body : items.findIndex(e => e.classList.contains('active')));
+    const body = items.findIndex(e => e.id !== 'closeBtn');
+    i = no >= 0 ? no : Math.max(0, body);
   }
   setFocus(items[Math.min(i, items.length - 1)]);
 }
@@ -119,7 +119,7 @@ function navConfirm() {
 function navBack() {
   sfx('back');
   if (navLayer.key === 'sheet') return navLayer.el.remove();
-  if (openPanel && !$('screen').firstChild) return closePanel();
+  if (openPanel && !$('screen').firstChild) return leavePanel();
   const back = $('no') || $('back') || $('resume');
   if (back) back.click();
 }
@@ -247,13 +247,17 @@ function setupGbc() {
     slotHeld = true;
     pressSlot();
   }, () => slotHeld = false);
-  // MENU: inventory (the other sections are its tabs). START: map. SELECT: portal.
+  // MENU: the list of sections. START: inventory. SELECT: portal.
   holdButton($('menuBtn'), () => {
     if (G.mode !== 'play') return;
-    if (openPanel) closePanel(); else if ($('screen').firstChild) unpause(); else togglePanel('inv');
+    if (openPanel) closePanel(); else if ($('screen').firstChild) unpause(); else showMenu();
   });
   holdButton($('startBtn'), () => {
-    if (G.mode === 'play' && !$('screen').firstChild) togglePanel('map');
+    if (G.mode !== 'play') return;
+    // also straight from the MENU list, but not over a question or the settings
+    if ($('screen').firstChild && !$('screen').classList.contains('side')) return;
+    if ($('screen').firstChild) unpause();
+    togglePanel('inv');
   });
   holdButton($('selectBtn'), () => {
     if (!playing()) return;

@@ -33,7 +33,7 @@ function startGame(cont) {
   }
   if (!cont) {
     log('Scegli un\'arma: avvicinati e premi A.', 'up');
-    log('Levetta per muoverti, A attacca, X attacco secondario, B schiva. MENU per l\'inventario.');
+    log('Levetta per muoverti, A attacca, X attacco secondario, B schiva. START per l\'inventario, MENU per il resto.');
     log('Poi parla con Mirel: ha un incarico per te.');
   }
   save();

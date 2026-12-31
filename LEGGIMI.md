@@ -10,7 +10,7 @@ Gli oggetti lasciati a terra restano per 3 minuti dopo che lasci la mappa.
 Alla Pietra del Viaggio uno apre il suo mondo e legge il codice di 6 caratteri, l'altro entra con il proprio personaggio. Mostri, bottino, portali e deposito sono quelli di chi ospita; l'ospite non usa gemma, campana e clessidra. Su iPhone serve Safari. Usa la libreria [PeerJS](https://peerjs.com) (MIT, in `vendor/`).
 
 ## Comandi
-Levetta per muoverti e per scorrere i menu. **A** attacca / raccoglie / parla, **B** schiva o torna indietro, **X** attacco secondario (nei menu: azione rapida), **Y** quello che assegni dall'inventario. **MENU** apre l'inventario, con le schede mappa, statistiche, bestiario e impostazioni; **START** la mappa; **SELECT** il portale. Lo schermo non si tocca.
+Levetta per muoverti e per scorrere i menu. **A** attacca / raccoglie / parla, **B** schiva o torna indietro, **X** attacco secondario (nei menu: azione rapida), **Y** quello che assegni dall'inventario. **MENU** apre l'elenco (inventario, mappa, statistiche, bestiario, impostazioni), ogni voce si apre da sola e **B** torna all'elenco; **START** apre subito l'inventario; **SELECT** il portale. Lo schermo non si tocca.
 
 ## Cosa c'è
 - Nessuna scelta iniziale: parti all'accampamento e prendi Spada (Guerriero), Bastone (Mago) o Arco (Arciere). L'arma in mano decide gli attacchi; le statistiche sono uguali per tutti e crescono solo con gli oggetti (la destrezza allunga la schivata). Ogni arma ha un attacco primario e uno secondario; gli oggetti indossati danno solo bonus passivi
