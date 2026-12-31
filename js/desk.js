@@ -16,5 +16,5 @@ function fitDesk() {
 }
 
 // On a computer the screen names the keys, not the console buttons.
-const onDesk = () => document.body.classList.contains('desk') && !document.body.classList.contains('pad');
+const onDesk = () => COMPUTER && !lastPad;
 const keyName = (action, button) => !onDesk() ? button : (keyBinds[action] || {}).label || button;

@@ -112,6 +112,7 @@ function inputUp(signal) {
 
 // ---------- Keys (TV browsers turn a controller into these) ----------
 // everything the browser says about a key: two buttons may differ in just one of these
+let lastPad = false; // was the last thing pressed on a controller?
 const heldKeys = new Map(); // key -> the signal it was pressed with
 const keySignal = e => 'k:' + [e.code, e.key, e.keyCode].join('|');
 window.addEventListener('keydown', e => {
@@ -121,7 +122,7 @@ window.addEventListener('keydown', e => {
   if (rebinding) { e.preventDefault(); if (!e.repeat) rebind(e); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || (!setup && !actionOf(signal) && /^F\d+$/.test(e.code))) return;
   e.preventDefault();
-  if (!e.repeat) { heldKeys.set(e.code || signal, signal); inputDown(signal); }
+  if (!e.repeat) { lastPad = false; heldKeys.set(e.code || signal, signal); inputDown(signal); }
 });
 window.addEventListener('keyup', e => {
   const id = e.code || keySignal(e);
@@ -150,7 +151,7 @@ function pollGamepad() {
     });
   }
   for (const s of [...gamepadSignals.keys()]) if (!now.has(s)) { gamepadSignals.delete(s); inputUp(s); }
-  for (const [s, strength] of now) { gamepadSignals.set(s, true); inputDown(s, strength); }
+  for (const [s, strength] of now) { if (!gamepadSignals.has(s)) lastPad = true; gamepadSignals.set(s, true); inputDown(s, strength); }
 
   // the stick: sum of the directions currently held, whatever produces them
   let x = 0, y = 0, analog = false;

@@ -6,7 +6,7 @@ const TUT_FLOORS = 3, TUT_READ = 9; // seconds a card with nothing to do stays u
 let tutNow = null, tutDone = null;  // the step on screen; the one just completed, shown ticked
 
 // ---------- Icons: keys on a computer, buttons and stick on a phone or with a controller ----------
-const tutKeys = () => COMPUTER && !document.body.classList.contains('pad');
+const tutKeys = () => onDesk();
 const padIcon = () => document.body.classList.contains('pad');
 const cap = text => `<kbd>${text}</kbd>`;
 const PAD_LABEL = { a: 'A', b: 'B', x: 'X', y: 'Y', start: 'START', select: 'SELECT', menu: 'MENU' };
