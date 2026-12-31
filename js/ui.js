@@ -14,56 +14,24 @@ const COIN = '<i class="coin"></i>';
 const ARROWS = { left: '◀', up: '▲', right: '▶', down: '▼' };
 
 // ---------- HUD ----------
-let hudSkills = [];
-function buildHud() {
-  const c = CLASSES[G.p.cls];
-  $('skillbar').innerHTML = c.skills.slice(0, 2).map((s, i) => `<div class="slot" data-skill="${s}"><span>${SKILLS[s].icon}</span><span class="key">${SKILL_KEYS[i]}</span><div class="cd"></div></div>`).join('');
-  hudSkills = [...$('skillbar').children];
-  hudSkills.forEach(el => {
-    el.onmousemove = e => showTip(skillTip(el.dataset.skill), e);
-    el.onmouseleave = hideTip;
-  });
-
-}
-
 function updateHud() {
   const p = G.p, st = p.stats, z = G.zone;
   $('lifeFill').style.height = clamp(p.life / st.maxLife * 100, 0, 100) + '%';
   $('esFill').style.height = st.maxEs ? clamp(p.es / st.maxEs * 100, 0, 100) + '%' : '0';
   // on the phone the bars are upright, so the fraction is stacked too
-  const frac = (a, b) => GBC ? `${a}\n──\n${b}` : `${a}/${b}`;
+  const frac = (a, b) => `${a}\n──\n${b}`;
   $('lifeText').textContent = frac(Math.ceil(Math.max(0, p.life)), st.maxLife) + (st.maxEs ? `\n🛡${Math.ceil(p.es)}` : '');
   $('manaFill').style.height = clamp(p.mana / Math.max(1, st.maxMana) * 100, 0, 100) + '%';
   $('manaText').textContent = frac(Math.floor(p.mana), st.maxMana);
-  $('statusText').innerHTML = `${COIN} ${p.gold}`;
   const weak = debuff(), mark = weak ? `${DEBUFFS[weak].icon} ${DEBUFFS[weak].name}` : '';
   if ($('debuff').textContent !== mark) $('debuff').textContent = mark;
   $('zoneName').textContent = z.biome;
   $('zoneSub').textContent = z.name;
-  CLASSES[p.cls].skills.slice(0, 2).forEach((s, i) => {
-    const el = hudSkills[i], info = skillInfo(s);
-    const owned = hasSkill(s);
-    el.classList.toggle('locked', !owned);
-    el.classList.toggle('nomana', owned && info.cost > p.mana);
-    el.querySelector('.cd').style.height = (p.cds[s] > 0 && info.cd ? p.cds[s] / info.cd * 100 : 0) + '%';
-  });
   const b = z.boss;
   const show = b && b.hp > 0 && b.aggro;
   $('bossBar').classList.toggle('hidden', !show);
   if (show) { $('bossName').textContent = b.name; $('bossFill').style.width = b.hp / b.maxHp * 100 + '%'; }
 }
-
-// ---------- Tooltip ----------
-function showTip(html, e) {
-  if (GBC) return; // col dito non esiste il passaggio del mouse
-  const t = $('tooltip');
-  if (t.innerHTML !== html) t.innerHTML = html;
-  t.classList.remove('hidden');
-  const w = t.offsetWidth, h = t.offsetHeight;
-  t.style.left = clamp(e.clientX + 16 + w > innerWidth ? e.clientX - w - 12 : e.clientX + 16, 4, innerWidth - w - 4) + 'px';
-  t.style.top = clamp(e.clientY - h / 2, 4, Math.max(4, innerHeight - h - 4)) + 'px';
-}
-const hideTip = () => $('tooltip').classList.add('hidden');
 
 const statLine = (k, v) => (STAT_TEXT[k] || k + ' #').replace('+#', (v < 0 ? '' : '+') + v).replace('#', v);
 function itemTip(it, title = '') {
@@ -81,37 +49,28 @@ function itemTip(it, title = '') {
   if (it.flavor) h += `<div class="flavor">${esc(it.flavor)}</div>`;
   return h + '</div>';
 }
-function skillTip(id) {
-  const p = G.p, i = CLASSES[p.cls].skills.indexOf(id), s = skillInfo(id);
-  let h = `<div class="tip"><div class="name r-rare">${s.sk.name}</div><div class="sub">${SKILL_KEYS[i]} · ${s.sk.tags.join(', ')}</div><hr><div>${s.sk.desc}</div><hr>`;
-  h += `<div>Danno medio: <b>${Math.round(s.avg)}</b></div><div class="sub">Costo ${s.cost} · tempo ${s.time.toFixed(2)}s${s.cd ? ` · ricarica ${s.cd.toFixed(1)}s` : ''}</div>`;
-  return h + '</div>';
-}
-
 // ---------- Pannelli ----------
 let openPanel = null, panelFromMenu = false;
 function togglePanel(name) {
   if (G.mode !== 'play') return;
   if (openPanel === name) return closePanel();
   openPanel = name; panelFromMenu = false;
-  hideTip();
   $('panel').classList.remove('hidden');
   renderPanel();
 }
 function closePanel() {
   openPanel = null;
   $('panel').classList.add('hidden');
-  hideTip();
   save();
 }
 function renderPanel() {
   if (!openPanel) return;
-  $('panel').classList.toggle('wide', openPanel === 'stash' || openPanel === 'bestiary' || openPanel === 'vendor');
+  $('panel').classList.toggle('wide', openPanel === 'stash' || openPanel === 'bestiary' || openPanel === 'vendor' || openPanel === 'map');
   $('panel').classList.toggle('shopview', openPanel === 'vendor');
-  ({ inv: renderInventory, stats: renderStats, vendor: renderVendor, stash: renderStash, bestiary: renderBestiary, help: renderHelp })[openPanel]();
+  ({ inv: renderInventory, stats: renderStats, vendor: renderVendor, stash: renderStash, bestiary: renderBestiary, map: renderMap })[openPanel]();
 }
 function panelShell(title, body) {
-  $('panel').innerHTML = `<div class="head"><h2>${title}</h2><button id="closeBtn">${GBC ? 'Chiudi' : 'Chiudi (Esc)'}</button></div>${body}`;
+  $('panel').innerHTML = `<div class="head"><h2>${title}</h2><button id="closeBtn">Chiudi</button></div>${body}`;
   $('closeBtn').onclick = closePanel;
 }
 
@@ -155,50 +114,15 @@ function renderInventory() {
   for (let i = 0; i < Math.max(p.inv.length, bagSize(p) - supplies.length); i++) grid += cell(p.inv[i], `data-i="${i}"`);
   panelShell(`Inventario <span class="money">${p.gold} ${COIN}</span>`, `<div class="cols">
     <div><div class="equip">${equip}</div></div>
-    <div><div class="hint">Borsa ${bagUsed(p)}/${bagSize(p)}</div><div class="grid">${grid}</div>
-      <div style="margin-top:8px"><button id="junkBtn">Frantuma tutti i normali e magici</button></div></div>
+    <div><div class="hint">Borsa ${bagUsed(p)}/${bagSize(p)}</div><div class="grid">${grid}</div></div>
   </div>`);
 
   const root = $('panel');
   root.querySelectorAll('[data-sup]').forEach(el => el.onclick = () => supplySheet(el.dataset.sup));
-  $('junkBtn').onclick = () => {
-    const junk = p.inv.filter(i => (i.rarity === 'normal' || i.rarity === 'magic') && !i.skill);
-    const coins = junk.reduce((a, i) => a + salvageValue(i), 0);
-    p.inv = p.inv.filter(i => !junk.includes(i));
-    p.gold += coins; sfx('coin'); log(`Frantumati ${junk.length} oggetti: +${coins} monete.`); renderPanel();
-  };
-  const tipFor = (it, e, inInv) => {
-    let h = itemTip(it);
-    if (inInv) {
-      const old = p.equip[equipSlotFor(it)];
-      if (old) h += itemTip(old, 'Indossato');
-    }
-    showTip(h, e);
-  };
   root.querySelectorAll('[data-i], [data-eq]').forEach(el => {
-    const inInv = el.dataset.i !== undefined;
-    const get = () => inInv ? p.inv[+el.dataset.i] : p.equip[el.dataset.eq];
-    el.onmousemove = e => { const it = get(); if (it) tipFor(it, e, inInv); else hideTip(); };
-    el.onmouseleave = hideTip;
-    el.onclick = e => {
-      const it = get();
-      if (!it) return;
-      // abilities open the card with the mapping buttons on a keyboard too
-      if (!e.act && (GBC || it.skill)) return itemSheet(it, inInv, el);
-      if (inInv && e.shiftKey) { p.inv.splice(+el.dataset.i, 1); p.gold += salvageValue(it); sfx('coin'); }
-      else if (inInv && e.ctrlKey) { p.inv.splice(+el.dataset.i, 1); G.zone.drops.push({ type: 'item', item: it, x: p.x, y: p.y, born: G.t }); }
-      else if (inInv) {
-        const slot = equipSlotFor(it), old = p.equip[slot];
-        p.inv.splice(+el.dataset.i, 1);
-        if (old) p.inv.push(old);
-        p.equip[slot] = it;
-        sfx('loot');
-      } else {
-        if (bagFull(p)) return log('Borsa piena.');
-        p.inv.push(it); delete p.equip[el.dataset.eq];
-      }
-      hideTip(); refresh(); renderPanel();
-    };
+    const inBag = el.dataset.i !== undefined;
+    const it = inBag ? p.inv[+el.dataset.i] : p.equip[el.dataset.eq];
+    if (it) el.onclick = () => itemSheet(it, inBag, el.dataset.eq);
   });
 }
 
@@ -225,25 +149,45 @@ function openSheet(html, onAction) {
 function supplySheet(kind) {
   const s = SUPPLIES[kind];
   openSheet(`<div class="tip"><div class="name">${s.icon} ${s.name}</div><div class="sub">${s.desc}</div></div>
-    <div class="acts"><button data-a="use">Usa</button><button data-a="x">Chiudi</button></div>${mapButtons({ supply: kind })}`, data => {
+    <div class="acts"><button data-a="use">Usa</button><button data-a="drop">Getta</button><button data-a="x">Chiudi</button></div>${mapButtons({ supply: kind })}`, data => {
     if (data.map) { toggleMap(data.map, { supply: kind }); return supplySheet(kind); }
+    if (data.a === 'drop') { dropSupply(kind); updateGbc(); return renderPanel(); }
     if (data.a === 'use' && useSupply(kind)) { updateHud(); updateGbc(); if (openPanel) renderPanel(); }
   });
 }
 
 // Card of an item with its actions
-function itemSheet(it, inInv, el) {
-  const p = G.p, old = inInv ? p.equip[equipSlotFor(it)] : null;
+function itemSheet(it, inBag, slotName) {
+  const p = G.p, old = inBag ? p.equip[equipSlotFor(it)] : null;
   const usable = it.skill && CLASSES[p.cls].skills.includes(it.skill);
   openSheet(`<div class="acts">
-      <button data-a="use">${inInv ? 'Equipaggia' : 'Togli'}</button>
-      ${inInv ? `<button data-a="sell">Frantuma +${salvageValue(it)} ${COIN}</button><button data-a="drop">Getta</button>` : ''}
-      <button data-a="x">Chiudi</button></div>
-    ${usable ? (inInv ? '<div class="hint">Equipaggialo per mapparlo su una freccia.</div>' : mapButtons({ skill: it.skill })) : ''}
+      <button data-a="use">${inBag ? 'Equipaggia' : 'Togli'}</button><button data-a="drop">Getta</button><button data-a="x">Chiudi</button></div>
+    ${usable ? (inBag ? '<div class="hint">Equipaggialo per mapparlo su una freccia.</div>' : mapButtons({ skill: it.skill })) : ''}
     ${itemTip(it)}${old ? itemTip(old, 'Indossato') : ''}`, data => {
-    if (data.map) { toggleMap(data.map, { skill: it.skill }); return itemSheet(it, inInv, el); }
-    if (data.a !== 'x') el.onclick({ act: true, shiftKey: data.a === 'sell', ctrlKey: data.a === 'drop' });
+    if (data.map) { toggleMap(data.map, { skill: it.skill }); return itemSheet(it, inBag, slotName); }
+    if (data.a === 'x') return;
+    const bagAt = p.inv.indexOf(it);
+    if (data.a === 'drop') {
+      if (inBag) p.inv.splice(bagAt, 1); else delete p.equip[slotName];
+      dropOnFloor({ type: 'item', item: it });
+    } else if (inBag) {
+      const slot = equipSlotFor(it), worn = p.equip[slot];
+      p.inv.splice(bagAt, 1);
+      if (worn) p.inv.push(worn);
+      p.equip[slot] = it;
+      sfx('loot');
+    } else {
+      if (bagFull(p)) return log('Borsa piena.');
+      p.inv.push(it); delete p.equip[slotName];
+    }
+    refresh(); save(); renderPanel();
   });
+}
+
+// The whole floor as explored so far; it keeps updating while you walk.
+function renderMap() {
+  panelShell(`${G.zone.biome} · ${G.zone.name}`, '<canvas id="bigMap" width="660" height="372"></canvas>');
+  drawMinimap($('bigMap'), true);
 }
 
 function renderStats() {
@@ -267,7 +211,7 @@ function renderStash() {
     }
     return html;
   };
-  panelShell('Deposito', `<div class="hint">${GBC ? 'Z: sposta al volo · A: dettagli' : 'Clic: dettagli · Shift+clic: sposta'}</div><div class="two">
+  panelShell('Deposito', `<div class="hint">Z: sposta al volo · A: dettagli</div><div class="two">
     <div><h3>Deposito ${w.stash.length + stacksIn(w.stashSupplies)}/${stashSize()}</h3><div class="grid">${cells(w.stash, w.stashSupplies, 'box', stashSize())}</div></div>
     <div><h3>Borsa ${bagUsed(p)}/${bagSize(p)}</h3><div class="grid">${cells(p.inv, p.supplies, 'bag', bagSize(p))}</div></div></div>`);
   const boxFull = () => w.stash.length + stacksIn(w.stashSupplies) >= stashSize();
@@ -294,15 +238,21 @@ function renderStash() {
     if (supplies[kind] <= 0) delete supplies[kind];
     updateHud(); save(); if (openPanel) renderPanel();
   };
+  // what "Getta" does for the thing in a cell, whichever side it is on
+  const discard = el => () => {
+    for (const [attr, list] of [['data-box', w.stash], ['data-bag', p.inv]])
+      if (el.hasAttribute(attr)) { const [it] = list.splice(+el.getAttribute(attr), 1); dropOnFloor({ type: 'item', item: it }); return renderPanel(); }
+    for (const [attr, supplies] of [['data-box-sup', w.stashSupplies], ['data-bag-sup', p.supplies]])
+      if (el.hasAttribute(attr)) { const k = el.getAttribute(attr), n = supplies[k]; delete supplies[k]; dropOnFloor({ type: 'supply', kind: k, n }); return renderPanel(); }
+  };
   const bind = (selector, card, transfer, label, action) => root.querySelectorAll(selector).forEach(el => {
     const html = card(el);
     if (!html) return;
     el.quick = () => transfer(el);
-    el.onclick = e => {
-      if (e.shiftKey) return transfer(el);
-      const extra = action && action(el);
-      openSheet(`${html}<div class="acts"><button data-a="move">${label}</button>${extra ? `<button data-a="act">${extra[0]}</button>` : ''}<button data-a="x">Chiudi</button></div>`,
-        data => { if (data.a === 'move') transfer(el); else if (data.a === 'act') extra[1](); });
+    el.onclick = () => {
+      const extra = action && action(el), bin = discard(el);
+      openSheet(`${html}<div class="acts"><button data-a="move">${label}</button>${extra ? `<button data-a="act">${extra[0]}</button>` : ''}<button data-a="drop">Getta</button><button data-a="x">Chiudi</button></div>`,
+        data => { if (data.a === 'move') transfer(el); else if (data.a === 'act') extra[1](); else if (data.a === 'drop') bin(); });
     };
   });
   const supplyCard = k => `<div class="tip"><div class="name">${SUPPLIES[k].icon} ${SUPPLIES[k].name}</div><div class="sub">${SUPPLIES[k].desc}</div></div>`;
@@ -350,7 +300,15 @@ function renderVendor() {
     <div class="head"><h2>Bottega <span class="money">${p.gold} ${COIN}</span></h2><button id="closeBtn">Chiudi</button></div>${card}<div class="shop">
     ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
     ${offers.map((o, i) => row(`data-off="${i}"`, '🎁', o[0], o[1])).join('')}
-    </div></div>`;
+    </div>
+    <h3>Vendi</h3><div class="shop">${p.inv.map((it, i) => it.starter ? '' : `<button class="row" data-sell="${i}"><span>${itemIcon(it)} <span class="r-${it.rarity}">${esc(it.name)}</span></span><b>${sellPrice(it)} ${COIN}</b></button>`).join('') || '<div class="hint">Non hai oggetti da vendere.</div>'}</div></div>`;
+  $('panel').querySelectorAll('[data-sell]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.sell, it = p.inv[i];
+    openSheet(`${itemTip(it)}<div class="acts"><button data-a="sell">Vendi · ${sellPrice(it)} ${COIN}</button><button data-a="x">Annulla</button></div>`, data => {
+      if (data.a !== 'sell') return;
+      p.inv.splice(p.inv.indexOf(it), 1); p.gold += sellPrice(it); sfx('coin'); log(`Venduto: ${it.name}`); save(); renderPanel();
+    });
+  });
   $('closeBtn').onclick = closePanel;
   drawMerchantPortrait($('panel').querySelector('.portrait'));
   if ($('acceptBtn')) $('acceptBtn').onclick = () => { acceptQuest(); renderPanel(); };
@@ -400,20 +358,10 @@ function buySheet({ icon, name, desc, price, room, buy }) {
   show();
 }
 
-const HELP = `<div class="help">
-  <b>W A S D</b><span>muoviti</span><b>Mouse</b><span>mira</span>
-  <b>Clic sx / dx</b><span>attacco primario / secondario</span><b>1 2 3 4</b><span>quello che hai mappato sulle frecce</span>
-  <b>Spazio</b><span>schivata: ti rende invulnerabile per un attimo</span>
-  <b>F o clic sull'etichetta</b><span>raccogli, parla, apri, entra nel portale</span>
-  <b>I / C / B</b><span>inventario / statistiche / bestiario</span><b>Tab</b><span>mappa grande</span>
-  <b>M</b><span>audio</span><b>Esc</b><span>chiudi / pausa</span></div>`;
-function renderHelp() { panelShell('Comandi', HELP + '<p class="hint">Le aree rosse a terra stanno per esplodere: schivale.</p>'); }
-
 // ---------- Schermate ----------
 function screen(html) {
-  $('screen').classList.toggle('side', GBC && G.mode === 'play');
+  $('screen').classList.toggle('side', G.mode === 'play');
   $('screen').innerHTML = html;
-  hideTip();
 }
 
 function showTitle() {
@@ -456,23 +404,17 @@ function confirmReset(r) {
   $('no').onclick = showReset;
 }
 
-function showPause() {
-  if (GBC) return showGbcMenu();
-  G.paused = true;
-  screen(`<h2>Pausa</h2><button id="resume">Riprendi</button><button id="toTitle">Menu principale</button>${HELP}`);
-  $('resume').onclick = unpause;
-  $('toTitle').onclick = () => { save(); G.paused = false; showTitle(); };
-}
 function showGbcMenu() {
   screen(`<h2>Menu</h2><div class="menu">
-    <button id="resume">Riprendi</button><button id="inventory">Inventario</button><button id="stats">Statistiche</button><button id="bestiary">Bestiario</button>
+    <button id="resume">Riprendi</button><button id="inventory">Inventario</button><button id="map">Mappa</button><button id="stats">Statistiche</button><button id="bestiary">Bestiario</button>
     <button id="options">Impostazioni</button><button id="toTitle">Menu principale</button></div>`);
   $('resume').onclick = unpause;
   $('inventory').onclick = () => { unpause(); togglePanel('inv'); panelFromMenu = true; };
+  $('map').onclick = () => { unpause(); togglePanel('map'); panelFromMenu = true; };
   $('stats').onclick = () => { unpause(); togglePanel('stats'); panelFromMenu = true; };
   $('bestiary').onclick = () => { unpause(); togglePanel('bestiary'); panelFromMenu = true; };
   $('options').onclick = showOptions;
-  $('toTitle').onclick = () => { save(); G.paused = false; showTitle(); };
+  $('toTitle').onclick = () => { save(); showTitle(); };
 }
 // Both run from a button release, which browsers require for the clipboard.
 function showExport(goBack) {
@@ -495,7 +437,7 @@ function askImport(goBack) {
     return;
   }
   screen(`<h2>Importare?</h2><p>Il salvataggio su questo dispositivo verrà sostituito.</p><button id="yes">Sì, importa</button><button id="no">Annulla</button>`);
-  $('yes').onclick = () => { if (importData(data)) { G.paused = false; showTitle(); } };
+  $('yes').onclick = () => { if (importData(data)) showTitle(); };
   $('no').onclick = goBack;
 }
 
@@ -531,11 +473,10 @@ function changeVolume(key, step, wrap) {
   showOptions();
   sfx(key === 'volSfx' ? 'coin' : 'move');
 }
-function unpause() { G.paused = false; screen(''); }
+function unpause() { screen(''); }
 // pop-up before an item changes the whole dungeon
 function confirmGate(kind) {
   const s = SUPPLIES[kind];
-  G.paused = !GBC;
   const what = s.gate === 'rebuild'
     ? 'Il dungeon verrà generato da capo: piani nuovi, forzieri e santuari nuovi. Il tuo portale svanisce. Il deposito resta.'
     : 'Tutti i mostri, guardiani compresi, ricompaiono in ogni piano. I piani restano come sono.';

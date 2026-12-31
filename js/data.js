@@ -32,7 +32,6 @@ const SKILLS = {
   rain:     { name: 'Pioggia di Frecce', icon: '🌧️', kind: 'attack', mult: .55, cost: 18, cd: 4, time: .5, tags: ['area'], radius: 2.8, desc: 'Bersaglia una zona per 2 secondi.' },
   vault:    { name: 'Balzo di Brina', icon: '🦘', kind: 'attack', mult: 1.3, cost: 10, cd: 4, time: .25, tags: ['area'], radius: 2.8, elem: 'cold', freeze: 3, desc: 'Salta all\'indietro lasciando un\'esplosione gelida.' },
 };
-const SKILL_KEYS = ['LMB', 'RMB', 'Q', 'E', 'R'];
 
 // Consumables: found in the dungeon, used from the inventory. Only those with a price are sold.
 const SUPPLIES = {

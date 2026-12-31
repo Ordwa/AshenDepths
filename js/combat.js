@@ -58,7 +58,7 @@ function killMob(m) {
   if (m.mods.includes('volatile')) z.hazards.push({ x: m.x, y: m.y, r: 1.8, delay: 1.1, t: 1.1, dmg: m.dmg * 1.6, elem: 'fire', enemy: true });
   if (m.rank === 'boss') {
     log(`${m.name}: sconfitto!`, 'r-unique');
-    sfx('level');
+    sfx('fanfare');
     openBossGates(z);
     z.hazards = z.hazards.filter(h => !h.enemy);
     z.shots = z.shots.filter(s => !s.enemy);

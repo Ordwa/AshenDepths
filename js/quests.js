@@ -27,7 +27,7 @@ function pray(statue) {
   refresh();
   p.life = p.stats.maxLife; p.mana = p.stats.maxMana; p.es = p.stats.maxEs; p.chill = 0;
   ring(statue.x, statue.y, 2.5, '#ffe9a0', .9); burst(p.x, p.y, '#ffe9a0', 30);
-  sfx('level');
+  sfx('fanfare');
   log('Il santuario ti risana e ti libera dai malanni di questo bioma.', 'up');
   questEvent('pray');
   save();
@@ -135,7 +135,7 @@ function deliverQuest() {
     p.inv.push(makeItem({ slot, ilvl: Math.max(1, Math.min(p.zoneIdx + 1, q.i + 1)), rarity: r.gear }));
   }
   for (const k in r.supplies || {}) p.supplies[k] = (p.supplies[k] || 0) + r.supplies[k];
-  sfx('level');
+  sfx('fanfare');
   log(`Premio ricevuto: ${questDef(q.i).title}.`, 'r-rare');
   p.quest = newQuestState(q.i + 1);
   save();

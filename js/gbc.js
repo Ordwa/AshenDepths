@@ -5,6 +5,7 @@
 
 const btnHeld = [false, false, false, false, false];
 const stick = { x: 0, y: 0 };
+let dodgeHeld = false;
 const arrowHeld = {};
 const C_BUTTONS = [['left', '◀'], ['down', '▼'], ['right', '▶'], ['up', '▲']]; // in game: what the player mapped
 let gbcA = null, gbcZ = null, navEl = null, navLayer = null, navRepeat = 0;
@@ -21,7 +22,7 @@ function autoAim() {
 }
 
 function updateGbc() {
-  if (!GBC || !gbcA) return;
+  if (!gbcA) return;
   const p = G.p;
   // A = primary attack of the weapon, Z = secondary
   [gbcA, gbcZ].forEach((el, i) => {
@@ -125,7 +126,7 @@ function navBack() {
     // a panel opened from the menu goes back to the menu
     const toMenu = panelFromMenu;
     closePanel();
-    if (toMenu) showPause();
+    if (toMenu) showGbcMenu();
     return;
   }
   const back = $('no') || $('back') || $('resume');
@@ -137,11 +138,10 @@ function navBack() {
 function releaseActions() {
   btnHeld.fill(false);
   for (const d of DIRS) arrowHeld[d] = false;
-  keys[' '] = false;
+  dodgeHeld = false;
 }
 function releaseAll() {
   releaseActions();
-  keys.w = keys.a = keys.s = keys.d = false;
   resetStick();
 }
 
@@ -204,7 +204,6 @@ function setupDpad() {
 }
 
 function setupGbc() {
-  if (!GBC) return;
   document.body.classList.add('gbc');
   const con = document.createElement('div');
   con.id = 'console';
@@ -251,8 +250,8 @@ function setupGbc() {
   });
   holdButton(con.querySelector('.btn.b'), () => {
     if (navLayer) return navBack();
-    if (playing()) keys[' '] = true;
-  }, () => keys[' '] = false);
+    if (playing()) dodgeHeld = true;
+  }, () => dodgeHeld = false);
   gbcZ = con.querySelector('.btn.z');
   holdButton(gbcZ, () => {
     // in a menu Z is the quick action of the selected entry, where there is one
@@ -271,7 +270,7 @@ function setupGbc() {
   });
   holdButton($('menuBtn'), () => {
     if (G.mode !== 'play') return;
-    if (openPanel) closePanel(); else if ($('screen').firstChild) unpause(); else showPause();
+    if (openPanel) closePanel(); else if ($('screen').firstChild) unpause(); else showGbcMenu();
   });
   const watch = new MutationObserver(navSync);
   watch.observe($('screen'), { childList: true, subtree: true });
@@ -286,6 +285,6 @@ document.addEventListener('visibilitychange', () => {
   releaseAll();
   clearTimeout(navRepeat);
   save();
-  if (playing()) showPause();
+  if (playing()) showGbcMenu();
 });
 window.addEventListener('pagehide', save);

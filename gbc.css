@@ -54,10 +54,8 @@ body.gbc .focus { outline: 3px solid #7dff8a !important; outline-offset: 1px; fi
 body.gbc #panel *, body.gbc #screen * { scroll-margin-top: 48px; scroll-margin-bottom: 8px; }
 
 /* HUD ridotto dentro il piccolo schermo */
-body.gbc #skillbar, body.gbc #menubar { display: none; }
 /* life and mana: two upright bars on the left; the arrow mapping on the right */
 body.gbc #bottom { padding: 8px 10px; gap: 6px; justify-content: flex-start; align-items: flex-end; }
-body.gbc #center { display: none; }
 body.gbc .orb { width: 20px; height: 56px; border-width: 2px; border-radius: 5px; }
 body.gbc .orb.mana { order: 1; }
 body.gbc .orb span { flex-direction: column; font-size: 8px; line-height: 1.05; }
@@ -74,7 +72,6 @@ body.gbc #zoneSub { font-size: 9px; }
 /* the minimap is optional, see the settings */
 body.gbc:not(.show-map) #minimap:not(.big) { display: none; }
 body.gbc.show-map #minimap:not(.big) { width: 96px; height: 54px; top: 4px; right: 4px; }
-body.gbc #minimap.big { width: 96%; height: auto; top: 50%; right: 50%; }
 body.gbc #bossBar { top: 62px; width: 80%; }
 body.gbc #bossName { font-size: 13px; }
 body.gbc .bar { height: 9px; }
@@ -106,7 +103,6 @@ body.gbc #screen h1 { font-size: 24px; }
 body.gbc .classes { flex-direction: column; width: 100%; gap: 6px; }
 body.gbc .class { width: auto; padding: 8px 10px; display: flex; gap: 12px; align-items: center; }
 body.gbc .class .ico { font-size: 26px; }
-body.gbc .help { font-size: 12px; }
 
 .sheet { position: fixed; left: 40%; right: 0; bottom: 0; max-height: 80%; overflow: auto; background: #0e0c12; border-top: 2px solid #c9a45c; padding: 8px; z-index: 4; display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .sheet .tip { width: 100%; max-width: none; }

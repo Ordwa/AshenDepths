@@ -2,23 +2,10 @@
 
 Action RPG isometrico da browser, ispirato al genere di Diablo e Path of Exile 2. Nessuna installazione.
 
-**Per giocare:** doppio clic su `index.html` (Chrome, Edge o Firefox).
+Si gioca dal telefono, in verticale, come su una console portatile: https://ordwa.github.io/AshenDepths/
 
-## iPhone (in verticale)
-Su un telefono il gioco diventa una console portatile: levetta per muoverti, **A** attacca / raccoglie / parla, **B** schiva, **Z** usa l'attacco secondario dell'arma, le frecce fanno quello che mappi dall'inventario (pozioni, gemma, abilità degli oggetti), **MENU** contiene l'inventario (dove si usano bende, ampolle ed elisir), **MENU** apre il menu (la minimappa si attiva dalle impostazioni). Lo schermo non si tocca: nei menu ci si muove con la croce (**A** conferma, **B** torna indietro). La mira è automatica.
-Per usarlo sull'iPhone i file vanno messi online. Per provarlo su PC: `index.html?gbc`.
-
-## Comandi (PC)
-| Tasto | Azione |
-|---|---|
-| WASD | movimento |
-| Mouse | mira |
-| Clic sinistro / destro, Q, E, R | skill (tieni premuto) |
-| Spazio | schivata |
-| F (o clic) | raccogli, parla, apri, portale |
-| I / C | inventario / statistiche |
-| Tab | mappa grande |
-| M, Esc | audio, pausa |
+## Comandi
+Levetta per muoverti, **A** attacca / raccoglie / parla, **B** schiva, **Z** attacco secondario dell'arma. Le quattro frecce nere fanno quello che mappi dall'inventario. **MENU** apre inventario, mappa, statistiche, bestiario e impostazioni. Lo schermo non si tocca: nei menu ci si muove con la croce (**A** conferma, **B** torna indietro).
 
 ## Cosa c'è
 - Nessuna scelta iniziale: parti all'accampamento e prendi Spada (Guerriero), Bastone (Mago) o Arco (Arciere). L'arma in mano decide gli attacchi; le statistiche sono uguali per tutti e crescono solo con gli oggetti (la destrezza allunga la schivata). Ogni arma ha un attacco primario e uno secondario; gli oggetti indossati danno solo bonus passivi

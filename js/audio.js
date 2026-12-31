@@ -94,7 +94,7 @@ const SOUNDS = {
   coin: d => notes(d, [1320, 1760], .055, .14, 'sine', .12),
   loot: d => notes(d, [660, 880], .06, .16, 'triangle', .14),
   rare: d => notes(d, [523, 659, 784, 1047], .08, .3, 'sine', .14),
-  level: d => notes(d, [392, 523, 659, 784], .1, .4, 'triangle', .16),
+  fanfare: d => notes(d, [392, 523, 659, 784], .1, .4, 'triangle', .16),
   potion: d => [0, 1, 2, 3].forEach(i => tone(d, { from: 300 + i * 90, to: 520 + i * 90, dur: .08, peak: .13, delay: i * .05 })),
   portal: d => { tone(d, { from: 160, to: 640, dur: .7, peak: .16, attack: .25 }); hiss(d, { dur: .7, peak: .1, filter: 'bandpass', from: 300, to: 2400 }); },
   // menus

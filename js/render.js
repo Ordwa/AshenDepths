@@ -5,7 +5,7 @@ const TW = 64, TH = 32;
 const cv = $('game');
 let ctx = cv.getContext('2d'); // portraits in the bestiary borrow the drawing code
 let VW = 0, VH = 0, DPR = 1, camX = 0, camY = 0;
-const ZOOM = GBC ? .72 : 1; // sullo schermo piccolo si vede un po' più lontano
+const ZOOM = .72; // see a little further on the small display
 let labels = [];
 
 function resize() {
@@ -367,7 +367,7 @@ function interactTarget() {
   if (npc) return { o: npc, talk: npc.type === 'vendor' };
   const gate = [z.portal, z.campPortal].find(o => o && dist(o, p) < 1.8);
   if (gate) return { o: gate };
-  const drop = z.drops.find(d => d.type === 'item' && dist(d, p) < 2.5);
+  const drop = z.drops.find(d => (d.type === 'item' || d.dropped) && dist(d, p) < 2.5);
   return drop ? { o: drop } : null;
 }
 const currentTarget = () => G.mode === 'play' && !openPanel && !G.p.sitting && !$('screen').firstChild && interactTarget();
@@ -521,33 +521,33 @@ function drawLabels() {
   labels = [];
   ctx.font = '12px sans-serif';
   for (const d of G.zone.drops) {
-    if (d.type !== 'item') continue;
+    if (d.type !== 'item' && !d.dropped) continue;
     const [sx, sy] = scr(d.x, d.y);
     if (sx < 0 || sx > VW || sy < 0 || sy > VH) continue;
-    const text = d.item.name, color = RARITY_COLOR[d.item.rarity];
+    const text = d.type === 'item' ? d.item.name : SUPPLIES[d.kind].name + (d.n > 1 ? ` ×${d.n}` : ''), color = d.type === 'item' ? RARITY_COLOR[d.item.rarity] : '#8fe0a8';
     const w = ctx.measureText(text).width + 12, h = 18;
     let x = sx - w / 2, y = sy - 26, tries = 0;
     while (tries++ < 20 && labels.some(l => x < l.x + l.w && x + w > l.x && y < l.y + l.h && y + h > l.y)) y -= 19;
     const l = { x, y, w, h, d };
     labels.push(l);
-    const hover = labelAt(mouse.x, mouse.y) === l;
-    ctx.fillStyle = hover ? 'rgba(60,50,35,.95)' : 'rgba(5,5,8,.82)'; ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = color; ctx.lineWidth = hover || (d.type === 'item' && d.item.rarity === 'unique') ? 2 : 1; ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(5,5,8,.82)'; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = color; ctx.lineWidth = d.item && d.item.rarity === 'unique' ? 2 : 1; ctx.strokeRect(x, y, w, h);
     ctx.fillStyle = color; ctx.fillText(text, x + w / 2, y + 13);
   }
 }
-const labelAt = (x, y) => labels.find(l => x >= l.x && x <= l.x + l.w && y >= l.y && y <= l.y + l.h);
 
-const mm = $('minimap'), mctx = mm.getContext('2d');
-function drawMinimap() {
-  const z = G.zone, p = G.p, W = mm.width, H = mm.height;
+const mm = $('minimap');
+function drawMinimap(canvas = mm, big = false) {
+  if (!canvas) return;
+  const z = G.zone, p = G.p, W = canvas.width, H = canvas.height, unit = W / 220;
+  const mctx = canvas.getContext('2d');
   // explore around the player
   const R = 11;
   for (let y = Math.floor(p.y) - R; y <= p.y + R; y++) for (let x = Math.floor(p.x) - R; x <= p.x + R; x++)
     if (x >= 0 && y >= 0 && x < z.w && y < z.h && (x - p.x) ** 2 + (y - p.y) ** 2 < R * R) z.seen[y * z.w + x] = 1;
   mctx.clearRect(0, 0, W, H);
   // small: follows the player; big: the whole floor
-  const big = G.bigMap, k = big ? Math.min(W / (z.w + z.h), 2 * H / (z.w + z.h)) : 3.4;
+  const k = big ? Math.min(W / (z.w + z.h), 2 * H / (z.w + z.h)) * 1.25 : 3.4;
   const cx = big ? z.w / 2 : p.x, cy = big ? z.h / 2 : p.y;
   const pt = (x, y) => [W / 2 + (x - y - cx + cy) * k, H / 2 + (x + y - cx - cy) * k / 2];
   const rhomb = (a, b) => { mctx.moveTo(a, b - k / 2); mctx.lineTo(a + k, b); mctx.lineTo(a, b + k / 2); mctx.lineTo(a - k, b); mctx.closePath(); };
@@ -559,7 +559,7 @@ function drawMinimap() {
     if (a > -k && a < W + k && b > -k && b < H + k) rhomb(a, b);
   }
   mctx.fillStyle = 'rgba(205,190,150,.6)'; mctx.fill();
-  const dot = (o, color, size) => { const [a, b] = pt(o.x, o.y); mctx.fillStyle = color; mctx.beginPath(); mctx.ellipse(a, b, size, size * .7, 0, 0, 7); mctx.fill(); };
+  const dot = (o, color, size) => { const [a, b] = pt(o.x, o.y); mctx.fillStyle = color; mctx.beginPath(); mctx.ellipse(a, b, size * unit, size * unit * .7, 0, 0, 7); mctx.fill(); };
   const seen = o => z.seen[Math.floor(o.y) * z.w + Math.floor(o.x)];
   z.mobs.forEach(m => { if (seen(m)) dot(m, m.rank === 'rare' ? '#f0de63' : '#ff5b4a', m.rank === 'boss' ? 7 : 3); });
   z.drops.forEach(d => { if (d.type === 'item' && (d.item.rarity === 'unique' || d.item.rarity === 'rare')) dot(d, RARITY_COLOR[d.item.rarity], 3.5); });

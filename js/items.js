@@ -77,7 +77,8 @@ function randomDrop(ilvl, bonus = 0) {
   return giveActive(makeItem({ slot, ilvl, rarity }), p.cls);
 }
 
-const salvageValue = it => it.starter ? 0 : Math.round(({ normal: 2, magic: 6, rare: 18, unique: 60 })[it.rarity] * (1 + it.ilvl * .25));
+// what the merchant pays; weapons from the camp rack are worth nothing
+const sellPrice = it => it.starter ? 0 : Math.round(({ normal: 2, magic: 6, rare: 18, unique: 60 })[it.rarity] * (1 + it.ilvl * .25));
 
 // ---------- Bottino a terra ----------
 // ---------- Space in the bag and in storage ----------
@@ -168,10 +169,25 @@ function dropLoot(x, y, ilvl, kind) {
   }
 }
 
+// Put something on the floor: it stays while you are in that map, then it is gone.
+function dropOnFloor(drop) {
+  const p = G.p, a = Math.atan2(Math.sin(p.face), Math.cos(p.face));
+  const spot = [0, 1.6, -1.6, 3.14].map(k => ({ x: p.x + Math.cos(a + k) * 1.1, y: p.y + Math.sin(a + k) * 1.1 })).find(o => fits(o.x, o.y, .2)) || { x: p.x, y: p.y };
+  G.zone.drops.push({ ...drop, ...spot, born: G.t, dropped: true });
+  sfx('loot'); save();
+}
+function dropSupply(kind) {
+  const n = G.p.supplies[kind];
+  if (!n) return;
+  delete G.p.supplies[kind];
+  dropOnFloor({ type: 'supply', kind, n });
+}
+
 function takeDrop(d) {
   const p = G.p, z = G.zone;
   if (d.type === 'item') {
     if (bagFull(p)) { log('Borsa piena.'); return; }
+    d.dropped = false;
     p.inv.push(d.item);
     log(`Raccolto: ${d.item.name}`, 'r-' + d.item.rarity);
     sfx('loot');
@@ -180,8 +196,8 @@ function takeDrop(d) {
       if (!d.refused) log(`Borsa piena: ${SUPPLIES[d.kind].name} resta a terra.`);
       d.refused = true; return;
     }
-    p.supplies[d.kind] = (p.supplies[d.kind] || 0) + 1;
-    log(`Raccolto: ${SUPPLIES[d.kind].name}`, 'up');
+    p.supplies[d.kind] = (p.supplies[d.kind] || 0) + (d.n || 1);
+    log(`Raccolto: ${SUPPLIES[d.kind].name}${d.n > 1 ? ` ×${d.n}` : ''}`, 'up');
     sfx('loot');
   } else if (d.type === 'gold') { p.gold += d.amount; sfx('coin'); }
   z.drops.splice(z.drops.indexOf(d), 1);

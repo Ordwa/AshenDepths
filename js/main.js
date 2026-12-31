@@ -1,9 +1,6 @@
 'use strict';
 // Input, game loop, moving between zones.
 
-const keys = {};
-const mouse = { x: 0, y: 0, l: false, r: false, swallow: false };
-
 function startGame(cont) {
   const p = newPlayer();
   if (cont) Object.assign(p, loadSave());
@@ -17,16 +14,15 @@ function startGame(cont) {
   p.life = cont && p.life > 1 ? Math.min(p.life, p.stats.maxLife) : p.stats.maxLife;
   p.mana = cont && p.mana > 1 ? Math.min(p.mana, p.stats.maxMana) : p.stats.maxMana;
   p.es = p.stats.maxEs;
-  G.mode = 'play'; G.paused = false;
+  G.mode = 'play';
   screen('');
   $('hud').classList.remove('hidden');
   $('log').innerHTML = '';
-  buildHud();
   if (cont && !p.atCamp && p.cls !== 'none') enterFloor(p.zoneIdx);
   else enterTown();
   if (!cont) {
-    log(GBC ? 'Scegli un\'arma: avvicinati e premi A.' : 'Scegli un\'arma: avvicinati e premi F.', 'up');
-    log(GBC ? 'Levetta per muoverti, A attacca, B schiva. MENU per il menu.' : 'WASD per muoverti, clic per attaccare, Spazio per schivare.');
+    log('Scegli un\'arma: avvicinati e premi A.', 'up');
+    log('Levetta per muoverti, A attacca, B schiva. MENU per il menu.');
     log('Poi parla con Mirel: ha un incarico per te.');
   }
   save();
@@ -111,7 +107,7 @@ function interact() {
   }
   const gate = [z.portal, z.campPortal].find(o => o && dist(o, p) < 1.8);
   if (gate) return usePortal(gate);
-  const d = z.drops.filter(d => dist(d, p) < 2.5 && d.type === 'item').sort((a, b) => dist(a, p) - dist(b, p))[0];
+  const d = z.drops.filter(d => dist(d, p) < 2.5 && (d.type === 'item' || d.dropped)).sort((a, b) => dist(a, p) - dist(b, p))[0];
   if (d) takeDrop(d);
 }
 
@@ -128,53 +124,6 @@ function die() {
   showDeath();
 }
 
-window.addEventListener('keydown', e => {
-  const k = e.key.toLowerCase();
-  if (e.key === 'Tab' || e.key === ' ' || e.key === 'Alt') e.preventDefault();
-  if (G.mode !== 'play') return;
-  if (k === 'escape') {
-    if (openPanel) closePanel(); else if (G.paused) unpause(); else showPause();
-    return;
-  }
-  if (G.paused) return;
-  keys[k] = true;
-  if (e.repeat) return;
-  if (k === 'i') togglePanel('inv');
-  else if (k === 'h') togglePanel('help');
-  else if (k === 'f') interact();
-  else if (k === 'm') { setOption('volMaster', OPTIONS.volMaster ? 0 : 8); log(OPTIONS.volMaster ? 'Audio attivato' : 'Audio disattivato'); }
-  else if ('1234'.includes(k)) pressArrow(DIRS['1234'.indexOf(k)]);
-  else if (k === 'c') togglePanel('stats');
-  else if (k === 'b') togglePanel('bestiary');
-  else if (k === 'tab') { G.bigMap = !G.bigMap; $('minimap').classList.toggle('big', G.bigMap); }
-});
-window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.l = mouse.r = false; });
-function aimMouse(e) {
-  const r = cv.getBoundingClientRect();
-  mouse.x = (e.clientX - r.left) / ZOOM; mouse.y = (e.clientY - r.top) / ZOOM;
-}
-window.addEventListener('mousemove', e => { if (!GBC) aimMouse(e); });
-window.addEventListener('mouseup', e => { if (e.button === 0) mouse.l = false; if (e.button === 2) mouse.r = false; });
-window.addEventListener('contextmenu', e => e.preventDefault());
-cv.addEventListener('mousedown', e => {
-  if (G.mode !== 'play' || G.paused) return;
-  aimMouse(e);
-  if (openPanel) return closePanel();
-  if (e.button === 0) {
-    const l = labelAt(mouse.x, mouse.y);
-    if (l && dist(l.d, G.p) < 6) return takeDrop(l.d);
-    // clic su mercante / forziere / portale vicino
-    const w = screenToWorld(mouse.x, mouse.y + 18);
-    const near = [...G.zone.npcs.filter(n => !n.open), G.zone.portal, G.zone.campPortal].filter(Boolean).find(o => dist(o, w) < 1.1 && dist(o, G.p) < 2.5);
-    if (near) return interact();
-    if (!GBC) mouse.l = true;
-    else mouse.x = mouse.y = -1;
-  }
-  if (e.button === 2) mouse.r = true;
-});
-document.querySelectorAll('#menubar button').forEach(b => b.onclick = () => { togglePanel(b.dataset.panel); b.blur(); });
-
 // World step for a direction seen on screen. The isometric view squashes the vertical axis,
 // so world speed varies with the direction to keep the on-screen speed the same everywhere.
 function screenToStep(sx, sy) {
@@ -189,14 +138,8 @@ function pressArrow(dir) {
   useSupply(m.supply);
 }
 function moveInput() {
-  let sx = 0, sy = 0;
-  if (keys.w || keys.arrowup) sy--;
-  if (keys.s || keys.arrowdown) sy++;
-  if (keys.a || keys.arrowleft) sx--;
-  if (keys.d || keys.arrowright) sx++;
-  if (stick.x || stick.y) { sx = stick.x; sy = stick.y; }
-  if (!sx && !sy) return [0, 0];
-  return screenToStep(sx, sy);
+  if (!stick.x && !stick.y) return [0, 0];
+  return screenToStep(stick.x, stick.y);
 }
 
 function update(dt) {
@@ -217,7 +160,7 @@ function update(dt) {
   const [mx, my] = moveInput();
   if (p.sitting) {
     // resting at the campfire: much faster recovery until you move
-    if (mx || my || keys[' ']) p.sitting = false;
+    if (mx || my || dodgeHeld) p.sitting = false;
     else {
       p.life = Math.min(st.maxLife, p.life + st.maxLife * .2 * dt);
       p.mana = Math.min(st.maxMana, p.mana + st.maxMana * .25 * dt);
@@ -231,7 +174,7 @@ function update(dt) {
       p.roll = null;
     }
   } else {
-    if (keys[' ']) dodgeRoll(mx, my);
+    if (dodgeHeld) dodgeRoll(mx, my);
     const spd = 4.3 * (1 + st.moveSpeed / 100) * (p.chill > 0 ? .7 : 1) * (weak === 'ice' ? .82 : 1) * (p.act && !p.act.mobile ? .3 : 1);
     if (mx || my) {
       // a puff of dust and a soft step while walking
@@ -242,11 +185,10 @@ function update(dt) {
   }
   // skill: le più specifiche hanno priorità sull'attacco base
   if (!p.act && !p.roll && !z.town) {
-    const target = GBC ? autoAim() : screenToWorld(mouse.x, mouse.y + 14);
-    const held = GBC ? btnHeld : [mouse.l, mouse.r];
+    const target = autoAim();
     // mapped arrows first, then the secondary attack, then the primary one
-    const arrow = DIRS.find((d, i) => (GBC ? arrowHeld[d] : keys['1234'[i]]) && p.map[d] && p.map[d].skill && useAbility(p.map[d].skill, target));
-    if (!arrow) for (const i of [1, 0]) if (held[i] && useSkill(i, target)) break;
+    const arrow = DIRS.find(d => arrowHeld[d] && p.map[d] && p.map[d].skill && useAbility(p.map[d].skill, target));
+    if (!arrow) for (const i of [1, 0]) if (btnHeld[i] && useSkill(i, target)) break;
   }
 
   G.flowT -= dt;
@@ -264,21 +206,21 @@ function update(dt) {
   z.texts.forEach(t => t.t -= dt);
   z.texts = z.texts.filter(t => t.t > 0);
   // gold is picked up by walking over it
-  for (const d of [...z.drops]) if (d.type !== 'item' && dist(d, p) < 1.1 && G.t - d.born > .4) takeDrop(d);
+  for (const d of [...z.drops]) if (d.type !== 'item' && !d.dropped && dist(d, p) < 1.1 && G.t - d.born > .4) takeDrop(d);
 }
 
 let last = performance.now(), hudT = 0, saveT = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000);
   last = now;
-  if (G.mode === 'play' && !G.paused) {
-    // on the phone menus do not stop the world; with a keyboard panels still do
-    if (GBC || !openPanel) update(dt);
+  if (G.mode === 'play') {
+    // menus do not stop the world
+    update(dt);
     if (G.mode !== 'play') return requestAnimationFrame(frame);
     // walking away from the merchant ends the trade
     if ((openPanel === 'vendor' || openPanel === 'stash') && !G.zone.npcs.some(n => n.type === openPanel && dist(n, G.p) < 2.6)) closePanel();
     hudT -= dt; saveT += dt;
-    if (hudT <= 0) { hudT = .08; updateHud(); updateGbc(); drawMinimap(); }
+    if (hudT <= 0) { hudT = .08; updateHud(); updateGbc(); drawMinimap(); if (openPanel === 'map') drawMinimap($('bigMap'), true); }
     if (saveT > 15) { saveT = 0; save(); }
   }
   render();
