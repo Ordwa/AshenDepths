@@ -34,6 +34,10 @@ const DIR_VECTORS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const PAD_DEFAULTS = {
   'b:0': 'b', 'b:1': 'a', 'b:2': 'y', 'b:3': 'x', 'b:4': 'select', 'b:8': 'menu', 'b:9': 'start', 'b:12': 'up', 'b:13': 'down', 'b:14': 'left', 'b:15': 'right',
   'a:0-': 'left', 'a:0+': 'right', 'a:1-': 'up', 'a:1+': 'down', 'k:ArrowUp': 'up', 'k:ArrowDown': 'down', 'k:ArrowLeft': 'left', 'k:ArrowRight': 'right',
+  // computer keyboard, by position of the key
+  'k:KeyW': 'up', 'k:KeyS': 'down', 'k:KeyA': 'left', 'k:KeyD': 'right',
+  'k:KeyE': 'a', 'k:Enter': 'a', 'k:NumpadEnter': 'a', 'k:Space': 'b', 'k:Backspace': 'b', 'k:KeyR': 'x', 'k:KeyQ': 'y',
+  'k:Escape': 'menu', 'k:Tab': 'menu', 'k:KeyI': 'start', 'k:KeyT': 'select',
 };
 
 let padMap = null;
@@ -76,8 +80,11 @@ function inputUp(signal) {
 const keySignal = e => 'k:' + [e.code, e.key, e.keyCode].join('|');
 window.addEventListener('keydown', e => {
   if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  const signal = keySignal(e);
+  // browser shortcuts (reload, zoom, developer tools) stay with the browser
+  if (e.ctrlKey || e.metaKey || e.altKey || (!setup && !actionOf(signal) && /^F\d+$/.test(e.code))) return;
   e.preventDefault();
-  if (!e.repeat) inputDown(keySignal(e));
+  if (!e.repeat) inputDown(signal);
 });
 window.addEventListener('keyup', e => inputUp(keySignal(e)));
 window.addEventListener('blur', () => { for (const s of [...inputs.keys()]) inputUp(s); });
@@ -198,3 +205,41 @@ function drawSetup() {
   $('padsetup').innerHTML = `<div><div class="dots">${dots}</div>${padPicture(action)}<p class="ask">${text}</p>
     <p class="skip">${action === 'menu' ? '' : '⏱ ' + left}</p><p class="seen">${lastSignals.join('  ')}</p></div>`;
 }
+
+// ---------- Mouse ----------
+// With a mouse the screen can be clicked: left button attacks or talks, right button is the
+// secondary attack, both aimed at the pointer. In menus, right click is the quick action.
+const mouse = { x: 0, y: 0, held: new Set() };
+
+function mouseAim() {
+  if (!mouse.held.size) return null;
+  const r = $('game').getBoundingClientRect();
+  // the pointer is usually on a monster's body, a bit above the floor it stands on
+  const u = (mouse.x - r.left) / ZOOM - camX, v = (mouse.y - r.top) / ZOOM - camY + 14;
+  return { x: (u / (TW / 2) + v / (TH / 2)) / 2, y: (v / (TH / 2) - u / (TW / 2)) / 2 };
+}
+
+const usingMouse = e => { if (e.pointerType) document.body.classList.toggle('mouse', e.pointerType === 'mouse'); };
+window.addEventListener('pointermove', e => { usingMouse(e); mouse.x = e.clientX; mouse.y = e.clientY; }, true);
+window.addEventListener('pointerdown', usingMouse, true);
+const MOUSE_ACTIONS = { 0: 'a', 2: 'x' };
+window.addEventListener('mousedown', e => {
+  if (!document.body.classList.contains('mouse') || e.target.closest('#console, #padsetup')) return;
+  mouse.x = e.clientX; mouse.y = e.clientY;
+  unlockAudio();
+  const action = MOUSE_ACTIONS[e.button];
+  if (navLayer) { const item = e.target.closest('button, .cell, .class'); if (item && navLayer.el.contains(item)) setFocus(item); return; }
+  if (!action || !playing() || e.target.closest('button, .cell')) return;
+  e.preventDefault();
+  mouse.held.add(action);
+  ACTIONS[action][0]();
+});
+const mouseRelease = action => { if (mouse.held.delete(action)) ACTIONS[action][1](); };
+window.addEventListener('mouseup', e => mouseRelease(MOUSE_ACTIONS[e.button]));
+window.addEventListener('blur', () => { mouseRelease('a'); mouseRelease('x'); });
+window.addEventListener('contextmenu', e => {
+  if (!document.body.classList.contains('mouse')) return;
+  e.preventDefault();
+  const item = navLayer && e.target.closest('button, .cell');
+  if (item && item.quick) { setFocus(item); item.quick(); }
+});

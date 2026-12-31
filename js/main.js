@@ -227,7 +227,7 @@ function update(dt) {
   }
   // skill: le più specifiche hanno priorità sull'attacco base
   if (!p.act && !p.roll && !z.town) {
-    const target = autoAim();
+    const target = mouseAim() || autoAim();
     // mapped arrows first, then the secondary attack, then the primary one
     const quick = slotHeld && p.map.y && p.map.y.skill && useAbility(p.map.y.skill, target);
     if (!quick) for (const i of [1, 0]) if (btnHeld[i] && useSkill(i, target)) break;

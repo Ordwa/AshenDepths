@@ -8,6 +8,8 @@ body.gbc #stage {
 }
 /* lo schermo non si tocca: si comanda tutto dalla console */
 body.gbc #stage, body.gbc #stage * { pointer-events: none !important; }
+/* a mouse is another matter: menus can be clicked */
+body.gbc.mouse #stage, body.gbc.mouse #stage * { pointer-events: auto !important; }
 body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; height: var(--padh); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; display: flex; align-items: center; justify-content: center; touch-action: none; }
 #console div { touch-action: none; }
 
