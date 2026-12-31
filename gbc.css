@@ -150,3 +150,10 @@ body.gbc.desk .cols { align-items: flex-start; }
 /* a recharging quick slot */
 #dmap i u { position: absolute; inset: 0; border-radius: 6px; background: conic-gradient(transparent calc((1 - var(--k)) * 360deg), rgba(0,0,0,.78) 0); }
 #dmap i em { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 800 16px system-ui, sans-serif; font-style: normal; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+
+/* room for the floor bar on top */
+body.gbc.in-dungeon #zoneInfo { top: 22px; }
+body.gbc.in-dungeon.show-map #minimap:not(.big) { top: 22px; }
+body.gbc.desk #floors { zoom: var(--ui); }
+body.gbc.desk .keys { grid-template-columns: repeat(3, 1fr); }
+body.gbc.desk .menu.settings { max-width: 420px; gap: 4px; }

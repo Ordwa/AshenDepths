@@ -36,7 +36,7 @@ const PAD_DEFAULTS = {
   'a:0-': 'left', 'a:0+': 'right', 'a:1-': 'up', 'a:1+': 'down', 'k:ArrowUp': 'up', 'k:ArrowDown': 'down', 'k:ArrowLeft': 'left', 'k:ArrowRight': 'right',
   // computer keyboard, by position of the key
   'k:KeyW': 'up', 'k:KeyS': 'down', 'k:KeyA': 'left', 'k:KeyD': 'right',
-  'k:KeyE': 'a', 'k:Enter': 'a', 'k:NumpadEnter': 'a', 'k:Space': 'b', 'k:Backspace': 'b', 'k:KeyR': 'x', 'k:KeyQ': 'y',
+  'k:KeyE': 'a', 'k:Enter': 'a', 'k:NumpadEnter': 'a', 'k:Space': 'b', 'k:ShiftLeft': 'b', 'k:ShiftRight': 'b', 'k:Backspace': 'b', 'k:KeyR': 'x', 'k:KeyQ': 'y',
   'k:Escape': 'menu', 'k:Tab': 'menu', 'k:KeyI': 'start', 'k:KeyT': 'select',
 };
 
@@ -77,6 +77,7 @@ function inputUp(signal) {
 
 // ---------- Keys (TV browsers turn a controller into these) ----------
 // everything the browser says about a key: two buttons may differ in just one of these
+const heldKeys = new Map(); // key -> the signal it was pressed with
 const keySignal = e => 'k:' + [e.code, e.key, e.keyCode].join('|');
 window.addEventListener('keydown', e => {
   if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
@@ -84,9 +85,13 @@ window.addEventListener('keydown', e => {
   // browser shortcuts (reload, zoom, developer tools) stay with the browser
   if (e.ctrlKey || e.metaKey || e.altKey || (!setup && !actionOf(signal) && /^F\d+$/.test(e.code))) return;
   e.preventDefault();
-  if (!e.repeat) inputDown(signal);
+  if (!e.repeat) { heldKeys.set(e.code || signal, signal); inputDown(signal); }
 });
-window.addEventListener('keyup', e => inputUp(keySignal(e)));
+window.addEventListener('keyup', e => {
+  const id = e.code || keySignal(e);
+  inputUp(heldKeys.get(id) || keySignal(e));
+  heldKeys.delete(id);
+});
 window.addEventListener('blur', () => { for (const s of [...inputs.keys()]) inputUp(s); });
 
 // ---------- Gamepad API ----------

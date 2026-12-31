@@ -162,3 +162,24 @@ img.px { image-rendering: pixelated; width: 1.5em; height: 1.5em; vertical-align
 .compare .tip { border: none; min-width: 0; width: 100%; padding: 6px 4px; overflow-wrap: anywhere; }
 body.gbc .compare .tip { font-size: 10px; }
 .compare .tip .name { font-size: 13px; }
+
+/* settings: a row of tabs, then the page */
+.tabs { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; width: 100%; max-width: 420px; }
+#screen .tabs button { flex: 1; padding: 7px 4px; font-size: 12px; opacity: .65; }
+#screen .tabs button.on { opacity: 1; border-color: #e0b866; color: #ffd98a; box-shadow: inset 0 -3px 0 #e0b866; }
+.menu.settings { max-width: 320px; }
+.menu button.set { display: flex; justify-content: space-between; gap: 10px; text-align: left; }
+.keyline { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; border-bottom: 1px solid #2c2833; padding: 2px 4px; }
+.keyline span { color: #948b7c; }
+.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; } .keys .keyline { flex-direction: column; gap: 0; } .keys:empty { display: none; }
+
+/* the floor bar: a line across the top, one dot for each floor */
+#floors { position: absolute; top: 3px; left: 8px; right: 8px; height: 16px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+#floors:empty { display: none; }
+#floors::before { content: ''; position: absolute; left: 4px; right: 4px; top: 7px; height: 2px; background: #5b4d38; }
+#floors i, #floors s { position: relative; font: 800 9px/14px system-ui, sans-serif; font-style: normal; text-decoration: none; text-align: center; min-width: 14px; height: 14px; border-radius: 7px; border: 1px solid #000; background: #2a2430; color: #b0a8b8; }
+#floors s { background: #07070a; border-color: transparent; }
+#floors i.done { background: #4f9a5c; color: #06210c; }
+#floors i.boss { border: 2px solid #c8453a; font-size: 10px; line-height: 12px; }
+#floors i.now { min-width: 26px; height: 16px; border-radius: 8px; line-height: 14px; font-size: 11px; background: #ffd24a; color: #1b1508; box-shadow: 0 0 8px #ffd24a; }
+#floors i.now.boss { border-color: #c8453a; line-height: 12px; }

@@ -26,10 +26,28 @@ function updateHud() {
   if ($('debuff').textContent !== mark) $('debuff').textContent = mark;
   $('zoneName').textContent = z.biome;
   $('zoneSub').textContent = z.name;
+  updateFloors(z);
   const b = z.boss;
   const show = b && b.hp > 0 && b.aggro;
   $('bossBar').classList.toggle('hidden', !show);
   if (show) { $('bossName').textContent = b.name; $('bossFill').style.width = b.hp / b.maxHp * 100 + '%'; }
+}
+
+// The thin bar on top: the floors gone through, where you are, and up to the next guardian.
+const FLOORS_SHOWN = 12;
+function updateFloors(z) {
+  const bar = $('floors'), here = z.town ? -1 : z.idx;
+  if (bar.dataset.at === String(here)) return;
+  bar.dataset.at = here;
+  document.body.classList.toggle('in-dungeon', here >= 0);
+  if (here < 0) { bar.innerHTML = ''; return; }
+  const last = Math.ceil((here + 1) / BOSS_EVERY) * BOSS_EVERY, first = Math.max(1, last - FLOORS_SHOWN + 1);
+  let html = first > 1 ? '<s>…</s>' : '';
+  for (let f = first; f <= last; f++) {
+    const boss = f % BOSS_EVERY === 0, state = f <= here ? 'done' : f === here + 1 ? 'now' : 'next';
+    html += `<i class="${state}${boss ? ' boss' : ''}">${boss ? '☠\uFE0E' : f}</i>`;
+  }
+  bar.innerHTML = html;
 }
 
 const statLine = (k, v) => (STAT_TEXT[k] || k + ' #').replace('+#', (v < 0 ? '' : '+') + v).replace('#', v);
@@ -509,20 +527,34 @@ window.addEventListener('keydown', e => {
   if ($('screen').querySelector('#godBtn')) showOptions();
 });
 
+// Settings are split into pages, chosen from the row of tabs on top.
+const SETTING_TABS = [['audio', 'Audio'], ['game', 'Gioco'], ['controls', 'Comandi'], ['save', 'Salvataggio']];
+let settingsTab = 'audio';
+const settingRow = (attr, label, value) => `<button class="set" ${attr}><span>${label}</span><b>${value}</b></button>`;
+
+function settingsPage() {
+  if (settingsTab === 'audio') return Object.entries(VOLUME_LABELS).map(([k, label]) => settingRow(`data-vol="${k}"`, label, `◀ ${OPTIONS[k]} ▶`)).join('')
+    + '<div class="hint">Destra e sinistra per regolare.</div>';
+  if (settingsTab === 'game') return Object.entries(OPTION_LABELS).map(([k, label]) => settingRow(`data-opt="${k}"`, label, OPTIONS[k] ? 'sì' : 'no')).join('')
+    + settingRow('id="godBtn"', 'God Mode', G.god ? 'sì' : 'no');
+  if (settingsTab === 'save') return '<button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>';
+  const keys = onDesk() ? [['Muoversi', 'WASD · frecce'], ['Attacco / parla', 'clic sinistro · E'], ['Attacco secondario', 'clic destro · R'], ['Schiva e corsa', 'Spazio · Shift'],
+    ['Quick slot', 'Q'], ['Inventario', 'I'], ['Portale', 'T'], ['Menu', 'Esc · Tab'], ['God Mode', 'F10']] : [];
+  return `<div class="keys">${keys.map(([what, key]) => `<div class="keyline"><span>${what}</span><b>${key}</b></div>`).join('')}</div>
+    <button id="padBtn">Configura controller</button><button id="padResetBtn">Controller predefinito</button>`;
+}
+
 function showOptions() {
-  screen(`<h2>Impostazioni</h2><div class="menu">
-    ${Object.entries(VOLUME_LABELS).map(([k, label]) => `<button data-vol="${k}">${label}: ◀ ${OPTIONS[k]} ▶</button>`).join('')}
-    ${Object.entries(OPTION_LABELS).map(([k, label]) => `<button data-opt="${k}">${label}: ${OPTIONS[k] ? 'sì' : 'no'}</button>`).join('')}
-    <button id="padBtn">Configura controller</button>
-    <button id="padResetBtn">Controller predefinito</button>
-    <button id="godBtn">God Mode: ${G.god ? 'sì' : 'no'}</button>
-    <button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>
-    <button id="back">Indietro</button></div>`);
-  $('padBtn').onclick = () => { unpause(); startPadSetup(); };
-  $('padResetBtn').onclick = () => { resetPad(); unpause(); };
-  $('godBtn').onclick = () => { toggleGod(); showOptions(); };
-  $('exportBtn').onclick = () => showExport(showOptions);
-  $('importBtn').onclick = () => askImport(showOptions);
+  screen(`<h2>Impostazioni</h2>
+    <div class="tabs">${SETTING_TABS.map(([id, label]) => `<button data-tab="${id}" class="${id === settingsTab ? 'on' : ''}">${label}</button>`).join('')}</div>
+    <div class="menu settings">${settingsPage()}<button id="back">Indietro</button></div>`);
+  const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
+  $('screen').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { settingsTab = b.dataset.tab; showOptions(); });
+  on('padBtn', () => { unpause(); startPadSetup(); });
+  on('padResetBtn', () => { resetPad(); unpause(); });
+  on('godBtn', () => { toggleGod(); showOptions(); });
+  on('exportBtn', () => showExport(showOptions));
+  on('importBtn', () => askImport(showOptions));
   // A raises the volume and wraps around; left and right on the d-pad adjust it
   $('screen').querySelectorAll('[data-vol]').forEach(b => b.onclick = () => changeVolume(b.dataset.vol, 1, true));
   $('screen').querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { toggleOption(b.dataset.opt); showOptions(); });

@@ -506,6 +506,8 @@ function mapIcon(g, kind, color) {
     case 'door': // dungeon gate / way down: an arch
       g.fillStyle = color; g.beginPath(); g.moveTo(-8, 9); g.lineTo(-8, -2); g.arc(0, -2, 8, Math.PI, 0); g.lineTo(8, 9); g.closePath(); g.fill(); g.stroke();
       g.fillStyle = dark; g.beginPath(); g.moveTo(-3.5, 9); g.lineTo(-3.5, 0); g.arc(0, 0, 3.5, Math.PI, 0); g.lineTo(3.5, 9); g.closePath(); g.fill(); break;
+    case 'stairs': // way down: steps
+      g.fillStyle = color; g.beginPath(); [[-10, -8], [-3, -8], [-3, -2], [4, -2], [4, 4], [10, 4], [10, 9], [-10, 9]].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fill(); g.stroke(); break;
     case 'camp': poly('#ffb15c', [[0, -9], [10, 8], [-10, 8]]); poly(dark, [[0, 0], [3.5, 8], [-3.5, 8]]); break; // tent
     case 'shop': disc('#f2c230', 0, 0, 9); g.fillStyle = '#8a5e08'; g.fillRect(-1.8, -5, 3.6, 10); break; // coin
     case 'stash': case 'chest': box('#a26b36', -9, -3, 18, 11); box('#c4853f', -9, -8, 18, 5); box('#ffd76a', -2, -4, 4, 6); break;
@@ -551,8 +553,8 @@ function drawMinimap(canvas = mm, big = false) {
   const heading = f => Math.atan2((Math.cos(f) + Math.sin(f)) / 2, Math.cos(f) - Math.sin(f));
   z.drops.forEach(d => { if (d.type === 'item' && (d.item.rarity === 'unique' || d.item.rarity === 'rare')) mark(d, 'loot', RARITY_COLOR[d.item.rarity], .7); });
   z.mobs.forEach(m => { if (seen(m) && m.rank !== 'boss') mark(m, 'foe', m.rank === 'rare' ? '#f0de63' : '#ff5b4a', m.rank === 'rare' ? .8 : .55); });
-  if (z.portal) mark(z.portal, 'door', '#6fd0ff');
-  else if (z.exit) mark(z.exit, 'door', '#ff7a3a');
+  if (z.portal) mark(z.portal, z.portal.to === 'next' ? 'stairs' : 'door', '#6fd0ff');
+  else if (z.exit) mark(z.exit, 'stairs', '#ff7a3a'); // still guarded
   if (z.campPortal && seen(z.campPortal)) mark(z.campPortal, 'camp');
   const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', armory: 'chest', travel: 'travel', statue: 'statue' };
   z.npcs.forEach(n => { if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type], null, .9); });
