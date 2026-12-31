@@ -129,26 +129,8 @@ body.gbc .equip.doll small { font-size: 8px; }
 /* ---------- Phone turned sideways: the display takes everything ---------- */
 @media (orientation: landscape) {
   body.gbc #stage { top: 0; bottom: 0; height: auto; left: env(safe-area-inset-left); right: env(safe-area-inset-right); }
-  /* without a controller the touch buttons sit over the two lower corners */
-  body.gbc #console { top: 0; height: auto; background: none; pointer-events: none; z-index: 6; padding: 0; }
-  body.gbc #pad { position: absolute; left: env(safe-area-inset-left); right: env(safe-area-inset-right); top: 0; bottom: 0; width: auto; height: auto; pointer-events: none; }
-  body.gbc #pad > * { pointer-events: auto; opacity: .55; }
-  body.gbc:has(#panel:not(.hidden), #screen > *) #pad > * { opacity: .28; }
-  body.gbc #pad > label { pointer-events: none; display: none; }
-  body.gbc #pad > #stick { left: 3vh; top: auto; bottom: 5vh; width: 40vh; height: 40vh; }
-  body.gbc #pad > .btn { left: auto; top: auto; width: 17vh; height: 17vh; font-size: 7vh; }
-  body.gbc #pad > .btn.x { right: 19vh; bottom: 37vh; } body.gbc #pad > .btn.y { right: 34vh; bottom: 22vh; }
-  body.gbc #pad > .btn.a { right: 4vh; bottom: 22vh; } body.gbc #pad > .btn.b { right: 19vh; bottom: 7vh; }
-  body.gbc #pad > .small { top: auto; bottom: 3vh; width: 9vh; height: 9vh; }
-  body.gbc #pad > .menu-btn { left: calc(50% - 20vh); } body.gbc #pad > .select-btn { left: calc(50% - 4.5vh); } body.gbc #pad > .start-btn { left: calc(50% + 11vh); }
-  /* with a controller connected there is nothing to touch */
-  body.gbc.pad #console { display: none; }
-  /* bars and quick slot move up, away from the thumbs */
-  body.gbc #bottom { top: 40px; bottom: auto; align-items: flex-start; }
-  body.gbc #dmap { margin-top: 24px; }
-  body.gbc #log { bottom: 8px; left: 26%; max-width: 48%; }
-  body.gbc #debuff { bottom: auto; top: 102px; }
-  body.gbc #bossBar { bottom: 6px; left: 28%; right: 28%; }
+  /* no touch buttons sideways: the game is played with a controller */
+  body.gbc #console { display: none; }
   body.gbc #screen.side { width: 34%; }
   body.gbc .cols .equip.doll { width: min(100%, 210px, calc((100vh - 70px) * .48)); }
   @supports (height: 1dvh) { body.gbc .cols .equip.doll { width: min(100%, 210px, calc((100dvh - 70px) * .48)); } }
