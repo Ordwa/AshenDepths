@@ -75,9 +75,25 @@ function randomSupply() {
   return Object.keys(SUPPLIES).find(k => (r -= SUPPLIES[k].weight) < 0) || 'bandage';
 }
 
+// A one-way trip to camp; leaving the camp brings you back to this spot.
+function openReturnPortal(kind) {
+  const p = G.p, z = G.zone;
+  if (z.town) { log('Sei già all\'accampamento.'); return false; }
+  if (z.campPortal) { log('C\'è già un portale per l\'accampamento.'); return false; }
+  const spot = [[1.2, 0], [0, 1.2], [-1.2, 0], [0, -1.2], [0, 0]].map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy })).find(o => fits(o.x, o.y, .35)) || { x: p.x, y: p.y };
+  z.campPortal = { ...spot, to: 'town', label: 'Accampamento' };
+  p.supplies[kind]--;
+  ring(spot.x, spot.y, 1.5, '#ffb15c', .5);
+  sfx('rare');
+  save();
+  closePanel();
+  return true;
+}
+
 function useSupply(kind) {
   const p = G.p, s = SUPPLIES[kind], st = p.stats;
   if (!p.supplies[kind]) return false;
+  if (s.portal) return openReturnPortal(kind);
   if (!(s.life && p.life < st.maxLife) && !(s.mana && p.mana < st.maxMana)) { log('Non ti serve adesso.'); return false; }
   p.supplies[kind]--;
   p.life = Math.min(st.maxLife, p.life + st.maxLife * (s.life || 0));

@@ -129,7 +129,7 @@ function renderInventory() {
   </div>`);
 
   const root = $('panel');
-  root.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { if (useSupply(b.dataset.use)) { updateHud(); updateGbc(); renderPanel(); } });
+  root.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { if (useSupply(b.dataset.use)) { updateHud(); updateGbc(); if (openPanel) renderPanel(); } });
   $('junkBtn').onclick = () => {
     const junk = p.inv.filter(i => i.rarity === 'normal' || i.rarity === 'magic');
     const gold = junk.reduce((a, i) => a + salvageValue(i), 0);
@@ -217,7 +217,7 @@ function renderVendor() {
     ['Oggetto misterioso: gioiello', 30 + L * 12, () => pick(['amulet', 'ring', 'belt'])],
   ];
   panelShell('Mirel - Merchant', `<p class="hint">"L'oro non brucia. Quasi mai." — Hai 🪙 <b>${p.gold}</b></p><div class="shop">
-    ${Object.entries(SUPPLIES).map(([k, s]) => `<button data-buy="${k}" ${p.gold < s.price ? 'disabled' : ''}>${s.icon} ${s.name} — ${s.price} oro <span class="hint">hai ${p.supplies[k] || 0}</span></button>`).join('')}
+    ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => `<button data-buy="${k}" ${p.gold < s.price ? 'disabled' : ''}>${s.icon} ${s.name} — ${s.price} oro <span class="hint">hai ${p.supplies[k] || 0}</span></button>`).join('')}
     ${offers.map((o, i) => `<button data-off="${i}" ${p.gold < o[1] ? 'disabled' : ''}>🎁 ${o[0]} — ${o[1]} oro</button>`).join('')}
     </div>`);
   const root = $('panel');

@@ -34,12 +34,13 @@ const SKILLS = {
 };
 const SKILL_KEYS = ['LMB', 'RMB', 'Q', 'E', 'R'];
 
-// Healing items: found in the dungeon or bought, used from the inventory.
+// Consumables: found in the dungeon, used from the inventory. Only those with a price are sold.
 const SUPPLIES = {
   bandage: { name: 'Benda', icon: '🩹', desc: '+25% vita', life: .25, price: 12, weight: 45 },
   life: { name: 'Ampolla di vita', icon: '❤️', desc: '+60% vita', life: .6, price: 30, weight: 28 },
   mana: { name: 'Ampolla di mana', icon: '💧', desc: '+60% mana', mana: .6, price: 25, weight: 23 },
   elixir: { name: 'Elisir', icon: '🧪', desc: 'Vita e mana al massimo', life: 1, mana: 1, price: 90, weight: 4 },
+  scroll: { name: 'Pergamena del ritorno', icon: '📜', desc: "apre un portale per l'accampamento", portal: true, weight: 10 },
 };
 
 const SLOTS = { weapon: 'Arma', helmet: 'Elmo', chest: 'Corazza', gloves: 'Guanti', boots: 'Stivali', amulet: 'Amuleto', ring1: 'Anello', ring2: 'Anello', belt: 'Cintura' };
