@@ -62,7 +62,8 @@ body.gbc .orb { width: 20px; height: 56px; border-width: 2px; border-radius: 5px
 body.gbc .orb.mana { order: 1; }
 body.gbc .orb span { flex-direction: column; font-size: 8px; line-height: 1.05; }
 body.gbc #dmap { order: 2; margin-left: auto; display: grid; grid-template-columns: repeat(3, 19px); grid-template-rows: repeat(3, 19px); grid-template-areas: '. up .' 'left mid right' '. down .'; }
-#dmap i { display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; background: rgba(20,17,26,.9); border: 1px solid #5b4d38; }
+#dmap i small { position: absolute; right: 0; bottom: -2px; font-size: 8px; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+#dmap i { position: relative; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; background: rgba(20,17,26,.9); border: 1px solid #5b4d38; }
 #dmap .up { grid-area: up; border-radius: 5px 5px 0 0; } #dmap .down { grid-area: down; border-radius: 0 0 5px 5px; }
 #dmap .left { grid-area: left; border-radius: 5px 0 0 5px; } #dmap .right { grid-area: right; border-radius: 0 5px 5px 0; }
 #dmap .mid { grid-area: mid; }
@@ -72,9 +73,9 @@ body.gbc #zoneName { font-size: 11px; }
 body.gbc #zoneSub { font-size: 9px; }
 /* the minimap is optional, see the settings */
 body.gbc:not(.show-map) #minimap:not(.big) { display: none; }
-body.gbc.show-map #minimap:not(.big) { width: 68px; height: 68px; top: 4px; right: 4px; border-radius: 6px; }
-body.gbc #minimap.big { width: 96%; height: auto; aspect-ratio: 1; top: 50%; right: 50%; }
-body.gbc #bossBar { top: 34px; width: 80%; }
+body.gbc.show-map #minimap:not(.big) { width: 96px; height: 54px; top: 4px; right: 4px; }
+body.gbc #minimap.big { width: 96%; height: auto; top: 50%; right: 50%; }
+body.gbc #bossBar { top: 62px; width: 80%; }
 body.gbc #bossName { font-size: 13px; }
 body.gbc .bar { height: 9px; }
 body.gbc #log { left: 10px; bottom: 70px; font-size: 11px; max-width: 80%; }

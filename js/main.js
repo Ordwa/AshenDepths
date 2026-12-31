@@ -66,6 +66,7 @@ function takeWeapon(slot) {
 }
 function usePortal(o) {
   const p = G.p;
+  if (p.equip.weapon || o.to !== 'zone') sfx('portal');
   if (o.to === 'zone' && !p.equip.weapon) return log('Prima scegli un\'arma.');
   if (o.to === 'town') {
     // one trip only: the portal is gone when you come back
@@ -125,7 +126,8 @@ window.addEventListener('keydown', e => {
   if (k === 'i') togglePanel('inv');
   else if (k === 'h') togglePanel('help');
   else if (k === 'f') interact();
-  else if (k === 'm') { toggleOption('sound'); log(OPTIONS.sound ? 'Audio attivato' : 'Audio disattivato'); }
+  else if (k === 'm') { setOption('volMaster', OPTIONS.volMaster ? 0 : 8); log(OPTIONS.volMaster ? 'Audio attivato' : 'Audio disattivato'); }
+  else if ('1234'.includes(k)) pressArrow(DIRS['1234'.indexOf(k)]);
   else if (k === 'c') togglePanel('stats');
   else if (k === 'tab') { G.bigMap = !G.bigMap; $('minimap').classList.toggle('big', G.bigMap); }
 });
@@ -162,6 +164,13 @@ function screenToStep(sx, sy) {
   const l = Math.hypot(sx, sy), x = sx / l * TW / 2, y = sy / l * TW / 2;
   return [(x / (TW / 2) + y / (TH / 2)) / 2, (y / (TH / 2) - x / (TW / 2)) / 2];
 }
+// What the arrow does when pressed: items are used once, abilities are held like attacks.
+function pressArrow(dir) {
+  const m = G.p.map[dir];
+  if (!m || !m.supply) return;
+  if (!G.p.supplies[m.supply]) return log(`Non hai: ${SUPPLIES[m.supply].name}.`);
+  useSupply(m.supply);
+}
 function moveInput() {
   let sx = 0, sy = 0;
   if (keys.w || keys.arrowup) sy--;
@@ -195,6 +204,8 @@ function update(dt) {
     if (keys[' ']) dodgeRoll(mx, my);
     const spd = 4.3 * (1 + st.moveSpeed / 100) * (p.chill > 0 ? .7 : 1) * (p.act && !p.act.mobile ? .3 : 1);
     if (mx || my) {
+      // a puff of dust and a soft step while walking
+      if (Math.floor(G.t / .27) !== Math.floor((G.t - dt) / .27)) { z.fx.push({ type: 'dot', x: p.x, y: p.y, vx: rand(-.5, .5), vy: rand(-.5, .5), z: 2, color: 'rgba(200,190,170,.6)', t: .35, max: .35 }); sfx('step'); }
       moveBody(p, mx * spd * dt, my * spd * dt);
       if (!p.act) p.face = Math.atan2(my, mx);
     }
@@ -202,8 +213,10 @@ function update(dt) {
   // skill: le più specifiche hanno priorità sull'attacco base
   if (!p.act && !p.roll && !z.town) {
     const target = GBC ? autoAim() : screenToWorld(mouse.x, mouse.y + 14);
-    const held = GBC ? btnHeld : [mouse.l, mouse.r, keys.q, keys.e, keys.r];
-    for (const i of [4, 3, 2, 1, 0]) if (held[i] && useSkill(i, target)) break;
+    const held = GBC ? btnHeld : [mouse.l, mouse.r];
+    // mapped arrows first, then the secondary attack, then the primary one
+    const arrow = DIRS.find((d, i) => (GBC ? arrowHeld[d] : keys['1234'[i]]) && p.map[d] && p.map[d].skill && useAbility(p.map[d].skill, target));
+    if (!arrow) for (const i of [1, 0]) if (held[i] && useSkill(i, target)) break;
   }
 
   G.flowT -= dt;

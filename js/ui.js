@@ -10,6 +10,9 @@ function log(msg, cls = '') {
   setTimeout(() => el.remove(), 6000);
 }
 
+const COIN = '<i class="coin"></i>';
+const ARROWS = { left: '◀', up: '▲', right: '▶', down: '▼' };
+
 // ---------- HUD ----------
 let hudSkills = [];
 function buildHud() {
@@ -32,7 +35,7 @@ function updateHud() {
   $('lifeText').textContent = frac(Math.ceil(Math.max(0, p.life)), st.maxLife) + (st.maxEs ? `\n🛡${Math.ceil(p.es)}` : '');
   $('manaFill').style.height = clamp(p.mana / Math.max(1, st.maxMana) * 100, 0, 100) + '%';
   $('manaText').textContent = frac(Math.floor(p.mana), st.maxMana);
-  $('statusText').textContent = `🪙 ${p.gold}`;
+  $('statusText').innerHTML = `${COIN} ${p.gold}`;
   $('zoneName').textContent = z.biome;
   $('zoneSub').textContent = z.name;
   CLASSES[p.cls].skills.slice(0, 2).forEach((s, i) => {
@@ -65,6 +68,10 @@ function itemTip(it, title = '') {
   let h = `<div class="tip">${title ? `<div class="sub">${title}</div>` : ''}<div class="name r-${it.rarity}">${esc(it.name)}</div>`;
   if (it.name !== it.base) h += `<div class="r-${it.rarity}">${esc(it.base)}</div>`;
   h += `<div class="sub">${SLOTS[it.slot === 'ring' ? 'ring1' : WPN.includes(it.slot) ? 'weapon' : it.slot]}</div><hr>`;
+  if (it.skill) {
+    const owner = Object.values(CLASSES).find(c => c.skills.includes(it.skill)), ready = CLASSES[G.p.cls].skills.includes(it.skill);
+    h += `<div class="${ready ? 'up' : 'down'}">Abilità attiva: ${SKILLS[it.skill].icon} ${SKILLS[it.skill].name}${ready ? '' : ` (serve ${{ sword: 'la spada', staff: 'il bastone', bow: 'l\'arco' }[owner.weapon]})`}</div>`;
+  }
   if (it.dmg) h += `<div>Danno ${it.dmg[0]}–${it.dmg[1]} · ${it.aps} att/s</div>`;
   for (const k in it.imp) h += `<div class="imp">${statLine(k, it.imp[k])}</div>`;
   if (modCount(it)) h += '<hr>';
@@ -112,46 +119,34 @@ function equipSlotFor(it) {
 }
 
 function renderInventory() {
-  const p = G.p, st = p.stats;
+  const p = G.p;
   const cell = (it, attrs, label = '') => it
-    ? `<div class="cell ${it.rarity} ${''}" ${attrs}>${itemIcon(it)}</div>`
+    ? `<div class="cell ${it.rarity}" ${attrs}>${itemIcon(it)}${it.skill ? '<i class="gives">✦</i>' : ''}</div>`
     : `<div class="cell" ${attrs}><small>${label}</small></div>`;
   const equip = Object.entries(SLOTS).map(([s, n]) => cell(p.equip[s], `data-eq="${s}"`, n)).join('');
-  let grid = '';
-  for (let i = 0; i < 40; i++) grid += cell(p.inv[i], `data-i="${i}"`);
-  panelShell('Inventario', `<div class="gold">🪙 ${p.gold} · ❤ ${Math.ceil(p.life)}/${st.maxLife} · 💧 ${Math.floor(p.mana)}/${st.maxMana}</div>
-    <div class="shop supplies">${Object.entries(SUPPLIES).map(([k, s]) => `<button data-use="${k}" ${p.supplies[k] ? '' : 'disabled'}>${s.icon} ${s.name}${s.unique && p.supplies[k] ? '' : ' ×' + (p.supplies[k] || 0)} <span class="hint">${s.desc}</span></button>`).join('')}</div>
-    <div class="cols">
+  // consumables sit in the bag like every other object, one cell per kind
+  const supplies = Object.entries(SUPPLIES).filter(([k]) => p.supplies[k]);
+  let grid = supplies.map(([k, s]) => `<div class="cell supply" data-sup="${k}">${s.icon}${s.unique ? '' : `<b>${p.supplies[k]}</b>`}</div>`).join('');
+  for (let i = 0; i < Math.max(p.inv.length, 40 - supplies.length); i++) grid += cell(p.inv[i], `data-i="${i}"`);
+  panelShell(`Inventario <span class="money">${p.gold} ${COIN}</span>`, `<div class="cols">
     <div><div class="equip">${equip}</div></div>
     <div><div class="grid">${grid}</div>
-      <div class="hint">${GBC ? 'Croce: scegli · A: azioni sull\'oggetto · B: chiudi.' : 'Clic: equipaggia / togli · <b>Shift+clic</b>: frantuma in oro · <b>Ctrl+clic</b>: getta a terra.'}</div>
       <div style="margin-top:8px"><button id="junkBtn">Frantuma tutti i normali e magici</button></div></div>
   </div>`);
 
   const root = $('panel');
-  root.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { if (useSupply(b.dataset.use)) { updateHud(); updateGbc(); if (openPanel) renderPanel(); } });
+  root.querySelectorAll('[data-sup]').forEach(el => el.onclick = () => supplySheet(el.dataset.sup));
   $('junkBtn').onclick = () => {
-    const junk = p.inv.filter(i => i.rarity === 'normal' || i.rarity === 'magic');
-    const gold = junk.reduce((a, i) => a + salvageValue(i), 0);
+    const junk = p.inv.filter(i => (i.rarity === 'normal' || i.rarity === 'magic') && !i.skill);
+    const coins = junk.reduce((a, i) => a + salvageValue(i), 0);
     p.inv = p.inv.filter(i => !junk.includes(i));
-    p.gold += gold; log(`Frantumati ${junk.length} oggetti: +${gold} oro.`); renderPanel();
+    p.gold += coins; sfx('coin'); log(`Frantumati ${junk.length} oggetti: +${coins} monete.`); renderPanel();
   };
   const tipFor = (it, e, inInv) => {
     let h = itemTip(it);
     if (inInv) {
-      const slot = equipSlotFor(it), old = p.equip[slot];
-      // confronto: ricalcola le statistiche con l'oggetto indossato
-      const keep = p.stats;
-      p.equip[slot] = it; p.stats = computeStats(p);
-      const ns = p.stats, nd = skillInfo(CLASSES[classOf(p)].skills[0]).avg;
-      p.equip[slot] = old; if (!old) delete p.equip[slot];
-      p.stats = keep;
-      const od = skillInfo(CLASSES[p.cls].skills[0]).avg;
-      const diff = [['Danno', nd - od], ['Vita', ns.maxLife - keep.maxLife], ['Scudo', ns.maxEs - keep.maxEs], ['Armatura', ns.armour - keep.armour], ['Evasione', ns.evasion - keep.evasion],
-        ['Res. totali', ns.fireRes + ns.coldRes + ns.lightRes - keep.fireRes - keep.coldRes - keep.lightRes]]
-        .filter(d => Math.round(d[1])).map(d => `<div class="${d[1] > 0 ? 'up' : 'down'}">${d[0]} ${d[1] > 0 ? '+' : ''}${Math.round(d[1])}</div>`).join('');
-      h += old ? itemTip(old, 'Indossato') : '';
-      if (diff) h += `<div class="tip"><div class="sub">Se lo equipaggi</div>${diff}</div>`;
+      const old = p.equip[equipSlotFor(it)];
+      if (old) h += itemTip(old, 'Indossato');
     }
     showTip(h, e);
   };
@@ -163,8 +158,9 @@ function renderInventory() {
     el.onclick = e => {
       const it = get();
       if (!it) return;
-      if (GBC && !e.act) return itemSheet(it, inInv, el);
-      if (inInv && e.shiftKey) { p.inv.splice(+el.dataset.i, 1); p.gold += salvageValue(it); }
+      // abilities open the card with the mapping buttons on a keyboard too
+      if (!e.act && (GBC || it.skill)) return itemSheet(it, inInv, el);
+      if (inInv && e.shiftKey) { p.inv.splice(+el.dataset.i, 1); p.gold += salvageValue(it); sfx('coin'); }
       else if (inInv && e.ctrlKey) { p.inv.splice(+el.dataset.i, 1); G.zone.drops.push({ type: 'item', item: it, x: p.x, y: p.y, born: G.t }); }
       else if (inInv) {
         const slot = equipSlotFor(it), old = p.equip[slot];
@@ -181,22 +177,47 @@ function renderInventory() {
   });
 }
 
-// Su touch: toccando un oggetto si apre la scheda con le azioni
-function itemSheet(it, inInv, el) {
+// ---------- Mapping on the arrows ----------
+const sameAction = (a, b) => !!a && a.supply === b.supply && a.skill === b.skill;
+const mapButtons = action => `<div class="maps"><span>Mappa su</span>${DIRS.map(d => `<button data-map="${d}" class="${sameAction(G.p.map[d], action) ? 'active' : ''}">${ARROWS[d]}</button>`).join('')}</div>`;
+// One action lives on one arrow; choosing the same arrow again frees it.
+function toggleMap(dir, action) {
+  const was = sameAction(G.p.map[dir], action);
+  for (const d of DIRS) if (sameAction(G.p.map[d], action)) delete G.p.map[d];
+  if (!was) G.p.map[dir] = action;
+  save(); updateGbc();
+}
+
+function openSheet(html, onAction) {
   document.querySelector('.sheet')?.remove();
-  const p = G.p, old = inInv ? p.equip[equipSlotFor(it)] : null;
   const d = document.createElement('div');
   d.className = 'sheet';
-  d.innerHTML = `<div class="acts">
-      <button data-a="use">${inInv ? 'Equipaggia' : 'Togli'}</button>
-      ${inInv ? `<button data-a="sell">Frantuma (+${salvageValue(it)} oro)</button><button data-a="drop">Getta</button>` : ''}
-      <button data-a="x">Chiudi</button></div>
-    ${itemTip(it)}${old ? itemTip(old, 'Indossato') : ''}`;
+  d.innerHTML = html;
   $('panel').appendChild(d);
-  d.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
-    const a = b.dataset.a;
-    d.remove();
-    if (a !== 'x') el.onclick({ act: true, shiftKey: a === 'sell', ctrlKey: a === 'drop' });
+  d.querySelectorAll('[data-a], [data-map]').forEach(b => b.onclick = () => { d.remove(); onAction(b.dataset); });
+}
+
+function supplySheet(kind) {
+  const s = SUPPLIES[kind];
+  openSheet(`<div class="tip"><div class="name">${s.icon} ${s.name}</div><div class="sub">${s.desc}</div></div>
+    <div class="acts"><button data-a="use">Usa</button><button data-a="x">Chiudi</button></div>${mapButtons({ supply: kind })}`, data => {
+    if (data.map) { toggleMap(data.map, { supply: kind }); return supplySheet(kind); }
+    if (data.a === 'use' && useSupply(kind)) { updateHud(); updateGbc(); if (openPanel) renderPanel(); }
+  });
+}
+
+// Card of an item with its actions
+function itemSheet(it, inInv, el) {
+  const p = G.p, old = inInv ? p.equip[equipSlotFor(it)] : null;
+  const usable = it.skill && CLASSES[p.cls].skills.includes(it.skill);
+  openSheet(`<div class="acts">
+      <button data-a="use">${inInv ? 'Equipaggia' : 'Togli'}</button>
+      ${inInv ? `<button data-a="sell">Frantuma +${salvageValue(it)} ${COIN}</button><button data-a="drop">Getta</button>` : ''}
+      <button data-a="x">Chiudi</button></div>
+    ${usable ? (inInv ? '<div class="hint">Equipaggialo per mapparlo su una freccia.</div>' : mapButtons({ skill: it.skill })) : ''}
+    ${itemTip(it)}${old ? itemTip(old, 'Indossato') : ''}`, data => {
+    if (data.map) { toggleMap(data.map, { skill: it.skill }); return itemSheet(it, inInv, el); }
+    if (data.a !== 'x') el.onclick({ act: true, shiftKey: data.a === 'sell', ctrlKey: data.a === 'drop' });
   });
 }
 
@@ -216,9 +237,10 @@ function renderVendor() {
     ['Oggetto misterioso: armatura', 25 + L * 10, () => pick(['helmet', 'chest', 'gloves', 'boots'])],
     ['Oggetto misterioso: gioiello', 30 + L * 12, () => pick(['amulet', 'ring', 'belt'])],
   ];
-  panelShell('Mirel - Merchant', `<p class="hint">"L'oro non brucia. Quasi mai." — Hai 🪙 <b>${p.gold}</b></p><div class="shop">
-    ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => `<button data-buy="${k}" ${p.gold < s.price ? 'disabled' : ''}>${s.icon} ${s.name} — ${s.price} oro <span class="hint">hai ${p.supplies[k] || 0}</span></button>`).join('')}
-    ${offers.map((o, i) => `<button data-off="${i}" ${p.gold < o[1] ? 'disabled' : ''}>🎁 ${o[0]} — ${o[1]} oro</button>`).join('')}
+  const row = (attr, icon, name, price) => `<button class="row" ${attr} ${p.gold < price ? 'disabled' : ''}><span>${icon} ${name}</span><b>${price} ${COIN}</b></button>`;
+  panelShell(`Mirel - Merchant <span class="money">${p.gold} ${COIN}</span>`, `<div class="shop">
+    ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
+    ${offers.map((o, i) => row(`data-off="${i}"`, '🎁', o[0], o[1])).join('')}
     </div>`);
   const root = $('panel');
   root.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
@@ -239,7 +261,7 @@ function renderVendor() {
 
 const HELP = `<div class="help">
   <b>W A S D</b><span>muoviti</span><b>Mouse</b><span>mira</span>
-  <b>Clic sx / dx, Q, E, R</b><span>skill (tieni premuto per ripetere)</span>
+  <b>Clic sx / dx</b><span>attacco primario / secondario</span><b>1 2 3 4</b><span>quello che hai mappato sulle frecce</span>
   <b>Spazio</b><span>schivata: ti rende invulnerabile per un attimo</span>
   <b>F o clic sull'etichetta</b><span>raccogli, parla, apri, entra nel portale</span>
   <b>I / C</b><span>inventario / statistiche</span><b>Tab</b><span>mappa grande</span>
@@ -315,13 +337,23 @@ function askImport(goBack) {
 }
 
 function showOptions() {
-  screen(`<h2>Impostazioni</h2><div class="menu">${Object.entries(OPTION_LABELS).map(([k, label]) => `<button data-opt="${k}">${label}: ${OPTIONS[k] ? 'sì' : 'no'}</button>`).join('')}
+  screen(`<h2>Impostazioni</h2><div class="menu">
+    ${Object.entries(VOLUME_LABELS).map(([k, label]) => `<button data-vol="${k}">${label}: ◀ ${OPTIONS[k]} ▶</button>`).join('')}
+    ${Object.entries(OPTION_LABELS).map(([k, label]) => `<button data-opt="${k}">${label}: ${OPTIONS[k] ? 'sì' : 'no'}</button>`).join('')}
     <button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>
     <button id="back">Indietro</button></div>`);
   $('exportBtn').onclick = () => showExport(showOptions);
   $('importBtn').onclick = () => askImport(showOptions);
+  // A raises the volume and wraps around; left and right on the d-pad adjust it
+  $('screen').querySelectorAll('[data-vol]').forEach(b => b.onclick = () => changeVolume(b.dataset.vol, 1, true));
   $('screen').querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { toggleOption(b.dataset.opt); showOptions(); });
   $('back').onclick = showGbcMenu;
+}
+function changeVolume(key, step, wrap) {
+  const v = OPTIONS[key] + step;
+  setOption(key, wrap && v > 10 ? 0 : clamp(v, 0, 10));
+  showOptions();
+  sfx(key === 'volSfx' ? 'coin' : 'move');
 }
 function unpause() { G.paused = false; screen(''); }
 function showDeath() {

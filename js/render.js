@@ -113,6 +113,38 @@ function figure(sx, sy, w, h, color, faceDir) {
   }
 }
 
+// Weapons are drawn by hand so that they are held by the grip and turn properly.
+// Local space: the hand is at (0,0) and the weapon points along +x. `pull` draws the bow string.
+function drawWeapon(slot, x, y, angle, pull = 0) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(angle);
+  const line = (color, width, pts) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.beginPath(); pts.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.stroke(); };
+  if (slot === 'sword') {
+    line('#6b4326', 4, [[-5, 0], [3, 0]]);
+    blob('#c9a45c', -7, 0, 2.6);
+    shape('#dfe6ee', [[5, -3.2], [22, -2.6], [28, 0], [22, 2.6], [5, 3.2]]);
+    line('#8fa0b4', 1, [[6, 0], [23, 0]]);
+    line('#c9a45c', 3.4, [[4.5, -7], [4.5, 7]]);
+  } else if (slot === 'staff') {
+    line('#7a5230', 3.6, [[-13, 0], [18, 0]]);
+    line('#c9a45c', 4, [[14, 0], [17, 0]]);
+    const s = 6 + Math.sin(G.t * 6) * .8;
+    shape('#ffe66b', [[23 + s, 0], [25, -2], [23, -s], [21, -2], [23 - s, 0], [21, 2], [23, s], [25, 2]]);
+    blob('#fffbe0', 23, 0, 2.2);
+  } else if (slot === 'bow') {
+    ctx.strokeStyle = '#9a6a35'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-5, -15); ctx.quadraticCurveTo(10, -8, 2, 0); ctx.quadraticCurveTo(10, 8, -5, 15); ctx.stroke();
+    line('#e8e2d0', 1, [[-5, -15], [-5 - pull * 7, 0], [-5, 15]]);
+    if (pull > 0) {
+      line('#c9b08a', 1.6, [[-5 - pull * 7, 0], [15 - pull * 7, 0]]);
+      shape('#dfe6ee', [[19 - pull * 7, 0], [14 - pull * 7, -3], [14 - pull * 7, 3]]);
+      shape('#d8453a', [[-5 - pull * 7, 0], [-9 - pull * 7, -3], [-2 - pull * 7, 0], [-9 - pull * 7, 3]]);
+    }
+  }
+  ctx.lineCap = 'butt';
+  ctx.restore();
+}
+
 function drawPlayer() {
   const p = G.p, c = CLASSES[p.cls];
   const [sx, sy] = scr(p.x, p.y);
@@ -120,20 +152,27 @@ function drawPlayer() {
   if (p.buff > 0) { ctx.strokeStyle = '#ff7a3a'; ctx.lineWidth = 2; groundEllipse(p.x, p.y, .65); ctx.stroke(); }
   ctx.save();
   if (p.roll) { ctx.translate(sx, sy - 10); ctx.rotate(p.roll.spin * (.28 - p.roll.t) / .28 * Math.PI * 2); ctx.translate(-sx, -(sy - 10)); }
+  // facing as seen on screen; the hand is on the character's right side
+  const a = Math.atan2(isoY(Math.cos(p.face), Math.sin(p.face)), isoX(Math.cos(p.face), Math.sin(p.face)));
+  const hx = sx + Math.cos(a) * 9 - Math.sin(a) * 10, hy = sy - 16 + Math.sin(a) * 5 + Math.cos(a) * 3;
+  const w = p.equip.weapon, t = p.act ? clamp(1 - p.act.t / p.act.max, 0, 1) : null, side = Math.cos(a) >= 0 ? 1 : -1;
+  const hold = () => {
+    if (!w) return;
+    let angle = a, pull = 0;
+    if (w.slot === 'sword') {
+      // rest: blade up and a little forward. Attack: a wide swing across the facing direction
+      angle = t === null ? -Math.PI / 2 + side * .7 : a + side * (-1.7 + 3.1 * Math.min(1, t * 1.6));
+    } else if (w.slot === 'staff') {
+      const rest = -Math.PI / 2 + side * .22;
+      angle = t === null ? rest : rest + Math.atan2(Math.sin(a - rest), Math.cos(a - rest)) * Math.sin(Math.PI * Math.min(1, t * 1.2));
+    } else if (t !== null && t < .55) pull = t / .55;
+    drawWeapon(w.slot, hx, hy, angle, pull);
+    blob(c.color, hx, hy, 3.6); // the fist closes over the grip
+  };
+  const behind = Math.sin(a) < -.2; // facing away: the weapon is on the far side of the body
+  if (behind) hold();
   figure(sx, sy, 20, p.roll ? 24 : 40, c.color, p.face);
-  const fx = isoX(Math.cos(p.face), Math.sin(p.face)), fy = isoY(Math.cos(p.face), Math.sin(p.face)), l = Math.hypot(fx, fy);
-  const swing = p.act ? Math.sin((1 - p.act.t / p.act.max) * Math.PI) * 10 : 0;
-  const hx = sx + fx / l * (13 + swing), hy = sy - 18 + fy / l * (8 + swing * .5);
-  // the weapon in hand is the same icon shown on the camp stands
-  const w = p.equip.weapon;
-  if (w) {
-    const side = fx < 0 ? -1 : 1;
-    ctx.translate(hx, hy - 4);
-    ctx.scale(side, 1);
-    ctx.rotate(p.act ? Math.sin((1 - p.act.t / p.act.max) * Math.PI) * .9 : 0);
-    ctx.font = '21px sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(SLOT_ICON[w.slot], 0, 0);
-  }
+  if (!behind) hold();
   ctx.restore();
 }
 
@@ -232,6 +271,17 @@ function drawDecor(d) {
     ctx.strokeStyle = '#5a3c24'; ctx.lineWidth = 11; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(sx - 17, sy - 2); ctx.lineTo(sx + 15, sy - 9); ctx.stroke(); ctx.lineCap = 'butt';
     blob('#c99a62', sx + 16, sy - 9, 4, 5);
+  } else if (d.type === 'waystone') {
+    // travel stone: a ring of runes, two menhirs and a floating crystal
+    ctx.strokeStyle = `rgba(150,120,255,${.45 + .25 * Math.sin(G.t * 2)})`; ctx.lineWidth = 2; groundEllipse(d.x, d.y, 1.15); ctx.stroke(); groundEllipse(d.x, d.y, .85); ctx.stroke();
+    for (const s of [-1, 1]) {
+      shape('#6c6a7c', [[sx + s * 30, sy + 2], [sx + s * 29, sy - 30], [sx + s * 21, sy - 44], [sx + s * 16, sy - 28], [sx + s * 17, sy + 4]]);
+      ctx.fillStyle = '#b9a5ff'; ctx.fillRect(sx + s * 23 - 1.5, sy - 28, 3, 12);
+    }
+    const y = sy - 34 + Math.sin(G.t * 2.4) * 4;
+    blob('rgba(150,120,255,.22)', sx, y, 17);
+    shape('#cbb9ff', [[sx, y - 15], [sx + 8, y], [sx, y + 15], [sx - 8, y]]); shape('#8f6cff', [[sx, y - 15], [sx + 8, y], [sx, y + 15]]);
+    ctx.fillStyle = '#d9ccff'; ctx.font = '12px Georgia'; ctx.fillText('Pietra del Viaggio', sx, sy - 58);
   } else if (d.type === 'fire') {
     for (let i = 0; i < 8; i++) blob('#6d6a66', sx + Math.cos(i * .785) * 19, sy + Math.sin(i * .785) * 10, 5, 4);
     ctx.strokeStyle = '#4a2f1c'; ctx.lineWidth = 6;
@@ -278,7 +328,8 @@ function drawNpc(n) {
   else if (n.type === 'weapon') {
     // wooden weapon stand
     ctx.fillStyle = '#5a3c24'; ctx.fillRect(sx - 13, sy - 7, 26, 7); ctx.fillRect(sx - 11, sy - 17, 3, 12); ctx.fillRect(sx + 8, sy - 17, 3, 12);
-    ctx.font = '22px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(SLOT_ICON[n.wpn], sx, sy - 16 + Math.sin(G.t * 3 + n.x) * 2);
+    const bob = Math.sin(G.t * 3 + n.x) * 2;
+    drawWeapon(n.wpn, sx - (n.wpn === 'bow' ? 2 : 0), sy - (n.wpn === 'bow' ? 24 : 16) + bob, n.wpn === 'bow' ? 0 : -Math.PI / 2);
   } else {
     ctx.fillStyle = n.open ? '#4a3a22' : n.color; ctx.fillRect(sx - 15, sy - 18, 30, 18);
     ctx.fillStyle = n.open ? '#221a10' : '#e0b866'; ctx.fillRect(sx - 15, sy - (n.open ? 30 : 18), 30, 5);
@@ -306,22 +357,35 @@ function interactTarget() {
   const p = G.p, z = G.zone;
   if (z.mobs.some(m => m.hp > 0 && dist(m, p) < 6 && lineClear(p, m))) return null;
   const npc = z.npcs.find(n => !n.open && dist(n, p) < 1.8);
-  if (npc) return { o: npc, icon: npc.type === 'vendor' ? '💬' : '✋', lift: 72 };
+  if (npc) return { o: npc, talk: npc.type === 'vendor' };
   const gate = [z.portal, z.campPortal].find(o => o && dist(o, p) < 1.8);
-  if (gate) return { o: gate, icon: '🌀', lift: 82 };
+  if (gate) return { o: gate };
   const drop = z.drops.find(d => d.type === 'item' && dist(d, p) < 2.5);
-  return drop ? { o: drop, icon: '✋', lift: 44 } : null;
+  return drop ? { o: drop } : null;
+}
+const currentTarget = () => G.mode === 'play' && !openPanel && !$('screen').firstChild && interactTarget();
+
+// Glow on the ground under an object that can be used (drawn before the objects).
+function drawHighlight() {
+  const t = currentTarget();
+  if (!t || t.talk) return;
+  const pulse = .5 + .5 * Math.sin(G.t * 6);
+  ctx.fillStyle = `rgba(255,214,110,${.22 + pulse * .18})`; groundEllipse(t.o.x, t.o.y, .62); ctx.fill();
+  ctx.strokeStyle = `rgba(255,236,170,${.7 + pulse * .3})`; ctx.lineWidth = 2; groundEllipse(t.o.x, t.o.y, .62 + pulse * .08); ctx.stroke();
 }
 
-// Small bubble above the thing you can interact with.
+// Speech bubble over someone you can talk to.
 function drawPrompt() {
-  const t = G.mode === 'play' && !openPanel && !$('screen').firstChild && interactTarget();
-  if (!t) return;
-  const [sx, sy] = scr(t.o.x, t.o.y), y = sy - t.lift + Math.sin(G.t * 5) * 2;
-  ctx.fillStyle = 'rgba(245,240,230,.95)';
-  ctx.beginPath(); ctx.arc(sx, y, 13, 0, 7); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(sx - 5, y + 11); ctx.lineTo(sx, y + 18); ctx.lineTo(sx + 5, y + 11); ctx.fill();
-  ctx.font = '15px sans-serif'; ctx.fillStyle = '#000'; ctx.fillText(t.icon, sx, y + 5);
+  const t = currentTarget();
+  if (!t || !t.talk) return;
+  const [sx, sy] = scr(t.o.x, t.o.y), y = sy - 76 + Math.sin(G.t * 5) * 2;
+  ctx.fillStyle = '#f7f2e6'; ctx.strokeStyle = '#3a2f20'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(sx - 9, y - 10); ctx.lineTo(sx + 9, y - 10); ctx.quadraticCurveTo(sx + 16, y - 10, sx + 16, y - 2); ctx.quadraticCurveTo(sx + 16, y + 7, sx + 8, y + 7);
+  ctx.lineTo(sx, y + 7); ctx.lineTo(sx - 7, y + 15); ctx.lineTo(sx - 6, y + 7);
+  ctx.quadraticCurveTo(sx - 16, y + 7, sx - 16, y - 2); ctx.quadraticCurveTo(sx - 16, y - 10, sx - 9, y - 10);
+  ctx.fill(); ctx.stroke();
+  for (let i = -1; i <= 1; i++) blob('#3a2f20', sx + i * 7, y - 1.5, 2);
 }
 
 function render() {
@@ -387,6 +451,7 @@ function render() {
     diamond(sx, sy, 12, 8); ctx.fill();
   }
 
+  drawHighlight();
   if (z.town) { drawFireLight(z); z.decor.forEach(d => solids.push({ d: d.x + d.y, f: () => drawDecor(d) })); }
   if (z.portal) solids.push({ d: z.portal.x + z.portal.y, f: () => drawPortal(z.portal) });
   if (z.campPortal) solids.push({ d: z.campPortal.x + z.campPortal.y, f: () => drawPortal(z.campPortal) });
@@ -468,25 +533,32 @@ const labelAt = (x, y) => labels.find(l => x >= l.x && x <= l.x + l.w && y >= l.
 
 const mm = $('minimap'), mctx = mm.getContext('2d');
 function drawMinimap() {
-  const z = G.zone, p = G.p, S = mm.width;
-  // esplora intorno al giocatore
+  const z = G.zone, p = G.p, W = mm.width, H = mm.height;
+  // explore around the player
   const R = 11;
   for (let y = Math.floor(p.y) - R; y <= p.y + R; y++) for (let x = Math.floor(p.x) - R; x <= p.x + R; x++)
     if (x >= 0 && y >= 0 && x < z.w && y < z.h && (x - p.x) ** 2 + (y - p.y) ** 2 < R * R) z.seen[y * z.w + x] = 1;
-  mctx.clearRect(0, 0, S, S);
-  const k = S / (z.w * 1.45);
-  const pt = (x, y) => [S / 2 + (x - y - (z.w / 2 - z.h / 2)) * k * .72, S / 2 + (x + y - z.w) * k * .72];
-  mctx.fillStyle = 'rgba(190,175,140,.55)';
+  mctx.clearRect(0, 0, W, H);
+  // small: follows the player; big: the whole floor
+  const big = G.bigMap, k = big ? Math.min(W / (z.w + z.h), 2 * H / (z.w + z.h)) : 3.4;
+  const cx = big ? z.w / 2 : p.x, cy = big ? z.h / 2 : p.y;
+  const pt = (x, y) => [W / 2 + (x - y - cx + cy) * k, H / 2 + (x + y - cx - cy) * k / 2];
+  const rhomb = (a, b) => { mctx.moveTo(a, b - k / 2); mctx.lineTo(a + k, b); mctx.lineTo(a, b + k / 2); mctx.lineTo(a - k, b); mctx.closePath(); };
+  mctx.beginPath();
   for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) {
     const i = y * z.w + x;
-    if (z.seen[i] && z.map[i] === 1) { const [a, b] = pt(x, y); mctx.fillRect(a - k * .7, b, k * 1.5, k * 1.5); }
+    if (!z.seen[i] || z.map[i] !== 1) continue;
+    const [a, b] = pt(x + .5, y + .5);
+    if (a > -k && a < W + k && b > -k && b < H + k) rhomb(a, b);
   }
-  const dot = (o, c, s) => { const [a, b] = pt(o.x, o.y); mctx.fillStyle = c; mctx.fillRect(a - s / 2, b - s / 2, s, s); };
-  z.mobs.forEach(m => { if (z.seen[Math.floor(m.y) * z.w + Math.floor(m.x)]) dot(m, m.rank === 'rare' ? '#f0de63' : '#e44', m.rank === 'boss' ? 9 : 3); });
-  z.drops.forEach(d => { if (d.type === 'item' && (d.item.rarity === 'unique' || d.item.rarity === 'rare')) dot(d, RARITY_COLOR[d.item.rarity], 4); });
-  if (z.portal) dot(z.portal, '#6fd0ff', 8);
-  else if (z.exit) dot(z.exit, '#ff7a3a', 8);
-  if (z.campPortal && z.seen[Math.floor(z.campPortal.y) * z.w + Math.floor(z.campPortal.x)]) dot(z.campPortal, '#ffb15c', 8);
-  z.npcs.forEach(n => { if (!n.open && z.seen[Math.floor(n.y) * z.w + Math.floor(n.x)]) dot(n, '#e0b866', 5); });
-  dot(p, '#fff', 6);
+  mctx.fillStyle = 'rgba(205,190,150,.6)'; mctx.fill();
+  const dot = (o, color, size) => { const [a, b] = pt(o.x, o.y); mctx.fillStyle = color; mctx.beginPath(); mctx.ellipse(a, b, size, size * .7, 0, 0, 7); mctx.fill(); };
+  const seen = o => z.seen[Math.floor(o.y) * z.w + Math.floor(o.x)];
+  z.mobs.forEach(m => { if (seen(m)) dot(m, m.rank === 'rare' ? '#f0de63' : '#ff5b4a', m.rank === 'boss' ? 7 : 3); });
+  z.drops.forEach(d => { if (d.type === 'item' && (d.item.rarity === 'unique' || d.item.rarity === 'rare')) dot(d, RARITY_COLOR[d.item.rarity], 3.5); });
+  if (z.portal) dot(z.portal, '#6fd0ff', 6);
+  else if (z.exit) dot(z.exit, '#ff7a3a', 5);
+  if (z.campPortal && seen(z.campPortal)) dot(z.campPortal, '#ffb15c', 6);
+  z.npcs.forEach(n => { if (!n.open && seen(n)) dot(n, '#e0b866', 4); });
+  dot(p, '#fff', 4.5);
 }

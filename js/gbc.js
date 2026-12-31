@@ -5,7 +5,8 @@
 
 const btnHeld = [false, false, false, false, false];
 const stick = { x: 0, y: 0 };
-const C_BUTTONS = [['left', '◀'], ['down', '▼'], ['right', '▶'], ['up', '▲']]; // no in-game action yet
+const arrowHeld = {};
+const C_BUTTONS = [['left', '◀'], ['down', '▼'], ['right', '▶'], ['up', '▲']]; // in game: what the player mapped
 let gbcA = null, gbcZ = null, navEl = null, navLayer = null, navRepeat = 0;
 const navMemory = {};
 
@@ -28,6 +29,21 @@ function updateGbc() {
     el.classList.toggle('nomana', !!s && info.cost > p.mana);
     el.querySelector('.cd').style.height = (s && p.cds[s] > 0 && info.cd ? p.cds[s] / info.cd * 100 : 0) + '%';
   });
+  // the small cross in the display shows what each arrow does
+  for (const d of DIRS) {
+    const m = p.map[d], cell = document.querySelector('#dmap .' + d);
+    let icon = '', count = '', off = false;
+    if (m && m.supply) {
+      const s = SUPPLIES[m.supply], n = p.supplies[m.supply] || 0;
+      icon = s.icon; count = s.unique ? '' : n; off = !n;
+    } else if (m && m.skill) {
+      const info = skillInfo(m.skill);
+      icon = SKILLS[m.skill].icon; off = !hasSkill(m.skill) || info.cost > p.mana || p.cds[m.skill] > 0;
+    }
+    const html = icon + (count === '' ? '' : `<small>${count}</small>`);
+    if (cell.innerHTML !== html) cell.innerHTML = html;
+    cell.classList.toggle('off', off);
+  }
 }
 
 // ---------- Navigazione dei menu ----------
@@ -61,6 +77,7 @@ function navSync() {
   // during play the menus sit on the right and the camera makes room for them
   document.body.classList.toggle('side-open', !!layer && G.mode === 'play');
   if (!layer) { setFocus(null); navLayer = null; return; }
+  if (!navLayer) sfx('open');
   releaseActions();
   const items = navItems(layer);
   const same = navLayer && navLayer.key === layer.key;
@@ -78,6 +95,7 @@ function navSync() {
 
 function navMove(dx, dy) {
   if (!navLayer) return;
+  if (dx && navEl && navEl.dataset.vol) return changeVolume(navEl.dataset.vol, dx);
   const items = navItems(navLayer);
   if (!navEl || !items.includes(navEl)) return setFocus(items[0]);
   const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -91,15 +109,16 @@ function navMove(dx, dy) {
     const s = ahead + side * 2.5;
     if (s < score) { score = s; best = e; }
   }
-  if (best) setFocus(best);
+  if (best) { setFocus(best); sfx('move'); }
   else if (dy) navLayer.el.scrollTop += dy * 80;
 }
 
 function navConfirm() {
-  if (navEl) navEl.click();
+  if (navEl) { if (!navEl.dataset.vol) sfx('ok'); navEl.click(); }
 }
 
 function navBack() {
+  sfx('back');
   if (navLayer.key === 'sheet') return navLayer.el.remove();
   if (openPanel && !$('screen').firstChild) {
     // a panel opened from the menu goes back to the menu
@@ -116,6 +135,7 @@ function navBack() {
 // attack and dodge stop when a menu opens; walking does not
 function releaseActions() {
   btnHeld.fill(false);
+  for (const d of DIRS) arrowHeld[d] = false;
   keys[' '] = false;
 }
 function releaseAll() {
@@ -234,10 +254,16 @@ function setupGbc() {
   }, () => keys[' '] = false);
   gbcZ = con.querySelector('.btn.z');
   holdButton(gbcZ, () => { if (playing() && !G.zone.town) btnHeld[1] = true; }, () => btnHeld[1] = false);
-  // the arrows only move through menus for now
-  con.querySelectorAll('[data-arrow]').forEach(el => holdButton(el, () => {
-    if (navLayer) navMove(...{ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[el.dataset.arrow]);
-  }));
+  // in menus the arrows move, in game they do what the player mapped on them
+  con.querySelectorAll('[data-arrow]').forEach(el => {
+    const d = el.dataset.arrow;
+    holdButton(el, () => {
+      if (navLayer) return navMove(...{ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[d]);
+      if (!playing()) return;
+      arrowHeld[d] = true;
+      pressArrow(d);
+    }, () => arrowHeld[d] = false);
+  });
   holdButton($('menuBtn'), () => {
     if (G.mode !== 'play') return;
     if (openPanel) closePanel(); else if ($('screen').firstChild) unpause(); else showPause();

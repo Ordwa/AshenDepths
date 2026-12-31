@@ -78,12 +78,14 @@ function makeTown() {
   for (let y = 0; y < 26; y++) for (let x = 0; x < 26; x++) if (Math.hypot(x + .5 - 13, y + .5 - 13.5) < 8) z.map[y * 26 + x] = 1;
   z.town = true; z.name = 'L\'Ultimo Fuoco'; z.biome = 'Accampamento';
   z.theme = THEMES.camp; z.level = 1;
-  z.start = { x: 13.5, y: 15.5 };
+  z.start = { x: 14, y: 14.2 };
   // scenery; `solid` props block the tile they stand on
   z.decor = [
     { type: 'fire', x: 12.5, y: 13.5, solid: true },
     { type: 'log', x: 10.8, y: 12.8 }, { type: 'log', x: 14.4, y: 14.4 },
     { type: 'tent', x: 9.5, y: 10.5, solid: true, color: '#8a4b33' }, { type: 'tent', x: 17.5, y: 16.5, solid: true, color: '#3f5f78' },
+    // for now only scenery: one day it will take you into another player's world
+    { type: 'waystone', x: 18.5, y: 12.5, solid: true },
   ];
   for (let i = 0; i < 46; i++) {
     const a = i / 46 * Math.PI * 2, r = 8.7 + (i % 3) * .9;
@@ -92,8 +94,9 @@ function makeTown() {
   z.decor.forEach(d => { if (d.solid) z.map[Math.floor(d.y) * 26 + Math.floor(d.x)] = 0; });
   z.npcs.push({ x: 11, y: 17, name: 'Mirel - Merchant', type: 'vendor' });
   // the three starting weapons: taking one decides how you fight
-  [['sword', 'Spada', 9.5, 14], ['staff', 'Bastone', 11.75, 11.75], ['bow', 'Arco', 14, 9.5]].forEach(([wpn, name, x, y]) => z.npcs.push({ x, y, name, wpn, type: 'weapon', color: '#8a7a5c' }));
-  z.portal = { x: 16.5, y: 12.5, to: 'zone', label: G.saved ? 'Torna nel dungeon' : 'Entra nel dungeon' };
+  [['sword', 'Spada', 9.2, 14.2], ['staff', 'Bastone', 10.4, 12], ['bow', 'Arco', 11.8, 9.8]].forEach(([wpn, name, x, y]) => z.npcs.push({ x, y, name, wpn, type: 'weapon', color: '#8a7a5c' }));
+  // the dungeon gate stands on the upper right side of the clearing
+  z.portal = { x: 14.6, y: 8.3, to: 'zone', label: G.saved ? 'Torna nel dungeon' : 'Entra nel dungeon' };
   return z;
 }
 

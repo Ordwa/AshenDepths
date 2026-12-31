@@ -42,6 +42,16 @@ function makeItem({ slot, ilvl = 1, rarity = 'normal', baseIdx }) {
   return it;
 }
 
+// Some armour and jewellery carries an active ability instead of passive bonuses.
+const ACTIVE_CHANCE = .08;
+function giveActive(it, cls) {
+  const pool = CLASSES[cls].skills.slice(2);
+  if (!pool.length || WPN.includes(it.slot) || Math.random() >= ACTIVE_CHANCE) return it;
+  it.skill = pick(pool); it.mods = {}; it.rarity = 'magic';
+  nameItem(it);
+  return it;
+}
+
 function makeUnique(ilvl, cls) {
   const list = UNIQUES.filter(u => !WPN.includes(u.slot) || !CLASSES[cls].weapon || u.slot === CLASSES[cls].weapon);
   const u = pick(list);
@@ -64,7 +74,7 @@ function randomDrop(ilvl, bonus = 0) {
   const weapon = () => CLASSES[p.cls].weapon && Math.random() < .75 ? CLASSES[p.cls].weapon : pick(WPN);
   let slot = pick(['weapon', 'weapon', 'helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring', 'belt']);
   if (slot === 'weapon') slot = weapon();
-  return makeItem({ slot, ilvl, rarity });
+  return giveActive(makeItem({ slot, ilvl, rarity }), p.cls);
 }
 
 const salvageValue = it => it.starter ? 0 : Math.round(({ normal: 2, magic: 6, rare: 18, unique: 60 })[it.rarity] * (1 + it.ilvl * .25));
@@ -86,7 +96,7 @@ function openReturnPortal(kind) {
   const spot = [[1.2, 0], [0, 1.2], [-1.2, 0], [0, -1.2], [0, 0]].map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy })).find(o => fits(o.x, o.y, .35)) || { x: p.x, y: p.y };
   z.campPortal = { ...spot, to: 'town', label: 'Accampamento' };
   ring(spot.x, spot.y, 1.5, '#ffb15c', .5);
-  sfx('rare');
+  sfx('portal');
   save();
   closePanel();
   return true;
@@ -100,7 +110,7 @@ function useSupply(kind) {
   p.supplies[kind]--;
   p.life = Math.min(st.maxLife, p.life + st.maxLife * (s.life || 0));
   p.mana = Math.min(st.maxMana, p.mana + st.maxMana * (s.mana || 0));
-  sfx('cast');
+  sfx('potion');
   save();
   return true;
 }
@@ -135,7 +145,7 @@ function takeDrop(d) {
     p.supplies[d.kind] = (p.supplies[d.kind] || 0) + 1;
     log(`Raccolto: ${SUPPLIES[d.kind].name}`, 'up');
     sfx('loot');
-  } else if (d.type === 'gold') p.gold += d.amount;
+  } else if (d.type === 'gold') { p.gold += d.amount; sfx('coin'); }
   z.drops.splice(z.drops.indexOf(d), 1);
   if (openPanel === 'inv') renderPanel();
 }

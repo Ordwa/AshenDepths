@@ -2,7 +2,7 @@
 // Helpers, global state, character stats, saving.
 
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
-const VERSION = '1.0';
+const VERSION = '1.1';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -14,71 +14,37 @@ const GBC = matchMedia('(pointer: coarse)').matches || /[?&#]gbc/.test(location.
 const G = { mode: 'menu', p: null, zone: null, t: 0, shake: 0, paused: false, bigMap: false };
 
 // ---------- Options (kept apart from the character save) ----------
-const OPTIONS = { sound: true, shake: true, numbers: true, messages: true, minimap: false };
-const OPTION_LABELS = { sound: 'Audio', shake: 'Tremolio schermo', numbers: 'Numeri di danno', messages: 'Messaggi a schermo', minimap: 'Minimappa sempre visibile' };
-try { Object.assign(OPTIONS, JSON.parse(localStorage.getItem('ashenDepths.options'))); } catch (e) { /* defaults */ }
+const OPTIONS = { volMaster: 8, volMusic: 5, volSfx: 8, volMenu: 6, shake: true, numbers: true, messages: true, minimap: true };
+const VOLUME_LABELS = { volMaster: 'Volume generale', volMusic: 'Musica', volSfx: 'Effetti', volMenu: 'Suoni del menu' };
+const OPTION_LABELS = { shake: 'Tremolio schermo', numbers: 'Numeri di danno', messages: 'Messaggi a schermo', minimap: 'Minimappa' };
+function loadOptions(stored) {
+  if (!stored) return;
+  Object.assign(OPTIONS, stored);
+  // options saved before the volume controls: keep a muted game muted, turn the map on
+  if (stored.volMaster === undefined) { OPTIONS.minimap = true; if (stored.sound === false) OPTIONS.volMaster = 0; }
+}
+try { loadOptions(JSON.parse(localStorage.getItem('ashenDepths.options'))); } catch (e) { /* defaults */ }
 function applyOptions() {
   document.body.classList.toggle('show-map', OPTIONS.minimap);
   document.body.classList.toggle('no-messages', !OPTIONS.messages);
+  if (typeof applyVolumes === 'function') applyVolumes();
 }
-function toggleOption(k) {
-  OPTIONS[k] = !OPTIONS[k];
+function setOption(k, v) {
+  OPTIONS[k] = v;
   applyOptions();
   try { localStorage.setItem('ashenDepths.options', JSON.stringify(OPTIONS)); } catch (e) { /* not available */ }
 }
+const toggleOption = k => setOption(k, !OPTIONS[k]);
 applyOptions();
-
-// ---------- Suoni ----------
-let actx = null;
-// iOS only lets audio start (or restart) from inside a touch or key event, while sounds are
-// played by the game loop: so the context is woken up on every gesture.
-function unlockAudio() {
-  try {
-    if (actx && actx.state === 'closed') actx = null;
-    const fresh = !actx;
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state !== 'running') actx.resume().catch(() => {});
-    if (fresh) {
-      // a silent sample played inside the gesture finishes the unlock on older iOS
-      const s = actx.createBufferSource();
-      s.buffer = actx.createBuffer(1, 1, 22050);
-      s.connect(actx.destination); s.start(0);
-    }
-  } catch (e) { /* audio not available */ }
-}
-for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) window.addEventListener(type, unlockAudio, true);
-// Back from another app iOS can leave the old context mute even though it says "running":
-// drop it, the next touch creates a new one.
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !actx) return;
-  actx.close().catch(() => {});
-  actx = null;
-});
-
-function sfx(type) {
-  if (!OPTIONS.sound) return;
-  try {
-    if (!actx) return;
-    const S = { hit: [180, 60, .07, 'square', .03], cast: [420, 700, .1, 'triangle', .04], boom: [110, 30, .3, 'sawtooth', .07], hurt: [130, 70, .15, 'sawtooth', .06],
-      loot: [700, 1100, .14, 'sine', .06], rare: [520, 1400, .5, 'sine', .09], level: [330, 990, .7, 'triangle', .1], dodge: [300, 160, .12, 'sine', .04], die: [200, 40, .9, 'sawtooth', .09] }[type];
-    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
-    o.type = S[3];
-    o.frequency.setValueAtTime(S[0], t);
-    o.frequency.exponentialRampToValueAtTime(S[1], t + S[2]);
-    g.gain.setValueAtTime(S[4], t);
-    g.gain.exponentialRampToValueAtTime(.001, t + S[2]);
-    o.connect(g).connect(actx.destination);
-    o.start(t); o.stop(t + S[2]);
-  } catch (e) { /* audio non disponibile */ }
-}
 
 // ---------- Personaggio ----------
 // Hidden progression: everything is measured in item depth, there are no character levels.
 // Items and monsters grow along the same curve, so upgrading gear keeps pace with the dungeon.
 const power = depth => Math.pow(1.08, depth - 1);
 const gearDepth = p => Object.keys(SLOTS).reduce((a, s) => a + (p.equip[s] ? p.equip[s].ilvl : 1), 0) / Object.keys(SLOTS).length;
-// A weapon has a primary and a secondary attack. Equipped items only give passive bonuses.
-const hasSkill = (id, p = G.p) => CLASSES[p.cls].skills.slice(0, 2).includes(id);
+// A weapon has a primary and a secondary attack; its other abilities come from equipped items.
+const hasSkill = (id, p = G.p) => CLASSES[p.cls].skills.slice(0, 2).includes(id) || (CLASSES[p.cls].skills.includes(id) && Object.values(p.equip).some(it => it && it.skill === id));
+const DIRS = ['left', 'up', 'right', 'down']; // the four arrow buttons, mapped by the player
 const classOfWeapon = slot => Object.keys(CLASSES).find(k => CLASSES[k].weapon === slot);
 const classOf = p => p.equip.weapon ? classOfWeapon(p.equip.weapon.slot) : 'none';
 
@@ -86,7 +52,7 @@ function newPlayer() {
   return {
     cls: 'none', gold: 0, zoneIdx: 0, deaths: 0, kills: 0, boss: null, bossBag: [], atCamp: false,
     equip: {}, inv: [],
-    supplies: {}, life: 1, mana: 1, es: 0,
+    supplies: {}, map: {}, life: 1, mana: 1, es: 0,
     x: 0, y: 0, r: .35, face: 0, act: null, cds: {}, roll: null, rollCd: 0, buff: 0, hurtT: 0, stun: 0, chill: 0, inv_t: 0,
   };
 }
@@ -172,7 +138,7 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'boss', 'bossBag', 'atCamp', 'equip', 'inv', 'supplies'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'boss', 'bossBag', 'atCamp', 'equip', 'inv', 'supplies', 'map'];
 function save() {
   if (!G.p) return;
   const d = {};
@@ -212,7 +178,7 @@ function importData(d) {
     localStorage.setItem(SAVE_KEY, JSON.stringify(d.save));
     if (d.options) localStorage.setItem('ashenDepths.options', JSON.stringify(d.options));
   } catch (e) { return false; }
-  Object.assign(OPTIONS, d.options);
+  loadOptions(d.options);
   applyOptions();
   return true;
 }

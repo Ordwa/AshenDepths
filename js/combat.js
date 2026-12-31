@@ -23,6 +23,9 @@ function hitMob(m, info, scale = 1) {
   m.hp -= total;
   m.flash = .08; m.aggro = true;
   const main = mainElem(d);
+  sfx(crit ? 'crit' : 'thwack');
+  burst(m.x, m.y, crit ? '#ffd27a' : '#f4efe6', crit ? 7 : 3);
+  if (crit) G.shake = Math.max(G.shake, 2.5);
   floatText(m.x, m.y, Math.round(total), crit ? '#ffb12a' : ELEM_COLOR[main], crit ? 20 : 14);
   const boss = m.rank === 'boss';
   // afflizioni
@@ -43,6 +46,7 @@ function killMob(m) {
   const p = G.p, z = G.zone;
   m.hp = 0;
   p.kills++;
+  if (m.rank !== 'boss') { sfx('kill'); ring(m.x, m.y, m.r + .5, m.color, .22); }
   burst(m.x, m.y, m.color, m.rank === 'boss' ? 60 : 10);
   p.life = Math.min(p.stats.maxLife, p.life + (p.stats.lifeOnKill || 0));
   dropLoot(m.x, m.y, z.level, m.rank);
@@ -83,9 +87,10 @@ function hurtPlayer(amount, elem = 'phys', isAttack = false, source = null) {
 }
 
 // ---------- Skill ----------
-function useSkill(slot, target) {
-  const p = G.p, c = CLASSES[p.cls];
-  const id = c.skills[slot];
+const useSkill = (slot, target) => useAbility(CLASSES[G.p.cls].skills[slot], target);
+
+function useAbility(id, target) {
+  const p = G.p;
   if (!id || !hasSkill(id) || p.act || p.roll || (p.cds[id] || 0) > 0) return false;
   const info = skillInfo(id);
   if (info.cost > p.mana) return false;
