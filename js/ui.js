@@ -189,6 +189,12 @@ function supplySheet(kind) {
   });
 }
 
+// Two cards side by side: what is worn on the left, what is being looked at on the right.
+function compareTips(worn, other) {
+  const column = (cls, label, it) => `<div class="${cls}"><h4>${label}</h4>${itemTip(it)}</div>`;
+  return `<div class="compare">${column('worn', '✓ INDOSSATO', worn)}${column('new', isUpgrade(other) ? '▲ NUOVO · migliore' : 'NUOVO', other)}</div>`;
+}
+
 // Card of an item with its actions
 function itemSheet(it, inBag, slotName) {
   const p = G.p, old = inBag ? p.equip[equipSlotFor(it)] : null;
@@ -196,7 +202,7 @@ function itemSheet(it, inBag, slotName) {
   openSheet(`<div class="acts">
       <button data-a="use">${inBag ? 'Equipaggia' : 'Togli'}</button><button data-a="drop">Getta</button><button data-a="x">Chiudi</button></div>
     ${usable ? (inBag ? '<div class="hint">Equipaggialo per assegnarlo a Y.</div>' : mapButtons({ skill: it.skill })) : ''}
-    ${itemTip(it)}${old ? itemTip(old, 'Indossato') : ''}`, data => {
+    ${old ? compareTips(old, it) : itemTip(it, inBag ? '' : 'Indossato')}`, data => {
     if (data.map) { toggleMap(data.map, { skill: it.skill }); renderPanel(); return itemSheet(it, inBag, slotName); }
     if (data.a === 'x') return;
     if (data.a === 'use') return toggleWear(it, inBag, slotName);

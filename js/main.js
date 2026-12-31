@@ -154,11 +154,12 @@ function die() {
   showDeath();
 }
 
-// World step for a direction seen on screen. The isometric view squashes the vertical axis,
-// so world speed varies with the direction to keep the on-screen speed the same everywhere.
+// World step for a direction pushed on the stick. Speed is the same on the ground in every
+// direction: since the floor is seen at an angle, up and down cover half as many pixels as
+// left and right, and a diagonal push runs along the lines of the floor.
 function screenToStep(sx, sy) {
-  const l = Math.hypot(sx, sy), x = sx / l * TW / 2, y = sy / l * TW / 2;
-  return [(x / (TW / 2) + y / (TH / 2)) / 2, (y / (TH / 2) - x / (TW / 2)) / 2];
+  const l = Math.hypot(sx, sy) * Math.SQRT2;
+  return [(sx + sy) / l, (sy - sx) / l];
 }
 // What Y does when pressed: items are used once, abilities are held like attacks.
 function pressSlot() {
