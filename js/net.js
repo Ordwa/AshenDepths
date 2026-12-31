@@ -32,8 +32,19 @@ function diagnose(reason) {
   return [`V${VERSION}`, NET.role === 'host' ? 'H' : NET.role === 'guest' ? 'G' : '?', `S${NET.server ? 1 : 0}`, reason, `ICE:${NET.ice.join('>') || '-'}`, `R:${routes}`, device, navigator.onLine ? 'ON' : 'OFF', `OS${(/(?:OS|Android) (\d+[._]?\d*)/.exec(ua) || [])[1] || '?'}`, `RTC:${webrtcCheck()}`].join(' ');
 }
 const errorText = e => e ? `${e.type || e.name || 'err'}${e.message ? '(' + String(e.message).slice(0, 60) + ')' : ''}` : 'err';
+// A direct link between two phones does not always come up at the first go: a guest
+// tries a few times before giving up.
+const JOIN_TRIES = 4;
 function netFail(message, reason) {
   const diag = diagnose(reason);
+  if (NET.role === 'guest' && !NET.linked && NET.tries < JOIN_TRIES - 1) {
+    const code = NET.code, tries = NET.tries + 1;
+    netStop(`Non ancora: riprovo (${tries + 1} di ${JOIN_TRIES})…`);
+    // still "guest" while waiting, so the screen offers to cancel
+    Object.assign(NET, { role: 'guest', code });
+    NET.retry = setTimeout(() => joinGame(code, tries), 1500);
+    return showTravel();
+  }
   netStop(message, diag);
 }
 
@@ -148,18 +159,20 @@ function hostGame(tries = 0) {
   showTravel();
 }
 
-function joinGame(code) {
+function joinGame(code, tries = 0) {
   code = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 6) return netStatus('Il codice è di 6 caratteri.');
   netStop('Cerco il mondo…');
   if (!canLink()) return;
   NET.role = 'guest';
   NET.code = code;
+  NET.tries = tries;
+  NET.linked = false;
   writeLocal('ashenDepths.lastRoom', code); // offered again next time
   const peer = NET.peer = new Peer(peerOptions());
   peer.on('open', () => { if (NET.peer === peer) { NET.server = true; netWire(peer.connect(ROOM_PREFIX + code, { reliable: true })); } });
   peer.on('error', e => { if (NET.peer === peer && !connected()) netError(e); });
-  setTimeout(() => { if (NET.peer === peer && !connected()) netFail('Nessuna risposta. Controlla il codice e riprova.', 'timeout'); }, 25000);
+  setTimeout(() => { if (NET.peer === peer && !connected()) netFail('Nessuna risposta. Controlla il codice e riprova.', 'timeout'); }, 15000);
   showTravel();
 }
 
@@ -169,11 +182,18 @@ function netWire(conn) {
   watchIce(conn);
   conn.on('open', () => {
     NET.heard = Date.now();
+    NET.linked = true;
     conn.send({ t: 'hello', version: VERSION });
   });
   conn.on('data', msg => { if (NET.conn === conn) netReceive(msg); });
-  conn.on('close', () => { if (NET.conn === conn) netLost('Collegamento chiuso.'); });
-  conn.on('error', e => { if (NET.conn === conn) netLost(`Collegamento interrotto (${errorText(e)}).`); });
+  // before the link ever opened, a failure is only a failed attempt
+  const broke = (text, reason) => {
+    if (NET.conn !== conn) return;
+    if (NET.role === 'guest' && !NET.linked) return netFail('I due telefoni non riescono a collegarsi. Riprova.', reason);
+    netLost(text);
+  };
+  conn.on('close', () => broke('Collegamento chiuso.', 'closed'));
+  conn.on('error', e => broke(`Collegamento interrotto (${errorText(e)}).`, errorText(e)));
 }
 
 // what arrives from the other phone is checked before use
