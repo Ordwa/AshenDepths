@@ -1,5 +1,5 @@
 /* Modalità console portatile: schermo sopra, comandi sotto */
-body.gbc { --u: min(1vw, calc(42vh / 80)); --padh: calc(var(--u) * 80 + 6px + env(safe-area-inset-bottom)); position: fixed; inset: 0; background: linear-gradient(160deg, #7a4fc4, #4c2a8a); touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body.gbc { --u: min(1vw, calc(42vh / 80)); --padh: calc(var(--u) * 80 + 6px + env(safe-area-inset-bottom)); position: fixed; inset: 0; background: linear-gradient(160deg, var(--shell1, #7a4fc4), var(--shell2, #4c2a8a)); touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 
 /* il transform fa sì che HUD e pannelli "fixed" restino dentro lo schermo */
 body.gbc #stage {
@@ -22,7 +22,9 @@ body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; height: va
 .small { border-radius: 50%; background: #17151d; box-shadow: 0 3px 0 #08070c; }
 .small::after { content: ''; position: absolute; inset: -35%; }
 .menu-btn { --x: 15; --y: 68; --s: 7; } .select-btn { --x: 43; --y: 68; --s: 7; } .start-btn { --x: 61; --y: 68; --s: 7; }
-#pad > label { --s: 16; display: flex; justify-content: center; top: calc(73 * var(--u)); height: auto; font-size: calc(var(--u) * 3); font-weight: 800; letter-spacing: 1px; color: #e3d8ff; pointer-events: none; }
+#pad > label { --s: 16; display: flex; justify-content: center; top: calc(73 * var(--u)); height: auto; font-size: calc(var(--u) * 3); font-weight: 800; letter-spacing: 1px; color: var(--shell-ink, #e3d8ff); pointer-events: none; }
+/* keeps the phone's white clock readable on a light shell */
+body.gbc::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: env(safe-area-inset-top); background: rgba(0,0,0,.4); pointer-events: none; }
 #pad > label.l-menu { --x: 15; } #pad > label.l-select { --x: 43; } #pad > label.l-start { --x: 61; }
 
 /* the four buttons in a diamond */
@@ -35,6 +37,12 @@ body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; height: va
 .btn.nomana { filter: saturate(.2) brightness(.7); }
 #console .down { filter: brightness(1.6); transform: translateY(2px); }
 #console #stick.down { filter: none; transform: none; }
+
+/* the colour choices in the settings */
+.shells { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.shells button { display: flex; align-items: center; gap: 8px; text-align: left; }
+.shells button.on { border-color: #e0b866; color: #ffd98a; }
+.shells i { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 1px solid #000; }
 
 /* voce selezionata con la croce */
 body.gbc .focus { outline: 3px solid #7dff8a !important; outline-offset: 1px; filter: brightness(1.35); }

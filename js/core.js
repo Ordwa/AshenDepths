@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '2.52';
+const VERSION = '2.53';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -15,7 +15,7 @@ const $ = id => document.getElementById(id);
 const G = { mode: 'menu', p: null, zone: null, t: 0, shake: 0, god: false, self: null, remote: false, trans: null };
 
 // ---------- Options (kept apart from the character save) ----------
-const OPTIONS = { volMaster: 8, volMusic: 5, volSfx: 8, volMenu: 6, shake: true, numbers: true, messages: true, minimap: true, name: '' };
+const OPTIONS = { volMaster: 8, volMusic: 5, volSfx: 8, volMenu: 6, shake: true, numbers: true, messages: true, minimap: true, name: '', shell: 'viola' };
 const VOLUME_LABELS = { volMaster: 'Volume generale', volMusic: 'Musica', volSfx: 'Effetti', volMenu: 'Suoni del menu' };
 const OPTION_LABELS = { shake: 'Tremolio schermo', numbers: 'Numeri di danno', messages: 'Messaggi a schermo', minimap: 'Minimappa' };
 function loadOptions(stored) {
@@ -25,7 +25,19 @@ function loadOptions(stored) {
   if (stored.volMaster === undefined) { OPTIONS.minimap = true; if (stored.sound === false) OPTIONS.volMaster = 0; }
 }
 try { loadOptions(JSON.parse(localStorage.getItem('ashenDepths.options'))); } catch (e) { /* defaults */ }
+// the colours of the console body: [name, light, dark, lettering]
+const SHELLS = {
+  viola: ['Viola', '#7a4fc4', '#4c2a8a', '#e3d8ff'],
+  bianco: ['Bianco', '#f4f2ec', '#c9c6bd', '#35323d'],
+  nero: ['Nero', '#3a3842', '#141318', '#d8d5e0'],
+  rosa: ['Rosa', '#f59ac4', '#d2528e', '#3d0f27'],
+  rosso: ['Rosso', '#d8463c', '#8e1c1a', '#ffe1dc'],
+  blu: ['Blu', '#3d74d6', '#1d3f8c', '#dbe8ff'],
+  verde: ['Verde', '#46a85a', '#1f6434', '#dcffe2'],
+};
 function applyOptions() {
+  const [, light, dark, ink] = SHELLS[OPTIONS.shell] || SHELLS.viola;
+  [['--shell1', light], ['--shell2', dark], ['--shell-ink', ink]].forEach(([k, v]) => document.body.style.setProperty(k, v));
   document.body.classList.toggle('show-map', OPTIONS.minimap);
   document.body.classList.toggle('no-messages', !OPTIONS.messages);
   if (typeof applyVolumes === 'function') applyVolumes();

@@ -555,7 +555,7 @@ window.addEventListener('keydown', e => {
 });
 
 // Settings are split into pages, chosen from the row of tabs on top.
-const SETTING_TABS = [['audio', 'Audio'], ['game', 'Gioco'], ['controls', 'Comandi'], ['save', 'Salvataggio']];
+const SETTING_TABS = [['audio', 'Audio'], ['game', 'Gioco'], ['controls', 'Comandi'], ['save', 'Salvataggio'], ['look', 'Aspetto']];
 let settingsTab = 'audio';
 const settingRow = (attr, label, value) => `<button class="set" ${attr}><span>${label}</span><b>${value}</b></button>`;
 
@@ -564,6 +564,8 @@ function settingsPage() {
     + '<div class="hint">Destra e sinistra per regolare.</div>';
   if (settingsTab === 'game') return Object.entries(OPTION_LABELS).map(([k, label]) => settingRow(`data-opt="${k}"`, label, OPTIONS[k] ? 'sì' : 'no')).join('')
     + settingRow('id="nameBtn"', 'Il tuo nome', esc(OPTIONS.name || 'da impostare')) + settingRow('id="godBtn"', 'God Mode', G.god ? 'sì' : 'no');
+  if (settingsTab === 'look') return '<div class="hint">Colore della console</div><div class="shells">'
+    + Object.entries(SHELLS).map(([k, [label, light, dark]]) => `<button data-shell="${k}" class="${k === OPTIONS.shell ? 'on' : ''}"><i style="background:linear-gradient(160deg,${light},${dark})"></i>${label}${k === OPTIONS.shell ? ' ✓' : ''}</button>`).join('') + '</div>';
   if (settingsTab === 'save') return '<button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>';
   const keys = onDesk() ? `<div class="keys">${KEY_ACTIONS.map(([action, what]) => settingRow(`data-key="${action}"`, what, rebinding && rebinding.action === action ? 'premi un tasto…' : keyBinds[action].label)).join('')}</div>
     <div class="hint">Scegli una voce, premi ${keyName('a', 'A')} e poi il nuovo tasto (Esc annulla).</div><button id="keyResetBtn">Tasti predefiniti</button>` : '';
@@ -587,6 +589,7 @@ function showOptions() {
   // A raises the volume and wraps around; left and right on the d-pad adjust it
   $('screen').querySelectorAll('[data-vol]').forEach(b => b.onclick = () => changeVolume(b.dataset.vol, 1, true));
   $('screen').querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { toggleOption(b.dataset.opt); showOptions(); });
+  $('screen').querySelectorAll('[data-shell]').forEach(b => b.onclick = () => { setOption('shell', b.dataset.shell); showOptions(); });
   $('back').onclick = showMenu;
 }
 function changeVolume(key, step, wrap) {
