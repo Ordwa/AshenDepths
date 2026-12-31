@@ -81,11 +81,6 @@ const FROM_BELOW = {}; // see enterFloor
 const BY_PORTAL = { x: 17.2, y: 12.8 };
 function enterTown(at) {
   enterZone(makeTown(), at);
-  // the way home is handed over the first time the camp is reached
-  const p = G.p;
-  if (p.tutorial && !p.supplies.gem && !NET.home) { p.supplies.gem = 1; p.supplies.life = (p.supplies.life || 0) + 1; log('Ricevi la Gemma del Portale e un\'ampolla di vita.', 'up'); }
-  refresh();
-  save();
 }
 // Everyone starts as a warrior: bows and staves are only found in the dungeon. A character with
 // no weapon anywhere (new, or just reset) is handed the starting sword, which cannot be thrown away.
@@ -103,7 +98,7 @@ function usePortal(o) {
   if (o.to === 'return' && !p.equip.weapon) return log('Prima impugna un\'arma.');
   sfx('portal');
   if (o.to === 'up') {
-    if (z.idx > 0) return enterFloor(z.idx - 1, FROM_BELOW);
+    if (z.idx > 0 && !o.camp) return enterFloor(z.idx - 1, FROM_BELOW);
     return enterTown({ x: GATE.door, y: GATE.y + 1.6 }); // out of the gate
   }
   if (o.to === 'town') {
@@ -138,7 +133,7 @@ function interact() {
     save();
     return sfx('rare');
   }
-  const gate = [z.portal, z.campPortal, z.up].find(o => o && dist(o, p) < 1.8);
+  const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && dist(o, p) < 1.8);
   if (gate) {
     // going down (or back down) has its little scene; a locked entrance just says why
     if ((gate.to === 'next' || gate.to === 'up' || gate.to === 'entrance' || gate.to === 'return') && p.equip.weapon) return startDescent(gate);

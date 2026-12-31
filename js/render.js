@@ -241,7 +241,7 @@ function interactTarget() {
   if (z.mobs.some(m => m.hp > 0 && dist(m, p) < 6 && lineClear(p, m))) return null;
   const npc = nearNpc();
   if (npc) return { o: npc, talk: npc.type === 'vendor' };
-  const gate = [z.portal, z.campPortal, z.up].find(o => o && dist(o, p) < 1.8);
+  const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && dist(o, p) < 1.8);
   if (gate) return { o: gate };
   const drop = z.drops.find(d => (d.type === 'item' || d.dropped) && dist(d, p) < 2.5);
   return drop ? { o: drop } : null;
@@ -340,7 +340,7 @@ function render() {
 
   drawHighlight();
   if (z.town) { drawFireLight(z); z.decor.forEach(d => solids.push({ d: d.x + d.y, f: () => drawDecor(d) })); }
-  if (z.up && explored(z, z.up)) drawUpStairs(z, solids);
+  for (const o of [z.up, z.out]) if (o && explored(z, o)) drawUpStairs(z, solids, o);
   if (z.portal && z.portal.to === 'next') { if (explored(z, z.portal)) stairPosts(z, solids); }
   else if (z.portal) solids.push(z.portal.to === 'entrance' ? { d: GATE.x + GATE.y, f: () => drawGate(z.portal) } : { d: z.portal.x + z.portal.y, f: () => drawPortal(z.portal) });
   if (z.campPortal && explored(z, z.campPortal)) solids.push({ d: z.campPortal.x + z.campPortal.y, f: () => drawPortal(z.campPortal) });
@@ -600,7 +600,7 @@ function drawMinimap(canvas = mm, big = false) {
   const heading = f => Math.atan2((Math.cos(f) + Math.sin(f)) / 2, Math.cos(f) - Math.sin(f));
   z.drops.forEach(d => { if (d.type === 'item' && tierOf(d.item.rarity) >= tierOf('rare')) mark(d, 'loot', RARITY_COLOR[d.item.rarity], .7); });
   z.mobs.forEach(m => { if (seen(m) && m.rank !== 'boss') mark(m, 'foe', m.rank === 'rare' ? '#f0de63' : '#ff5b4a', m.rank === 'rare' ? .8 : .55); });
-  if (z.up && seen(z.up)) mark(z.up, 'upstairs', '#8fe08f');
+  for (const o of [z.up, z.out]) if (o && seen(o)) mark(o, 'upstairs', '#8fe08f');
   if (z.town) mark(z.portal, 'door', '#6fd0ff');
   else if (foundStairs(z)) {
     if (z.portal) mark(z.portal, 'stairs', '#6fd0ff');

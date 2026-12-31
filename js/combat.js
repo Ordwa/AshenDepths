@@ -75,7 +75,6 @@ function killMob(m) {
   dropLoot(m.x, m.y, z.level, m.rank, m.type);
   if (mine && m.rank !== 'boss' && !z.mobs.some(o => o.hp > 0 && o.rank !== 'boss')) tutorialFlask(m);
   if (m.rank === 'boss') dropRelic(m);
-  if (mine && m.def && m.def.tutorial && !p.supplies.gem) { p.supplies.gem = 1; log('Il Vecchio Ceppo ti lascia la Gemma del Portale.', 'r-unique'); }
   if (mine) relicsOnKill(m);
   if (m.mods.includes('volatile')) z.hazards.push({ x: m.x, y: m.y, r: 1.8, delay: 1.1, t: 1.1, dmg: m.dmg * 1.6, elem: 'fire', enemy: true });
   if (m.rank === 'boss') {

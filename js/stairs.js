@@ -79,7 +79,7 @@ function intoStairs(e, x, y) {
   if (e !== G.p || G.trans) return false;
   const half = STAIR.side / 2 - .1;
   // neither over the opening going down, nor through the flight going up
-  return [o && o.to === 'next' && o, G.zone.up].some(s => {
+  return [o && o.to === 'next' && o, G.zone.up, G.zone.out].some(s => {
     const inside = (px, py) => Math.abs(px - s.x) < half && Math.abs(py - s.y) < half;
     return !!s && inside(x, y) && !inside(e.x, e.y);
   });
@@ -118,13 +118,13 @@ function upSprite(key, theme) {
     }
   }));
 }
-function drawUpStairs(z, solids) {
-  const o = z.up, [x, y] = stairOrigin(o);
+function drawUpStairs(z, solids, o) {
+  const [x, y] = stairOrigin(o);
   solids.push({ d: o.x + o.y, f: () => {
     const [sx, sy] = scr(x, y), img = upSprite(z.themeKey, z.theme);
     blitScenery(img, sx - 27 * U + img.width * U / 2, sy - 31 * U + img.height * U, o.x + o.y);
   } });
-  if (!(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say(z.idx ? 'Sali' : 'Torna al campo', lx, ly - 90, '#cdeeff', '13px Georgia') }); }
+  if (!(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say(z.idx && !o.camp ? 'Sali' : 'Torna al campo', lx, ly - 90, '#cdeeff', '13px Georgia') }); }
 }
 // going up: to the foot of the flight, then step by step upwards
 function stepUpWalk(tr) {

@@ -37,7 +37,7 @@ function pray(statue) {
 // ---------- Quests ----------
 // kind: kill (any), type (one monster), rare, boss, floor (reach), chest, pray
 const QUESTS = [
-  { title: 'Primi passi', text: 'Scendi al primo piano e togli di mezzo sei creature. Poi torna da me.', kind: 'kill', n: 6 },
+  { title: 'Primi passi', text: 'Togli di mezzo sei creature là sotto. Se sei tornato vivo, ho una Gemma del Portale per te.', kind: 'kill', n: 6 },
   { title: 'La via è aperta', text: 'Raggiungi il secondo piano.', kind: 'floor', n: 2 },
   { title: 'Roba dimenticata', text: 'Qualcuno lascia forzieri lì sotto. Aprine uno.', kind: 'chest', n: 1 },
   { title: 'Pulizie', text: 'Venticinque creature in meno e dormirò meglio.', kind: 'kill', n: 25 },
@@ -86,7 +86,7 @@ const REWARD_TIERS = [
 function rollReward(i) {
   const t = [...REWARD_TIERS].reverse().find(t => i >= t.from), up = UPGRADES[i];
   const coins = () => Math.round(rand(...t.coins) / 5) * 5;
-  if (i === 0) return { coins: 20 };
+  if (i === 0) return { coins: 20, supplies: { gem: 1 } };
   if (up) return i >= 12 ? { ...up, coins: coins() } : { ...up };
   const gear = () => t.rare && Math.random() < t.rare ? 'rare' : t.gear;
   if (Math.random() < t.both) return Math.random() < .5 ? { coins: coins(), gear: gear() } : { coins: coins(), supplies: { [pick(t.supplies)]: 1 } };
@@ -97,7 +97,7 @@ const GEAR_TEXT = { normal: 'un oggetto semplice', magic: 'un oggetto magico', r
 const rewardText = r => [r.bag ? `+${r.bag} posti nella borsa` : '', r.stash ? `+${r.stash} posti nel deposito` : '', r.coins ? `${r.coins} ${COIN}` : '', r.gear ? GEAR_TEXT[r.gear] : '',
   ...Object.entries(r.supplies || {}).map(([k, n]) => `${n} × ${SUPPLIES[k].name}`)].filter(Boolean).join(' · ');
 
-const REWARD_RULES = 2;
+const REWARD_RULES = 3;
 const newQuestState = i => ({ i, state: 'offer', n: 0, reward: rollReward(i), rules: REWARD_RULES });
 
 function questEvent(kind, arg) {
@@ -117,6 +117,8 @@ function questEvent(kind, arg) {
 function acceptQuest() {
   const q = G.p.quest, def = questDef(q.i);
   q.state = 'active'; q.n = 0;
+  // for the first one, what was already killed counts
+  if (q.i === 0) { q.n = Math.min(G.p.kills, def.n); if (q.n >= def.n) q.state = 'done'; }
   sfx('ok');
   // floors already reached count
   if (def.kind === 'floor') questEvent('floor', G.p.zoneIdx + 1);
@@ -136,7 +138,7 @@ function deliverQuest() {
     const depth = Math.max(1, Math.min(p.zoneIdx + 1, q.i + 1));
     p.inv.push(makeItem({ slot, ilvl: depth, rarity: capRarity(r.gear, depth) }));
   }
-  for (const k in r.supplies || {}) p.supplies[k] = (p.supplies[k] || 0) + r.supplies[k];
+  for (const k in r.supplies || {}) p.supplies[k] = SUPPLIES[k].unique ? 1 : (p.supplies[k] || 0) + r.supplies[k];
   sfx('fanfare');
   log(`Premio ricevuto: ${questDef(q.i).title}.`, 'r-rare');
   p.quest = newQuestState(q.i + 1);
