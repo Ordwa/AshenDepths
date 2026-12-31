@@ -33,6 +33,7 @@ Il colore della console si sceglie da Impostazioni > Aspetto.
 - Stile extraction: se muori torni all'accampamento senza perdere nulla, e la discesa riparte dal piano 1
 - Sconfitto il boss si aprono due portali: piano successivo e accampamento (dove c'è la mercante). Negli altri piani il portale per l'accampamento compare a caso
 - La Gemma del Portale è tua dall'inizio e si risveglia dopo il primo guardiano e la fine del tutorial: apre quando vuoi un portale per l'accampamento; uscendo si torna dov'eri. Sconfitto il guardiano del bosco, un carretto riporta al campo
+- Tre salvataggi separati (personaggio e mondo), scelti dalla schermata iniziale
 - Salvataggio automatico nel browser, esportabile con un codice dalle impostazioni
 
 ## Dungeon e accampamento

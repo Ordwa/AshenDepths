@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '2.54';
+const VERSION = '2.55';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -160,6 +160,10 @@ function skillInfo(id, p = G.p) {
 
 // ---------- Salvataggio ----------
 const SAVE_KEY = 'ashenDepths.v1';
+// three characters, each with its own world; the first keeps the key used when there was only one
+const SAVE_SLOTS = [1, 2, 3];
+let saveSlot = 1;
+const saveKey = () => saveSlot === 1 ? SAVE_KEY : `${SAVE_KEY}.slot${saveSlot}`;
 // recupera il personaggio salvato con il vecchio nome del gioco
 try {
   const prev = localStorage.getItem('cenereProfonda.v1');
@@ -178,11 +182,11 @@ function save() {
   // as a guest, the world written to the save is still my own
   const from = NET.home ? { ...p, ...NET.home } : p;
   SAVE_FIELDS.forEach(k => d[k] = from[k]);
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { /* salvataggio non disponibile */ }
+  try { localStorage.setItem(saveKey(), JSON.stringify(d)); } catch (e) { /* salvataggio non disponibile */ }
 }
 function loadSave() {
   try {
-    const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const d = JSON.parse(localStorage.getItem(saveKey()));
     // the one-use return scroll became the reusable portal gem
     if (d && d.supplies && d.supplies.scroll) { d.supplies.gem = 1; delete d.supplies.scroll; }
     // maces from older saves are swords now
@@ -210,7 +214,7 @@ function readCode(text) {
 function importData(d) {
   G.p = G.self = null; // so the autosave cannot overwrite what was just imported
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(d.save));
+    localStorage.setItem(saveKey(), JSON.stringify(d.save));
     if (d.options) localStorage.setItem('ashenDepths.options', JSON.stringify(d.options));
   } catch (e) { return false; }
   loadOptions(d.options);

@@ -458,17 +458,29 @@ function screen(html, side = false) {
 function showTitle() {
   if (NET.peer) netStop();
   G.mode = 'menu';
+  G.p = G.self = null; // so the autosave cannot write this character into another slot
   $('hud').classList.add('hidden');
-  const s = loadSave();
   screen(`<h1>ASHEN DEPTHS</h1>
-    ${s ? `<button id="contBtn" style="font-size:18px;padding:10px 26px">Continua</button>` : ''}
-    <button id="newBtn" style="font-size:18px;padding:10px 26px">Nuova partita</button>
-    <button id="importBtn">Importa salvataggio</button>
+    <div class="menu">${SAVE_SLOTS.map(n => { saveSlot = n; return `<button data-slot="${n}">${n} · ${slotSummary(loadSave())}</button>`; }).join('')}</div>
     <div class="hint">V ${VERSION}</div>`);
-  $('importBtn').onclick = () => askImport(showTitle);
-  const cont = $('contBtn');
-  if (cont) cont.onclick = () => startGame(true);
-  $('newBtn').onclick = () => loadSave() ? showReset() : startGame(false);
+  $('screen').querySelectorAll('[data-slot]').forEach(b => b.onclick = () => showSlot(+b.dataset.slot));
+}
+// one line that tells the saves apart
+function slotSummary(s) {
+  if (!s) return 'Vuoto';
+  const weapon = s.equip && s.equip.weapon, cls = CLASSES[(weapon && classOfWeapon(weapon.slot)) || 'none'];
+  return `${cls.name} · ${s.atCamp ? 'al campo' : `piano ${(s.zoneIdx || 0) + 1}`} · ${s.gold || 0} monete`;
+}
+function showSlot(n) {
+  saveSlot = n;
+  const s = loadSave();
+  screen(`<h2>Salvataggio ${n}</h2><p>${slotSummary(s)}</p><div class="menu">
+    ${s ? '<button id="contBtn">Continua</button>' : ''}<button id="newBtn">Nuova partita</button>
+    <button id="importBtn">Importa salvataggio</button><button id="no">Indietro</button></div>`);
+  if (s) $('contBtn').onclick = () => startGame(true);
+  $('newBtn').onclick = () => s ? showReset() : startGame(false);
+  $('importBtn').onclick = () => askImport(() => showSlot(n));
+  $('no').onclick = showTitle;
 }
 
 // Character = gear, bag, coins and counters. World = how deep the dungeon run is and its bosses.
@@ -483,14 +495,14 @@ function showReset() {
   screen(`<h2>Nuova partita</h2><div class="menu">${Object.entries(RESETS).map(([k, r]) => `<button data-reset="${k}">${r.label}</button>`).join('')}
     <button id="no">Annulla</button></div>`);
   $('screen').querySelectorAll('[data-reset]').forEach(b => b.onclick = () => confirmReset(RESETS[b.dataset.reset]));
-  $('no').onclick = showTitle;
+  $('no').onclick = () => showSlot(saveSlot);
 }
 function confirmReset(r) {
   screen(`<h2>${r.label}?</h2><p>${r.warn}</p><button id="yes">Sì, procedi</button><button id="no">Annulla</button>`);
   $('yes').onclick = () => {
     if (!r.apply) return startGame(false);
     G.p = null;
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(r.apply(loadSave()))); } catch (e) { /* not available */ }
+    try { localStorage.setItem(saveKey(), JSON.stringify(r.apply(loadSave()))); } catch (e) { /* not available */ }
     startGame(true);
   };
   $('no').onclick = showReset;
@@ -527,7 +539,7 @@ function askImport(goBack) {
     $('back').onclick = goBack;
     return;
   }
-  screen(`<h2>Importare?</h2><p>Il salvataggio su questo dispositivo verrà sostituito.</p><button id="yes">Sì, importa</button><button id="no">Annulla</button>`);
+  screen(`<h2>Importare?</h2><p>Il contenuto del salvataggio ${saveSlot} verrà sostituito.</p><button id="yes">Sì, importa</button><button id="no">Annulla</button>`);
   $('yes').onclick = () => { if (importData(data)) showTitle(); };
   $('no').onclick = goBack;
 }
