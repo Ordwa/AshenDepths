@@ -141,3 +141,5 @@ img.px { image-rendering: pixelated; width: 1.5em; height: 1.5em; vertical-align
 .orb, .orb .fill, #dmap i, #minimap { border-radius: 0 !important; }
 .orb { box-shadow: 0 0 0 2px #120c14, inset 0 0 0 1px #120c14; }
 #dmap i img.px { width: 26px; height: 26px; }
+.tip .relic { color: #ffb15c; font-weight: 600; margin-top: 3px; }
+#panel.shopview .sheet .tip .relic { color: #8a4a10; }

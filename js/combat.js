@@ -68,10 +68,12 @@ function killMob(m) {
     p.life = Math.min(p.stats.maxLife, p.life + (p.stats.lifeOnKill || 0));
     questEvent('kill', m);
   }
-  if (hosting() && NET.other && NET.other.at === zoneKey(z)) netSend({ t: 'kill', type: m.type, rank: m.rank, boss: m.def.id });
+  if (hosting() && NET.other && NET.other.at === zoneKey(z)) netSend({ t: 'kill', type: m.type, rank: m.rank, boss: m.def.id, x: m.x, y: m.y });
   if (m.rank !== 'boss') { sfx('kill'); ring(m.x, m.y, m.r + .5, m.color, .22); }
   burst(m.x, m.y, m.color, m.rank === 'boss' ? 60 : 10);
   dropLoot(m.x, m.y, z.level, m.rank);
+  if (m.rank === 'boss') dropRelic(m);
+  if (mine) relicsOnKill(m);
   if (m.mods.includes('volatile')) z.hazards.push({ x: m.x, y: m.y, r: 1.8, delay: 1.1, t: 1.1, dmg: m.dmg * 1.6, elem: 'fire', enemy: true });
   if (m.rank === 'boss') {
     log(`${m.name}: sconfitto!`, 'r-unique');
@@ -122,6 +124,7 @@ function useAbility(id, target) {
   if (otherIn(G.zone)) netSend({ t: 'cast', skill: id, x: p.x, y: p.y, tx: target.x, ty: target.y });
   p.act = { t: info.time, max: info.time, mobile: info.sk.mobile };
   castSkill(info, target, 1);
+  if (id === CLASSES[p.cls].skills[1]) relicsOnSecondary(target);
   return true;
 }
 
@@ -199,11 +202,12 @@ function dodgeRoll(dx, dy) {
   // the tumble follows the on-screen direction: clockwise to the right, mirrored to the left
   // same movement for everyone, the look follows the weapon: tumble, teleport or gust
   const style = p.equip.weapon ? { staff: 'blink', bow: 'gust' }[p.equip.weapon.slot] || 'roll' : 'roll';
-  p.roll = { t: .28, dx, dy, speed: 11 * power, spin: isoX(dx, dy) < -1 ? -1 : 1, style, from: { x: p.x, y: p.y } };
+  p.roll = { t: .28, dx, dy, speed: 11 * power * (hasRelic('vaelith') ? 1.6 : 1), spin: isoX(dx, dy) < -1 ? -1 : 1, style, from: { x: p.x, y: p.y } };
   if (style === 'blink') { ring(p.x, p.y, 1, '#8fd8ff', .3); burst(p.x, p.y, '#bfeaff', 14); }
   p.rollCd = .75 / power * (debuff() === 'storm' ? 1.6 : 1); p.inv_t = Math.max(p.inv_t, .32); p.act = null;
   p.face = Math.atan2(dy, dx);
   sfx({ roll: 'dodge', blink: 'blink', gust: 'wind' }[style]);
+  relicsOnDodge();
 }
 
 // ---------- Proiettili e zone ----------
@@ -243,6 +247,11 @@ function updateShots(dt) {
 function updateHazards(dt) {
   const z = G.zone, p = G.p;
   for (const h of [...z.hazards]) {
+    if (h.pool && h.mine) { // the player's own fire on the ground
+      h.life -= dt; h.tick -= dt;
+      if (h.tick <= 0) { h.tick = .4; for (const m of foesNear(h, h.r)) hitMob(m, h.hit); }
+      continue;
+    }
     if (h.pool) {
       h.life -= dt; h.tick -= dt;
       if (h.tick <= 0) { h.tick = .5; if (dist(h, p) < h.r) hurtPlayer(h.dmg, h.elem); }

@@ -9,6 +9,9 @@ Gli oggetti lasciati a terra restano per 3 minuti dopo che lasci la mappa.
 ## In due
 Alla Pietra del Viaggio uno apre il suo mondo e legge il codice di 6 caratteri, l'altro entra con il proprio personaggio. Mostri, bottino, portali e deposito sono quelli di chi ospita; l'ospite non usa gemma, campana e clessidra. Su iPhone serve Safari. Usa la libreria [PeerJS](https://peerjs.com) (MIT, in `vendor/`).
 
+## Cimeli
+Ogni guardiano può lasciare un suo oggetto unico (40%, garantito alla terza vittoria) con un potere che cambia il combattimento; vedi `js/relics.js`.
+
 ## Grafica
 Pixel art disegnata in codice (`js/pixel.js`, `js/sprites.js`, `js/creatures.js`): il mondo è dipinto a bassa risoluzione, i testi su un secondo livello nitido.
 

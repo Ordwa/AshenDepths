@@ -460,6 +460,7 @@ const GUEST_MESSAGES = {
     p.bestiary[kind] = (p.bestiary[kind] || 0) + 1;
     p.life = Math.min(p.stats.maxLife, p.life + (p.stats.lifeOnKill || 0));
     questEvent('kill', { rank: m.rank });
+    relicsOnKill({ x: m.x, y: m.y });
     if (m.rank === 'boss') { log(`${BOSSES[kind].name}: sconfitto!`, 'r-unique'); sfx('fanfare'); }
   },
 };

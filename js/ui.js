@@ -45,6 +45,7 @@ function itemTip(it, title = '') {
   for (const k in it.imp) h += `<div class="imp">${statLine(k, it.imp[k])}</div>`;
   if (modCount(it)) h += '<hr>';
   for (const k in it.mods) h += `<div class="mod">${statLine(k, it.mods[k])}</div>`;
+  if (it.relic && RELICS[it.relic]) h += `<div class="relic">✦ Cimelio: ${RELICS[it.relic].desc}</div>`;
   if (it.flavor) h += `<div class="flavor">${esc(it.flavor)}</div>`;
   return h + '</div>';
 }

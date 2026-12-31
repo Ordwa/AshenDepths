@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '2.1';
+const VERSION = '2.2';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -59,7 +59,7 @@ function newPlayer() {
   return {
     cls: 'none', gold: 0, zoneIdx: 0, deaths: 0, kills: 0, atCamp: false, world: null, quest: null, bestiary: {},
     equip: {}, inv: [],
-    supplies: { gem: 1, life: 1 }, map: {}, life: 1, mana: 1, es: 0,
+    supplies: { gem: 1, life: 1 }, map: {}, relicMiss: {}, life: 1, mana: 1, es: 0,
     x: 0, y: 0, r: .35, face: 0, act: null, cds: {}, roll: null, rollCd: 0, buff: 0, hurtT: 0, stun: 0, chill: 0, inv_t: 0,
   };
 }
@@ -118,14 +118,14 @@ function skillInfo(id, p = G.p) {
   }
   let inc = v('dmgPct') + (sk.kind === 'spell' ? v('spellPct') : 0);
   if (sk.tags.includes('proj')) inc += v('projPct');
-  const more = p.buff > 0 ? 1.35 : 1;
+  const more = (p.buff > 0 ? 1.35 : 1) * (hasRelic('karg', p) && p.stats && p.life < p.stats.maxLife * .4 ? 1.35 : 1);
   for (const k in d) d[k] *= Math.max(.1, 1 + (inc + v(k + 'Pct')) / 100) * more;
   const spd = sk.kind === 'attack' ? (w ? w.aps : 1.2) / 1.2 * (1 + v('atkSpeed') / 100) : 1 + v('castSpeed') / 100;
   return {
     id, sk, dmg: d,
     avg: d.phys + d.fire + d.cold + d.light,
     time: sk.time / spd,
-    cost: sk.cost,
+    cost: Math.round(sk.cost * (id === CLASSES[p.cls].skills[1] && hasRelic('ignar', p) ? .4 : 1)),
     cd: sk.cd,
     radius: (sk.radius || 0) * (1 + v('aoe') / 100),
     proj: sk.count || 1,
@@ -144,7 +144,7 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'quest', 'bestiary', 'life', 'mana'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'quest', 'bestiary', 'relicMiss', 'life', 'mana'];
 function save() {
   const p = G.self;
   if (!p || G.remote) return;
