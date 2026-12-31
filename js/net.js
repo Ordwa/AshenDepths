@@ -13,11 +13,17 @@ const peerOptions = () => window.PEER_OPTIONS || {};
 
 // A compact report of where the link got to, shown under an error so it can be sent for debugging:
 // version, role, matchmaking server reached, error, ICE states, kinds of network routes found, device.
+// Can this browser open a direct link at all? 'ok', or why not.
+function webrtcCheck() {
+  if (typeof window.RTCPeerConnection === 'undefined') return 'assente';
+  try { const pc = new RTCPeerConnection(); pc.createDataChannel('test'); pc.close(); return 'ok'; }
+  catch (e) { return `${e.name}:${String(e.message).slice(0, 60)}`; }
+}
 function diagnose(reason) {
   const ua = navigator.userAgent;
   const device = (/iPhone|iPad/.test(ua) ? 'IOS' : /Android/.test(ua) ? 'AND' : 'ALTRO') + (/CriOS|Chrome/.test(ua) ? '-CH' : /Safari/.test(ua) ? '-SF' : '') + (matchMedia('(display-mode: standalone)').matches || navigator.standalone ? '-APP' : '');
   const routes = Object.entries(NET.found).map(([k, n]) => k + n).join(',') || '-';
-  return [`V${VERSION}`, NET.role === 'host' ? 'H' : NET.role === 'guest' ? 'G' : '?', `S${NET.server ? 1 : 0}`, reason, `ICE:${NET.ice.join('>') || '-'}`, `R:${routes}`, device, navigator.onLine ? 'ON' : 'OFF'].join(' ');
+  return [`V${VERSION}`, NET.role === 'host' ? 'H' : NET.role === 'guest' ? 'G' : '?', `S${NET.server ? 1 : 0}`, reason, `ICE:${NET.ice.join('>') || '-'}`, `R:${routes}`, device, navigator.onLine ? 'ON' : 'OFF', `OS${(/(?:OS|Android) (\d+[._]?\d*)/.exec(ua) || [])[1] || '?'}`, `RTC:${webrtcCheck()}`].join(' ');
 }
 const errorText = e => e ? `${e.type || e.name || 'err'}${e.message ? '(' + String(e.message).slice(0, 60) + ')' : ''}` : 'err';
 function netFail(message, reason) {
@@ -77,8 +83,17 @@ function netError(e) {
   netFail('Collegamento non riuscito. Controlla la connessione e riprova.', errorText(e));
 }
 
+// say it straight away when the phone itself cannot do it
+function canLink() {
+  if (webrtcCheck() === 'ok') return true;
+  NET.diag = diagnose('no-webrtc');
+  netStatus('Questo browser non permette il collegamento diretto. Se hai la Modalità di isolamento attiva, disattivala.');
+  return false;
+}
+
 function hostGame() {
   netStop('Preparo il mondo…');
+  if (!canLink()) return;
   NET.role = 'host';
   NET.code = Array.from({ length: 6 }, () => pick(CODE_LETTERS)).join('');
   const peer = NET.peer = new Peer(ROOM_PREFIX + NET.code, peerOptions());
@@ -96,6 +111,7 @@ function joinGame(code) {
   code = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 6) return netStatus('Il codice è di 6 caratteri.');
   netStop('Cerco il mondo…');
+  if (!canLink()) return;
   NET.role = 'guest';
   NET.code = code;
   const peer = NET.peer = new Peer(peerOptions());
