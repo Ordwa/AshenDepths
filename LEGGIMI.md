@@ -4,6 +4,8 @@ Action RPG isometrico da browser, ispirato al genere di Diablo e Path of Exile 2
 
 Si gioca dal telefono, in verticale, come su una console portatile: https://ordwa.github.io/AshenDepths/
 
+Gli oggetti lasciati a terra restano per 3 minuti dopo che lasci la mappa.
+
 ## Comandi
 Levetta per muoverti, **A** attacca / raccoglie / parla, **B** schiva, **Z** attacco secondario dell'arma. Le quattro frecce nere fanno quello che mappi dall'inventario. **MENU** apre inventario, mappa, statistiche, bestiario e impostazioni. Lo schermo non si tocca: nei menu ci si muove con la croce (**A** conferma, **B** torna indietro).
 

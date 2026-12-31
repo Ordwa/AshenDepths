@@ -5,6 +5,7 @@ function startGame(cont) {
   const p = newPlayer();
   if (cont) Object.assign(p, loadSave());
   G.p = p;
+  G.zone = null; // nothing from the previous game carries over
   p.world = Object.assign(newWorld(), p.world);
   p.quest = p.quest || newQuestState(0);
   // quests saved under the old reward rules get a new, fairer reward
@@ -30,6 +31,8 @@ function startGame(cont) {
 
 function enterZone(z, at) {
   const p = G.p;
+  if (G.zone) keepGround(G.zone);
+  restoreGround(z);
   p.atCamp = !!z.town;
   G.zone = z;
   p.x = (at || z.start).x; p.y = (at || z.start).y;

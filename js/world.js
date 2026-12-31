@@ -53,7 +53,24 @@ const BOSS_EVERY = 3, CAMP_CHANCE = .3;
 // Floors are built from the world seed, so a floor seen once stays the same. The save only
 // keeps what changed: dead monsters, opened chests, prayers, the return portal and the stash.
 const newSeed = () => (Math.random() * 2147483647) | 0;
-const newWorld = () => ({ seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {} });
+const newWorld = () => ({ seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {}, ground: {} });
+
+// ---------- What lies on the floor ----------
+// Things left in a map stay for a while after you leave it, then they are gone.
+const GROUND_LIFE = 3 * 60 * 1000;
+const zoneKey = z => z.town ? 'town' : z.idx;
+// called while in a map and when leaving it, so the countdown starts from the last time you were there
+function keepGround(z) {
+  const ground = G.p.world.ground, until = Date.now() + GROUND_LIFE;
+  if (z.drops.length) ground[zoneKey(z)] = { until, drops: z.drops.map(({ born, refused, ...d }) => d) };
+  else delete ground[zoneKey(z)];
+}
+function restoreGround(z) {
+  const ground = G.p.world.ground;
+  for (const k in ground) if (ground[k].until < Date.now()) delete ground[k];
+  const kept = ground[zoneKey(z)];
+  if (kept) z.drops.push(...kept.drops.map(d => ({ ...d, born: G.t })));
+}
 
 // runs `fn` with Math.random replaced by a generator that depends only on the seed and `key`
 function seeded(key, fn) {

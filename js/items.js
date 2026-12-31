@@ -126,7 +126,7 @@ function applyGate(kind) {
   p.supplies[kind]--;
   w.dead = {};
   if (SUPPLIES[kind].gate === 'rebuild') {
-    Object.assign(w, { seed: newSeed(), chests: {}, prayed: {}, cleansed: {}, portal: null });
+    Object.assign(w, { seed: newSeed(), chests: {}, prayed: {}, cleansed: {}, portal: null, ground: w.ground.town ? { town: w.ground.town } : {} });
     p.zoneIdx = 0;
     G.zone.campPortal = null;
   }
