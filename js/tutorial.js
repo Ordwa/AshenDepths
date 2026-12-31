@@ -110,7 +110,7 @@ function tutorialCard(step, ticked) {
   if (box.innerHTML !== html) box.innerHTML = html;
   box.classList.toggle('ticked', !!ticked);
   // the card never moves: an open panel makes room for it
-  const room = (box.getBoundingClientRect().bottom - $('stage').getBoundingClientRect().top) / deskUi + 4;
+  const room = ($('stage').getBoundingClientRect().bottom - box.getBoundingClientRect().top) / deskUi + 4;
   document.body.style.setProperty('--tiph', Math.round(room) + 'px');
 }
 
