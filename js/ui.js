@@ -131,10 +131,10 @@ function renderInventory() {
   // consumables sit in the bag like every other object, one cell per kind
   const supplies = Object.entries(SUPPLIES).filter(([k]) => p.supplies[k]);
   let grid = supplies.map(([k, s]) => `<div class="cell supply" data-sup="${k}">${s.icon}${s.unique ? '' : `<b>${p.supplies[k]}</b>`}</div>`).join('');
-  for (let i = 0; i < Math.max(p.inv.length, 40 - supplies.length); i++) grid += cell(p.inv[i], `data-i="${i}"`);
+  for (let i = 0; i < Math.max(p.inv.length, bagSize(p) - supplies.length); i++) grid += cell(p.inv[i], `data-i="${i}"`);
   panelShell(`Inventario <span class="money">${p.gold} ${COIN}</span>`, `<div class="cols">
     <div><div class="equip">${equip}</div></div>
-    <div><div class="grid">${grid}</div>
+    <div><div class="hint">Borsa ${bagUsed(p)}/${bagSize(p)}</div><div class="grid">${grid}</div>
       <div style="margin-top:8px"><button id="junkBtn">Frantuma tutti i normali e magici</button></div></div>
   </div>`);
 
@@ -173,7 +173,7 @@ function renderInventory() {
         p.equip[slot] = it;
         sfx('loot');
       } else {
-        if (p.inv.length >= 40) return log('Inventario pieno.');
+        if (bagFull(p)) return log('Borsa piena.');
         p.inv.push(it); delete p.equip[el.dataset.eq];
       }
       hideTip(); refresh(); renderPanel();
@@ -235,7 +235,6 @@ function renderStats() {
 }
 
 // ---------- Storage hut ----------
-const STASH_SIZE = 60;
 function renderStash() {
   const p = G.p, w = p.world;
   const cells = (items, supplies, side, size) => {
@@ -248,14 +247,15 @@ function renderStash() {
     return html;
   };
   panelShell('Deposito', `<div class="hint">${GBC ? 'Z: sposta al volo · A: dettagli' : 'Clic: dettagli · Shift+clic: sposta'}</div><div class="two">
-    <div><h3>Deposito ${w.stash.length}/${STASH_SIZE}</h3><div class="grid">${cells(w.stash, w.stashSupplies, 'box', STASH_SIZE)}</div></div>
-    <div><h3>Borsa ${p.inv.length}/40</h3><div class="grid">${cells(p.inv, p.supplies, 'bag', 40)}</div></div></div>`);
-  const move = (from, to, i, limit) => {
+    <div><h3>Deposito ${w.stash.length + stacksIn(w.stashSupplies)}/${stashSize()}</h3><div class="grid">${cells(w.stash, w.stashSupplies, 'box', stashSize())}</div></div>
+    <div><h3>Borsa ${bagUsed(p)}/${bagSize(p)}</h3><div class="grid">${cells(p.inv, p.supplies, 'bag', bagSize(p))}</div></div></div>`);
+  const boxFull = () => w.stash.length + stacksIn(w.stashSupplies) >= stashSize();
+  const move = (from, to, i, full) => {
     if (!from[i]) return;
-    if (to.length >= limit) return log('Non c\'è più spazio.');
+    if (full()) return log('Non c\'è più spazio.');
     to.push(from.splice(i, 1)[0]); sfx('loot'); save(); renderPanel();
   };
-  const moveStack = (from, to, k) => { to[k] = (to[k] || 0) + from[k]; delete from[k]; sfx('loot'); save(); renderPanel(); };
+  const moveStack = (from, to, k, full) => { if (!to[k] && full()) return log('Non c\'è più spazio.'); to[k] = (to[k] || 0) + from[k]; delete from[k]; sfx('loot'); save(); renderPanel(); };
   // every full cell can be moved at once (Z) or opened to read it first (A)
   const root = $('panel');
   const bind = (selector, card, transfer, label) => root.querySelectorAll(selector).forEach(el => {
@@ -269,10 +269,10 @@ function renderStash() {
     };
   });
   const supplyCard = k => `<div class="tip"><div class="name">${SUPPLIES[k].icon} ${SUPPLIES[k].name}</div><div class="sub">${SUPPLIES[k].desc}</div></div>`;
-  bind('[data-box]', el => w.stash[el.dataset.box] && itemTip(w.stash[el.dataset.box]), el => move(w.stash, p.inv, +el.dataset.box, 40), 'Prendi');
-  bind('[data-bag]', el => p.inv[el.dataset.bag] && itemTip(p.inv[el.dataset.bag]), el => move(p.inv, w.stash, +el.dataset.bag, STASH_SIZE), 'Deposita');
-  bind('[data-box-sup]', el => supplyCard(el.getAttribute('data-box-sup')), el => moveStack(w.stashSupplies, p.supplies, el.getAttribute('data-box-sup')), 'Prendi');
-  bind('[data-bag-sup]', el => supplyCard(el.getAttribute('data-bag-sup')), el => moveStack(p.supplies, w.stashSupplies, el.getAttribute('data-bag-sup')), 'Deposita');
+  bind('[data-box]', el => w.stash[el.dataset.box] && itemTip(w.stash[el.dataset.box]), el => move(w.stash, p.inv, +el.dataset.box, bagFull), 'Prendi');
+  bind('[data-bag]', el => p.inv[el.dataset.bag] && itemTip(p.inv[el.dataset.bag]), el => move(p.inv, w.stash, +el.dataset.bag, boxFull), 'Deposita');
+  bind('[data-box-sup]', el => supplyCard(el.getAttribute('data-box-sup')), el => moveStack(w.stashSupplies, p.supplies, el.getAttribute('data-box-sup'), bagFull), 'Prendi');
+  bind('[data-bag-sup]', el => supplyCard(el.getAttribute('data-bag-sup')), el => moveStack(p.supplies, w.stashSupplies, el.getAttribute('data-bag-sup'), boxFull), 'Deposita');
 }
 
 // ---------- Bestiary ----------
@@ -320,12 +320,13 @@ function renderVendor() {
   root.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
     const s = SUPPLIES[b.dataset.buy];
     if (p.gold < s.price) return;
+    if (!canCarrySupply(b.dataset.buy, p)) return log('Borsa piena.');
     p.gold -= s.price; p.supplies[b.dataset.buy] = (p.supplies[b.dataset.buy] || 0) + 1; sfx('loot'); save(); renderPanel();
   });
   root.querySelectorAll('[data-off]').forEach(b => b.onclick = () => {
     const o = offers[+b.dataset.off];
     if (p.gold < o[1]) return;
-    if (p.inv.length >= 40) return log('Inventario pieno.');
+    if (bagFull(p)) return log('Borsa piena.');
     p.gold -= o[1];
     const r = Math.random();
     const it = r < .03 ? makeUnique(L, p.cls) : makeItem({ slot: o[2](), ilvl: L, rarity: r < .3 ? 'rare' : 'magic' });

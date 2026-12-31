@@ -68,8 +68,8 @@ function randomDrop(ilvl, bonus = 0) {
   const p = G.p;
   const rar = 1 + ((p.stats.rarity || 0) + bonus) / 100;
   const roll = Math.random();
-  if (roll < .012 * rar) return makeUnique(ilvl, p.cls);
-  const rarity = roll < .1 * rar ? 'rare' : roll < .45 * rar ? 'magic' : 'normal';
+  if (roll < .003 * rar) return makeUnique(ilvl, p.cls);
+  const rarity = roll < .025 * rar ? 'rare' : roll < .15 * rar ? 'magic' : 'normal';
   // mostly the weapon in hand, sometimes another one
   const weapon = () => CLASSES[p.cls].weapon && Math.random() < .75 ? CLASSES[p.cls].weapon : pick(WPN);
   let slot = pick(['weapon', 'weapon', 'helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring', 'belt']);
@@ -80,6 +80,15 @@ function randomDrop(ilvl, bonus = 0) {
 const salvageValue = it => it.starter ? 0 : Math.round(({ normal: 2, magic: 6, rare: 18, unique: 60 })[it.rarity] * (1 + it.ilvl * .25));
 
 // ---------- Bottino a terra ----------
+// ---------- Space in the bag and in storage ----------
+// Every item and every kind of consumable takes one slot. The bonuses are there for later progression.
+const bagSize = (p = G.p) => 12 + (p.bagBonus || 0);
+const stashSize = (p = G.p) => 16 + (p.world.stashBonus || 0);
+const stacksIn = supplies => Object.values(supplies).filter(n => n > 0).length;
+const bagUsed = (p = G.p) => p.inv.length + stacksIn(p.supplies);
+const bagFull = (p = G.p) => bagUsed(p) >= bagSize(p);
+const canCarrySupply = (kind, p = G.p) => p.supplies[kind] > 0 || !bagFull(p);
+
 function randomSupply() {
   // a unique item never drops again once it is owned or lying on the floor
   const taken = k => SUPPLIES[k].unique && ((G.p && G.p.supplies[k]) || (G.zone && G.zone.drops.some(d => d.kind === k)));
@@ -146,12 +155,13 @@ function dropLoot(x, y, ilvl, kind) {
     if (!walkable(nx, ny)) { nx = x; ny = y; }
     z.drops.push({ x: nx, y: ny, born: G.t, ...o });
   };
-  const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic';
+  const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic', chest = kind === 'chest';
   for (let i = 0; i < (boss ? 3 : 1); i++) if (Math.random() < (boss ? 1 : rare ? .5 : magic ? .15 : .05)) put({ type: 'supply', kind: randomSupply() });
-  if (boss || rare || Math.random() < .28) put({ type: 'gold', amount: Math.round(rand(3, 9) * (1 + ilvl * .3) * (boss ? 8 : rare ? 3 : 1)) });
-  let n = boss ? 5 : rare ? randi(1, 3) : magic ? (Math.random() < .35 ? 1 : 0) : (Math.random() < .09 ? 1 : 0);
+  if (boss || rare || chest || Math.random() < .28) put({ type: 'gold', amount: Math.round(rand(3, 9) * (1 + ilvl * .3) * (boss ? 8 : rare || chest ? 3 : 1)) });
+  const chance = p => Math.random() < p ? 1 : 0;
+  let n = boss ? 2 : chest ? 1 : rare ? chance(.6) : magic ? chance(.1) : chance(.025);
   for (let i = 0; i < n; i++) {
-    let it = randomDrop(ilvl, boss ? 250 : rare ? 100 : magic ? 40 : 0);
+    let it = randomDrop(ilvl, boss ? 250 : rare ? 80 : chest ? 30 : magic ? 20 : 0);
     if (boss && i === 0 && it.rarity !== 'unique') it = Math.random() < .25 ? makeUnique(ilvl, p.cls) : makeItem({ slot: it.slot, ilvl, rarity: 'rare' });
     put({ type: 'item', item: it });
     if (it.rarity === 'rare' || it.rarity === 'unique') sfx('rare');
@@ -161,11 +171,15 @@ function dropLoot(x, y, ilvl, kind) {
 function takeDrop(d) {
   const p = G.p, z = G.zone;
   if (d.type === 'item') {
-    if (p.inv.length >= 40) { log('Inventario pieno! Frantuma qualcosa.'); return; }
+    if (bagFull(p)) { log('Borsa piena.'); return; }
     p.inv.push(d.item);
     log(`Raccolto: ${d.item.name}`, 'r-' + d.item.rarity);
     sfx('loot');
   } else if (d.type === 'supply') {
+    if (!canCarrySupply(d.kind, p)) { // stays on the floor; say it once
+      if (!d.refused) log(`Borsa piena: ${SUPPLIES[d.kind].name} resta a terra.`);
+      d.refused = true; return;
+    }
     p.supplies[d.kind] = (p.supplies[d.kind] || 0) + 1;
     log(`Raccolto: ${SUPPLIES[d.kind].name}`, 'up');
     sfx('loot');

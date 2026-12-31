@@ -114,7 +114,8 @@ function acceptQuest() {
 function deliverQuest() {
   const p = G.p, q = p.quest, r = q.reward;
   if (q.state !== 'done') return;
-  if (r.gear && p.inv.length >= 40) return log('Inventario pieno: fai spazio per il premio.');
+  const needed = (r.gear ? 1 : 0) + Object.keys(r.supplies || {}).filter(k => !p.supplies[k]).length;
+  if (bagUsed(p) + needed > bagSize(p)) return log(`Borsa piena: servono ${needed} posti per il premio.`);
   if (r.coins) p.gold += r.coins;
   if (r.gear) {
     const slot = pick(['helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'belt']);

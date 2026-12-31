@@ -62,7 +62,7 @@ function takeWeapon(slot) {
   if (old && old.slot === slot) return log('La stai già impugnando.');
   // rack weapons are not kept: only weapons found in the dungeon go to the bag
   if (old && !old.starter) {
-    if (p.inv.length >= 40) return log('Inventario pieno.');
+    if (bagFull(p)) return log('Borsa piena.');
     p.inv.push(old);
   }
   p.equip.weapon = makeItem({ slot, ilvl: 1, rarity: 'normal', baseIdx: 0 });
@@ -100,7 +100,7 @@ function interact() {
     if (npc.type === 'statue') return pray(npc);
     npc.open = true;
     p.world.chests[z.idx] = true;
-    dropLoot(npc.x, npc.y, z.level, 'rare');
+    dropLoot(npc.x, npc.y, z.level, 'chest');
     questEvent('chest');
     save();
     return sfx('rare');

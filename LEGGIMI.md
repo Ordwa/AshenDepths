@@ -33,7 +33,8 @@ Per usarlo sull'iPhone i file vanno messi online. Per provarlo su PC: `index.htm
 ## Dungeon e accampamento
 - I piani restano come li hai scoperti; i mostri uccisi non tornano. La mercante vende la Campana (li fa tornare) e la Clessidra (dungeon nuovo)
 - L'ingresso principale parte dal piano 1; il tuo portale ti riporta dov'eri
-- Deposito (60 posti), falò per recuperare, incarichi di Mirel, bestiario nel menu
+- Borsa di 12 posti, deposito di 16 (ogni oggetto e ogni tipo di consumabile occupa un posto)
+- Deposito, falò per recuperare, incarichi di Mirel, bestiario nel menu
 - Dal terzo guardiano: malus di bioma e santuari
 
 ## Modificare il gioco
