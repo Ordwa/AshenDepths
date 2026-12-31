@@ -121,3 +121,12 @@ h1, h2, h3 { font-family: Georgia, serif; color: #e0b866; font-weight: normal; l
 
 /* small green arrow: this item is better than the one worn */
 .cell .better { position: absolute; top: 2px; right: 2px; width: 9px; height: 11px; background: #52e06a; clip-path: polygon(50% 0, 100% 48%, 68% 48%, 68% 100%, 32% 100%, 32% 48%, 0 48%); }
+
+.shop .row.poor { opacity: .5; }
+.qty { display: flex; gap: 6px; justify-content: center; }
+.qty button { min-width: 36px; font-size: 14px; } .qty #qtyBtn { min-width: 70px; }
+#panel.shopview .sheet { background: #f1e5c4; color: #3a2410; border-top: 3px solid #4a2e17; }
+#panel.shopview .sheet .tip { background: transparent; border-color: #8a6a3a; }
+#panel.shopview .sheet .tip .name { color: #4a2e17; } #panel.shopview .sheet .tip .sub, #panel.shopview .sheet .hint { color: #6a4e2a; }
+#panel.shopview .sheet button { border: 1px solid #8a6a3a; }
+#panel.shopview .sheet .down { color: #a3261c; }

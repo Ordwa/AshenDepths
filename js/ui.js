@@ -318,11 +318,11 @@ function renderBestiary() {
 function renderVendor() {
   const p = G.p, L = p.zoneIdx + 1; // prices and item level follow the depth
   const offers = [
-    ['Oggetto misterioso: arma', 30 + L * 12, () => CLASSES[p.cls].weapon || pick(WPN)],
-    ['Oggetto misterioso: armatura', 25 + L * 10, () => pick(['helmet', 'chest', 'gloves', 'boots'])],
-    ['Oggetto misterioso: gioiello', 30 + L * 12, () => pick(['amulet', 'ring', 'belt'])],
+    ['Oggetto misterioso: arma', 30 + L * 12, () => CLASSES[p.cls].weapon || pick(WPN), 'Un\'arma a caso del tipo che impugni: magica, a volte rara.'],
+    ['Oggetto misterioso: armatura', 25 + L * 10, () => pick(['helmet', 'chest', 'gloves', 'boots']), 'Elmo, corazza, guanti o stivali: magici, a volte rari.'],
+    ['Oggetto misterioso: gioiello', 30 + L * 12, () => pick(['amulet', 'ring', 'belt']), 'Amuleto, anello o cintura: magici, a volte rari.'],
   ];
-  const row = (attr, icon, name, price) => `<button class="row" ${attr} ${p.gold < price ? 'disabled' : ''}><span>${icon} ${name}</span><b>${price} ${COIN}</b></button>`;
+  const row = (attr, icon, name, price) => `<button class="row ${p.gold < price ? 'poor' : ''}" ${attr}><span>${icon} ${name}</span><b>${price} ${COIN}</b></button>`;
   const q = p.quest, def = questDef(q.i);
   const card = `<div class="quest ${q.state}"><b>${def.title}</b><span>${def.text}</span>
     ${q.state === 'active' ? `<span class="count">${q.n}/${def.n}</span>` : ''}<span class="prize">Premio: ${rewardText(q.reward)}</span>
@@ -338,21 +338,48 @@ function renderVendor() {
   if ($('acceptBtn')) $('acceptBtn').onclick = () => { acceptQuest(); renderPanel(); };
   if ($('deliverBtn')) $('deliverBtn').onclick = () => { deliverQuest(); renderPanel(); };
   const root = $('panel');
+  // choosing a row only opens its card: nothing is bought before the confirmation
   root.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
-    const s = SUPPLIES[b.dataset.buy];
-    if (p.gold < s.price) return;
-    if (!canCarrySupply(b.dataset.buy, p)) return log('Borsa piena.');
-    p.gold -= s.price; p.supplies[b.dataset.buy] = (p.supplies[b.dataset.buy] || 0) + 1; sfx('loot'); save(); renderPanel();
+    const kind = b.dataset.buy, s = SUPPLIES[kind];
+    buySheet({
+      icon: s.icon, name: s.name, desc: `${s.desc}. Ne hai ${p.supplies[kind] || 0}.`, price: s.price,
+      room: s.unique ? 1 : canCarrySupply(kind, p) ? Infinity : 0,
+      buy: n => { p.supplies[kind] = (p.supplies[kind] || 0) + n; log(`Comprato: ${n} × ${s.name}`, 'up'); },
+    });
   });
   root.querySelectorAll('[data-off]').forEach(b => b.onclick = () => {
-    const o = offers[+b.dataset.off];
-    if (p.gold < o[1]) return;
-    if (bagFull(p)) return log('Borsa piena.');
-    p.gold -= o[1];
-    const r = Math.random();
-    const it = r < .03 ? makeUnique(L, p.cls) : makeItem({ slot: o[2](), ilvl: L, rarity: r < .3 ? 'rare' : 'magic' });
-    p.inv.push(it); log(`Ottieni: ${it.name}`, 'r-' + it.rarity); sfx(it.rarity === 'magic' ? 'loot' : 'rare'); renderPanel();
+    const [name, price, slotOf, desc] = offers[+b.dataset.off];
+    buySheet({
+      icon: '🎁', name, desc, price, room: bagSize(p) - bagUsed(p),
+      buy: n => {
+        for (let i = 0; i < n; i++) {
+          const it = Math.random() < .02 ? makeUnique(L, p.cls) : makeItem({ slot: slotOf(), ilvl: L, rarity: Math.random() < .15 ? 'rare' : 'magic' });
+          p.inv.push(it); log(`Ottieni: ${it.name}`, 'r-' + it.rarity);
+        }
+      },
+    });
   });
+}
+
+// Card of something on sale: what it does, how many, confirm.
+function buySheet({ icon, name, desc, price, room, buy }) {
+  const p = G.p, max = Math.max(0, Math.min(Math.floor(p.gold / price), room, 99));
+  let n = Math.min(1, max);
+  const why = room < 1 ? 'Borsa piena.' : p.gold < price ? 'Non hai abbastanza monete.' : '';
+  openSheet(`<div class="tip"><div class="name">${icon} ${name}</div><div class="sub">${desc}</div></div>
+    ${max ? `<div class="qty"><button id="lessBtn">−</button><button id="qtyBtn"></button><button id="moreBtn">+</button></div>
+    <div class="hint">Massimo ${max} · ◀ ▶ per cambiare</div>` : `<div class="down">${why}</div>`}
+    <div class="acts">${max ? '<button data-a="buy" id="buyBtn"></button>' : ''}<button data-a="x">Annulla</button></div>`, data => {
+    if (data.a !== 'buy' || n < 1 || p.gold < n * price) return;
+    p.gold -= n * price; buy(n); sfx('coin'); save(); renderPanel();
+  });
+  if (!max) return;
+  const show = () => { $('qtyBtn').innerHTML = `◀ ${n} ▶`; $('buyBtn').innerHTML = `Compra · ${n * price} ${COIN}`; };
+  const change = step => { n = (n - 1 + step + max) % max + 1; sfx('move'); show(); };
+  $('qtyBtn').adjust = change;
+  $('qtyBtn').onclick = $('moreBtn').onclick = () => change(1);
+  $('lessBtn').onclick = () => change(-1);
+  show();
 }
 
 const HELP = `<div class="help">
