@@ -122,10 +122,31 @@ function equipSlotFor(it) {
   return it.slot;
 }
 
+// ---------- Is it an upgrade? ----------
+// Overall strength of the character as it would be with `equip`: damage times toughness, plus a little for utility.
+function strength(equip) {
+  const q = { ...G.p, equip, buff: 0 };
+  q.cls = classOf(q);
+  const st = q.stats = computeStats(q), hit = skillInfo(CLASSES[q.cls].skills[0], q);
+  const dps = hit.avg / hit.time * (1 + st.critChance * (st.critMult - 1));
+  const tough = (st.maxLife + st.maxEs) * (1 + st.armour / 200 + st.evasion / 300) * (1 + (st.fireRes + st.coldRes + st.lightRes) / 300);
+  const utility = 1 + (st.moveSpeed || 0) / 300 + (st.dex + st.maxMana / 5) / 600 + ((st.rarity || 0) + (st.leech || 0) * 20 + st.lifeRegen * 2) / 600;
+  return dps * tough * utility;
+}
+// Green arrow: better than what is worn in its place (rings: better than one of the two).
+function isUpgrade(it) {
+  const p = G.p, worn = p.equip.weapon;
+  if (WPN.includes(it.slot) && worn && worn.slot !== it.slot) return false; // another weapon is a change of style, not an upgrade
+  const slots = WPN.includes(it.slot) ? ['weapon'] : it.slot === 'ring' ? ['ring1', 'ring2'] : [it.slot];
+  const now = strength(p.equip);
+  return slots.some(s => strength({ ...p.equip, [s]: it }) > now * 1.01);
+}
+const upgradeMark = it => isUpgrade(it) ? '<i class="better"></i>' : '';
+
 function renderInventory() {
   const p = G.p;
   const cell = (it, attrs, label = '') => it
-    ? `<div class="cell ${it.rarity}" ${attrs}>${itemIcon(it)}${it.skill ? '<i class="gives">✦</i>' : ''}</div>`
+    ? `<div class="cell ${it.rarity}" ${attrs}>${itemIcon(it)}${it.skill ? '<i class="gives">✦</i>' : ''}${attrs.startsWith('data-i') ? upgradeMark(it) : ''}</div>`
     : `<div class="cell" ${attrs}><small>${label}</small></div>`;
   const equip = Object.entries(SLOTS).map(([s, n]) => cell(p.equip[s], `data-eq="${s}"`, n)).join('');
   // consumables sit in the bag like every other object, one cell per kind
@@ -242,7 +263,7 @@ function renderStash() {
     let html = stacks.map(([k, n]) => `<div class="cell supply" data-${side}-sup="${k}">${SUPPLIES[k].icon}${SUPPLIES[k].unique ? '' : `<b>${n}</b>`}</div>`).join('');
     for (let i = 0; i < Math.max(items.length, size - stacks.length); i++) {
       const it = items[i];
-      html += it ? `<div class="cell ${it.rarity}" data-${side}="${i}">${itemIcon(it)}${it.skill ? '<i class="gives">✦</i>' : ''}</div>` : `<div class="cell" data-${side}="${i}"></div>`;
+      html += it ? `<div class="cell ${it.rarity}" data-${side}="${i}">${itemIcon(it)}${it.skill ? '<i class="gives">✦</i>' : ''}${upgradeMark(it)}</div>` : `<div class="cell" data-${side}="${i}"></div>`;
     }
     return html;
   };

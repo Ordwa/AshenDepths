@@ -118,3 +118,6 @@ h1, h2, h3 { font-family: Georgia, serif; color: #e0b866; font-weight: normal; l
 #panel.shopview .quest { background: #f1e5c4; border-color: #8a6a3a; }
 #panel.shopview .quest b { color: #4a2e17; } #panel.shopview .quest .prize, #panel.shopview .quest .count { color: #7a5208; }
 #panel.shopview .quest button { background: #4a2e17; color: #fff3d6; border: none; }
+
+/* small green arrow: this item is better than the one worn */
+.cell .better { position: absolute; top: 2px; right: 2px; width: 9px; height: 11px; background: #52e06a; clip-path: polygon(50% 0, 100% 48%, 68% 48%, 68% 100%, 32% 100%, 32% 48%, 0 48%); }
