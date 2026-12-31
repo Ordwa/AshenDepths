@@ -19,8 +19,16 @@ function startGame(cont) {
   screen('');
   $('hud').classList.remove('hidden');
   $('log').innerHTML = '';
-  if (cont && !p.atCamp && p.cls !== 'none') enterFloor(p.zoneIdx);
-  else enterTown();
+  G.god = !!p.god;
+  // continue exactly where you left, if the saved spot belongs to the map being loaded
+  const spot = cont && p.pos;
+  if (cont && !p.atCamp && p.cls !== 'none') enterFloor(p.zoneIdx, spot && spot.zone === p.zoneIdx ? spot : undefined);
+  else enterTown(spot && spot.zone === 'town' ? spot : undefined);
+  if (cont) {
+    if (!fits(p.x, p.y, .3)) { p.x = G.zone.start.x; p.y = G.zone.start.y; }
+    p.inv_t = 3; // a moment of safety if monsters are around
+    drawMinimap();
+  }
   if (!cont) {
     log('Scegli un\'arma: avvicinati e premi A.', 'up');
     log('Levetta per muoverti, A attacca, B schiva. MENU per il menu.');
@@ -31,8 +39,8 @@ function startGame(cont) {
 
 function enterZone(z, at) {
   const p = G.p;
-  if (G.zone) keepGround(G.zone);
-  restoreGround(z);
+  if (G.zone) keepZone(G.zone);
+  restoreZone(z);
   p.atCamp = !!z.town;
   G.zone = z;
   p.x = (at || z.start).x; p.y = (at || z.start).y;
@@ -227,7 +235,7 @@ function frame(now) {
     if ((openPanel === 'vendor' || openPanel === 'stash') && !G.zone.npcs.some(n => n.type === openPanel && dist(n, G.p) < 2.6)) closePanel();
     hudT -= dt; saveT += dt;
     if (hudT <= 0) { hudT = .08; updateHud(); updateGbc(); drawMinimap(); if (openPanel === 'map') drawMinimap($('bigMap'), true); }
-    if (saveT > 15) { saveT = 0; save(); }
+    if (saveT > 5) { saveT = 0; save(); }
   }
   render();
   requestAnimationFrame(frame);

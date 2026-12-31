@@ -125,7 +125,7 @@ function showTravel() {
   const body = linked ? `<p>Collegati. Vi vedete all'accampamento.</p><button id="stop">Scollega</button>`
     : NET.role === 'host' ? `<p>Il tuo codice:</p><div class="roomcode">${NET.code}</div><button id="stop">Chiudi il mondo</button>`
       : NET.role === 'guest' ? `<button id="stop">Annulla</button>`
-        : `<button id="host">Ospita il mio mondo</button><button id="join">Entra in un mondo</button>`;
+        : `<button id="host">Apri il mio mondo</button><button id="join">Entra in un mondo</button>`;
   screen(`<h2>Pietra del Viaggio</h2><div class="menu">${body}<div class="hint" id="travelStatus">${esc(NET.status)}</div><button id="resume">Chiudi</button></div>`);
   if ($('host')) $('host').onclick = hostGame;
   if ($('join')) $('join').onclick = () => {

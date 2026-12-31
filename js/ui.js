@@ -449,16 +449,17 @@ function showOptions() {
     <button id="godBtn">God Mode: ${G.god ? 'sì' : 'no'}</button>
     <button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>
     <button id="back">Indietro</button></div>`);
-  // immortality for testing: the password is asked to turn it on; it lasts until the page is reloaded
+  // immortality for testing: the password is asked to turn it on
   $('godBtn').onclick = () => {
-    if (G.god) G.god = false;
+    if (G.god) G.god = G.p.god = false;
     else {
       const typed = window.prompt('Password per la God Mode:');
       if (typed === null) return;
       if (typed.trim() !== GOD_PASSWORD) return log('Password errata.', 'down');
-      G.god = true;
+      G.god = G.p.god = true; // remembered with the character
       log('God Mode attiva: sei immortale.', 'up');
     }
+    save();
     showOptions();
   };
   $('exportBtn').onclick = () => showExport(showOptions);

@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '1.18';
+const VERSION = '1.19';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -138,10 +138,13 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'quest', 'bestiary', 'life', 'mana'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'quest', 'bestiary', 'life', 'mana'];
 function save() {
   if (!G.p) return;
-  if (G.zone && G.p.world) keepGround(G.zone);
+  if (G.zone && G.p.world) {
+    keepZone(G.zone);
+    G.p.pos = { zone: zoneKey(G.zone), x: G.p.x, y: G.p.y };
+  }
   const d = {};
   SAVE_FIELDS.forEach(k => d[k] = G.p[k]);
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { /* salvataggio non disponibile */ }

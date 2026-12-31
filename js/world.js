@@ -53,7 +53,7 @@ const BOSS_EVERY = 3, CAMP_CHANCE = .3;
 // Floors are built from the world seed, so a floor seen once stays the same. The save only
 // keeps what changed: dead monsters, opened chests, prayers, the return portal and the stash.
 const newSeed = () => (Math.random() * 2147483647) | 0;
-const newWorld = () => ({ seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {}, ground: {} });
+const newWorld = () => ({ seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {}, ground: {}, seen: {} });
 
 // ---------- What lies on the floor ----------
 // Things left in a map stay for a while after you leave it, then they are gone.
@@ -65,6 +65,31 @@ function keepGround(z) {
   if (z.drops.length) ground[zoneKey(z)] = { until, drops: z.drops.map(({ born, refused, ...d }) => d) };
   else delete ground[zoneKey(z)];
 }
+// ---------- Where you have been ----------
+// The explored tiles of each map, stored as lengths of alternating unseen/seen runs.
+function packSeen(seen) {
+  const runs = [];
+  for (let i = 0, value = 0, n = 0; i <= seen.length; i++) {
+    if (i < seen.length && seen[i] === value) n++;
+    else { runs.push(n.toString(36)); value ^= 1; n = 1; }
+  }
+  return runs.join('.');
+}
+function unpackSeen(text, seen) {
+  let i = 0;
+  String(text).split('.').forEach((run, k) => { const n = parseInt(run, 36) || 0; if (k % 2) seen.fill(1, i, i + n); i += n; });
+}
+// everything a map must remember when you are not looking at it
+function keepZone(z) {
+  keepGround(z);
+  G.p.world.seen[zoneKey(z)] = packSeen(z.seen);
+}
+function restoreZone(z) {
+  restoreGround(z);
+  const seen = G.p.world.seen[zoneKey(z)];
+  if (seen) unpackSeen(seen, z.seen);
+}
+
 function restoreGround(z) {
   const ground = G.p.world.ground;
   for (const k in ground) if (ground[k].until < Date.now()) delete ground[k];
