@@ -34,7 +34,8 @@ function updateHud() {
   $('manaFill').style.height = clamp(p.mana / Math.max(1, st.maxMana) * 100, 0, 100) + '%';
   $('manaText').textContent = `${Math.floor(p.mana)}/${st.maxMana}`;
   $('statusText').textContent = `🪙 ${p.gold}`;
-  $('zoneName').textContent = `Piano ${z.town ? 0 : z.level} · ${z.name}`;
+  $('zoneName').textContent = z.biome;
+  $('zoneSub').textContent = z.name;
   CLASSES[p.cls].skills.forEach((s, i) => {
     const el = hudSkills[i], info = skillInfo(s);
     const owned = hasSkill(s);
@@ -256,7 +257,7 @@ function showTitle() {
   $('hud').classList.add('hidden');
   const s = loadSave();
   screen(`<h1>ASHEN DEPTHS</h1><div>Un action RPG: scendi, uccidi, saccheggia, scendi ancora.</div>
-    ${s ? `<button id="contBtn" style="font-size:18px;padding:10px 26px">Continua — piano ${(s.zoneIdx || 0) + 1}</button>` : ''}
+    ${s ? `<button id="contBtn" style="font-size:18px;padding:10px 26px">Continua</button>` : ''}
     <button id="newBtn" style="font-size:18px;padding:10px 26px">Nuova partita</button>
     <div class="hint">${GBC ? 'Scegli con la croce, conferma con A.' : 'WASD muovi · mouse mira e attacca · Spazio schiva · H tutti i comandi'}</div>`);
   const cont = $('contBtn');

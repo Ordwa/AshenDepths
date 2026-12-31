@@ -79,7 +79,7 @@ function usePortal(o) {
     p.zoneIdx = G.zone.idx + 1;
     G.saved = null;
     enterZone(makeZone(p.zoneIdx));
-    log(`Piano ${G.zone.level}: ${G.zone.name}`, 'r-rare');
+    log(`${G.zone.biome}: ${G.zone.name}`, 'r-rare');
   } else if (G.saved) { const s = G.saved; G.saved = null; enterZone(s.zone, s); }
   else enterZone(makeZone(p.zoneIdx));
   save();

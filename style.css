@@ -11,6 +11,7 @@ h1, h2, h3 { font-family: Georgia, serif; color: #e0b866; font-weight: normal; l
 
 #zoneInfo { position: fixed; top: 10px; left: 14px; pointer-events: none; text-shadow: 0 1px 3px #000; }
 #zoneName { font: 20px Georgia, serif; color: #e0b866; }
+#zoneSub { color: #a59c8c; font-size: 13px; }
 #minimap { position: fixed; top: 10px; right: 10px; width: 220px; height: 220px; background: rgba(0,0,0,.45); border: 1px solid #4a3f30; pointer-events: none; }
 #minimap.big { top: 50%; right: 50%; transform: translate(50%,-50%); width: min(70vh,70vw); height: min(70vh,70vw); background: rgba(0,0,0,.55); border: none; }
 #bossBar { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); width: min(520px, 45vw); text-align: center; pointer-events: none; }

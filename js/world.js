@@ -52,7 +52,7 @@ const BOSS_EVERY = 3, CAMP_CHANCE = .3;
 // Floors come in groups of BOSS_EVERY: the group's boss is drawn on its first floor and sets the theme.
 function zoneMeta(idx) {
   const floor = idx + 1, theme = THEMES[BOSSES[nextBoss(G.p)].theme];
-  return { theme, name: theme.zones[idx % BOSS_EVERY], level: floor, boss: floor % BOSS_EVERY === 0 };
+  return { theme, name: theme.zones[idx % BOSS_EVERY], biome: theme.name, level: floor, boss: floor % BOSS_EVERY === 0 };
 }
 
 // Shuffled bag: no boss comes back until all of them have been met.
@@ -76,7 +76,7 @@ function makeTown() {
   const z = emptyZone(26);
   // a round clearing in the woods, open to the night sky
   for (let y = 0; y < 26; y++) for (let x = 0; x < 26; x++) if (Math.hypot(x + .5 - 13, y + .5 - 13.5) < 8) z.map[y * 26 + x] = 1;
-  z.town = true; z.name = 'L\'Ultimo Fuoco';
+  z.town = true; z.name = 'L\'Ultimo Fuoco'; z.biome = 'Accampamento';
   z.theme = THEMES.camp; z.level = 1;
   z.start = { x: 13.5, y: 15.5 };
   // scenery; `solid` props block the tile they stand on
@@ -100,7 +100,7 @@ function makeTown() {
 function makeZone(idx) {
   const meta = zoneMeta(idx);
   const W = 72, z = emptyZone(W);
-  Object.assign(z, { idx, name: meta.name, level: meta.level, theme: meta.theme });
+  Object.assign(z, { idx, name: meta.name, biome: meta.biome, level: meta.level, theme: meta.theme });
   // stanze su una griglia 4x4, percorse con un cammino casuale
   const cell = 17, used = new Map();
   let cx = randi(0, 3), cy = 3;

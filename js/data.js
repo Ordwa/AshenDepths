@@ -138,7 +138,7 @@ const THEMES = {
     bg: ['#1d1a12', '#080704'], floor: ['#4a4436', '#524b3c'], wall: ['#b3a98c', '#7d745c', '#665e4a'], deco: 'bones', mark: '#d8d0b4', air: { color: '#cfc6a8', dy: 5, n: 18 } },
   ice:    { name: 'Abisso di Ghiaccio', zones: ['Grotte Gelate', 'Lago Immobile', 'Tela di Brina'], mobs: ['hound', 'hound', 'archer', 'skitter'],
     bg: ['#123248', '#050d16'], floor: ['#4d7289', '#57809a'], wall: ['#c4ecff', '#79b4d6', '#5c94b8'], deco: 'cracks', mark: '#d9f4ff', air: { color: '#ffffff', dy: 26, n: 60 } },
-  blood:  { name: 'Macello', zones: ['Gabbie', 'Ganci', 'Banco di Karg'], mobs: ['brute', 'raider', 'hound', 'bloat'],
+  blood:  { name: 'Gabbie', zones: ['Recinti Arrugginiti', 'Sala dei Ganci', 'Banco di Karg'], mobs: ['brute', 'raider', 'hound', 'bloat'],
     bg: ['#2a0808', '#0a0202'], floor: ['#3b2224', '#432628'], wall: ['#8c3a34', '#5e2522', '#4a1c1a'], deco: 'stains', mark: '#7d1410', air: { color: '#d0453a', dy: 40, n: 14 } },
   lava:   { name: 'Cuore del Vulcano', zones: ['Colate', 'Camera Magmatica', 'Fornace di Ignar'], mobs: ['bloat', 'cultist', 'brute', 'raider'],
     bg: ['#3a1202', '#100300'], floor: ['#241512', '#2b1915'], wall: ['#5a2a1c', '#3a1a12', '#2c130d'], deco: 'lava', mark: '#ff6a14', air: { color: '#ffb12a', dy: -34, n: 40 } },
