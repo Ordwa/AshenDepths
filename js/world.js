@@ -189,6 +189,7 @@ function makeTown() {
 function makeZone(idx) {
   const meta = zoneMeta(idx), w = G.p.world;
   const z = seeded(idx, () => generateFloor(idx, meta));
+  if (idx === 0 && inTutorial()) z.up = null; // the lesson starts here: no way back yet
   // ids follow the generation order, which the seed makes repeatable
   z.mobs.forEach((m, i) => m.id = i);
   z.nextId = SUMMONED; // monsters summoned later get their own numbers

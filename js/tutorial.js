@@ -42,6 +42,9 @@ const LESSONS = [
     text: () => 'In alto a sinistra: Mirel compra ciò che non usi, vende pozioni e dà incarichi; il deposito tiene al sicuro gli oggetti.' },
 ];
 
+// from the first step of a new game until the first guardian falls
+const inTutorial = () => !!G.p && !!G.p.tutorial && !G.p.bestiary.oldoak && !NET.home;
+
 const tutorialOn = () => G.mode === 'play' && !!G.p && !!G.p.tutorial && !G.p.tutorial.over && !!G.zone;
 
 function tutorialCard(lesson) {

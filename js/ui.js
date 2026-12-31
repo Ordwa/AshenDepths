@@ -588,7 +588,7 @@ function confirmGate(kind) {
   $('no').onclick = unpause;
 }
 
-function showDeath() {
-  screen(`<h1 style="color:#c33">SEI CADUTO</h1><button id="respawn">Torna all'accampamento</button>`);
-  $('respawn').onclick = () => { screen(''); G.mode = 'play'; enterTown(); };
+function showDeath(again) {
+  screen(`<h1 style="color:#c33">SEI CADUTO</h1><button id="respawn">${again ? 'Riprova' : "Torna all'accampamento"}</button>`);
+  $('respawn').onclick = () => { screen(''); G.mode = 'play'; if (!again) enterTown(); };
 }

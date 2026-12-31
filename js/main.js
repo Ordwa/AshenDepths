@@ -158,8 +158,11 @@ function die() {
   p.life = p.stats.maxLife * .25; p.mana = p.stats.maxMana * .25;
   if (openPanel) closePanel();
   sfx('die');
+  // in the tutorial you simply start it again, from where it began
+  const again = inTutorial();
+  if (again) { p.life = p.stats.maxLife; p.mana = p.stats.maxMana; enterFloor(0); }
   save();
-  showDeath();
+  showDeath(again);
 }
 
 // World step for a direction pushed on the stick. You go exactly where you push on screen.
