@@ -287,13 +287,34 @@ function showTitle() {
   $('importBtn').onclick = () => askImport(showTitle);
   const cont = $('contBtn');
   if (cont) cont.onclick = () => startGame(true);
-  $('newBtn').onclick = () => {
-    if (!loadSave()) return startGame(false);
-    screen(`<h2>Nuova partita?</h2><p>Il salvataggio verrà cancellato.</p><button id="yes">Sì, ricomincia</button><button id="no">Annulla</button>`);
-    $('yes').onclick = () => startGame(false);
-    $('no').onclick = showTitle;
-  };
+  $('newBtn').onclick = () => loadSave() ? showReset() : startGame(false);
 }
+
+// Character = gear, bag, coins and counters. World = how deep the dungeon run is and its bosses.
+const RESETS = {
+  hero: { label: 'Resetta il personaggio', warn: 'Perdi equipaggiamento, inventario e monete. Il dungeon resta al piano raggiunto.',
+    apply: s => ({ zoneIdx: s.zoneIdx, boss: s.boss, bossBag: s.bossBag, atCamp: true }) },
+  world: { label: 'Resetta il mondo', warn: 'Il dungeon ricomincia dal primo piano con boss rimescolati. Il personaggio resta com\'è.',
+    apply: s => ({ ...s, zoneIdx: 0, boss: null, bossBag: [], atCamp: true }) },
+  both: { label: 'Resetta entrambi', warn: 'Si cancella tutto e ricominci da zero.' },
+};
+function showReset() {
+  screen(`<h2>Nuova partita</h2><div class="menu">${Object.entries(RESETS).map(([k, r]) => `<button data-reset="${k}">${r.label}</button>`).join('')}
+    <button id="no">Annulla</button></div>`);
+  $('screen').querySelectorAll('[data-reset]').forEach(b => b.onclick = () => confirmReset(RESETS[b.dataset.reset]));
+  $('no').onclick = showTitle;
+}
+function confirmReset(r) {
+  screen(`<h2>${r.label}?</h2><p>${r.warn}</p><button id="yes">Sì, procedi</button><button id="no">Annulla</button>`);
+  $('yes').onclick = () => {
+    if (!r.apply) return startGame(false);
+    G.p = null;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(r.apply(loadSave()))); } catch (e) { /* not available */ }
+    startGame(true);
+  };
+  $('no').onclick = showReset;
+}
+
 function showPause() {
   if (GBC) return showGbcMenu();
   G.paused = true;

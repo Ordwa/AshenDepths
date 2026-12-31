@@ -2,7 +2,7 @@
 // Helpers, global state, character stats, saving.
 
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
-const VERSION = '1.1';
+const VERSION = '1.2';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
