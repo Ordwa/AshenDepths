@@ -59,10 +59,8 @@ function sfx(type) {
 // Items and monsters grow along the same curve, so upgrading gear keeps pace with the dungeon.
 const power = depth => Math.pow(1.08, depth - 1);
 const gearDepth = p => Object.keys(SLOTS).reduce((a, s) => a + (p.equip[s] ? p.equip[s].ilvl : 1), 0) / Object.keys(SLOTS).length;
-// copies of a skill on equipped items: 0 = the skill is not available
-const skillCopies = (id, p = G.p) => Object.values(p.equip).filter(it => it && it.skill === id).length;
-// the first skill of a class comes with the weapon, the others need an item (and the matching weapon)
-const hasSkill = (id, p = G.p) => id === CLASSES[p.cls].skills[0] || (CLASSES[p.cls].skills.includes(id) && skillCopies(id, p) > 0);
+// A weapon has a primary and a secondary attack. Equipped items only give passive bonuses.
+const hasSkill = (id, p = G.p) => CLASSES[p.cls].skills.slice(0, 2).includes(id);
 const classOfWeapon = slot => Object.keys(CLASSES).find(k => CLASSES[k].weapon === slot);
 const classOf = p => p.equip.weapon ? classOfWeapon(p.equip.weapon.slot) : 'none';
 
@@ -130,7 +128,7 @@ function skillInfo(id, p = G.p) {
   }
   let inc = v('dmgPct') + (sk.kind === 'spell' ? v('spellPct') : 0);
   if (sk.tags.includes('proj')) inc += v('projPct');
-  const more = (p.buff > 0 ? 1.35 : 1) * (1 + .25 * Math.max(0, skillCopies(id, p) - 1));
+  const more = p.buff > 0 ? 1.35 : 1;
   for (const k in d) d[k] *= Math.max(.1, 1 + (inc + v(k + 'Pct')) / 100) * more;
   const spd = sk.kind === 'attack' ? (w ? w.aps : 1.2) / 1.2 * (1 + v('atkSpeed') / 100) : 1 + v('castSpeed') / 100;
   return {

@@ -5,8 +5,8 @@
 
 const btnHeld = [false, false, false, false, false];
 const stick = { x: 0, y: 0 };
-const C_BUTTONS = [['left', '◀'], ['down', '▼'], ['right', '▶'], ['up', '▲']]; // abilità 1-4
-let gbcA = null, gbcC = [], navEl = null, navLayer = null, navRepeat = 0;
+const C_BUTTONS = [['left', '◀'], ['down', '▼'], ['right', '▶'], ['up', '▲']]; // no in-game action yet
+let gbcA = null, gbcZ = null, navEl = null, navLayer = null, navRepeat = 0;
 const navMemory = {};
 
 function autoAim() {
@@ -22,19 +22,12 @@ function autoAim() {
 function updateGbc() {
   if (!GBC || !gbcA) return;
   const p = G.p;
-  const skills = CLASSES[p.cls].skills;
-  for (let i = 0; i < 5; i++) {
-    const s = skills[i], el = i ? gbcC[i] : gbcA, info = s && skillInfo(s), owned = !!s && hasSkill(s);
-    el.classList.toggle('nomana', owned && info.cost > p.mana);
-    el.querySelector('.cd').style.height = (owned && p.cds[s] > 0 && info.cd ? p.cds[s] / info.cd * 100 : 0) + '%';
-    if (i) {
-      el.querySelector('.ico').textContent = owned ? SKILLS[s].icon : '';
-      // same information on the small cross in the display
-      const cell = document.querySelector('#dmap .' + C_BUTTONS[i - 1][0]);
-      cell.textContent = owned ? SKILLS[s].icon : '';
-      cell.classList.toggle('off', owned && (info.cost > p.mana || p.cds[s] > 0));
-    }
-  }
+  // A = primary attack of the weapon, Z = secondary
+  [gbcA, gbcZ].forEach((el, i) => {
+    const s = CLASSES[p.cls].skills[i], info = s && skillInfo(s);
+    el.classList.toggle('nomana', !!s && info.cost > p.mana);
+    el.querySelector('.cd').style.height = (s && p.cds[s] > 0 && info.cd ? p.cds[s] / info.cd * 100 : 0) + '%';
+  });
 }
 
 // ---------- Navigazione dei menu ----------
@@ -65,8 +58,10 @@ function setFocus(el) {
 // Richiamata a ogni cambio dei menu: tiene sempre una voce selezionata
 function navSync() {
   const layer = menuLayer();
+  // during play the menus sit on the right and the camera makes room for them
+  document.body.classList.toggle('side-open', !!layer && G.mode === 'play');
   if (!layer) { setFocus(null); navLayer = null; return; }
-  releaseAll();
+  releaseActions();
   const items = navItems(layer);
   const same = navLayer && navLayer.key === layer.key;
   navLayer = layer;
@@ -118,9 +113,14 @@ function navBack() {
 }
 
 // ---------- Comandi ----------
-function releaseAll() {
+// attack and dodge stop when a menu opens; walking does not
+function releaseActions() {
   btnHeld.fill(false);
-  keys.w = keys.a = keys.s = keys.d = keys[' '] = false;
+  keys[' '] = false;
+}
+function releaseAll() {
+  releaseActions();
+  keys.w = keys.a = keys.s = keys.d = false;
   resetStick();
 }
 
@@ -156,7 +156,9 @@ function holdButton(el, down, up) {
   return () => pid;
 }
 
-const playing = () => G.mode === 'play' && !G.paused && !openPanel;
+// no menu open: A, B and the arrows act in the world. Walking only needs to be in game.
+const menuOpen = () => !!openPanel || !!$('screen').firstChild;
+const playing = () => G.mode === 'play' && !menuOpen();
 
 function setupDpad() {
   const pad = $('dpad');
@@ -190,17 +192,17 @@ function setupGbc() {
     <div id="stick"><div class="knob"></div></div>
     <div id="dpad"><i class="h"></i><i class="v"></i><span class="up">▲</span><span class="down-a">▼</span><span class="left">◀</span><span class="right">▶</span></div>
     <div class="round menu-btn" id="menuBtn"></div><label class="l-menu">MENU</label>
-    <div class="btn z">Z</div>
+    <div class="btn z">Z<div class="cd"></div></div>
     <div class="btn b">B</div>
     <div class="btn a">A<div class="cd"></div></div>
-    ${C_BUTTONS.map(([d, arrow], k) => `<div class="btn c c-${d}" data-slot="${k + 1}">${arrow}<span class="ico"></span><div class="cd"></div></div>`).join('')}
+    ${C_BUTTONS.map(([d, arrow]) => `<div class="btn c c-${d}" data-arrow="${d}">${arrow}</div>`).join('')}
   </div>`;
   document.body.appendChild(con);
 
   // levetta analogica: la manopola segue il dito, la direzione è libera a 360°
   const base = $('stick');
   const steer = e => {
-    if (!playing()) return resetStick();
+    if (G.mode !== 'play') return resetStick();
     const r = base.getBoundingClientRect();
     const dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
     const d = Math.hypot(dx, dy), max = r.width * .28, k = d > max ? max / d : 1;
@@ -230,20 +232,15 @@ function setupGbc() {
     if (navLayer) return navBack();
     if (playing()) keys[' '] = true;
   }, () => keys[' '] = false);
-  // Z opens and closes the inventory
-  holdButton(con.querySelector('.btn.z'), () => {
-    if (openPanel === 'inv') return closePanel();
-    if (playing()) { releaseAll(); togglePanel('inv'); }
-  });
-  con.querySelectorAll('[data-slot]').forEach(el => {
-    const i = +el.dataset.slot;
-    gbcC[i] = el;
-    holdButton(el, () => { if (playing()) btnHeld[i] = true; }, () => btnHeld[i] = false);
-  });
+  gbcZ = con.querySelector('.btn.z');
+  holdButton(gbcZ, () => { if (playing() && !G.zone.town) btnHeld[1] = true; }, () => btnHeld[1] = false);
+  // the arrows only move through menus for now
+  con.querySelectorAll('[data-arrow]').forEach(el => holdButton(el, () => {
+    if (navLayer) navMove(...{ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[el.dataset.arrow]);
+  }));
   holdButton($('menuBtn'), () => {
     if (G.mode !== 'play') return;
-    releaseAll();
-    if (openPanel) closePanel(); else if (G.paused) unpause(); else showPause();
+    if (openPanel) closePanel(); else if ($('screen').firstChild) unpause(); else showPause();
   });
   const watch = new MutationObserver(navSync);
   watch.observe($('screen'), { childList: true, subtree: true });
@@ -258,6 +255,6 @@ document.addEventListener('visibilitychange', () => {
   releaseAll();
   clearTimeout(navRepeat);
   save();
-  if (G.mode === 'play' && !G.paused && !openPanel) showPause();
+  if (playing()) showPause();
 });
 window.addEventListener('pagehide', save);

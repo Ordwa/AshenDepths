@@ -5,7 +5,7 @@ Action RPG isometrico da browser, ispirato al genere di Diablo e Path of Exile 2
 **Per giocare:** doppio clic su `index.html` (Chrome, Edge o Firefox).
 
 ## iPhone (in verticale)
-Su un telefono il gioco diventa una console portatile: levetta per muoverti, **A** attacca / raccoglie / parla, **B** schiva, **Z** apre l'inventario (dove si usano bende, ampolle ed elisir), le quattro frecce nere usano le abilità, **MENU** apre il menu (la minimappa si attiva dalle impostazioni). Lo schermo non si tocca: nei menu ci si muove con la croce (**A** conferma, **B** torna indietro). La mira è automatica.
+Su un telefono il gioco diventa una console portatile: levetta per muoverti, **A** attacca / raccoglie / parla, **B** schiva, **Z** usa l'attacco secondario dell'arma, **MENU** contiene l'inventario (dove si usano bende, ampolle ed elisir); le quattro frecce nere per ora muovono solo nei menu, **MENU** apre il menu (la minimappa si attiva dalle impostazioni). Lo schermo non si tocca: nei menu ci si muove con la croce (**A** conferma, **B** torna indietro). La mira è automatica.
 Per usarlo sull'iPhone i file vanno messi online. Per provarlo su PC: `index.html?gbc`.
 
 ## Comandi (PC)
@@ -21,7 +21,7 @@ Per usarlo sull'iPhone i file vanno messi online. Per provarlo su PC: `index.htm
 | M, Esc | audio, pausa |
 
 ## Cosa c'è
-- Nessuna scelta iniziale: parti all'accampamento e prendi Spada (Guerriero), Bastone (Mago) o Arco (Arciere). L'arma in mano decide gli attacchi; le statistiche sono uguali per tutti e crescono solo con gli oggetti (la destrezza allunga la schivata). L'attacco base viene dall'arma; le altre 4 abilità si ottengono equipaggiando oggetti che le contengono (due copie: +25% danno)
+- Nessuna scelta iniziale: parti all'accampamento e prendi Spada (Guerriero), Bastone (Mago) o Arco (Arciere). L'arma in mano decide gli attacchi; le statistiche sono uguali per tutti e crescono solo con gli oggetti (la destrezza allunga la schivata). Ogni arma ha un attacco primario e uno secondario; gli oggetti indossati danno solo bonus passivi
 - Niente livelli: si diventa più forti solo con oggetti trovati sempre più in profondità
 - Oggetti normali / magici / rari / unici
 - Un dungeon procedurale senza fine, con un boss ogni 3 piani (8 boss, in ordine casuale); i 3 piani prendono il tema del loro boss

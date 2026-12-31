@@ -43,10 +43,8 @@ body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; top: calc(
 .btn.b { --x: 65; --y: 71; --s: 17; background: #2a9c48; box-shadow: 0 4px 0 #11521f; }
 .btn.z { --x: 80; --y: 54; --s: 17; background: #7b35b8; box-shadow: 0 4px 0 #3c1261; }
 .btn.c { --s: 15.5; background: #17151d; box-shadow: 0 4px 0 #08070c; color: #9d97b3; font-size: calc(var(--u) * 5); }
-.btn.c .ico { position: absolute; right: 8%; bottom: 8%; font-size: calc(var(--u) * 4.2); }
 .btn.c-up { --x: 77; --y: 8; } .btn.c-left { --x: 64; --y: 21; } .btn.c-right { --x: 90; --y: 21; } .btn.c-down { --x: 77; --y: 34; }
 .btn .cd { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0,0,0,.65); pointer-events: none; }
-.btn.c .cd { background: rgba(120,110,160,.5); }
 .btn.nomana { filter: saturate(.2) brightness(.7); }
 #console .down { filter: brightness(1.6); transform: translateY(2px); }
 #console #stick.down, #console #dpad.down { filter: none; transform: none; }
@@ -82,13 +80,20 @@ body.gbc .bar { height: 9px; }
 body.gbc #log { left: 10px; bottom: 70px; font-size: 11px; max-width: 80%; }
 
 /* pannelli e schermate dentro lo schermo */
-body.gbc #panel { inset: 0; transform: none; max-width: none; max-height: none; border: none; border-radius: 0; padding: 8px; }
-body.gbc #panel .head { position: sticky; top: -8px; background: #120f16; z-index: 2; padding: 6px 0; margin-bottom: 6px; gap: 8px; }
-body.gbc #panel h2 { font-size: 17px; }
+/* in game, menus open in a column on the right and the world stays visible */
+body.gbc #panel { top: 0; bottom: 0; right: 0; left: auto; width: 60%; transform: none; max-width: none; max-height: none; border: none; border-left: 2px solid #6b5a3e; border-radius: 0; padding: 6px; }
+body.gbc #panel .head { position: sticky; top: -6px; background: #120f16; z-index: 2; padding: 4px 0; margin-bottom: 5px; gap: 6px; }
+body.gbc #panel h2 { font-size: 13px; letter-spacing: 0; }
+body.gbc #panel button, body.gbc #screen.side button { font-size: 11px; padding: 5px 6px; }
+body.gbc .stats { min-width: 0; font-size: 11px; }
+body.gbc .tip { min-width: 0; padding: 6px 8px; font-size: 11px; }
+body.gbc .gold { font-size: 11px; }
+body.gbc #screen.side { left: auto; width: 56%; padding: 8px; gap: 6px; background: rgba(14,12,18,.96); border-left: 2px solid #6b5a3e; font-size: 11px; }
+body.gbc #screen.side h2 { font-size: 15px; }
 body.gbc .cols { flex-direction: column; gap: 10px; }
 body.gbc .cols > div:last-child { width: auto; }
-body.gbc .equip { grid-template-columns: repeat(5, 1fr); }
-body.gbc .grid { grid-template-columns: repeat(6, 1fr); }
+body.gbc .equip { grid-template-columns: repeat(3, 1fr); }
+body.gbc .grid { grid-template-columns: repeat(4, 1fr); }
 body.gbc .cell, body.gbc .equip .cell { width: auto; height: auto; aspect-ratio: 1; font-size: 22px; }
 body.gbc .shop button { font-size: 12px; }
 body.gbc .hint { font-size: 11px; }
@@ -102,7 +107,7 @@ body.gbc .class { width: auto; padding: 8px 10px; display: flex; gap: 12px; alig
 body.gbc .class .ico { font-size: 26px; }
 body.gbc .help { font-size: 12px; }
 
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 80%; overflow: auto; background: #0e0c12; border-top: 2px solid #c9a45c; padding: 8px; z-index: 4; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.sheet { position: fixed; left: 40%; right: 0; bottom: 0; max-height: 80%; overflow: auto; background: #0e0c12; border-top: 2px solid #c9a45c; padding: 8px; z-index: 4; display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .sheet .tip { width: 100%; max-width: none; }
 .sheet .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .menu { display: grid; grid-template-columns: 1fr; gap: 6px; width: 100%; max-width: 240px; }

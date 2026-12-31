@@ -229,8 +229,11 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000);
   last = now;
   if (G.mode === 'play' && !G.paused) {
-    // i pannelli mettono in pausa il mondo
-    if (!openPanel) update(dt);
+    // on the phone menus do not stop the world; with a keyboard panels still do
+    if (GBC || !openPanel) update(dt);
+    if (G.mode !== 'play') return requestAnimationFrame(frame);
+    // walking away from the merchant ends the trade
+    if (openPanel === 'vendor' && !G.zone.npcs.some(n => n.type === 'vendor' && dist(n, G.p) < 2.6)) closePanel();
     hudT -= dt; saveT += dt;
     if (hudT <= 0) { hudT = .08; updateHud(); updateGbc(); drawMinimap(); }
     if (saveT > 15) { saveT = 0; save(); }

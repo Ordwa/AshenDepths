@@ -14,7 +14,7 @@ function log(msg, cls = '') {
 let hudSkills = [];
 function buildHud() {
   const c = CLASSES[G.p.cls];
-  $('skillbar').innerHTML = c.skills.map((s, i) => `<div class="slot" data-skill="${s}"><span>${SKILLS[s].icon}</span><span class="key">${SKILL_KEYS[i]}</span><div class="cd"></div></div>`).join('');
+  $('skillbar').innerHTML = c.skills.slice(0, 2).map((s, i) => `<div class="slot" data-skill="${s}"><span>${SKILLS[s].icon}</span><span class="key">${SKILL_KEYS[i]}</span><div class="cd"></div></div>`).join('');
   hudSkills = [...$('skillbar').children];
   hudSkills.forEach(el => {
     el.onmousemove = e => showTip(skillTip(el.dataset.skill), e);
@@ -35,7 +35,7 @@ function updateHud() {
   $('statusText').textContent = `🪙 ${p.gold}`;
   $('zoneName').textContent = z.biome;
   $('zoneSub').textContent = z.name;
-  CLASSES[p.cls].skills.forEach((s, i) => {
+  CLASSES[p.cls].skills.slice(0, 2).forEach((s, i) => {
     const el = hudSkills[i], info = skillInfo(s);
     const owned = hasSkill(s);
     el.classList.toggle('locked', !owned);
@@ -65,11 +65,6 @@ function itemTip(it, title = '') {
   let h = `<div class="tip">${title ? `<div class="sub">${title}</div>` : ''}<div class="name r-${it.rarity}">${esc(it.name)}</div>`;
   if (it.name !== it.base) h += `<div class="r-${it.rarity}">${esc(it.base)}</div>`;
   h += `<div class="sub">${SLOTS[it.slot === 'ring' ? 'ring1' : WPN.includes(it.slot) ? 'weapon' : it.slot]}</div><hr>`;
-  if (it.skill) {
-    const owner = Object.values(CLASSES).find(c => c.skills.includes(it.skill));
-    const ready = CLASSES[G.p.cls].skills.includes(it.skill);
-    h += `<div class="${ready ? 'up' : 'down'}">Abilità: ${SKILLS[it.skill].icon} ${SKILLS[it.skill].name}${ready ? '' : ` (serve ${{ sword: 'la spada', staff: 'il bastone', bow: 'l\'arco' }[owner.weapon]})`}</div>`;
-  }
   if (it.dmg) h += `<div>Danno ${it.dmg[0]}–${it.dmg[1]} · ${it.aps} att/s</div>`;
   for (const k in it.imp) h += `<div class="imp">${statLine(k, it.imp[k])}</div>`;
   if (modCount(it)) h += '<hr>';
@@ -119,7 +114,7 @@ function equipSlotFor(it) {
 function renderInventory() {
   const p = G.p, st = p.stats;
   const cell = (it, attrs, label = '') => it
-    ? `<div class="cell ${it.rarity} ${''}" ${attrs}>${itemIcon(it)}${it.skill ? `<i class="gives">${SKILLS[it.skill].icon}</i>` : ''}</div>`
+    ? `<div class="cell ${it.rarity} ${''}" ${attrs}>${itemIcon(it)}</div>`
     : `<div class="cell" ${attrs}><small>${label}</small></div>`;
   const equip = Object.entries(SLOTS).map(([s, n]) => cell(p.equip[s], `data-eq="${s}"`, n)).join('');
   let grid = '';
@@ -252,7 +247,11 @@ const HELP = `<div class="help">
 function renderHelp() { panelShell('Comandi', HELP + '<p class="hint">Le aree rosse a terra stanno per esplodere: schivale.</p>'); }
 
 // ---------- Schermate ----------
-function screen(html) { $('screen').innerHTML = html; hideTip(); }
+function screen(html) {
+  $('screen').classList.toggle('side', GBC && G.mode === 'play');
+  $('screen').innerHTML = html;
+  hideTip();
+}
 
 function showTitle() {
   G.mode = 'menu';
@@ -274,17 +273,18 @@ function showTitle() {
   };
 }
 function showPause() {
-  G.paused = true;
   if (GBC) return showGbcMenu();
+  G.paused = true;
   screen(`<h2>Pausa</h2><button id="resume">Riprendi</button><button id="toTitle">Menu principale</button>${HELP}`);
   $('resume').onclick = unpause;
   $('toTitle').onclick = () => { save(); G.paused = false; showTitle(); };
 }
 function showGbcMenu() {
   screen(`<h2>Menu</h2><div class="menu">
-    <button id="resume">Riprendi</button><button id="stats">Statistiche</button>
+    <button id="resume">Riprendi</button><button id="inventory">Inventario</button><button id="stats">Statistiche</button>
     <button id="options">Impostazioni</button><button id="toTitle">Menu principale</button></div>`);
   $('resume').onclick = unpause;
+  $('inventory').onclick = () => { unpause(); togglePanel('inv'); panelFromMenu = true; };
   $('stats').onclick = () => { unpause(); togglePanel('stats'); panelFromMenu = true; };
   $('options').onclick = showOptions;
   $('toTitle').onclick = () => { save(); G.paused = false; showTitle(); };
