@@ -206,7 +206,7 @@ function update(dt) {
   const weak = debuff();
   p.life = Math.min(st.maxLife, p.life + st.lifeRegen * dt);
   p.mana = Math.min(st.maxMana, p.mana + st.manaRegenPs * (weak === 'forge' ? .5 : 1) * dt);
-  if (weak === 'swamp') p.life = Math.max(1, p.life - st.maxLife * .012 * dt);
+  if (weak === 'swamp' && !G.god) p.life = Math.max(1, p.life - st.maxLife * .012 * dt);
   if (p.hurtT <= 0) p.es = Math.min(st.maxEs, p.es + st.maxEs * .25 * dt);
 
   // movimento

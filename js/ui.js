@@ -424,8 +424,21 @@ function showOptions() {
   screen(`<h2>Impostazioni</h2><div class="menu">
     ${Object.entries(VOLUME_LABELS).map(([k, label]) => `<button data-vol="${k}">${label}: ◀ ${OPTIONS[k]} ▶</button>`).join('')}
     ${Object.entries(OPTION_LABELS).map(([k, label]) => `<button data-opt="${k}">${label}: ${OPTIONS[k] ? 'sì' : 'no'}</button>`).join('')}
+    <button id="godBtn">God Mode: ${G.god ? 'sì' : 'no'}</button>
     <button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>
     <button id="back">Indietro</button></div>`);
+  // immortality for testing: the password is asked to turn it on; it lasts until the page is reloaded
+  $('godBtn').onclick = () => {
+    if (G.god) G.god = false;
+    else {
+      const typed = window.prompt('Password per la God Mode:');
+      if (typed === null) return;
+      if (typed.trim() !== GOD_PASSWORD) return log('Password errata.', 'down');
+      G.god = true;
+      log('God Mode attiva: sei immortale.', 'up');
+    }
+    showOptions();
+  };
   $('exportBtn').onclick = () => showExport(showOptions);
   $('importBtn').onclick = () => askImport(showOptions);
   // A raises the volume and wraps around; left and right on the d-pad adjust it

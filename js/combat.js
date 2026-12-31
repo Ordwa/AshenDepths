@@ -69,7 +69,7 @@ function killMob(m) {
 // ---------- Danno al giocatore ----------
 function hurtPlayer(amount, elem = 'phys', isAttack = false, source = null) {
   const p = G.p, st = p.stats;
-  if (p.inv_t > 0 || G.mode !== 'play') return;
+  if (G.god || p.inv_t > 0 || G.mode !== 'play') return;
   if (isAttack) {
     const ev = st.evasion / (st.evasion + 120 + 20 * G.zone.level);
     if (Math.random() < Math.min(.6, ev)) { floatText(p.x, p.y, 'evitato', '#9be89b'); return; }
