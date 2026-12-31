@@ -130,19 +130,33 @@ function renderCraft() {
 // ---------- Trees to fell ----------
 const WOODY = { forest: true, swamp: true };
 const TREES_PER_FLOOR = 6, CHOP_TIME = 1.8, FALL = .7;
-// always the same places on the same floor: chosen from the map itself, away from doors and stairs
+// Trees grow against the sides of the rooms, never in the open nor across a way through. The two
+// far sides come first: there the hero is never hidden behind them.
+// Always the same places on the same floor: they are chosen from the map itself.
 function treesOf(z) {
   if (!z || z.town || !WOODY[z.themeKey] || NET.home) return [];
   if (z.trees) return z.trees;
-  const open = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (z.map[(y + dy) * z.w + x + dx] !== 1) return false; return true; };
+  const at = (x, y) => z.map[y * z.w + x];
   const spots = [];
-  for (let y = 2; y < z.w - 2; y++) for (let x = 2; x < z.w - 2; x++) if (open(x, y)) spots.push({ x: x + .5, y: y + .5, k: noise(x * 7 + z.idx * 31, y * 13 + 5) });
+  for (const r of z.rooms) {
+    const sides = [
+      { far: true, dx: -1, dy: 0, tiles: Array.from({ length: r.h }, (_, i) => [r.x, r.y + i]) },
+      { far: true, dx: 0, dy: -1, tiles: Array.from({ length: r.w }, (_, i) => [r.x + i, r.y]) },
+      { far: false, dx: 1, dy: 0, tiles: Array.from({ length: r.h }, (_, i) => [r.x + r.w - 1, r.y + i]) },
+      { far: false, dx: 0, dy: 1, tiles: Array.from({ length: r.w }, (_, i) => [r.x + i, r.y + r.h - 1]) },
+    ];
+    for (const { far, dx, dy, tiles } of sides) for (const [x, y] of tiles) {
+      // wall behind it and behind its two neighbours: no corridor or door opens here
+      const solid = [-1, 0, 1].every(k => at(x + Math.abs(dy) * k, y + Math.abs(dx) * k) === 1 && at(x + dx + Math.abs(dy) * k, y + dy + Math.abs(dx) * k) === 0);
+      if (solid) spots.push({ x: x + .5, y: y + .5, k: noise(x * 7 + z.idx * 31, y * 13 + 5) + (far ? 0 : 1) });
+    }
+  }
   spots.sort((a, b) => a.k - b.k);
-  const avoid = [z.start, z.exit, ...z.npcs];
+  const avoid = [z.start, z.exit, ...z.npcs.filter(n => n.type !== 'goblin')];
   z.trees = [];
   for (const s of spots) {
     if (z.trees.length >= TREES_PER_FLOOR) break;
-    if (avoid.some(o => o && dist(o, s) < 5) || z.trees.some(t => dist(t, s) < 5)) continue;
+    if (avoid.some(o => o && dist(o, s) < 2.5) || z.trees.some(t => dist(t, s) < 4)) continue;
     z.trees.push({ x: s.x, y: s.y, i: z.trees.length, tree: true });
   }
   return z.trees;

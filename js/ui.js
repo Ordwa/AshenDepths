@@ -375,7 +375,7 @@ function journalBiomes() {
   const p = G.p, known = BIOMES().filter(k => p.biomes?.[k]).length;
   const card = key => p.biomes?.[key]
     ? `<button class="biome" data-biome="${key}" style="border-top-color:${THEMES[key].mark}"><b>${THEMES[key].name}</b>${biomePics(key)}</button>`
-    : `<button class="biome unknown" data-biome="${key}"><b>???</b>${biomePics(key)}</button>`;
+    : `<button class="biome unknown" data-biome="${key}"><b>???</b></button>`;
   return `<h3>Biomi esplorati: ${known} di ${BIOMES().length}</h3><div class="biomes">${BIOMES().map(card).join('')}</div>`;
 }
 // a creature never beaten is only a black shape
@@ -445,7 +445,7 @@ function questCard(q, buttons) {
 function renderQuest() {
   const q = G.p.quest;
   offerSideQuest();
-  panelShell('Incarichi', `${questCard(q, false)}${sideQuestCard(false)}<div class="hint">Incarichi consegnati: ${q.i}</div>`);
+  panelShell('Incarichi', `${questCard(q, false)}${sideQuestCard(false)}${goblinCards()}<div class="hint">Incarichi consegnati: ${q.i}</div>`);
 }
 
 // Mirel's counter has three pages.
@@ -538,8 +538,7 @@ function buySheet({ icon, name, desc, price, room, buy }) {
   let n = Math.min(1, max);
   const why = room < 1 ? 'Borsa piena.' : p.gold < price ? 'Non hai abbastanza monete.' : '';
   openSheet(`<div class="tip"><div class="name">${icon} ${name}</div><div class="sub">${desc}</div></div>
-    ${max ? `<div class="qty"><button id="lessBtn">−</button><button id="qtyBtn"></button><button id="moreBtn">+</button></div>
-    <div class="hint">Massimo ${max} · ${onDesk() ? `${keyName('left')} o ${keyName('right')} per cambiare` : 'levetta a destra o sinistra per cambiare'}</div>` : `<div class="down">${why}</div>`}
+    ${max ? `<div class="qty"><button id="lessBtn">−</button><button id="qtyBtn"></button><button id="moreBtn">+</button></div>` : `<div class="down">${why}</div>`}
     <div class="acts">${max ? '<button data-a="buy" id="buyBtn"></button>' : ''}<button data-a="x">Annulla</button></div>`, data => {
     if (data.a !== 'buy' || n < 1 || p.gold < n * price) return;
     p.gold -= n * price; buy(n); sfx('coin'); save(); renderPanel();
@@ -667,7 +666,7 @@ function toggleGod() {
       G.p.godKey = true;
     }
     G.god = G.p.god = true; // remembered with the character
-    log('God Mode attiva: sei immortale e più veloce.', 'up');
+    log('God Mode attiva: immortale, veloce, danni x10, nessuna ricarica.', 'up');
   }
   save();
 }
@@ -728,7 +727,7 @@ function confirmGate(kind) {
   const s = SUPPLIES[kind];
   const what = s.gate === 'rebuild'
     ? 'Il dungeon verrà generato da capo: piani nuovi, forzieri e santuari nuovi. Il tuo portale svanisce. Il deposito resta.'
-    : 'Tutti i mostri, guardiani compresi, ricompaiono in ogni piano. I piani restano come sono.';
+    : 'Tutti i mostri, guardiani compresi, e i materiali raccolti ricompaiono in ogni piano. I piani restano come sono.';
   screen(`<h2>${s.icon} ${s.name}</h2><p>${what}</p><button id="yes">Usa</button><button id="no">Annulla</button>`);
   $('yes').onclick = () => { unpause(); applyGate(kind); };
   $('no').onclick = unpause;

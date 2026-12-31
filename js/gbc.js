@@ -41,6 +41,8 @@ function updateGbc() {
   if (m && m.supply) {
     const s = SUPPLIES[m.supply], n = p.supplies[m.supply] || 0;
     icon = s.icon; count = s.unique ? '' : n; off = !n;
+    const left = p.cds['use:' + m.supply] || 0;
+    if (left > 0 && s.cd && !G.god) wait = `<u style="--k:${Math.ceil(left / s.cd * 72) / 72}"></u><em>${Math.ceil(left)}</em>`;
   } else if (m && m.skill) {
     const info = skillInfo(m.skill);
     icon = SKILLS[m.skill].icon; off = !hasSkill(m.skill) || info.cost > p.mana;

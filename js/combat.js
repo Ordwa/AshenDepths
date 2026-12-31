@@ -20,7 +20,7 @@ function hitMob(m, info, scale = 1) {
   const p = G.p;
   // a guest reports the blow to the host, who decides what it does
   if (NET.home && !G.remote) {
-    if (G.god) scale *= 2;
+    if (G.god) scale *= GOD_DAMAGE;
     scale *= masteryOf(m);
     const d = info.dmg, total = (d.phys + d.fire + d.cold + d.light) * scale;
     netSend({ t: 'hit', id: m.id, dmg: d, crit: info.crit, critMult: info.critMult, stun: info.stun, freeze: info.freeze, scale: scale * (debuff() === 'bones' ? .8 : 1) });
@@ -31,7 +31,7 @@ function hitMob(m, info, scale = 1) {
     return;
   }
   const crit = Math.random() < info.crit;
-  let k = scale * (G.god && !G.remote ? 2 : 1) * (crit ? info.critMult : 1) * rand(.85, 1.15) * (m.shock > 0 ? 1.25 : 1) * (!G.remote && debuff() === 'bones' ? .8 : 1) * (!G.remote ? masteryOf(m) : 1);
+  let k = scale * (G.god && !G.remote ? GOD_DAMAGE : 1) * (crit ? info.critMult : 1) * rand(.85, 1.15) * (m.shock > 0 ? 1.25 : 1) * (!G.remote && debuff() === 'bones' ? .8 : 1) * (!G.remote ? masteryOf(m) : 1);
   if (hosting()) k /= 1 + .6 * (playersOn(G.zone) - 1); // several against one monster: it lasts longer
   if (m.mods.includes('armored')) k *= .65;
   const d = info.dmg;
@@ -71,6 +71,8 @@ function killMob(m) {
     p.bestiary[kind] = (p.bestiary[kind] || 0) + 1;
     p.life = Math.min(p.stats.maxLife, p.life + (p.stats.lifeOnKill || 0));
     questEvent('kill', m);
+    const job = goblins()[z.idx];
+    if (job && job !== 'paid') job.n = Math.min(job.max, job.n + 1);
   }
   if (hosting()) sendToMap(z, { t: 'kill', type: m.type, rank: m.rank, boss: m.def.id, x: m.x, y: m.y });
   if (m.rank !== 'boss') { sfx('kill'); ring(m.x, m.y, m.r + .5, m.color, .22); }
@@ -120,13 +122,13 @@ const useSkill = (slot, target) => useAbility(slot ? secondary() : CLASSES[G.p.c
 
 function useAbility(id, target) {
   const p = G.p;
-  if (!id || !hasSkill(id) || p.act || p.roll || (p.cds[id] || 0) > 0) return false;
+  if (!id || !hasSkill(id) || p.act || p.roll || (!G.god && (p.cds[id] || 0) > 0)) return false;
   const info = skillInfo(id);
   if (!G.god) {
     if (info.cost > p.mana) return false;
     p.mana -= info.cost;
   }
-  if (info.cd) p.cds[id] = info.cd;
+  if (info.cd && !G.god) p.cds[id] = info.cd;
   p.face = Math.atan2(target.y - p.y, target.x - p.x);
   if (otherIn(G.zone)) netSend({ t: 'cast', skill: id, x: p.x, y: p.y, tx: target.x, ty: target.y });
   p.act = { t: info.time, max: info.time, mobile: info.sk.mobile };
@@ -196,11 +198,24 @@ function castSkill(info, target, scale) {
     case 'rain': { const c = at(10); for (let i = 0; i < 6; i++) later(c, .3 + i * .32, info.radius, '#cfe0a0', { quiet: true }); sfx('cast'); break; }
     case 'vault': {
       boom(p, info.radius, '#8fdcff'); burst(p.x, p.y, '#cdefff', 18);
-      for (let i = 0; i < 12; i++) moveBody(p, -Math.cos(ang) * .4, -Math.sin(ang) * .4);
-      p.inv_t = Math.max(p.inv_t, .3); sfx('dodge'); break;
+      // the blast stays where the hero stood; the hero flies out of it (see stepLeap)
+      if (!info.ghost) { p.leap = { t: 0, dx: -Math.cos(ang), dy: -Math.sin(ang) }; p.act = { t: LEAP.time, max: LEAP.time }; p.inv_t = Math.max(p.inv_t, LEAP.time + .1); }
+      sfx('boom'); sfx('dodge'); break;
     }
   }
 }
+
+// Balzo di Brina: an arc backwards, long enough to be followed with the eye
+const LEAP = { time: .55, length: 4.8, height: 46 };
+function stepLeap(dt) {
+  const p = G.p, l = p.leap;
+  if (!l) return;
+  const step = Math.min(dt, LEAP.time - l.t) / LEAP.time * LEAP.length;
+  moveBody(p, l.dx * step, l.dy * step);
+  l.t += dt;
+  if (l.t >= LEAP.time) { p.leap = null; ring(p.x, p.y, 1.1, '#d8f4ff', .35); burst(p.x, p.y, '#eefaff', 14); sfx('step'); }
+}
+const leapHeight = p => p.leap ? Math.sin(Math.PI * Math.min(1, p.leap.t / LEAP.time)) * LEAP.height : 0;
 
 // Dexterity from items makes the roll longer and ready again sooner.
 const rollPower = () => 1 + clamp((G.p.stats.dex - BASE_STATS.dex) * .012, 0, .6);
@@ -216,7 +231,7 @@ function dodgeRoll(dx, dy) {
   const style = p.equip.weapon ? { staff: 'blink', bow: 'gust' }[p.equip.weapon.slot] || 'roll' : 'roll';
   p.roll = { t: .28, dx, dy, speed: 11 * power * (hasRelic('vaelith') ? 1.6 : 1), spin: isoX(dx, dy) < -1 ? -1 : 1, style, from: { x: p.x, y: p.y } };
   if (style === 'blink') { ring(p.x, p.y, 1, '#8fd8ff', .3); burst(p.x, p.y, '#bfeaff', 14); }
-  p.rollCd = .75 / power * (debuff() === 'storm' ? 1.6 : 1); p.inv_t = Math.max(p.inv_t, .32); p.act = null;
+  p.rollCd = G.god ? 0 : .75 / power * (debuff() === 'storm' ? 1.6 : 1); p.inv_t = Math.max(p.inv_t, .32); p.act = null;
   p.face = Math.atan2(dy, dx);
   sfx({ roll: 'dodge', blink: 'blink', gust: 'wind' }[style]);
   relicsOnDodge();

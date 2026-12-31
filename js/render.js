@@ -117,7 +117,7 @@ function stepping(p) {
 }
 
 function drawPlayer(p = G.p) {
-  const [sx, sy] = scr(p.x, p.y);
+  let [sx, sy] = scr(p.x, p.y);
   shadow(p.x, p.y, .4);
   if (p.buff > 0) { ctx.strokeStyle = '#ff7a3a'; ctx.lineWidth = U; groundEllipse(p.x, p.y, .65); ctx.stroke(); }
   // facing as seen on screen
@@ -126,6 +126,16 @@ function drawPlayer(p = G.p) {
   const walking = stepping(p) && !p.sitting, phase = Math.floor(G.t * (p.running ? 13 : 8)) % 4;
   const legs = walking ? [1, 0, 2, 0][phase] : 0;
   const img = heroSprite(p.cls, back, legs);
+  if (p.leap) { // in the air: fading images trail behind, the shadow stays on the floor
+    const k = Math.min(1, p.leap.t / LEAP.time);
+    for (let i = 4; i >= 1; i--) {
+      const q = k - i * .09;
+      if (q < 0) continue;
+      const [gx, gy] = scr(p.x - p.leap.dx * (k - q) * LEAP.length, p.y - p.leap.dy * (k - q) * LEAP.length);
+      blit(tinted(img, '#8fdcff'), gx, gy - Math.sin(Math.PI * q) * LEAP.height, { flip, lift: 2, alpha: .5 - i * .09 });
+    }
+    sy -= leapHeight(p);
+  }
   // a soft bob when walking, slow breathing when still
   const bob = walking ? (phase % 2 ? 0 : -1) : (Math.floor(G.t * 1.6) % 2 ? 0 : -1);
   const style = p.roll && p.roll.style;
@@ -230,7 +240,7 @@ function drawSanctuary(n, sx, sy) {
   ctx.fillStyle = `rgba(255,230,150,${n.used ? .06 : .16 + .05 * Math.sin(G.t * 3)})`; groundEllipse(n.x, n.y, 2.4); ctx.fill();
   blit(prop('tent', TENTS['#3f5f78']), sx - 64, sy + 10, { lift: 2 });
   blit(prop('fire', Math.floor(G.t * 8) % 4), sx + 48, sy + 14, { lift: 3, alpha: n.used ? .45 : 1 });
-  blit(prop('statue', n.used), sx, sy, { lift: 3 });
+  blit(prop('statue', n.used), sx, sy, { lift: 10 });
 }
 
 function drawNpc(n) {
@@ -238,11 +248,12 @@ function drawNpc(n) {
   if (n.type === 'fire' || n.type === 'travel') return;
   if (n.type === 'craft') return say(n.name, sx, sy - 80, '#e8dcb8');
   if (n.type === 'stash') { const [hx, hy] = scr(CAMP.hut.x, CAMP.hut.y); return say(n.name, hx, hy - 84, '#e8dcb8'); }
-  if (n.type === 'statue') { drawSanctuary(n, sx, sy); return say(n.used ? 'Santuario spento' : n.name, sx, sy - 112, '#ffe9a0'); }
+  if (n.type === 'statue') { drawSanctuary(n, sx, sy); return say(n.used ? 'Santuario spento' : n.name, sx, sy - 162, '#ffe9a0'); }
   shadow(n.x, n.y, .45);
   if (n.type === 'vendor') blit(prop('merchant', Math.floor(G.t * 3) % 2), sx, sy, { lift: 4 });
+  else if (n.type === 'goblin') blit(prop('goblin', Math.floor(G.t * 3) % 2), sx, sy, { lift: 3 });
   else blit(prop('chest', !!n.open), sx, sy, { lift: 3 });
-  if (!n.open) say(n.name, sx, sy - (n.type === 'vendor' ? 90 : 52), '#e8dcb8');
+  if (!n.open) say(n.name, sx, sy - ({ vendor: 90, goblin: 82 }[n.type] || 52), '#e8dcb8');
 }
 
 function drawPortal(o) {
@@ -257,7 +268,7 @@ function interactTarget() {
   const p = G.p, z = G.zone;
   if (z.mobs.some(m => m.hp > 0 && dist(m, p) < 6 && lineClear(p, m))) return null;
   const npc = nearNpc();
-  if (npc) return { o: npc, talk: npc.type === 'vendor' };
+  if (npc) return { o: npc, talk: npc.type === 'vendor' || npc.type === 'goblin' };
   const door = nearDoor();
   if (door) return { o: door };
   const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && arrived(o) && dist(o, p) < 1.8);
@@ -639,7 +650,7 @@ function drawMinimap(canvas = mm, big = false) {
     else if (z.exit) mark(z.exit, 'stairs', '#ff7a3a'); // still guarded
   }
   if (z.campPortal && seen(z.campPortal)) mark(z.campPortal, 'camp');
-  const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', travel: 'travel', statue: 'statue' };
+  const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', travel: 'travel', statue: 'statue', goblin: 'shop' };
   z.npcs.forEach(n => { if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type], null, .9); });
   z.mobs.forEach(m => { if (seen(m) && m.rank === 'boss') mark(m, 'boss', null, 1.25); });
   for (const o of matesIn(z)) mark(o, 'hero', ['#ffd24a', '#9fe8ff', '#c8ff9a'][o.id] || '#9fe8ff', .9, heading(o.face));

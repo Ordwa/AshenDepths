@@ -144,3 +144,43 @@ function deliverQuest() {
   p.quest = newQuestState(q.i + 1);
   save();
 }
+
+// ---------- The goblin trader ----------
+// Seldom found, at the start of a floor beyond the first guardian. He pays once for a floor swept clean.
+const GOBLIN = { chance: .07, gold: 100, title: 'Il goblin in fuga', text: 'Psst! Ho lasciato cadere la merce e quelle bestie non mi fanno passare. Ripulisci tutto il piano e torna da me: pago in contanti, giuro sulle mie orecchie.' };
+const goblinFloor = idx => seeded(700000 + idx, () => Math.random()) < GOBLIN.chance;
+const goblins = () => G.p.world.goblin || (G.p.world.goblin = {});
+const alive = z => z.mobs.filter(m => m.hp > 0).length;
+function placeGoblin(z, meta) {
+  if (NET.home || z.idx < TUT_FLOORS || meta.boss) return;
+  const q = goblins()[z.idx];
+  if (q === 'paid' || (!q && (!z.mobs.length || !goblinFloor(z.idx)))) return;
+  const spot = [[2, -1], [-1, 2], [2, 2], [0, 2], [2, 0]].map(([dx, dy]) => ({ x: z.start.x + dx, y: z.start.y + dy }))
+    .find(o => zoneFits(z, o.x, o.y, .45) && !(z.up && dist(o, z.up) < 1.8)) || { ...z.start };
+  z.npcs.push({ ...spot, name: 'Goblin mercante', type: 'goblin' });
+}
+const goblinBlock = (q, button) => questBlock({ state: q.state, title: GOBLIN.title, text: GOBLIN.text, goal: 'Elimina tutti i mostri del piano', n: q.n, max: q.max, reward: `${GOBLIN.gold} ${COIN}`, button });
+function goblinCards() {
+  return Object.entries(G.p.world.goblin || {}).filter(([, q]) => q !== 'paid').map(([idx, q]) => {
+    const here = G.zone.idx === +idx, left = here ? alive(G.zone) : q.max - q.n;
+    return goblinBlock({ state: 'active', n: Math.max(0, q.max - left), max: q.max }, `<span class="count">Il goblin aspetta al piano ${+idx + 1}.</span>`);
+  }).join('');
+}
+function talkGoblin(npc) {
+  const p = G.p, z = G.zone, q = goblins()[z.idx], left = alive(z);
+  if (q && !left) { // the floor is clean: he pays and runs off
+    goblins()[z.idx] = 'paid';
+    p.gold += GOBLIN.gold;
+    z.npcs.splice(z.npcs.indexOf(npc), 1);
+    burst(npc.x, npc.y, '#ffd24a', 24); floatText(npc.x, npc.y, `+${GOBLIN.gold}`, '#ffd76a', 18);
+    sfx('fanfare'); log(`Il goblin paga ${GOBLIN.gold} monete e sparisce.`, 'r-rare');
+    updateHud(); return save();
+  }
+  if (!left) return log('«Già fatto pulizia? Peccato, ti avrei pagato.»');
+  const max = q ? Math.max(q.max, left) : left;
+  const card = q ? goblinBlock({ state: 'active', n: max - left, max }, `<span class="count">Ne restano ${left}.</span>`) : goblinBlock({ state: 'offer', n: 0, max }, '');
+  screen(`<h2>Goblin mercante</h2><div class="menu">${card}${q ? '' : '<button id="yes">Accetta incarico</button>'}<button id="no">${q ? 'Chiudi' : 'Non ora'}</button></div>`);
+  sfx('ok');
+  $('no').onclick = unpause;
+  if (!q) $('yes').onclick = () => { unpause(); goblins()[z.idx] = { max, n: 0 }; sfx('ok'); log('Incarico: ripulisci il piano e torna dal goblin.', 'up'); save(); };
+}

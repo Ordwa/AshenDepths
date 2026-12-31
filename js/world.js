@@ -54,7 +54,7 @@ const BOSS_EVERY = 3, SUMMONED = 100000;
 // keeps what changed: dead monsters, opened chests, prayers, the return portal and the stash.
 const newSeed = () => (Math.random() * 2147483647) | 0;
 const WORLD_LAYOUT = 3; // 3: doors, and rooms joined one after the other
-const newWorld = () => ({ layout: WORLD_LAYOUT, seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {}, ground: {}, seen: {}, doors: {}, chopped: {} });
+const newWorld = () => ({ layout: WORLD_LAYOUT, seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {}, ground: {}, seen: {}, doors: {}, chopped: {}, goblin: {} });
 
 // ---------- What lies on the floor ----------
 // Things left in a map stay for a while after you leave it, then they are gone.
@@ -203,6 +203,7 @@ function makeZone(idx) {
   // the player's own portal stands where it was opened, until another one replaces it
   if (!z.boss) z.doors.forEach((d, i) => d.kind === 'boss' && setDoorOpen(z, i)); // the guardian is gone
   restoreDoors(z);
+  placeGoblin(z, meta);
   if (w.portal && w.portal.idx === idx) z.campPortal = { x: w.portal.x, y: w.portal.y, to: 'town', label: 'Accampamento', gem: true };
   return z;
 }
@@ -240,6 +241,7 @@ function generateFloor(idx, meta) {
     return { x, y, w, h, cx: Math.floor(x + w / 2), cy: Math.floor(y + h / 2) };
   });
   rooms.forEach(r => carve(z.map, W, r.x, r.y, r.w, r.h));
+  z.rooms = rooms;
   const corridor = (a, b) => {
     carve(z.map, W, Math.min(a.cx, b.cx) - 1, a.cy - 1, Math.abs(a.cx - b.cx) + 3, 3);
     carve(z.map, W, b.cx - 1, Math.min(a.cy, b.cy) - 1, 3, Math.abs(a.cy - b.cy) + 3);

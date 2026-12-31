@@ -165,15 +165,16 @@ function applyGate(kind) {
   const p = G.p, w = p.world;
   p.supplies[kind]--;
   w.dead = {};
+  w.chopped = {}; // what was gathered grows back
   if (SUPPLIES[kind].gate === 'rebuild') {
-    Object.assign(w, { seed: newSeed(), chests: {}, prayed: {}, cleansed: {}, stairs: {}, doors: {}, chopped: {}, portal: null, ground: w.ground.town ? { town: w.ground.town } : {}, seen: w.seen.town ? { town: w.seen.town } : {} });
+    Object.assign(w, { seed: newSeed(), chests: {}, prayed: {}, cleansed: {}, stairs: {}, doors: {}, goblin: {}, portal: null, ground: w.ground.town ? { town: w.ground.town } : {}, seen: w.seen.town ? { town: w.seen.town } : {} });
     p.zoneIdx = 0;
     G.zone.campPortal = null;
   }
   ring(G.zone.portal.x, G.zone.portal.y, 3, '#b98cff', .8);
   if (SUPPLIES[kind].gate === 'rebuild' && hosting()) { NET.remote = null; sendWorld(); }
   sfx('portal'); save();
-  log(SUPPLIES[kind].gate === 'rebuild' ? 'Il dungeon è cambiato.' : 'I mostri sono tornati.', 'r-rare');
+  log(SUPPLIES[kind].gate === 'rebuild' ? 'Il dungeon è cambiato.' : 'Tutto è rinato: mostri e materiali.', 'r-rare');
 }
 
 function useSupply(kind) {
@@ -185,6 +186,9 @@ function useSupply(kind) {
   if (s.portal) return openReturnPortal(kind);
   if (s.gate) return useAtEntrance(kind);
   if (!(s.life && p.life < st.maxLife) && !(s.mana && p.mana < st.maxMana)) { log('Non ti serve adesso.'); return false; }
+  const wait = p.cds['use:' + kind] || 0;
+  if (wait > 0 && !G.god) { log(`${s.name}: ancora ${Math.ceil(wait)}s.`); return false; }
+  p.cds['use:' + kind] = s.cd || 0;
   p.supplies[kind]--;
   p.life = Math.min(st.maxLife, p.life + st.maxLife * (s.life || 0) * (debuff() === 'blood' ? .6 : 1));
   p.mana = Math.min(st.maxMana, p.mana + st.maxMana * (s.mana || 0));
@@ -206,7 +210,7 @@ function dropLoot(x, y, ilvl, kind, type) {
     if (!chest) return put({ type: 'gold', amount: Math.round(rand(3, 9) * (boss ? 8 : 1)) });
     if (tutorialChest(put)) return;
   }
-  for (let i = 0; i < (boss ? 3 : 1); i++) if (Math.random() < (boss ? 1 : rare ? .5 : magic ? .15 : .05)) put({ type: 'supply', kind: randomSupply() });
+  for (let i = 0; i < (boss ? 2 : 1); i++) if (Math.random() < (boss ? 1 : rare ? .4 : magic ? .12 : .04)) put({ type: 'supply', kind: randomSupply() });
   if (boss || rare || chest || Math.random() < .28) put({ type: 'gold', amount: Math.round(rand(3, 9) * (1 + ilvl * .3) * (boss ? 8 : rare || chest ? 3 : 1)) });
   const chance = p => Math.random() < p ? 1 : 0;
   let n = boss ? 2 : chest ? 1 : rare ? chance(.6) : magic ? chance(.1) : chance(.025);

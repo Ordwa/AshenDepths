@@ -45,7 +45,7 @@ const KIT = {
     },
     front(g, h, v) { if (v % 2) { block(g, 24, h, '#4a4650', '#34313a', '#26232b', 4); g.r('#8a8894', 4, h - 11, 16, 1); } else { g.e('#232025', 12, h - 5, 10, 4); g.e('#34313a', 9, h - 8, 4, 2); g.r('#ff7a1a', 14, h - 7, 2, 2); g.r('#4a4650', 6, h - 9, 2, 2); } },
     tall(g, h) { block(g, 24, h, '#6d5443', '#54382a', '#3c271d', 16); g.r('#4a4650', 7, h - 52, 11, 30); g.r('#6b6773', 7, h - 52, 4, 30); g.r('#2a282e', 5, h - 55, 15, 4); g.r('#ff7a1a', 9, h - 45, 7, 6); g.r('#ffd24a', 11, h - 43, 3, 3); g.e('#8d8794', 12, h - 58, 4, 3); },
-    floor(sx, sy, r) { if (r < .05) blit(sprite('anvil', () => paint(16, 11, g => { g.r('#6b6773', 1, 1, 13, 3); g.r('#8d8899', 2, 1, 9, 1); g.r('#4a4650', 5, 4, 6, 3); g.r('#3a3640', 3, 7, 10, 3); })), sx, sy + 8); else if (r < .12) { ctx.fillStyle = 'rgba(255,122,26,.55)'; for (const [dx, dy] of [[-8, 0], [2, 3], [9, -4], [-2, -6]]) ctx.fillRect(snap(sx + dx), snap(sy + dy), U * 1.5, U); } else if (r < .2) { ctx.fillStyle = 'rgba(0,0,0,.45)'; groundBlob(sx, sy, 17, 7); } },
+    floor(sx, sy, r) { if (r < .05) { ctx.fillStyle = 'rgba(20,14,10,.4)'; diamond(sx, sy, TW * .7, TH * .7); ctx.fill(); stroke('rgba(150,130,115,.35)', sx, sy, [[-18, 0], [0, -9], [18, 0], [0, 9], [-18, 0]]); stroke('rgba(10,6,4,.45)', sx, sy, [[-8, -4], [9, 4.5]]); stroke('rgba(10,6,4,.45)', sx, sy, [[-9, 4.5], [8, -4]]); } else if (r < .12) { ctx.fillStyle = 'rgba(255,122,26,.55)'; for (const [dx, dy] of [[-8, 0], [2, 3], [9, -4], [-2, -6]]) ctx.fillRect(snap(sx + dx), snap(sy + dy), U * 1.5, U); } else if (r < .2) { ctx.fillStyle = 'rgba(0,0,0,.45)'; groundBlob(sx, sy, 17, 7); } },
   },
   swamp: {
     back(g, h, v) {

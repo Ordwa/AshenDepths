@@ -37,9 +37,9 @@ function cracks(x, y, r, color = '#1c120c') {
     air: k => { const [sx, sy] = scr(x, y); ctx.globalAlpha = fade(k); for (const a of arms) { const d = r * 34 * a.d * Math.min(1, k * 2); const up = Math.sin(Math.min(1, k * 1.4) * 3.14) * (20 + 24 * a.s); dotAt(sx + Math.cos(a.a) * d, sy + Math.sin(a.a) * d / 2 - up, a.s > .5 ? '#8a7a68' : '#5a4a3a', a.s > .5 ? 3 : 2); } ctx.globalAlpha = 1; },
   });
 }
-function iceSpikes(x, y, r, n = 14) {
+function iceSpikes(x, y, r, n = 14, time = .65) {
   const spikes = seeds(n);
-  fxAdd(.65, {
+  fxAdd(time, {
     ground: k => { const [sx, sy] = scr(x, y); ctx.globalAlpha = fade(k) * .6; ell(sx, sy, r * 42 * Math.min(1, k * 3), '#bfefff'); ell(sx, sy, r * 42 * Math.min(1, k * 2.2), '#ffffff', U * 1.5); ctx.globalAlpha = 1; },
     air: k => {
       const [sx, sy] = scr(x, y), grow = Math.min(1, k * 5);
@@ -121,7 +121,11 @@ function skillFx(info, from, target) {
       if (bone) { dotAt(sx, sy - 52 - k * 20, '#f7f2e0', 6); dotAt(sx - 3, sy - 53 - k * 20, '#1c1418', 1.5); dotAt(sx + 3, sy - 53 - k * 20, '#1c1418', 1.5); }
       ctx.globalAlpha = 1; } });
   } else if (id === 'frostnova' || id === 'relic_brina') iceSpikes(to.x, to.y, r, id === 'relic_brina' ? 22 : 14);
-  else if (id === 'vault') { iceSpikes(from.x, from.y, r * .8, 10); fxAdd(.35, { air: k => { const [ax, ay] = scr(from.x, from.y), [bx, by] = scr(to.x, to.y); for (let i = 0; i < 9; i++) { const q = i / 9; ctx.globalAlpha = fade(k, .2); dotAt(ax + (bx - ax) * q, ay + (by - ay) * q - 14 - Math.sin(q * 3.14) * 40, i % 2 ? '#eefaff' : '#79c8ee', 3); } ctx.globalAlpha = 1; } }); }
+  else if (id === 'vault') {
+    // a frost circle opens where the hero stood and stays on the floor while he is away
+    iceSpikes(from.x, from.y, r * .85, 18, 1.2);
+    fxAdd(.5, { ground: k => { const [sx, sy] = scr(from.x, from.y); ctx.globalAlpha = 1 - k; ell(sx, sy, r * 44 * k, '#eefaff', U * 3); ell(sx, sy, r * 34 * k, '#79c8ee', U * 2); ctx.globalAlpha = 1; } });
+  }
   else if (id === 'warcry') fxAdd(.55, { ground: k => { const [sx, sy] = scr(to.x, to.y); for (let i = 0; i < 3; i++) { const q = clamp(k * 1.6 - i * .2, 0, 1); if (q <= 0 || q >= 1) continue; ctx.globalAlpha = 1 - q; ell(sx, sy, q * r * 44, i % 2 ? '#ffd24a' : '#ff6a3a', U * 2.5); } ctx.globalAlpha = 1; },
     air: k => { const [sx, sy] = scr(p.x, p.y); ctx.globalAlpha = fade(k); for (let i = 0; i < 6; i++) { const x = sx - 20 + i * 8, h = 20 + (i % 3) * 8; stroke2([[x, sy - 30 - k * 26], [x, sy - 30 - k * 26 - h * .4]], '#ff8a4a', U); } ctx.globalAlpha = 1; } });
   else if (id === 'meteor' || id === 'relic_ignar') meteorFall(at(11).x, at(11).y, r, .9);

@@ -64,7 +64,7 @@ function enterZone(z, at) {
   p.atCamp = !!z.town;
   G.zone = z;
   p.x = (at || z.start).x; p.y = (at || z.start).y;
-  p.act = null; p.chop = null; p.roll = null; p.sitting = false; p.running = false; p.inv_t = 1.2;
+  p.act = null; p.chop = null; p.leap = null; p.roll = null; p.sitting = false; p.running = false; p.inv_t = 1.2;
   G.flowT = 0;
   if (openPanel) closePanel();
 }
@@ -153,6 +153,7 @@ function interact() {
     if (npc.type === 'craft') return togglePanel('craft');
     if (npc.type === 'fire') { p.sitting = true; sfx('ok'); return log('Ti siedi al falò.', 'up'); }
     if (npc.type === 'statue') return pray(npc);
+    if (npc.type === 'goblin') return talkGoblin(npc);
     if (npc.type === 'travel') {
       if (NET.home) return leaveWorld(); // the guest steps through the portal
       showTravel(); return sfx('ok');
@@ -242,6 +243,7 @@ function update(dt) {
   if (p.buff > 0) { p.buff -= dt; if (p.buff <= 0) refresh(); }
   if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; }
   stepChop(dt);
+  stepLeap(dt);
   const weak = debuff();
   p.life = Math.min(st.maxLife, p.life + st.lifeRegen * dt);
   p.mana = Math.min(st.maxMana, p.mana + st.manaRegenPs * (weak === 'forge' ? .5 : 1) * dt);
@@ -258,7 +260,8 @@ function update(dt) {
       p.mana = Math.min(st.maxMana, p.mana + st.maxMana * .25 * dt);
     }
   }
-  if (p.roll) {
+  if (p.leap) p.running = false; // in the air: no steering
+  else if (p.roll) {
     p.running = false;
     p.roll.t -= dt;
     moveBody(p, p.roll.dx * p.roll.speed * dt, p.roll.dy * p.roll.speed * dt);

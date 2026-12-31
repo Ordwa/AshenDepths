@@ -38,7 +38,7 @@ Il colore della console si sceglie da Impostazioni > Aspetto.
 - Salvataggio automatico nel browser, esportabile con un codice dalle impostazioni
 
 ## Dungeon e accampamento
-- I piani restano come li hai scoperti; i mostri uccisi non tornano. La mercante vende la Campana (li fa tornare) e la Clessidra (dungeon nuovo)
+- I piani restano come li hai scoperti; i mostri uccisi non tornano. La mercante vende la Campana della Rinascita (fa tornare mostri e materiali raccolti) e la Clessidra (dungeon nuovo)
 - L'ingresso principale parte dal primo piano di un bioma già raggiunto (1, 4, 7…), a tua scelta; il tuo portale ti riporta dov'eri
 - Journal nel menu: creature, biomi esplorati e passive (500 uccisioni di un tipo: +10% di danni contro quel tipo)
 - Dalla mercante: X (Spazio al computer) vende subito, e gli ultimi 3 oggetti venduti si possono riacquistare
