@@ -2,7 +2,7 @@
 // Helpers, global state, character stats, saving.
 
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
-const VERSION = '1.2';
+const VERSION = '1.3';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -50,9 +50,9 @@ const classOf = p => p.equip.weapon ? classOfWeapon(p.equip.weapon.slot) : 'none
 
 function newPlayer() {
   return {
-    cls: 'none', gold: 0, zoneIdx: 0, deaths: 0, kills: 0, boss: null, bossBag: [], atCamp: false,
+    cls: 'none', gold: 0, zoneIdx: 0, deaths: 0, kills: 0, atCamp: false, world: null, quest: null, bestiary: {},
     equip: {}, inv: [],
-    supplies: {}, map: {}, life: 1, mana: 1, es: 0,
+    supplies: { gem: 1, life: 1 }, map: {}, life: 1, mana: 1, es: 0,
     x: 0, y: 0, r: .35, face: 0, act: null, cds: {}, roll: null, rollCd: 0, buff: 0, hurtT: 0, stun: 0, chill: 0, inv_t: 0,
   };
 }
@@ -70,7 +70,7 @@ function computeStats(p) {
   const k = power(gearDepth(p));
   o.str = g('str'); o.dex = g('dex'); o.int = g('int');
   o.maxLife = Math.max(20, Math.round((g('life') + o.str * 1.2) * (1 + g('lifePct') / 100) * k));
-  o.maxMana = Math.round((g('mana') + o.int) * (1 + g('manaPct') / 100));
+  o.maxMana = Math.round((g('mana') + o.int) * (1 + g('manaPct') / 100) * (debuff() === 'void' ? .7 : 1));
   o.maxEs = Math.round(g('es') * (1 + (g('esPct') + o.int / 2) / 100));
   o.armour = Math.round(g('armour') * k * (1 + (g('armourPct') + (p.buff > 0 ? 60 : 0)) / 100));
   o.evasion = Math.round((g('evasion') + 3) * (1 + (g('evasionPct') + o.dex / 2) / 100));
@@ -138,7 +138,7 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'boss', 'bossBag', 'atCamp', 'equip', 'inv', 'supplies', 'map'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'equip', 'inv', 'supplies', 'map', 'world', 'quest', 'bestiary', 'life', 'mana'];
 function save() {
   if (!G.p) return;
   const d = {};

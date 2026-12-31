@@ -92,3 +92,16 @@ h1, h2, h3 { font-family: Georgia, serif; color: #e0b866; font-weight: normal; l
 .class .ico { font-size: 46px; }
 .help { text-align: left; display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; }
 .help b { color: #e0b866; }
+
+#debuff { display: none; }
+.quest { display: flex; flex-direction: column; gap: 3px; text-align: left; border: 1px solid #7a6236; background: #1d1710; border-radius: 5px; padding: 7px; margin-bottom: 8px; font-size: 11px; }
+.quest b { color: #e0b866; font-family: Georgia, serif; font-size: 13px; }
+.quest .prize { color: #f2c94c; } .quest .count { color: #7dff8a; }
+.quest.done { border-color: #7dff8a; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two h3 { font-size: 12px; margin: 4px 0; }
+.beasts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.beast { display: flex; align-items: center; gap: 6px; text-align: left; padding: 3px 5px; }
+.beast canvas { width: 48px; height: 48px; flex: none; }
+.beast b, .beast small { display: block; } .beast small { font-size: 9px; color: #948b7c; }
+.beast.unknown { opacity: .6; }

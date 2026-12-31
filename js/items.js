@@ -95,6 +95,7 @@ function openReturnPortal(kind) {
   if (z.campPortal) { log('C\'è già un portale per l\'accampamento.'); return false; }
   const spot = [[1.2, 0], [0, 1.2], [-1.2, 0], [0, -1.2], [0, 0]].map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy })).find(o => fits(o.x, o.y, .35)) || { x: p.x, y: p.y };
   z.campPortal = { ...spot, to: 'town', label: 'Accampamento' };
+  p.world.portal = null; // only one portal at a time
   ring(spot.x, spot.y, 1.5, '#ffb15c', .5);
   sfx('portal');
   save();
@@ -102,13 +103,36 @@ function openReturnPortal(kind) {
   return true;
 }
 
+// Items that reset the dungeon work only in front of its main entrance, after a confirmation.
+function useAtEntrance(kind) {
+  const z = G.zone, p = G.p;
+  if (!z.town || dist(p, z.portal) > 3) { log('Si usa davanti all\'ingresso del dungeon.'); return false; }
+  closePanel();
+  confirmGate(kind);
+  return false;
+}
+function applyGate(kind) {
+  const p = G.p, w = p.world;
+  p.supplies[kind]--;
+  w.dead = {};
+  if (SUPPLIES[kind].gate === 'rebuild') {
+    Object.assign(w, { seed: newSeed(), chests: {}, prayed: {}, cleansed: {}, portal: null });
+    p.zoneIdx = 0;
+    G.zone.campPortal = null;
+  }
+  ring(G.zone.portal.x, G.zone.portal.y, 3, '#b98cff', .8);
+  sfx('portal'); save();
+  log(SUPPLIES[kind].gate === 'rebuild' ? 'Il dungeon è cambiato.' : 'I mostri sono tornati.', 'r-rare');
+}
+
 function useSupply(kind) {
   const p = G.p, s = SUPPLIES[kind], st = p.stats;
   if (!p.supplies[kind]) return false;
   if (s.portal) return openReturnPortal(kind);
+  if (s.gate) return useAtEntrance(kind);
   if (!(s.life && p.life < st.maxLife) && !(s.mana && p.mana < st.maxMana)) { log('Non ti serve adesso.'); return false; }
   p.supplies[kind]--;
-  p.life = Math.min(st.maxLife, p.life + st.maxLife * (s.life || 0));
+  p.life = Math.min(st.maxLife, p.life + st.maxLife * (s.life || 0) * (debuff() === 'blood' ? .6 : 1));
   p.mana = Math.min(st.maxMana, p.mana + st.maxMana * (s.mana || 0));
   sfx('potion');
   save();

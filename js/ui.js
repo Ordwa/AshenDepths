@@ -36,6 +36,8 @@ function updateHud() {
   $('manaFill').style.height = clamp(p.mana / Math.max(1, st.maxMana) * 100, 0, 100) + '%';
   $('manaText').textContent = frac(Math.floor(p.mana), st.maxMana);
   $('statusText').innerHTML = `${COIN} ${p.gold}`;
+  const weak = debuff(), mark = weak ? `${DEBUFFS[weak].icon} ${DEBUFFS[weak].name}` : '';
+  if ($('debuff').textContent !== mark) $('debuff').textContent = mark;
   $('zoneName').textContent = z.biome;
   $('zoneSub').textContent = z.name;
   CLASSES[p.cls].skills.slice(0, 2).forEach((s, i) => {
@@ -104,7 +106,8 @@ function closePanel() {
 }
 function renderPanel() {
   if (!openPanel) return;
-  ({ inv: renderInventory, stats: renderStats, vendor: renderVendor, help: renderHelp })[openPanel]();
+  $('panel').classList.toggle('wide', openPanel === 'stash' || openPanel === 'bestiary');
+  ({ inv: renderInventory, stats: renderStats, vendor: renderVendor, stash: renderStash, bestiary: renderBestiary, help: renderHelp })[openPanel]();
 }
 function panelShell(title, body) {
   $('panel').innerHTML = `<div class="head"><h2>${title}</h2><button id="closeBtn">${GBC ? 'Chiudi' : 'Chiudi (Esc)'}</button></div>${body}`;
@@ -230,6 +233,54 @@ function renderStats() {
   panelShell('Statistiche', `<div class="stats">${rows.map(r => `<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>`);
 }
 
+// ---------- Storage hut ----------
+const STASH_SIZE = 60;
+function renderStash() {
+  const p = G.p, w = p.world;
+  const cells = (items, supplies, side, size) => {
+    const stacks = Object.entries(supplies).filter(([, n]) => n > 0);
+    let html = stacks.map(([k, n]) => `<div class="cell supply" data-${side}-sup="${k}">${SUPPLIES[k].icon}${SUPPLIES[k].unique ? '' : `<b>${n}</b>`}</div>`).join('');
+    for (let i = 0; i < Math.max(items.length, size - stacks.length); i++) {
+      const it = items[i];
+      html += it ? `<div class="cell ${it.rarity}" data-${side}="${i}">${itemIcon(it)}${it.skill ? '<i class="gives">✦</i>' : ''}</div>` : `<div class="cell" data-${side}="${i}"></div>`;
+    }
+    return html;
+  };
+  panelShell('Deposito', `<div class="hint">A sposta l'oggetto da una parte all'altra.</div><div class="two">
+    <div><h3>Deposito ${w.stash.length}/${STASH_SIZE}</h3><div class="grid">${cells(w.stash, w.stashSupplies, 'box', STASH_SIZE)}</div></div>
+    <div><h3>Borsa ${p.inv.length}/40</h3><div class="grid">${cells(p.inv, p.supplies, 'bag', 40)}</div></div></div>`);
+  const move = (from, to, i, limit) => {
+    if (!from[i]) return;
+    if (to.length >= limit) return log('Non c\'è più spazio.');
+    to.push(from.splice(i, 1)[0]); sfx('loot'); save(); renderPanel();
+  };
+  const moveStack = (from, to, k) => { to[k] = (to[k] || 0) + from[k]; delete from[k]; sfx('loot'); save(); renderPanel(); };
+  const root = $('panel');
+  root.querySelectorAll('[data-box]').forEach(el => el.onclick = () => move(w.stash, p.inv, +el.dataset.box, 40));
+  root.querySelectorAll('[data-bag]').forEach(el => el.onclick = () => move(p.inv, w.stash, +el.dataset.bag, STASH_SIZE));
+  root.querySelectorAll('[data-box-sup]').forEach(el => el.onclick = () => moveStack(w.stashSupplies, p.supplies, el.getAttribute('data-box-sup')));
+  root.querySelectorAll('[data-bag-sup]').forEach(el => el.onclick = () => moveStack(p.supplies, w.stashSupplies, el.getAttribute('data-bag-sup')));
+}
+
+// ---------- Bestiary ----------
+function renderBestiary() {
+  const p = G.p;
+  const entry = (id, name, note) => `<button class="beast ${p.bestiary[id] ? '' : 'unknown'}" data-beast="${id}"><canvas width="128" height="128"></canvas>
+    <span><b>${p.bestiary[id] ? name : '???'}</b><small>${p.bestiary[id] ? `${note} · sconfitti: ${p.bestiary[id]}` : 'non ancora incontrato'}</small></span></button>`;
+  panelShell('Bestiario', `<h3>Creature</h3><div class="beasts">${Object.entries(MONSTERS).map(([id, d]) => entry(id, d.name, MOB_NOTES[id])).join('')}</div>
+    <h3>Guardiani</h3><div class="beasts">${Object.entries(BOSSES).map(([id, d]) => entry(id, d.name, THEMES[d.theme].name)).join('')}</div>`);
+  const game = ctx;
+  $('panel').querySelectorAll('[data-beast]').forEach(el => {
+    const id = el.dataset.beast, boss = BOSSES[id], d = boss || MONSTERS[id], g = el.querySelector('canvas').getContext('2d');
+    ctx = g;
+    const k = 100 / (d.h * (boss ? 1.45 : 1.3) + 10);
+    g.setTransform(k, 0, 0, k, 64, 118);
+    drawCreature({ type: id, def: d, rank: boss ? 'boss' : 'normal', r: d.r, h: d.h, color: d.color, face: 0, wind: 0, mods: [] }, 0, 0, d.color, 1.2);
+    if (!p.bestiary[id]) { g.globalCompositeOperation = 'source-atop'; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0910'; g.fillRect(0, 0, 128, 128); }
+  });
+  ctx = game;
+}
+
 function renderVendor() {
   const p = G.p, L = p.zoneIdx + 1; // prices and item level follow the depth
   const offers = [
@@ -238,10 +289,16 @@ function renderVendor() {
     ['Oggetto misterioso: gioiello', 30 + L * 12, () => pick(['amulet', 'ring', 'belt'])],
   ];
   const row = (attr, icon, name, price) => `<button class="row" ${attr} ${p.gold < price ? 'disabled' : ''}><span>${icon} ${name}</span><b>${price} ${COIN}</b></button>`;
-  panelShell(`Mirel - Merchant <span class="money">${p.gold} ${COIN}</span>`, `<div class="shop">
+  const q = p.quest, def = questDef(q.i);
+  const card = `<div class="quest ${q.state}"><b>${def.title}</b><span>${def.text}</span>
+    ${q.state === 'active' ? `<span class="count">${q.n}/${def.n}</span>` : ''}<span class="prize">Premio: ${rewardText(q.reward)}</span>
+    ${q.state === 'offer' ? '<button id="acceptBtn">Accetta incarico</button>' : q.state === 'done' ? '<button id="deliverBtn">Consegna</button>' : ''}</div>`;
+  panelShell(`Mirel - Merchant <span class="money">${p.gold} ${COIN}</span>`, `${card}<div class="shop">
     ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
     ${offers.map((o, i) => row(`data-off="${i}"`, '🎁', o[0], o[1])).join('')}
     </div>`);
+  if ($('acceptBtn')) $('acceptBtn').onclick = () => { acceptQuest(); renderPanel(); };
+  if ($('deliverBtn')) $('deliverBtn').onclick = () => { deliverQuest(); renderPanel(); };
   const root = $('panel');
   root.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
     const s = SUPPLIES[b.dataset.buy];
@@ -264,7 +321,7 @@ const HELP = `<div class="help">
   <b>Clic sx / dx</b><span>attacco primario / secondario</span><b>1 2 3 4</b><span>quello che hai mappato sulle frecce</span>
   <b>Spazio</b><span>schivata: ti rende invulnerabile per un attimo</span>
   <b>F o clic sull'etichetta</b><span>raccogli, parla, apri, entra nel portale</span>
-  <b>I / C</b><span>inventario / statistiche</span><b>Tab</b><span>mappa grande</span>
+  <b>I / C / B</b><span>inventario / statistiche / bestiario</span><b>Tab</b><span>mappa grande</span>
   <b>M</b><span>audio</span><b>Esc</b><span>chiudi / pausa</span></div>`;
 function renderHelp() { panelShell('Comandi', HELP + '<p class="hint">Le aree rosse a terra stanno per esplodere: schivale.</p>'); }
 
@@ -292,10 +349,10 @@ function showTitle() {
 
 // Character = gear, bag, coins and counters. World = how deep the dungeon run is and its bosses.
 const RESETS = {
-  hero: { label: 'Resetta il personaggio', warn: 'Perdi equipaggiamento, inventario e monete. Il dungeon resta al piano raggiunto.',
-    apply: s => ({ zoneIdx: s.zoneIdx, boss: s.boss, bossBag: s.bossBag, atCamp: true }) },
-  world: { label: 'Resetta il mondo', warn: 'Il dungeon ricomincia dal primo piano con boss rimescolati. Il personaggio resta com\'è.',
-    apply: s => ({ ...s, zoneIdx: 0, boss: null, bossBag: [], atCamp: true }) },
+  hero: { label: 'Resetta il personaggio', warn: 'Perdi equipaggiamento, inventario, monete, incarichi e bestiario. Dungeon e deposito restano.',
+    apply: s => ({ zoneIdx: s.zoneIdx, world: s.world, atCamp: true }) },
+  world: { label: 'Resetta il mondo', warn: 'Dungeon nuovo di zecca e deposito svuotato. Il personaggio resta com\'è.',
+    apply: s => ({ ...s, world: null, zoneIdx: 0, atCamp: true }) },
   both: { label: 'Resetta entrambi', warn: 'Si cancella tutto e ricominci da zero.' },
 };
 function showReset() {
@@ -324,11 +381,12 @@ function showPause() {
 }
 function showGbcMenu() {
   screen(`<h2>Menu</h2><div class="menu">
-    <button id="resume">Riprendi</button><button id="inventory">Inventario</button><button id="stats">Statistiche</button>
+    <button id="resume">Riprendi</button><button id="inventory">Inventario</button><button id="stats">Statistiche</button><button id="bestiary">Bestiario</button>
     <button id="options">Impostazioni</button><button id="toTitle">Menu principale</button></div>`);
   $('resume').onclick = unpause;
   $('inventory').onclick = () => { unpause(); togglePanel('inv'); panelFromMenu = true; };
   $('stats').onclick = () => { unpause(); togglePanel('stats'); panelFromMenu = true; };
+  $('bestiary').onclick = () => { unpause(); togglePanel('bestiary'); panelFromMenu = true; };
   $('options').onclick = showOptions;
   $('toTitle').onclick = () => { save(); G.paused = false; showTitle(); };
 }
@@ -377,6 +435,18 @@ function changeVolume(key, step, wrap) {
   sfx(key === 'volSfx' ? 'coin' : 'move');
 }
 function unpause() { G.paused = false; screen(''); }
+// pop-up before an item changes the whole dungeon
+function confirmGate(kind) {
+  const s = SUPPLIES[kind];
+  G.paused = !GBC;
+  const what = s.gate === 'rebuild'
+    ? 'Il dungeon verrà generato da capo: piani nuovi, forzieri e santuari nuovi. Il tuo portale svanisce. Il deposito resta.'
+    : 'Tutti i mostri, guardiani compresi, ricompaiono in ogni piano. I piani restano come sono.';
+  screen(`<h2>${s.icon} ${s.name}</h2><p>${what}</p><button id="yes">Usa</button><button id="no">Annulla</button>`);
+  $('yes').onclick = () => { unpause(); applyGate(kind); };
+  $('no').onclick = unpause;
+}
+
 function showDeath() {
   screen(`<h1 style="color:#c33">SEI CADUTO</h1><button id="respawn">Torna all'accampamento</button>`);
   $('respawn').onclick = () => { screen(''); G.mode = 'play'; enterTown(); };

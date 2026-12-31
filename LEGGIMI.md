@@ -30,6 +30,12 @@ Per usarlo sull'iPhone i file vanno messi online. Per provarlo su PC: `index.htm
 - La Gemma del Portale (si trova una volta nel dungeon) apre quando vuoi un portale per l'accampamento; uscendo si torna dov'eri
 - Salvataggio automatico nel browser, esportabile con un codice dalle impostazioni
 
+## Dungeon e accampamento
+- I piani restano come li hai scoperti; i mostri uccisi non tornano. La mercante vende la Campana (li fa tornare) e la Clessidra (dungeon nuovo)
+- L'ingresso principale parte dal piano 1; il tuo portale ti riporta dov'eri
+- Deposito (60 posti), falò per recuperare, incarichi di Mirel, bestiario nel menu
+- Dal terzo guardiano: malus di bioma e santuari
+
 ## Modificare il gioco
 `js/data.js` contiene classi, skill, mostri, boss e oggetti: cambia i numeri, salva e ricarica la pagina.
 Il salvataggio è legato al browser: cancellando i dati di navigazione si perde il personaggio.

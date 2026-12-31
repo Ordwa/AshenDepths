@@ -40,9 +40,12 @@ const SUPPLIES = {
   life: { name: 'Ampolla di vita', icon: '❤️', desc: '+60% vita', life: .6, price: 30, weight: 28 },
   mana: { name: 'Ampolla di mana', icon: '💧', desc: '+60% mana', mana: .6, price: 25, weight: 23 },
   elixir: { name: 'Elisir', icon: '🧪', desc: 'Vita e mana al massimo', life: 1, mana: 1, price: 90, weight: 4 },
+  bell: { name: 'Campana del Risveglio', icon: '🔔', desc: "i mostri ricompaiono in tutto il dungeon. Si usa all'ingresso", gate: 'respawn', price: 120, weight: 0 },
+  hourglass: { name: 'Clessidra del Caos', icon: '⏳', desc: "il dungeon viene rigenerato da zero. Si usa all'ingresso", gate: 'rebuild', price: 300, weight: 0 },
   gem: { name: 'Gemma del Portale', icon: '💠', desc: "apre un portale per l'accampamento, si riusa sempre", portal: true, unique: true, weight: 10 },
 };
 
+// bosses know their own id (bestiary, quests)
 const SLOTS = { weapon: 'Arma', helmet: 'Elmo', chest: 'Corazza', gloves: 'Guanti', boots: 'Stivali', amulet: 'Amuleto', ring1: 'Anello', ring2: 'Anello', belt: 'Cintura' };
 const SLOT_ICON = { sword: '🗡️', staff: '🪄', bow: '🏹', helmet: '🪖', chest: '🦺', gloves: '🧤', boots: '🥾', amulet: '📿', ring: '💍', belt: '🎗️' };
 
@@ -165,4 +168,11 @@ const BOSSES = {
   karg: { name: 'Karg, il Macellaio', theme: 'blood', shape: 'horns', elem: 'phys', hp: 760, dmg: 19, spd: 2.7, r: 1.1, h: 70, color: '#b33a3a', moves: ['leap', 'charge', 'slam'] },
   ignar: { name: 'Ignar, il Cuore Ardente', theme: 'lava', shape: 'flame', elem: 'fire', hp: 640, dmg: 17, spd: 1.9, r: 1, h: 66, color: '#ff8a2a', moves: ['nova', 'meteors', 'ring'] },
   stormeye: { name: 'L\'Occhio della Tempesta', theme: 'storm', shape: 'eye', elem: 'light', hp: 580, dmg: 16, spd: 2.6, r: .9, h: 64, color: '#ffe95c', moves: ['spiral', 'blink', 'volley'] },
+};
+
+for (const id in BOSSES) BOSSES[id].id = id;
+
+const MOB_NOTES = {
+  raider: 'predone con la scure', skitter: 'veloce, arriva in branco', archer: 'tira da lontano', cultist: 'scaglia fiamme',
+  brute: 'lento, colpisce forte', bloat: 'si gonfia ed esplode', hound: 'balza sulla preda',
 };

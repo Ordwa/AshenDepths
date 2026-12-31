@@ -113,3 +113,13 @@ body.gbc .help { font-size: 12px; }
 .sheet .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .menu { display: grid; grid-template-columns: 1fr; gap: 6px; width: 100%; max-width: 240px; }
 .menu button { padding: 9px 6px; }
+
+/* storage and bestiary use the whole display */
+body.gbc #panel.wide { width: 100%; border-left: none; }
+body.gbc .two { gap: 6px; }
+body.gbc #panel.wide .two .grid { grid-template-columns: repeat(4, 1fr); gap: 3px; }
+body.gbc #panel.wide .two .cell { font-size: 17px; }
+body.gbc #panel button.beast { padding: 3px; font-size: 10px; }
+body.gbc .beast canvas { width: 40px; height: 40px; }
+body.gbc #debuff { display: block; position: absolute; left: 10px; bottom: 68px; font-size: 9px; color: #ff9a7a; text-shadow: 0 1px 3px #000; }
+body.gbc #screen.side p { font-size: 11px; }

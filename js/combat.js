@@ -15,7 +15,7 @@ function hitMob(m, info, scale = 1) {
   if (m.hp <= 0) return;
   const p = G.p;
   const crit = Math.random() < info.crit;
-  let k = scale * (crit ? info.critMult : 1) * rand(.85, 1.15) * (m.shock > 0 ? 1.25 : 1);
+  let k = scale * (crit ? info.critMult : 1) * rand(.85, 1.15) * (m.shock > 0 ? 1.25 : 1) * (debuff() === 'bones' ? .8 : 1);
   if (m.mods.includes('armored')) k *= .65;
   const d = info.dmg;
   let total = 0;
@@ -46,6 +46,11 @@ function killMob(m) {
   const p = G.p, z = G.zone;
   m.hp = 0;
   p.kills++;
+  // the floor remembers who has died
+  if (m.id !== undefined) (p.world.dead[z.idx] || (p.world.dead[z.idx] = [])).push(m.id);
+  const kind = m.rank === 'boss' ? m.def.id : m.type;
+  p.bestiary[kind] = (p.bestiary[kind] || 0) + 1;
+  questEvent('kill', m);
   if (m.rank !== 'boss') { sfx('kill'); ring(m.x, m.y, m.r + .5, m.color, .22); }
   burst(m.x, m.y, m.color, m.rank === 'boss' ? 60 : 10);
   p.life = Math.min(p.stats.maxLife, p.life + (p.stats.lifeOnKill || 0));
@@ -54,10 +59,7 @@ function killMob(m) {
   if (m.rank === 'boss') {
     log(`${m.name}: sconfitto!`, 'r-unique');
     sfx('level');
-    p.lastBoss = p.boss; p.boss = null;
-    // two gates around the room center, far enough apart not to be confused
-    z.portal = { x: z.exit.x + 2, y: z.exit.y - 2, to: 'next', label: 'Prosegui' };
-    z.campPortal = { x: z.exit.x - 2, y: z.exit.y + 2, to: 'town', label: 'Accampamento' };
+    openBossGates(z);
     z.hazards = z.hazards.filter(h => !h.enemy);
     z.shots = z.shots.filter(s => !s.enemy);
     save();
@@ -72,7 +74,7 @@ function hurtPlayer(amount, elem = 'phys', isAttack = false, source = null) {
     const ev = st.evasion / (st.evasion + 120 + 20 * G.zone.level);
     if (Math.random() < Math.min(.6, ev)) { floatText(p.x, p.y, 'evitato', '#9be89b'); return; }
   }
-  let d = amount * rand(.85, 1.15);
+  let d = amount * rand(.85, 1.15) * (debuff() === 'lava' ? 1.2 : 1);
   if (elem === 'phys') d *= 1 - Math.min(.8, st.armour / (st.armour + d * 7 + 20));
   else if (st[elem + 'Res'] !== undefined) d *= 1 - st[elem + 'Res'] / 100;
   d = Math.max(1, d);
@@ -175,7 +177,7 @@ function dodgeRoll(dx, dy) {
   const power = rollPower();
   // the tumble follows the on-screen direction: clockwise to the right, mirrored to the left
   p.roll = { t: .28, dx, dy, speed: 11 * power, spin: isoX(dx, dy) < -1 ? -1 : 1 };
-  p.rollCd = .75 / power; p.inv_t = Math.max(p.inv_t, .32); p.act = null;
+  p.rollCd = .75 / power * (debuff() === 'storm' ? 1.6 : 1); p.inv_t = Math.max(p.inv_t, .32); p.act = null;
   p.face = Math.atan2(dy, dx);
   sfx('dodge');
 }

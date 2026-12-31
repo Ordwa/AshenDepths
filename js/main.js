@@ -8,18 +8,24 @@ function startGame(cont) {
   const p = newPlayer();
   if (cont) Object.assign(p, loadSave());
   G.p = p;
+  p.world = Object.assign(newWorld(), p.world);
+  p.quest = p.quest || newQuestState(0);
   refresh();
-  p.life = p.stats.maxLife; p.mana = p.stats.maxMana; p.es = p.stats.maxEs;
-  G.saved = null; G.mode = 'play'; G.paused = false;
+  // life and mana carry over, so reloading is not a free heal
+  p.life = cont && p.life > 1 ? Math.min(p.life, p.stats.maxLife) : p.stats.maxLife;
+  p.mana = cont && p.mana > 1 ? Math.min(p.mana, p.stats.maxMana) : p.stats.maxMana;
+  p.es = p.stats.maxEs;
+  G.mode = 'play'; G.paused = false;
   screen('');
   $('hud').classList.remove('hidden');
   $('log').innerHTML = '';
   buildHud();
-  if (cont && !p.atCamp && p.cls !== 'none') restartFloor();
+  if (cont && !p.atCamp && p.cls !== 'none') enterFloor(p.zoneIdx);
   else enterTown();
   if (!cont) {
     log(GBC ? 'Scegli un\'arma: avvicinati e premi A.' : 'Scegli un\'arma: avvicinati e premi F.', 'up');
     log(GBC ? 'Levetta per muoverti, A attacca, B schiva. MENU per il menu.' : 'WASD per muoverti, clic per attaccare, Spazio per schivare.');
+    log('Poi parla con Mirel: ha un incarico per te.');
   }
   save();
 }
@@ -29,23 +35,25 @@ function enterZone(z, at) {
   p.atCamp = !!z.town;
   G.zone = z;
   p.x = (at || z.start).x; p.y = (at || z.start).y;
-  p.act = null; p.roll = null; p.inv_t = 1.2;
+  p.act = null; p.roll = null; p.sitting = false; p.inv_t = 1.2;
   G.flowT = 0;
   if (openPanel) closePanel();
 }
-// A fresh copy of the current floor, with full resources.
-function restartFloor() {
+// Goes to a floor of the dungeon, at its start or at a given point.
+function enterFloor(idx, at) {
   const p = G.p;
-  p.life = p.stats.maxLife; p.mana = p.stats.maxMana; p.es = p.stats.maxEs;
-  G.saved = null;
-  enterZone(makeZone(p.zoneIdx));
+  p.zoneIdx = idx;
+  enterZone(makeZone(idx), at);
+  refresh(); // the biome may weaken the character
+  log(`${G.zone.biome}: ${G.zone.name}`, 'r-rare');
+  const d = debuff();
+  if (d) log(`Il bioma ti indebolisce: ${DEBUFFS[d].name} (${DEBUFFS[d].desc}).`, 'down');
+  questEvent('floor', idx + 1);
   save();
 }
 function enterTown() {
-  const p = G.p;
-  const z = makeTown();
-  p.life = p.stats.maxLife; p.mana = p.stats.maxMana; p.es = p.stats.maxEs;
-  enterZone(z);
+  enterZone(makeTown());
+  refresh();
   save();
 }
 // Swaps the weapon in hand for one from the camp rack.
@@ -60,37 +68,41 @@ function takeWeapon(slot) {
   p.equip.weapon = makeItem({ slot, ilvl: 1, rarity: 'normal', baseIdx: 0 });
   p.equip.weapon.starter = true;
   refresh();
-  p.life = p.stats.maxLife; p.mana = p.stats.maxMana;
   log(`Impugni: ${p.equip.weapon.name}.`, 'up');
   sfx('loot'); save();
 }
 function usePortal(o) {
-  const p = G.p;
-  if (p.equip.weapon || o.to !== 'zone') sfx('portal');
-  if (o.to === 'zone' && !p.equip.weapon) return log('Prima scegli un\'arma.');
+  const p = G.p, z = G.zone;
+  if (o.to === 'entrance' && !p.equip.weapon) return log('Prima scegli un\'arma.');
+  sfx('portal');
   if (o.to === 'town') {
-    // one trip only: the portal is gone when you come back
-    G.zone.campPortal = null;
-    G.saved = { zone: G.zone, x: p.x, y: p.y };
+    // remember the spot; the portal is used up
+    p.world.portal = { idx: z.idx, x: p.x, y: p.y };
+    z.campPortal = null;
     return enterTown();
   }
-  if (o.to === 'next') {
-    p.zoneIdx = G.zone.idx + 1;
-    G.saved = null;
-    enterZone(makeZone(p.zoneIdx));
-    log(`${G.zone.biome}: ${G.zone.name}`, 'r-rare');
-  } else if (G.saved) { const s = G.saved; G.saved = null; enterZone(s.zone, s); }
-  else enterZone(makeZone(p.zoneIdx));
-  save();
+  if (o.to === 'return') {
+    const back = p.world.portal;
+    p.world.portal = null;
+    return enterFloor(back.idx, back);
+  }
+  // the main entrance always starts from floor 1
+  enterFloor(o.to === 'entrance' ? 0 : z.idx + 1);
 }
+const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p) < 1.8).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
 function interact() {
-  const p = G.p, z = G.zone;
-  const npc = z.npcs.find(n => !n.open && dist(n, p) < 1.8);
+  const p = G.p, z = G.zone, npc = nearNpc();
   if (npc) {
     if (npc.type === 'weapon') return takeWeapon(npc.wpn);
     if (npc.type === 'vendor') return togglePanel('vendor');
+    if (npc.type === 'stash') return togglePanel('stash');
+    if (npc.type === 'fire') { p.sitting = true; sfx('ok'); return log('Ti siedi al falò.', 'up'); }
+    if (npc.type === 'statue') return pray(npc);
     npc.open = true;
+    p.world.chests[z.idx] = true;
     dropLoot(npc.x, npc.y, z.level, 'rare');
+    questEvent('chest');
+    save();
     return sfx('rare');
   }
   const gate = [z.portal, z.campPortal].find(o => o && dist(o, p) < 1.8);
@@ -103,9 +115,9 @@ function die() {
   const p = G.p;
   G.mode = 'dead';
   p.life = 0; p.deaths++;
-  // extraction style: the run is over, nothing is lost, the next one starts from floor 1
-  p.zoneIdx = 0; p.boss = p.lastBoss = null; p.bossBag = []; p.atCamp = true;
-  G.saved = null;
+  // nothing is lost, but the portal closes: the next run starts from the entrance
+  p.zoneIdx = 0; p.atCamp = true; p.world.portal = null;
+  p.life = p.stats.maxLife * .25; p.mana = p.stats.maxMana * .25;
   if (openPanel) closePanel();
   sfx('die');
   save();
@@ -129,6 +141,7 @@ window.addEventListener('keydown', e => {
   else if (k === 'm') { setOption('volMaster', OPTIONS.volMaster ? 0 : 8); log(OPTIONS.volMaster ? 'Audio attivato' : 'Audio disattivato'); }
   else if ('1234'.includes(k)) pressArrow(DIRS['1234'.indexOf(k)]);
   else if (k === 'c') togglePanel('stats');
+  else if (k === 'b') togglePanel('bestiary');
   else if (k === 'tab') { G.bigMap = !G.bigMap; $('minimap').classList.toggle('big', G.bigMap); }
 });
 window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
@@ -190,19 +203,29 @@ function update(dt) {
   for (const k in p.cds) p.cds[k] -= dt;
   if (p.buff > 0) { p.buff -= dt; if (p.buff <= 0) refresh(); }
   if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; }
+  const weak = debuff();
   p.life = Math.min(st.maxLife, p.life + st.lifeRegen * dt);
-  p.mana = Math.min(st.maxMana, p.mana + st.manaRegenPs * dt);
+  p.mana = Math.min(st.maxMana, p.mana + st.manaRegenPs * (weak === 'forge' ? .5 : 1) * dt);
+  if (weak === 'swamp') p.life = Math.max(1, p.life - st.maxLife * .012 * dt);
   if (p.hurtT <= 0) p.es = Math.min(st.maxEs, p.es + st.maxEs * .25 * dt);
 
   // movimento
   const [mx, my] = moveInput();
+  if (p.sitting) {
+    // resting at the campfire: much faster recovery until you move
+    if (mx || my || keys[' ']) p.sitting = false;
+    else {
+      p.life = Math.min(st.maxLife, p.life + st.maxLife * .2 * dt);
+      p.mana = Math.min(st.maxMana, p.mana + st.maxMana * .25 * dt);
+    }
+  }
   if (p.roll) {
     p.roll.t -= dt;
     moveBody(p, p.roll.dx * p.roll.speed * dt, p.roll.dy * p.roll.speed * dt);
     if (p.roll.t <= 0) p.roll = null;
   } else {
     if (keys[' ']) dodgeRoll(mx, my);
-    const spd = 4.3 * (1 + st.moveSpeed / 100) * (p.chill > 0 ? .7 : 1) * (p.act && !p.act.mobile ? .3 : 1);
+    const spd = 4.3 * (1 + st.moveSpeed / 100) * (p.chill > 0 ? .7 : 1) * (weak === 'ice' ? .82 : 1) * (p.act && !p.act.mobile ? .3 : 1);
     if (mx || my) {
       // a puff of dust and a soft step while walking
       if (Math.floor(G.t / .27) !== Math.floor((G.t - dt) / .27)) { z.fx.push({ type: 'dot', x: p.x, y: p.y, vx: rand(-.5, .5), vy: rand(-.5, .5), z: 2, color: 'rgba(200,190,170,.6)', t: .35, max: .35 }); sfx('step'); }
@@ -246,7 +269,7 @@ function frame(now) {
     if (GBC || !openPanel) update(dt);
     if (G.mode !== 'play') return requestAnimationFrame(frame);
     // walking away from the merchant ends the trade
-    if (openPanel === 'vendor' && !G.zone.npcs.some(n => n.type === 'vendor' && dist(n, G.p) < 2.6)) closePanel();
+    if ((openPanel === 'vendor' || openPanel === 'stash') && !G.zone.npcs.some(n => n.type === openPanel && dist(n, G.p) < 2.6)) closePanel();
     hudT -= dt; saveT += dt;
     if (hudT <= 0) { hudT = .08; updateHud(); updateGbc(); drawMinimap(); }
     if (saveT > 15) { saveT = 0; save(); }

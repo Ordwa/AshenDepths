@@ -49,19 +49,49 @@ function flowDir(e) {
 // Endless dungeon: floor = idx + 1, a boss every BOSS_EVERY floors.
 const BOSS_EVERY = 3, CAMP_CHANCE = .3;
 
-// Floors come in groups of BOSS_EVERY: the group's boss is drawn on its first floor and sets the theme.
-function zoneMeta(idx) {
-  const floor = idx + 1, theme = THEMES[BOSSES[nextBoss(G.p)].theme];
-  return { theme, name: theme.zones[idx % BOSS_EVERY], biome: theme.name, level: floor, boss: floor % BOSS_EVERY === 0 };
+// ---------- Persistent world ----------
+// Floors are built from the world seed, so a floor seen once stays the same. The save only
+// keeps what changed: dead monsters, opened chests, prayers, the return portal and the stash.
+const newSeed = () => (Math.random() * 2147483647) | 0;
+const newWorld = () => ({ seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {} });
+
+// runs `fn` with Math.random replaced by a generator that depends only on the seed and `key`
+function seeded(key, fn) {
+  let a = (G.p.world.seed + Math.imul(key + 1, 2654435761)) | 0;
+  const real = Math.random;
+  Math.random = () => {
+    a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  try { return fn(); } finally { Math.random = real; }
 }
 
-// Shuffled bag: no boss comes back until all of them have been met.
-// The drawn boss stays in p.boss until killed, so dying does not skip it.
-function nextBoss(p) {
-  if (BOSSES[p.boss]) return p.boss;
-  if (!p.bossBag.length) p.bossBag = Object.keys(BOSSES).map(k => [Math.random(), k]).sort().map(x => x[1]).filter(k => k !== p.lastBoss);
-  return p.boss = p.bossBag.pop();
+// Floors come in groups of BOSS_EVERY that share boss and theme. All bosses show up once
+// before any of them repeats, in an order fixed by the world seed.
+const groupOf = idx => Math.floor(idx / BOSS_EVERY);
+function bossFor(group) {
+  const ids = Object.keys(BOSSES), n = ids.length;
+  const order = cycle => seeded(100000 + cycle, () => ids.map(k => [Math.random(), k]).sort().map(x => x[1]));
+  const cycle = Math.floor(group / n), list = order(cycle);
+  if (cycle && list[0] === order(cycle - 1)[n - 1]) [list[0], list[1]] = [list[1], list[0]];
+  return list[group % n];
 }
+
+function zoneMeta(idx) {
+  const floor = idx + 1, boss = bossFor(groupOf(idx)), themeKey = BOSSES[boss].theme, theme = THEMES[themeKey];
+  return { theme, themeKey, bossId: boss, name: theme.zones[idx % BOSS_EVERY], biome: theme.name, level: floor, boss: floor % BOSS_EVERY === 0 };
+}
+
+// The first floors are a warm-up: fewer and weaker monsters, up to full strength on floor EASY_UNTIL.
+const EASY_UNTIL = 7;
+const ramp = (level, from) => from + (1 - from) * Math.min(1, (level - 1) / (EASY_UNTIL - 1));
+// Players sharing a floor: monsters toughen with them. Only one until multiplayer exists.
+const playersOnFloor = () => 1;
+
+// from the third boss on, biomes weaken you and sanctuaries appear
+const HARD_GROUP = 2, SANCTUARY_CHANCE = .5;
 
 function carve(map, W, x, y, w, h) {
   for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++)
@@ -78,14 +108,14 @@ function makeTown() {
   for (let y = 0; y < 26; y++) for (let x = 0; x < 26; x++) if (Math.hypot(x + .5 - 13, y + .5 - 13.5) < 8) z.map[y * 26 + x] = 1;
   z.town = true; z.name = 'L\'Ultimo Fuoco'; z.biome = 'Accampamento';
   z.theme = THEMES.camp; z.level = 1;
-  z.start = { x: 14, y: 14.2 };
+  z.start = { x: 14.3, y: 14.9 };
   // scenery; `solid` props block the tile they stand on
   z.decor = [
     { type: 'fire', x: 12.5, y: 13.5, solid: true },
     { type: 'log', x: 10.8, y: 12.8 }, { type: 'log', x: 14.4, y: 14.4 },
-    { type: 'tent', x: 9.5, y: 10.5, solid: true, color: '#8a4b33' }, { type: 'tent', x: 17.5, y: 16.5, solid: true, color: '#3f5f78' },
+    { type: 'hut', x: 12.6, y: 20, solid: true }, { type: 'tent', x: 16, y: 18.4, solid: true, color: '#3f5f78' },
     // for now only scenery: one day it will take you into another player's world
-    { type: 'waystone', x: 18.5, y: 12.5, solid: true },
+    { type: 'waystone', x: 18.3, y: 15, solid: true },
   ];
   for (let i = 0; i < 46; i++) {
     const a = i / 46 * Math.PI * 2, r = 8.7 + (i % 3) * .9;
@@ -93,17 +123,41 @@ function makeTown() {
   }
   z.decor.forEach(d => { if (d.solid) z.map[Math.floor(d.y) * 26 + Math.floor(d.x)] = 0; });
   z.npcs.push({ x: 11, y: 17, name: 'Mirel - Merchant', type: 'vendor' });
+  z.npcs.push({ x: 12.8, y: 19, name: 'Deposito', type: 'stash' });
+  z.npcs.push({ x: 12.5, y: 13.5, name: '', type: 'fire' });
   // the three starting weapons: taking one decides how you fight
   [['sword', 'Spada', 9.2, 14.2], ['staff', 'Bastone', 10.4, 12], ['bow', 'Arco', 11.8, 9.8]].forEach(([wpn, name, x, y]) => z.npcs.push({ x, y, name, wpn, type: 'weapon', color: '#8a7a5c' }));
   // the dungeon gate stands on the upper right side of the clearing
-  z.portal = { x: 14.6, y: 8.3, to: 'zone', label: G.saved ? 'Torna nel dungeon' : 'Entra nel dungeon' };
+  z.portal = { x: 14.6, y: 8.3, to: 'entrance', label: 'Ingresso del dungeon' };
+  const back = G.p.world.portal;
+  if (back) z.campPortal = { x: 17.4, y: 11.2, to: 'return', label: `Il tuo portale (piano ${back.idx + 1})` };
   return z;
 }
 
 function makeZone(idx) {
-  const meta = zoneMeta(idx);
+  const meta = zoneMeta(idx), w = G.p.world;
+  const z = seeded(idx, () => generateFloor(idx, meta));
+  // ids follow the generation order, which the seed makes repeatable
+  z.mobs.forEach((m, i) => m.id = i);
+  const dead = new Set(w.dead[idx] || []);
+  z.mobs = z.mobs.filter(m => !dead.has(m.id));
+  const chest = z.npcs.find(n => n.type === 'chest');
+  if (chest && w.chests[idx]) chest.open = true;
+  const statue = z.npcs.find(n => n.type === 'statue');
+  if (statue) { statue.used = !!w.prayed[idx]; z.mobs = z.mobs.filter(m => m.rank === 'boss' || dist(m, statue) > 5); }
+  if (z.boss && !z.mobs.includes(z.boss)) { z.boss = null; openBossGates(z); }
+  return z;
+}
+
+// after a boss: two gates around the room center, far enough apart not to be confused
+function openBossGates(z) {
+  z.portal = { x: z.exit.x + 2, y: z.exit.y - 2, to: 'next', label: 'Prosegui' };
+  z.campPortal = { x: z.exit.x - 2, y: z.exit.y + 2, to: 'town', label: 'Accampamento' };
+}
+
+function generateFloor(idx, meta) {
   const W = 72, z = emptyZone(W);
-  Object.assign(z, { idx, name: meta.name, biome: meta.biome, level: meta.level, theme: meta.theme });
+  Object.assign(z, { idx, name: meta.name, biome: meta.biome, level: meta.level, theme: meta.theme, themeKey: meta.themeKey });
   // stanze su una griglia 4x4, percorse con un cammino casuale
   const cell = 17, used = new Map();
   let cx = randi(0, 3), cy = 3;
@@ -145,14 +199,14 @@ function makeZone(idx) {
   rooms.forEach((r, n) => {
     if (n === 0 || (meta.boss && n === rooms.length - 1)) return;
     // more monsters the deeper you go
-    const packs = (r.w * r.h > 100 ? 2 : 1) + (z.level >= 6 ? 1 : 0) + (z.level >= 14 ? 1 : 0);
+    const packs = (r.w * r.h > 100 && z.level >= 3 ? 2 : 1) + (z.level >= 10 ? 1 : 0) + (playersOnFloor() - 1);
     for (let k = 0; k < packs; k++) spawnPack(z, r);
   });
   // forziere in una stanza a caso
   const cr = rooms[randi(1, rooms.length - 2)];
   z.npcs.push({ x: cr.x + 1.5, y: cr.y + 1.5, name: 'Forziere', type: 'chest', color: '#b8893a' });
 
-  if (meta.boss) z.boss = spawnMob(z, 'boss', end.cx + .5, end.cy + .5, 'boss', BOSSES[G.p.boss]);
+  if (meta.boss) z.boss = spawnMob(z, 'boss', end.cx + .5, end.cy + .5, 'boss', BOSSES[meta.bossId]);
   else {
     z.portal = { x: z.exit.x, y: z.exit.y, to: 'next', label: 'Prosegui' };
     // sometimes a way back to camp shows up in one of the middle rooms
@@ -161,15 +215,22 @@ function makeZone(idx) {
       z.campPortal = { x: r.cx + .5, y: r.cy + .5, to: 'town', label: 'Accampamento' };
     }
   }
+  if (groupOf(idx) >= HARD_GROUP && (meta.boss || Math.random() < SANCTUARY_CHANCE)) {
+    const r = rooms[randi(1, rooms.length - 2)];
+    z.npcs.push({ x: r.cx - 1.5, y: r.cy + 1.5, name: 'Santuario', type: 'statue' });
+  }
   return z;
 }
 
 function spawnPack(z, r) {
   const roll = Math.random();
   const deeper = Math.min(.15, (z.level - 1) * .006);
-  const rank = roll < .1 + deeper ? 'rare' : roll < .28 + deeper ? 'magic' : 'normal';
+  // no rare packs on floor 1
+  const rare = z.level === 1 ? 0 : (.1 + deeper) * ramp(z.level, .2), magic = (.18) * ramp(z.level, .4);
+  const rank = roll < rare ? 'rare' : roll < rare + magic ? 'magic' : 'normal';
   const type = pick(z.theme.mobs);
-  const count = type === 'brute' ? randi(1, 2) : type === 'skitter' ? randi(5, 8) : randi(3, 5);
+  const full = type === 'brute' ? randi(1, 2) : type === 'skitter' ? randi(5, 8) : randi(3, 5);
+  const count = Math.max(1, Math.round(full * ramp(z.level, .6)));
   const px = rand(r.x + 2, r.x + r.w - 2), py = rand(r.y + 2, r.y + r.h - 2);
   const mods = rank === 'normal' ? [] : [pick(Object.keys(RARE_MODS))];
   for (let i = 0; i < count; i++) {
@@ -190,8 +251,9 @@ function spawnMob(z, type, x, y, rank, bossDef, mods = []) {
   const d = bossDef || MONSTERS[type];
   const L = z.level;
   // same curve as the items, plus a small edge so that old gear falls behind
-  const hpK = power(L) * (1 + (L - 1) * .02);
-  const dmgK = power(L) * (1 + (L - 1) * .015);
+  const party = playersOnFloor() - 1;
+  const hpK = power(L) * (1 + (L - 1) * .02) * ramp(L, .7) * (1 + .6 * party);
+  const dmgK = power(L) * ramp(L, .5) * .82 * (1 + .1 * party);
   const m = {
     type, def: d, rank, mods, x, y, r: d.r * (rank === 'rare' ? 1.3 : 1), h: d.h * (rank === 'rare' ? 1.3 : 1), color: d.color,
     maxHp: d.hp * hpK * (rank === 'rare' ? 4.5 : rank === 'magic' ? 2 : 1),

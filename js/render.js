@@ -2,7 +2,8 @@
 // Isometric canvas rendering, loot labels, minimap.
 
 const TW = 64, TH = 32;
-const cv = $('game'), ctx = cv.getContext('2d');
+const cv = $('game');
+let ctx = cv.getContext('2d'); // portraits in the bestiary borrow the drawing code
 let VW = 0, VH = 0, DPR = 1, camX = 0, camY = 0;
 const ZOOM = GBC ? .72 : 1; // sullo schermo piccolo si vede un po' più lontano
 let labels = [];
@@ -151,6 +152,7 @@ function drawPlayer() {
   shadow(p.x, p.y, .4);
   if (p.buff > 0) { ctx.strokeStyle = '#ff7a3a'; ctx.lineWidth = 2; groundEllipse(p.x, p.y, .65); ctx.stroke(); }
   ctx.save();
+  if (p.sitting) { ctx.translate(0, 6); ctx.translate(sx, sy); ctx.scale(1, .78); ctx.translate(-sx, -sy); }
   if (p.roll) { ctx.translate(sx, sy - 10); ctx.rotate(p.roll.spin * (.28 - p.roll.t) / .28 * Math.PI * 2); ctx.translate(-sx, -(sy - 10)); }
   // facing as seen on screen; the hand is on the character's right side
   const a = Math.atan2(isoY(Math.cos(p.face), Math.sin(p.face)), isoX(Math.cos(p.face), Math.sin(p.face)));
@@ -188,17 +190,7 @@ function drawMob(m) {
   if (m.flash > 0) col = '#ffffff';
   const wob = m.wind > 0 ? Math.sin(G.t * 40) * 1.5 : 0;
   const w = m.r * 48;
-  const swell = m.def.ai === 'bomb' && m.wind > 0 ? 1 + (1 - m.wind / m.def.wind) * .5 : 1;
-  if (m.type === 'skitter' || m.type === 'hound') {
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.ellipse(sx + wob, sy - m.h * .45, w * .75, m.h * .38, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = col; ctx.lineWidth = 2;
-    const st = Math.sin(G.t * 14 + m.x * 3) * 3;
-    for (const s of [-1, 1]) for (const k of [.35, .8]) { ctx.beginPath(); ctx.moveTo(sx + s * w * .3, sy - m.h * .4); ctx.lineTo(sx + s * w * k + st * s, sy); ctx.stroke(); }
-    ctx.fillStyle = '#ff4030';
-    ctx.fillRect(sx - 4 + wob, sy - m.h * .55, 3, 3); ctx.fillRect(sx + 2 + wob, sy - m.h * .55, 3, 3);
-  } else if (m.rank === 'boss') drawBoss(sx + wob, sy, w, m, col);
-  else figure(sx + wob, sy, w * swell, m.h * swell, col, m.face);
+  drawCreature(m, sx + wob, sy, col);
   if (m.wind > 0 && m.def.ai !== 'slam') { ctx.fillStyle = '#ff5030'; ctx.font = 'bold 16px Georgia'; ctx.fillText('!', sx, sy - m.h - 10); }
   if (m.shock > 0) { ctx.fillStyle = '#ffe95c'; ctx.font = '12px sans-serif'; ctx.fillText('⚡', sx + w / 2 + 3, sy - m.h + 6); }
   if (m.rank !== 'boss' && (m.hp < m.maxHp || m.rank !== 'normal')) {
@@ -206,48 +198,6 @@ function drawMob(m) {
     ctx.fillStyle = '#300'; ctx.fillRect(sx - bw / 2, sy - m.h - 7, bw, 4);
     ctx.fillStyle = '#e44'; ctx.fillRect(sx - bw / 2, sy - m.h - 7, bw * clamp(m.hp / m.maxHp, 0, 1), 4);
     if (m.rank === 'rare') { ctx.font = '11px sans-serif'; ctx.fillStyle = '#f0de63'; ctx.fillText(m.name, sx, sy - m.h - 11); }
-  }
-}
-
-// One silhouette per boss, so they are told apart at a glance.
-function drawBoss(sx, sy, w, m, col) {
-  const h = m.h, top = sy - h * .82, pulse = Math.sin(G.t * 5);
-  const poly = (color, pts) => { ctx.fillStyle = color; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); };
-  const dot = (color, x, y, r) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
-  switch (m.def.shape) {
-    case 'worm':
-      for (let i = 0; i < 4; i++) dot(col, sx + Math.sin(G.t * 3 + i) * 6, sy - 12 - i * h * .2, w * (.62 - i * .09));
-      for (const s of [-1, 1]) dot('#111', sx + s * 7 + Math.sin(G.t * 3 + 3) * 6, sy - 14 - h * .6, 3);
-      return;
-    case 'eye':
-      for (let i = 0; i < 6; i++) dot('#fff6b0', sx + Math.cos(G.t * 2 + i) * w * .8, sy - h * .7 + Math.sin(G.t * 2 + i) * w * .35, 4);
-      dot(col, sx, sy - h * .7 + pulse * 3, w * .55); dot('#fff', sx, sy - h * .7 + pulse * 3, w * .3); dot('#220', sx, sy - h * .7 + pulse * 3, w * .14);
-      return;
-    case 'flame':
-      for (const [dx, k, c] of [[-.4, .8, '#c2371a'], [.4, .9, '#c2371a'], [0, 1.25, col], [0, .7, '#ffe07a']])
-        poly(c, [[sx + (dx - .4) * w, sy], [sx + dx * w + pulse * 4, sy - h * k], [sx + (dx + .4) * w, sy]]);
-      for (const s of [-1, 1]) dot('#220', sx + s * 7, sy - h * .32, 3);
-      return;
-  }
-  figure(sx, sy, w, h, col, m.face);
-  switch (m.def.shape) {
-    case 'hammer':
-      ctx.fillStyle = '#5a4634'; ctx.fillRect(sx + w * .5, top - 8, 6, h * .75);
-      ctx.fillStyle = '#9aa0a8'; ctx.fillRect(sx + w * .5 - 13, top - 24, 32, 18);
-      break;
-    case 'halo':
-      ctx.strokeStyle = '#d9b8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(sx, top - w * .5 + pulse * 2, w * .5, w * .18, 0, 0, 7); ctx.stroke();
-      for (const s of [-1, 1]) poly('rgba(154,92,255,.55)', [[sx + s * w * .4, sy - h * .65], [sx + s * w * 1.25, sy - h * (.95 + pulse * .05)], [sx + s * w * .75, sy - h * .25]]);
-      break;
-    case 'crown':
-      poly('#f2c94c', [[sx - 16, top - 10], [sx - 16, top - 30], [sx - 8, top - 18], [sx, top - 34], [sx + 8, top - 18], [sx + 16, top - 30], [sx + 16, top - 10]]);
-      break;
-    case 'spikes':
-      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) poly('#e2f7ff', [[sx + s * w * .4, sy - h * (.62 - i * .18)], [sx + s * w * (1.05 - i * .12), sy - h * (.82 - i * .2)], [sx + s * w * .4, sy - h * (.5 - i * .18)]]);
-      break;
-    case 'horns':
-      for (const s of [-1, 1]) poly('#f0e6d0', [[sx + s * 8, top - 8], [sx + s * w * .85, top - 30], [sx + s * 16, top + 4]]);
-      break;
   }
 }
 
@@ -266,6 +216,18 @@ function drawDecor(d) {
     shape(d.color, [[sx - 40, sy + 4], [sx - 4, sy - 46], [sx + 8, sy + 16]]);
     shape('rgba(0,0,0,.35)', [[sx + 8, sy + 16], [sx - 4, sy - 46], [sx + 38, sy]]);
     shape('#120c0a', [[sx - 22, sy + 8], [sx - 9, sy - 22], [sx - 2, sy + 13]]);
+  } else if (d.type === 'hut') {
+    // a small storehouse: log walls, thatched roof, barrels and a crate
+    shadow(d.x, d.y, 1.2);
+    shape('#6b4a2b', [[sx - 34, sy - 4], [sx, sy + 12], [sx, sy - 24], [sx - 34, sy - 38]]);
+    shape('#4f3620', [[sx, sy + 12], [sx + 34, sy - 4], [sx + 34, sy - 38], [sx, sy - 24]]);
+    for (let i = 1; i < 4; i++) { ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(sx - 34, sy - 4 - i * 9); ctx.lineTo(sx, sy + 12 - i * 9); ctx.lineTo(sx + 34, sy - 4 - i * 9); ctx.stroke(); }
+    shape('#b08a3e', [[sx - 42, sy - 34], [sx - 18, sy - 66], [sx + 16, sy - 50], [sx + 2, sy - 20]]);
+    shape('#8a6a2c', [[sx + 2, sy - 20], [sx + 16, sy - 50], [sx - 18, sy - 66], [sx + 42, sy - 36]]);
+    shape('#22140a', [[sx - 24, sy + 0], [sx - 10, sy + 7], [sx - 10, sy - 17], [sx - 24, sy - 24]]);
+    blob('#c9a45c', sx - 13, sy - 6, 2);
+    for (const [x, y] of [[22, 6], [34, 0]]) { ctx.fillStyle = '#7a4f26'; ctx.fillRect(sx + x - 7, sy + y - 14, 14, 16); ctx.fillStyle = '#3a2410'; ctx.fillRect(sx + x - 7, sy + y - 10, 14, 2); ctx.fillRect(sx + x - 7, sy + y - 3, 14, 2); blob('#8a5a31', sx + x, sy + y - 14, 7, 3); }
+    ctx.fillStyle = '#9a6a35'; ctx.fillRect(sx - 44, sy + 2, 14, 12); ctx.strokeStyle = '#3a2410'; ctx.strokeRect(sx - 44, sy + 2, 14, 12);
   } else if (d.type === 'log') {
     shadow(d.x, d.y, .45);
     ctx.strokeStyle = '#5a3c24'; ctx.lineWidth = 11; ctx.lineCap = 'round';
@@ -321,8 +283,23 @@ function drawMerchant(sx, sy) {
   for (const [x, c] of [[-22, '#d8453a'], [-15, '#3f7fe0']]) { blob(c, sx + x, sy + 8, 4.5); ctx.fillStyle = '#cfd6dd'; ctx.fillRect(sx + x - 1.5, sy, 3, 5); }
 }
 
+function drawSanctuary(n, sx, sy) {
+  // a tiny camp around a praying statue
+  ctx.fillStyle = `rgba(255,230,150,${n.used ? .06 : .16 + .05 * Math.sin(G.t * 3)})`; groundEllipse(n.x, n.y, 2.4); ctx.fill();
+  shape('#6d5a44', [[sx - 62, sy + 8], [sx - 42, sy - 30], [sx - 24, sy + 14]]); shade([[sx - 42, sy - 30], [sx - 24, sy + 14], [sx - 40, sy + 10]], .4);
+  blob('#4a2f1c', sx + 40, sy + 6, 13, 4); for (let i = 0; i < 3; i++) blob(n.used ? '#555' : '#ffb03a', sx + 34 + i * 6, sy - 1 - (n.used ? 0 : Math.abs(Math.sin(G.t * 8 + i * 2)) * 6), 3, n.used ? 2 : 5);
+  shape('#8a8798', [[sx - 17, sy + 2], [sx - 13, sy - 8], [sx + 13, sy - 8], [sx + 17, sy + 2]]);
+  shape('#b7b4c6', [[sx - 10, sy - 8], [sx - 6, sy - 38], [sx + 6, sy - 38], [sx + 10, sy - 8]]);
+  blob('#c9c6d8', sx, sy - 44, 6.5); shape('#9d9ab0', [[sx - 9, sy - 42], [sx, sy - 56], [sx + 9, sy - 42]]);
+  path('#8a8798', 3, [[sx - 5, sy - 32], [sx, sy - 25], [sx + 5, sy - 32]]);
+  if (!n.used) { blob('rgba(255,235,160,.45)', sx, sy - 25, 7 + Math.sin(G.t * 4) * 2); for (const x of [-20, 20]) { ctx.fillStyle = '#e8e2d0'; ctx.fillRect(sx + x - 2, sy - 6, 4, 9); blob('#ffd36a', sx + x, sy - 10 - Math.sin(G.t * 9 + x), 2.5, 4); } }
+}
+
 function drawNpc(n) {
   const [sx, sy] = scr(n.x, n.y);
+  if (n.type === 'fire') return;
+  if (n.type === 'stash') { ctx.fillStyle = '#e8dcb8'; ctx.font = '12px Georgia'; const [hx, hy] = scr(12.6, 20); ctx.fillText(n.name, hx, hy - 74); return; }
+  if (n.type === 'statue') { drawSanctuary(n, sx, sy); ctx.fillStyle = '#ffe9a0'; ctx.font = '12px Georgia'; ctx.fillText(n.used ? 'Santuario spento' : n.name, sx, sy - 66); return; }
   shadow(n.x, n.y, .45);
   if (n.type === 'vendor') drawMerchant(sx, sy);
   else if (n.type === 'weapon') {
@@ -340,7 +317,7 @@ function drawNpc(n) {
 
 function drawPortal(o) {
   const [sx, sy] = scr(o.x, o.y);
-  const camp = o.to === 'town';
+  const camp = o.to === 'town' || o.to === 'return';
   ctx.strokeStyle = camp ? '#ffb15c' : '#6fd0ff'; ctx.lineWidth = 2;
   for (let i = 0; i < 3; i++) {
     ctx.globalAlpha = .9 - i * .25;
@@ -356,14 +333,14 @@ function drawPortal(o) {
 function interactTarget() {
   const p = G.p, z = G.zone;
   if (z.mobs.some(m => m.hp > 0 && dist(m, p) < 6 && lineClear(p, m))) return null;
-  const npc = z.npcs.find(n => !n.open && dist(n, p) < 1.8);
+  const npc = nearNpc();
   if (npc) return { o: npc, talk: npc.type === 'vendor' };
   const gate = [z.portal, z.campPortal].find(o => o && dist(o, p) < 1.8);
   if (gate) return { o: gate };
   const drop = z.drops.find(d => d.type === 'item' && dist(d, p) < 2.5);
   return drop ? { o: drop } : null;
 }
-const currentTarget = () => G.mode === 'play' && !openPanel && !$('screen').firstChild && interactTarget();
+const currentTarget = () => G.mode === 'play' && !openPanel && !G.p.sitting && !$('screen').firstChild && interactTarget();
 
 // Glow on the ground under an object that can be used (drawn before the objects).
 function drawHighlight() {
@@ -559,6 +536,6 @@ function drawMinimap() {
   if (z.portal) dot(z.portal, '#6fd0ff', 6);
   else if (z.exit) dot(z.exit, '#ff7a3a', 5);
   if (z.campPortal && seen(z.campPortal)) dot(z.campPortal, '#ffb15c', 6);
-  z.npcs.forEach(n => { if (!n.open && seen(n)) dot(n, '#e0b866', 4); });
+  z.npcs.forEach(n => { if (!n.open && !n.used && n.type !== 'fire' && seen(n)) dot(n, n.type === 'statue' ? '#ffe9a0' : '#e0b866', n.type === 'statue' ? 5.5 : 4); });
   dot(p, '#fff', 4.5);
 }
