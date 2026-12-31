@@ -172,3 +172,5 @@ body.gbc.tutoring #panel { top: var(--tiph); height: calc(100% - var(--tiph)); }
 body.gbc.tutoring .sheet { max-height: calc(100% - var(--tiph)); }
 body.gbc.desk.tutoring #panel { bottom: 4px; height: auto; max-height: 440px; }
 body.gbc.tutoring #panel.shopview .sheet { max-height: 100%; }
+/* a weapon without a second attack */
+.btn.x.empty { filter: brightness(.55); }

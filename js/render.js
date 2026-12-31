@@ -153,7 +153,7 @@ function drawPlayer(p = G.p) {
       angle = t === null ? rest : rest + Math.atan2(Math.sin(a - rest), Math.cos(a - rest)) * Math.sin(Math.PI * Math.min(1, t * 1.2));
     }
     const hx = sx + Math.cos(a) * 12 - Math.sin(a) * 9, hy = sy - 17 + Math.sin(a) * 6 + Math.cos(a) * 2 + (p.sitting ? 6 : 0);
-    const turned = weaponSprite(w.slot, angle);
+    const turned = weaponSprite(artKey(w), angle);
     blit(turned, hx, hy + turned.height * U / 2, { lift: bob });
   };
   if (back) hold();
@@ -330,6 +330,7 @@ function render() {
     ctx.fillStyle = `rgba(${col},.28)`; groundEllipse(h.x, h.y, h.r * clamp(1 - h.t / h.delay, 0, 1)); ctx.fill();
   }
   for (const f of z.fx) {
+    if (f.type === 'anim') { if (f.ground) f.ground(1 - f.t / f.max); continue; }
     if (f.type === 'ring') {
       ctx.globalAlpha = f.t / f.max; ctx.strokeStyle = f.color; ctx.lineWidth = 4;
       groundEllipse(f.x, f.y, f.r * (1 - .6 * f.t / f.max)); ctx.stroke(); ctx.globalAlpha = 1;
@@ -344,7 +345,7 @@ function render() {
   for (const d of z.drops) {
     if (!explored(z, d)) continue;
     const [sx, sy] = scr(d.x, d.y);
-    const name = d.type === 'supply' ? d.kind : d.type === 'gold' ? 'coins' : d.item.slot === 'ring' ? 'ring' : d.item.slot;
+    const name = d.type === 'supply' ? d.kind : d.type === 'gold' ? 'coins' : d.item.slot === 'ring' ? 'ring' : artKey(d.item);
     if (d.type === 'item') { ctx.fillStyle = RARITY_COLOR[d.item.rarity]; ctx.globalAlpha = .3; groundEllipse(d.x, d.y, .45); ctx.fill(); ctx.globalAlpha = 1; }
     // drawn finer than the world around, so they keep their detail at about the same size
     const coins = name === 'coins';
@@ -388,6 +389,7 @@ function render() {
 
   for (const s of z.shots) {
     const [sx, sy] = scr(s.x, s.y);
+    shotTrail(s, sx, sy);
     if (s.arrow) {
       const dx = isoX(s.vx, s.vy), dy = isoY(s.vx, s.vy), l = Math.hypot(dx, dy);
       ctx.strokeStyle = s.color; ctx.lineWidth = U * 1.2;
@@ -398,18 +400,16 @@ function render() {
       ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(sx, sy - 18, s.r * 19, 0, 7); ctx.fill();
     }
   }
-  for (const h of z.hazards) if (h.meteor) {
-    const [sx, sy] = scr(h.x, h.y);
-    const k = h.t / h.delay;
-    ctx.fillStyle = '#ff8a30'; ctx.beginPath(); ctx.arc(sx + k * 200, sy - k * 420, 18, 0, 7); ctx.fill();
-  }
   for (const f of z.fx) {
-    if (f.type === 'dot') { const [sx, sy] = scr(f.x, f.y); ctx.fillStyle = f.color; ctx.globalAlpha = clamp(f.t / f.max * 2, 0, 1); ctx.fillRect(sx - 2, sy - f.z - 2, 4, 4); ctx.globalAlpha = 1; }
+    if (f.type === 'anim') { if (f.air) f.air(1 - f.t / f.max); }
+    else if (f.type === 'dot') { const [sx, sy] = scr(f.x, f.y); ctx.fillStyle = f.color; ctx.globalAlpha = clamp(f.t / f.max * 2, 0, 1); ctx.fillRect(sx - 2, sy - f.z - 2, 4, 4); ctx.globalAlpha = 1; }
     else if (f.type === 'bolt') {
       const [ax, ay] = scr(f.a.x, f.a.y), [bx, by] = scr(f.b.x, f.b.y);
-      ctx.strokeStyle = '#fff3a0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax, ay - 20);
-      for (let i = 1; i < 6; i++) ctx.lineTo(ax + (bx - ax) * i / 6 + rand(-9, 9), ay + (by - ay) * i / 6 - 20 + rand(-9, 9));
-      ctx.lineTo(bx, by - 20); ctx.stroke();
+      const pts = [[ax, ay - 20]];
+      for (let i = 1; i < 7; i++) pts.push([ax + (bx - ax) * i / 7 + rand(-11, 11), ay + (by - ay) * i / 7 - 20 + rand(-11, 11)]);
+      pts.push([bx, by - 20]);
+      stroke2(pts, 'rgba(255,233,92,.4)', 10); stroke2(pts, '#ffe95c', 4); stroke2(pts, '#ffffff', 1.5);
+      for (let i = 0; i < 6; i++) dotAt(bx + rand(-16, 16), by - 20 + rand(-16, 16), '#fff7c0', 2);
     }
   }
 

@@ -224,7 +224,7 @@ function receiveState(m) {
     remote: true, at, down: !!m.down, r: .35, inv_t: 0, supplies: {}, chill: 0,
     x: same ? old.x : m.x, y: same ? old.y : m.y, tx: m.x, ty: m.y, face: m.face, sitting: !!m.sitting,
     cls: CLASSES[m.cls] ? m.cls : 'none', stats: { rarity: 0, dex: BASE_STATS.dex },
-    equip: { weapon: WPN.includes(m.weapon) ? { slot: m.weapon } : null },
+    equip: { weapon: WPN.includes(m.weapon) ? { slot: m.weapon, baseIdx: [0, 1, 2].includes(m.wb) ? m.wb : 0 } : null },
     act: Number.isFinite(m.act) && m.act > 0 && m.act <= 1 ? { t: m.act, max: 1 } : null,
     roll: roll ? { style: roll.style, t: .28 * (1 - clamp(+roll.k || 0, 0, 1)), spin: roll.spin < 0 ? -1 : 1, from: { x: +roll.x || m.x, y: +roll.y || m.y } } : null,
     buff: 0,
@@ -245,7 +245,7 @@ function replayCast(m) {
   dmg[sk.elem || 'phys'] = .001;
   const info = { id: m.skill, sk, dmg, ghost: true, radius: sk.radius || 0, proj: sk.count || 1, chains: sk.chains || 0, freeze: 1, stun: 1, leech: 0, crit: 0, critMult: 1 };
   const actor = { ...o, x: m.x, y: m.y, stats: o.stats };
-  asPlayer(actor, z, () => castSkill(info, { x: m.tx, y: m.ty }, 1));
+  asPlayer(actor, z, () => { const from = { x: actor.x, y: actor.y }; castSkill(info, { x: m.tx, y: m.ty }, 1); skillFx(info, from, { x: m.tx, y: m.ty }); });
 }
 
 // run a piece of the game on behalf of someone else, or on another map
@@ -475,7 +475,7 @@ setInterval(() => {
   const p = G.self, here = (G.mode === 'play' || G.mode === 'dead') && p && G.zone;
   netSend(here ? {
     t: 'state', x: p.x, y: p.y, face: p.face, at: zoneKey(G.zone), down: G.mode === 'dead', sitting: !!p.sitting,
-    cls: p.cls, weapon: p.equip.weapon ? p.equip.weapon.slot : null, act: p.act ? p.act.t / p.act.max : 0,
+    cls: p.cls, weapon: p.equip.weapon ? p.equip.weapon.slot : null, wb: p.equip.weapon ? p.equip.weapon.baseIdx : 0, act: p.act ? p.act.t / p.act.max : 0,
     roll: p.roll ? { style: p.roll.style, k: 1 - p.roll.t / .28, spin: p.roll.spin, x: p.roll.from.x, y: p.roll.from.y } : null,
   } : { t: 'ping' });
 }, 66);

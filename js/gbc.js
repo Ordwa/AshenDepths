@@ -28,7 +28,8 @@ function updateGbc() {
   const p = G.p;
   // A = primary attack of the weapon, X = secondary
   [gbcA, gbcX].forEach((el, i) => {
-    const s = CLASSES[p.cls].skills[i], info = s && skillInfo(s);
+    const s = i ? secondary(p) : CLASSES[p.cls].skills[0], info = s && skillInfo(s);
+    el.classList.toggle('empty', !s);
     el.classList.toggle('nomana', !!s && info.cost > p.mana);
     el.querySelector('.cd').style.height = (s && p.cds[s] > 0 && info.cd ? p.cds[s] / info.cd * 100 : 0) + '%';
   });

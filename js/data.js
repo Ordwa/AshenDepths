@@ -15,22 +15,22 @@ const CLASSES = {
 const SKILLS = {
   punch:    { name: 'Pugno', icon: '👊', kind: 'attack', mult: .6, cost: 0, cd: 0, time: .5, tags: ['melee', 'area'], radius: 1.4, desc: 'Un colpo a mani nude.' },
   cleave:   { name: 'Fendente', icon: '⚔️', kind: 'attack', mult: 1.15, cost: 0, cd: 0, time: .55, tags: ['melee', 'area'], radius: 2.1, desc: 'Colpo ad arco davanti a te. Non costa mana.' },
-  slam:     { name: 'Schianto Sismico', icon: '💥', kind: 'attack', mult: 2.4, cost: 12, cd: 0, time: .85, tags: ['melee', 'area'], radius: 2.2, stun: 2.5, desc: 'Schianta il terreno: esplosione ritardata che stordisce.' },
-  charge:   { name: 'Carica Furiosa', icon: '🐂', kind: 'attack', mult: 1.7, cost: 10, cd: 3, time: .3, tags: ['melee', 'area'], radius: 1.6, stun: 1.5, desc: 'Scatta verso il cursore travolgendo i nemici.' },
-  warcry:   { name: 'Grido di Guerra', icon: '📣', kind: 'attack', mult: .8, cost: 15, cd: 10, time: .4, tags: ['area'], radius: 4, stun: 1, desc: 'Onda d\'urto. Per 6s: +35% danno e +60% armatura.' },
-  whirl:    { name: 'Vortice d\'Acciaio', icon: '🌪️', kind: 'attack', mult: .65, cost: 6, cd: 0, time: .24, tags: ['melee', 'area'], radius: 2.4, mobile: true, desc: 'Ruota colpendo tutto intorno mentre ti muovi.' },
+  slam:     { name: 'Schianto Sismico', icon: '💥', kind: 'attack', mult: 2.4, cost: 28, cd: 0, time: .85, tags: ['melee', 'area'], radius: 2.2, stun: 2.5, desc: 'Schianta il terreno: esplosione ritardata che stordisce.' },
+  charge:   { name: 'Carica Furiosa', icon: '🐂', kind: 'attack', mult: 1.7, cost: 24, cd: 3, time: .3, tags: ['melee', 'area'], radius: 1.6, stun: 1.5, desc: 'Scatta verso il cursore travolgendo i nemici.' },
+  warcry:   { name: 'Grido di Guerra', icon: '📣', kind: 'attack', mult: .8, cost: 30, cd: 10, time: .4, tags: ['area'], radius: 4, stun: 1, desc: 'Onda d\'urto. Per 6s: +35% danno e +60% armatura.' },
+  whirl:    { name: 'Vortice d\'Acciaio', icon: '🌪️', kind: 'attack', mult: .65, cost: 10, cd: 0, time: .24, tags: ['melee', 'area'], radius: 2.4, mobile: true, desc: 'Ruota colpendo tutto intorno mentre ti muovi.' },
 
   spark:    { name: 'Dardo Arcano', icon: '✨', kind: 'spell', mult: 1, elem: 'light', cost: 0, cd: 0, time: .42, tags: ['spell', 'proj'], speed: 13, desc: 'Dardo di energia. Non costa mana.' },
-  fireball: { name: 'Palla di Fuoco', icon: '🔥', kind: 'spell', mult: 2.3, elem: 'fire', cost: 11, cd: 0, time: .7, tags: ['spell', 'proj', 'area'], speed: 11, radius: 1.8, desc: 'Esplode all\'impatto e incendia.' },
-  frostnova:{ name: 'Nova di Gelo', icon: '❄️', kind: 'spell', mult: 1.6, elem: 'cold', cost: 16, cd: 2.5, time: .5, tags: ['spell', 'area'], radius: 3.6, freeze: 2.5, desc: 'Anello di gelo intorno a te: rallenta e congela.' },
-  chain:    { name: 'Catena Folgorante', icon: '⚡', kind: 'spell', mult: 1.7, elem: 'light', cost: 13, cd: 0, time: .6, tags: ['spell', 'proj'], chains: 4, desc: 'Fulmine che salta tra i nemici e li folgora.' },
-  meteor:   { name: 'Meteora', icon: '☄️', kind: 'spell', mult: 7, elem: 'fire', cost: 30, cd: 6, time: .7, tags: ['spell', 'area'], radius: 3, stun: 2, desc: 'Dopo un istante, devastazione sul bersaglio.' },
+  fireball: { name: 'Palla di Fuoco', icon: '🔥', kind: 'spell', mult: 2.3, elem: 'fire', cost: 26, cd: 0, time: .7, tags: ['spell', 'proj', 'area'], speed: 11, radius: 1.8, desc: 'Esplode all\'impatto e incendia.' },
+  frostnova:{ name: 'Nova di Gelo', icon: '❄️', kind: 'spell', mult: 1.6, elem: 'cold', cost: 32, cd: 2.5, time: .5, tags: ['spell', 'area'], radius: 3.6, freeze: 2.5, desc: 'Anello di gelo intorno a te: rallenta e congela.' },
+  chain:    { name: 'Catena Folgorante', icon: '⚡', kind: 'spell', mult: 1.7, elem: 'light', cost: 28, cd: 0, time: .6, tags: ['spell', 'proj'], chains: 4, desc: 'Fulmine che salta tra i nemici e li folgora.' },
+  meteor:   { name: 'Meteora', icon: '☄️', kind: 'spell', mult: 7, elem: 'fire', cost: 45, cd: 6, time: .7, tags: ['spell', 'area'], radius: 3, stun: 2, desc: 'Dopo un istante, devastazione sul bersaglio.' },
 
   arrow:    { name: 'Freccia', icon: '🏹', kind: 'attack', mult: 1, cost: 0, cd: 0, time: .46, tags: ['proj'], speed: 16, desc: 'Tiro rapido. Non costa mana.' },
-  volley:   { name: 'Salva', icon: '🎯', kind: 'attack', mult: .85, cost: 9, cd: 0, time: .6, tags: ['proj'], speed: 15, count: 5, desc: 'Ventaglio di cinque frecce.' },
-  explosive:{ name: 'Freccia Esplosiva', icon: '🧨', kind: 'attack', mult: 2.2, cost: 12, cd: 0, time: .7, tags: ['proj', 'area'], speed: 12, radius: 1.9, elem: 'fire', desc: 'Converte il danno in fuoco ed esplode.' },
-  rain:     { name: 'Pioggia di Frecce', icon: '🌧️', kind: 'attack', mult: .55, cost: 18, cd: 4, time: .5, tags: ['area'], radius: 2.8, desc: 'Bersaglia una zona per 2 secondi.' },
-  vault:    { name: 'Balzo di Brina', icon: '🦘', kind: 'attack', mult: 1.3, cost: 10, cd: 4, time: .25, tags: ['area'], radius: 2.8, elem: 'cold', freeze: 3, desc: 'Salta all\'indietro lasciando un\'esplosione gelida.' },
+  volley:   { name: 'Salva', icon: '🎯', kind: 'attack', mult: .85, cost: 24, cd: 0, time: .6, tags: ['proj'], speed: 15, count: 5, desc: 'Ventaglio di cinque frecce.' },
+  explosive:{ name: 'Freccia Esplosiva', icon: '🧨', kind: 'attack', mult: 2.2, cost: 28, cd: 0, time: .7, tags: ['proj', 'area'], speed: 12, radius: 1.9, elem: 'fire', desc: 'Converte il danno in fuoco ed esplode.' },
+  rain:     { name: 'Pioggia di Frecce', icon: '🌧️', kind: 'attack', mult: .55, cost: 35, cd: 4, time: .5, tags: ['area'], radius: 2.8, desc: 'Bersaglia una zona per 2 secondi.' },
+  vault:    { name: 'Balzo di Brina', icon: '🦘', kind: 'attack', mult: 1.3, cost: 24, cd: 4, time: .25, tags: ['area'], radius: 2.8, elem: 'cold', freeze: 3, desc: 'Salta all\'indietro lasciando un\'esplosione gelida.' },
 };
 
 // Consumables: found in the dungeon, used from the inventory. Only those with a price are sold.
@@ -49,9 +49,9 @@ const SLOTS = { weapon: 'Arma', helmet: 'Elmo', chest: 'Corazza', gloves: 'Guant
 const SLOT_ICON = { sword: '🗡️', staff: '🪄', bow: '🏹', helmet: '🪖', chest: '🦺', gloves: '🧤', boots: '🥾', amulet: '📿', ring: '💍', belt: '🎗️' };
 
 const BASES = {
-  sword: [{ n: 'Spada Corta', dmg: [5, 9], aps: 1.15 }, { n: 'Spada Lunga', dmg: [8, 15], aps: 1.05 }, { n: 'Spadone', dmg: [12, 20], aps: 1.1 }],
-  staff: [{ n: 'Bastone Nodoso', dmg: [3, 6], aps: 1.2, imp: { spellPct: 15 } }, { n: 'Verga di Ossidiana', dmg: [4, 8], aps: 1.2, imp: { spellPct: 24 } }, { n: 'Scettro Stellare', dmg: [6, 10], aps: 1.25, imp: { spellPct: 34 } }],
-  bow:   [{ n: 'Arco Corto', dmg: [4, 8], aps: 1.35 }, { n: 'Arco Composito', dmg: [7, 12], aps: 1.3 }, { n: 'Arco di Corno', dmg: [10, 17], aps: 1.3 }],
+  sword: [{ n: 'Spada Corta', sec: 'charge', dmg: [5, 9], aps: 1.15 }, { n: 'Spada Lunga', sec: 'whirl', dmg: [8, 15], aps: 1.05 }, { n: 'Spadone', sec: 'slam', dmg: [12, 20], aps: 1.1 }],
+  staff: [{ n: 'Bastone Nodoso', sec: 'fireball', dmg: [3, 6], aps: 1.2, imp: { spellPct: 15 } }, { n: 'Verga di Ossidiana', sec: 'frostnova', dmg: [4, 8], aps: 1.2, imp: { spellPct: 24 } }, { n: 'Scettro Stellare', sec: 'chain', dmg: [6, 10], aps: 1.25, imp: { spellPct: 34 } }],
+  bow:   [{ n: 'Arco Corto', sec: 'volley', dmg: [4, 8], aps: 1.35 }, { n: 'Arco Composito', sec: 'explosive', dmg: [7, 12], aps: 1.3 }, { n: 'Arco di Corno', sec: 'rain', dmg: [10, 17], aps: 1.3 }],
   helmet:[{ n: 'Elmo di Ferro', imp: { armour: 14 } }, { n: 'Cappuccio di Cuoio', imp: { evasion: 14 } }, { n: 'Diadema Velato', imp: { es: 9 } }],
   chest: [{ n: 'Corazza a Piastre', imp: { armour: 32 } }, { n: 'Giubba da Cacciatore', imp: { evasion: 32 } }, { n: 'Veste Rituale', imp: { es: 20 } }],
   gloves:[{ n: 'Guanti Ferrati', imp: { armour: 9 } }, { n: 'Guanti di Pelle', imp: { evasion: 9 } }, { n: 'Guanti di Seta', imp: { es: 6 } }],

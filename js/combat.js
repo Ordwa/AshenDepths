@@ -111,7 +111,8 @@ function hurtPlayer(amount, elem = 'phys', isAttack = false, source = null) {
 }
 
 // ---------- Skill ----------
-const useSkill = (slot, target) => useAbility(CLASSES[G.p.cls].skills[slot], target);
+// slot 0: the weapon's main attack; slot 1: its second one, if it has it
+const useSkill = (slot, target) => useAbility(slot ? secondary() : CLASSES[G.p.cls].skills[0], target);
 
 function useAbility(id, target) {
   const p = G.p;
@@ -125,9 +126,11 @@ function useAbility(id, target) {
   p.face = Math.atan2(target.y - p.y, target.x - p.x);
   if (otherIn(G.zone)) netSend({ t: 'cast', skill: id, x: p.x, y: p.y, tx: target.x, ty: target.y });
   p.act = { t: info.time, max: info.time, mobile: info.sk.mobile };
+  const from = { x: p.x, y: p.y };
   castSkill(info, target, 1);
+  skillFx(info, from, target);
   if (id === CLASSES[p.cls].skills[0]) tutorialDid('attack');
-  if (id === CLASSES[p.cls].skills[1]) { relicsOnSecondary(target); tutorialDid('secondary'); }
+  if (id === secondary(p)) { relicsOnSecondary(target); tutorialDid('secondary'); }
   return true;
 }
 
@@ -241,6 +244,7 @@ function updateShots(dt) {
       if (impact) {
         if (s.explode) {
           ring(s.x, s.y, s.explode, s.color, .3); burst(s.x, s.y, s.color, 14); sfx('boom');
+          shotFx(s);
           z.mobs.filter(m => m.hp > 0 && dist(s, m) < s.explode + m.r).forEach(m => hitMob(m, s.info, s.scale));
         }
         s.life = 0;
@@ -266,6 +270,7 @@ function updateHazards(dt) {
     h.t -= dt;
     if (h.t > 0) continue;
     h.done = true;
+    if (!h.enemy) hazardFx(h);
     const color = h.color || ELEM_COLOR[h.elem] || '#f55';
     ring(h.x, h.y, h.r, color, .3); burst(h.x, h.y, color, h.quiet ? 6 : 14);
     if (h.shake) G.shake = h.shake;

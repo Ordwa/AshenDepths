@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '2.44';
+const VERSION = '2.45';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -44,7 +44,11 @@ applyOptions();
 const power = depth => Math.pow(1.08, depth - 1);
 const gearDepth = p => Object.keys(SLOTS).reduce((a, s) => a + (p.equip[s] ? p.equip[s].ilvl : 1), 0) / Object.keys(SLOTS).length;
 // A weapon has a primary and a secondary attack; its other abilities come from equipped items.
-const hasSkill = (id, p = G.p) => SKILLS[id] && SKILLS[id].relic ? hasRelic(SKILLS[id].relic, p) : CLASSES[p.cls].skills.slice(0, 2).includes(id) || (CLASSES[p.cls].skills.includes(id) && Object.values(p.equip).some(it => it && it.skill === id));
+// The second attack belongs to the weapon itself: each kind of sword, bow or staff has its own,
+// and only a green or better one may carry it (`sec` on the item).
+const secondaryOf = w => w && w.sec ? BASES[w.slot][w.baseIdx].sec : null;
+const secondary = (p = G.p) => secondaryOf(p.equip.weapon);
+const hasSkill = (id, p = G.p) => SKILLS[id] && SKILLS[id].relic ? hasRelic(SKILLS[id].relic, p) : CLASSES[p.cls].skills[0] === id || secondary(p) === id || (CLASSES[p.cls].skills.includes(id) && Object.values(p.equip).some(it => it && it.skill === id));
 const SLOTKEYS = ['y']; // the quick slot button, assigned by the player (the portal has its own, SELECT)
 // older saves had four arrows: the first thing on them moves to Y
 function quickSlotFrom(map) {
@@ -125,7 +129,7 @@ function skillInfo(id, p = G.p) {
     id, sk, dmg: d,
     avg: d.phys + d.fire + d.cold + d.light,
     time: sk.time / spd,
-    cost: Math.round(sk.cost * (id === CLASSES[p.cls].skills[1] && hasRelic('ignar', p) ? .4 : 1)),
+    cost: Math.round(sk.cost * (id === secondary(p) && hasRelic('ignar', p) ? .4 : 1)),
     cd: sk.cd,
     radius: (sk.radius || 0) * (1 + v('aoe') / 100),
     proj: sk.count || 1,

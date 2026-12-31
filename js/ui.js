@@ -55,6 +55,10 @@ function itemTip(it, title = '') {
   let h = `<div class="tip">${title ? `<div class="sub">${title}</div>` : ''}<div class="name r-${it.rarity}">${esc(it.name)}</div>`;
   if (it.name !== it.base) h += `<div class="r-${it.rarity}">${esc(it.base)}</div>`;
   h += `<div class="r-${it.rarity} tier">${TIERS[tierOf(it.rarity)].label}</div><div class="sub">${SLOTS[it.slot === 'ring' ? 'ring1' : WPN.includes(it.slot) ? 'weapon' : it.slot]}</div><hr>`;
+  if (WPN.includes(it.slot)) { // the second attack that comes with this weapon
+    const id = secondaryOf(it), sk = SKILLS[id];
+    h += id ? `<div class="up">Secondario: ${sk.icon} ${sk.name} · ${sk.cost} mana</div><div class="sub">${sk.desc}</div>` : '<div class="sub">Nessun attacco secondario</div>';
+  }
   if (it.skill && SKILLS[it.skill].relic) {
     const sk = SKILLS[it.skill];
     h += `<div class="up">Abilità: ${sk.icon} ${sk.name} · ricarica ${sk.cd} s, niente mana</div><div class="sub">${sk.desc}</div>`;
@@ -101,7 +105,7 @@ function panelShell(title, body) {
   $('closeBtn').onclick = leavePanel;
 }
 
-const itemIcon = it => iconImg(it.slot);
+const itemIcon = it => iconImg(artKey(it));
 function equipSlotFor(it) {
   if (WPN.includes(it.slot)) return 'weapon';
   if (it.slot === 'ring') return !G.p.equip.ring1 ? 'ring1' : !G.p.equip.ring2 ? 'ring2' : 'ring1';

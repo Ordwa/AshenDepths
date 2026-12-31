@@ -13,6 +13,8 @@ const TIERS = [
   { id: 'unique', label: 'Unico', from: 25, chance: .004, mods: [0, 0], price: 60 },
 ];
 const tierOf = id => TIERS.findIndex(t => t.id === id);
+// how often a weapon of each rarity comes with its second attack
+const SECOND_CHANCE = { normal: 0, magic: .5, rare: .7, epic: .85, legendary: 1, unique: 1 };
 // no better than what the floor allows
 const capRarity = (id, ilvl) => TIERS[Math.min(tierOf(id), TIERS.filter(t => ilvl >= t.from).length - 1)].id;
 // the deeper past its first floor, the likelier a tier gets
@@ -63,6 +65,7 @@ function makeItem({ slot, ilvl = 1, rarity = 'normal', baseIdx }) {
     it.dmg = [Math.round(base.dmg[0] * w), Math.round(base.dmg[1] * w)];
     it.aps = base.aps;
   }
+  if (WPN.includes(slot)) it.sec = Math.random() < SECOND_CHANCE[rarity];
   const n = randi(...TIERS[tierOf(rarity)].mods);
   for (let i = 0; i < n; i++) rollAffix(it);
   nameItem(it);
@@ -72,7 +75,9 @@ function makeItem({ slot, ilvl = 1, rarity = 'normal', baseIdx }) {
 // Some armour and jewellery carries an active ability instead of passive bonuses.
 const ACTIVE_CHANCE = .08;
 function giveActive(it, cls) {
-  const pool = CLASSES[cls].skills.slice(2);
+  // abilities that are now a weapon's own are no longer found on armour
+  const taken = Object.values(BASES).flat().map(b => b.sec);
+  const pool = CLASSES[cls].skills.slice(2).filter(s => !taken.includes(s));
   if (!pool.length || WPN.includes(it.slot) || Math.random() >= ACTIVE_CHANCE) return it;
   it.skill = pick(pool); it.mods = {}; it.rarity = 'magic'; // never on the first floors: see randomDrop
   nameItem(it);
@@ -86,6 +91,7 @@ function makeUnique(ilvl, cls, pool) {
   const u = pick(list);
   const it = makeItem({ slot: u.slot, ilvl, rarity: 'normal', baseIdx: u.base });
   it.rarity = 'unique';
+  if (WPN.includes(u.slot)) it.sec = true;
   it.name = u.n;
   it.flavor = u.flavor;
   const k = 1 + (ilvl - 1) * .05;
@@ -249,4 +255,9 @@ function takeDrop(d, given = false) {
   } else if (d.type === 'gold') { p.gold += d.amount; sfx('coin'); }
   z.drops.splice(z.drops.indexOf(d), 1);
   if (openPanel === 'inv') renderPanel();
+}
+
+// weapons from before: the coloured ones keep a second attack, white ones have none
+function weaponSeconds(items) {
+  for (const it of items) if (it && WPN.includes(it.slot) && it.sec === undefined) it.sec = it.rarity !== 'normal';
 }

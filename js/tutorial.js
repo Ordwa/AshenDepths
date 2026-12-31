@@ -34,11 +34,10 @@ const camped = () => G.zone.town && !!G.p.bestiary.oldoak;
 const BASICS = [
   { id: 'move', title: 'Muoversi', goal: 5, count: 'move', text: () => `${moveIcon()}<br>Usa ${moveWord()} per camminare.` },
   { id: 'attack', title: 'Attaccare', goal: 3, count: 'attack', text: () => `${btn('a')}<br>Attacca tre volte. La mira è automatica: colpisci il nemico più vicino.` },
-  { id: 'secondary', title: 'Attacco secondario', goal: 2, count: 'secondary', text: () => `${btn('x')}<br>Il colpo secondario è più forte ma consuma <b class="mana">mana</b> (la barra blu), che si ricarica col tempo. Usalo due volte.` },
   { id: 'dodge', title: 'Rotolare', goal: 2, count: 'roll', text: () => `${btn('b')}<br>Rotola due volte: schivi i colpi e per un istante sei intoccabile.` },
   { id: 'run', title: 'Correre', goal: 1.5, count: 'run', text: () => `${btn('b')} <i>tieni premuto</i> + ${moveIcon()}<br>Dopo la rotolata non lasciare il tasto: corri. Correndo però subisci più danni.` },
   { id: 'door', title: 'Le porte', done: () => (G.zone.doors || []).some(d => d.open) || G.zone.idx > 0, text: () => `${btn('a')}<br>Le porte separano le zone: finché è chiusa non passa nessuno, né tu né i nemici. Raggiungila e aprila.` },
-  { id: 'kill', title: 'Combattere', goal: 1, count: 'kill', text: () => `${btn('a')} ${btn('x')}<br>Trova un nemico e sconfiggilo. Le monete si raccolgono camminandoci sopra.` },
+  { id: 'kill', title: 'Combattere', goal: 1, count: 'kill', text: () => `${btn('a')}<br>Trova un nemico e sconfiggilo. Le monete si raccolgono camminandoci sopra.` },
 ];
 const LATER = [
   { id: 'chest', title: 'Un forziere', ready: () => inDungeon() && unopened() && !G.p.tutorial.gift1, done: () => !!G.p.tutorial.gift1, text: () => `${btn('a')}<br>Cerca il forziere ed aprilo standogli vicino.` },
@@ -50,6 +49,8 @@ const LATER = [
   { id: 'quick', title: 'Curarsi', ready: () => G.p.map.y && G.p.map.y.supply === 'life' && !!G.p.supplies.life && G.p.life < G.p.stats.maxLife - 1, goal: 1, count: 'supply', text: () => `${btn('y')}<br>Bevi l'ampolla mentre combatti.` },
   { id: 'stairs', title: 'Scendere', ready: () => inDungeon() && G.zone.idx < TUT_FLOORS - 1, floor: true,
     text: () => `${btn('a')}<br>Trova la scalinata e scendi. La barra in alto mostra il piano; il teschio è un guardiano.` },
+  { id: 'secondary', title: 'Attacco secondario', ready: () => !!secondary(), goal: 2, count: 'secondary',
+    text: () => `${btn('x')}<br>Questa arma ha un attacco secondario: più forte, ma consuma molto <b class="mana">mana</b> (la barra blu). Usalo due volte.` },
   { id: 'leave', title: 'Il guardiano è caduto', ready: () => inDungeon() && !!G.p.bestiary.oldoak, done: () => !!G.zone.town,
     text: () => `${btn('a')}<br>È comparsa una scalinata che sale: ti riporta all'accampamento.` },
   { id: 'quest', title: 'Il primo incarico', ready: () => camped() && G.p.quest.i === 0, done: () => G.p.quest.i > 0 || G.p.quest.state !== 'offer',
