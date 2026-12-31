@@ -124,19 +124,15 @@ function drawPlayer() {
   const fx = isoX(Math.cos(p.face), Math.sin(p.face)), fy = isoY(Math.cos(p.face), Math.sin(p.face)), l = Math.hypot(fx, fy);
   const swing = p.act ? Math.sin((1 - p.act.t / p.act.max) * Math.PI) * 10 : 0;
   const hx = sx + fx / l * (13 + swing), hy = sy - 18 + fy / l * (8 + swing * .5);
-  ctx.strokeStyle = '#ddd2b8'; ctx.lineWidth = 3;
-  ctx.beginPath();
-  if (p.cls === 'none') { /* bare hands */ }
-  else if (p.cls === 'ranger') { const a = Math.atan2(fy, fx); ctx.arc(hx, hy, 10, a - 1.3, a + 1.3); ctx.stroke(); }
-  else {
-    ctx.moveTo(sx + fx / l * 6, sy - 16); ctx.lineTo(hx + fx / l * 8, hy - 10); ctx.stroke();
-    ctx.fillStyle = p.cls === 'warrior' ? '#9aa0a8' : '#8fd8ff';
-    if (p.cls === 'warrior') {
-      // sword blade and crossguard past the hand
-      ctx.strokeStyle = '#d5dbe4'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(hx + fx / l * 6, hy - 8); ctx.lineTo(hx + fx / l * 17, hy - 24); ctx.stroke();
-      ctx.strokeStyle = '#c9a45c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(hx + fx / l * 6 - 5, hy - 11); ctx.lineTo(hx + fx / l * 6 + 5, hy - 5); ctx.stroke();
-    }
-    else { ctx.beginPath(); ctx.arc(hx + fx / l * 8, hy - 12, 5, 0, 7); ctx.fill(); }
+  // the weapon in hand is the same icon shown on the camp stands
+  const w = p.equip.weapon;
+  if (w) {
+    const side = fx < 0 ? -1 : 1;
+    ctx.translate(hx, hy - 4);
+    ctx.scale(side, 1);
+    ctx.rotate(p.act ? Math.sin((1 - p.act.t / p.act.max) * Math.PI) * .9 : 0);
+    ctx.font = '21px sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(SLOT_ICON[w.slot], 0, 0);
   }
   ctx.restore();
 }
