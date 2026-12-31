@@ -487,10 +487,12 @@ function showOptions() {
     ${Object.entries(VOLUME_LABELS).map(([k, label]) => `<button data-vol="${k}">${label}: ◀ ${OPTIONS[k]} ▶</button>`).join('')}
     ${Object.entries(OPTION_LABELS).map(([k, label]) => `<button data-opt="${k}">${label}: ${OPTIONS[k] ? 'sì' : 'no'}</button>`).join('')}
     <button id="padBtn">Configura controller</button>
+    <button id="padResetBtn">Controller predefinito</button>
     <button id="godBtn">God Mode: ${G.god ? 'sì' : 'no'}</button>
     <button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>
     <button id="back">Indietro</button></div>`);
   $('padBtn').onclick = () => { unpause(); startPadSetup(); };
+  $('padResetBtn').onclick = () => { resetPad(); unpause(); };
   // immortality for testing: the password is asked to turn it on
   $('godBtn').onclick = () => {
     if (G.god) G.god = G.p.god = false;

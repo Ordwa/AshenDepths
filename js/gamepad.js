@@ -3,7 +3,7 @@
 // sends for it. What each input does can be taught once with the guided setup, which also takes
 // care of a single Joy-Con held sideways: "up" is whatever the player pushes as up.
 
-const PAD_KEY = 'ashenDepths.pad4'; // a new name asks everyone to run the setup again
+const PAD_KEY = 'ashenDepths.pad5'; // a new name asks everyone to run the setup again
 // both groups are asked in the same order: up, right, down, left
 const PAD_STEPS = [
   ['up', 'Levetta in SU'], ['right', 'Levetta a DESTRA'], ['down', 'Levetta in GIÙ'], ['left', 'Levetta a SINISTRA'],
@@ -30,7 +30,7 @@ function padPicture(action) {
 }
 const PAD_NAMES = { up: 'su', right: 'destra', down: 'giù', left: 'sinistra', a: 'A', b: 'B', x: 'X', y: 'Y', menu: 'Menu', select: 'Select', start: 'Start' };
 const DIR_VECTORS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-// used until the setup has been done: a full controller, buttons by position
+// always there, buttons by position: what the setup learns goes on top and can be thrown away
 const PAD_DEFAULTS = {
   'b:0': 'b', 'b:1': 'a', 'b:2': 'y', 'b:3': 'x', 'b:4': 'select', 'b:8': 'menu', 'b:9': 'start', 'b:12': 'up', 'b:13': 'down', 'b:14': 'left', 'b:15': 'right',
   'a:0-': 'left', 'a:0+': 'right', 'a:1-': 'up', 'a:1+': 'down', 'k:ArrowUp': 'up', 'k:ArrowDown': 'down', 'k:ArrowLeft': 'left', 'k:ArrowRight': 'right',
@@ -43,19 +43,22 @@ let setup = null, padSteering = false, menuSince = 0;
 const lastSignals = [];
 
 const gamepads = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected);
-// a key signal carries code, key and number: without a setup only the code is needed
-const actionOf = signal => padMap ? padMap[signal] : PAD_DEFAULTS[signal] || PAD_DEFAULTS[signal.split('|')[0]];
+// (a key signal carries code, key and number: the defaults only need the code)
+const actionOf = signal => (padMap && padMap[signal]) || PAD_DEFAULTS[signal] || PAD_DEFAULTS[signal.split('|')[0]];
+function resetPad() {
+  padMap = null;
+  try { localStorage.removeItem(PAD_KEY); } catch (e) { /* not available */ }
+  log('Controller: comandi predefiniti ripristinati.', 'up');
+}
 
 // ---------- One entry point for every input ----------
-function inputDown(signal, strength = 1, unfamiliar = false) {
+function inputDown(signal, strength = 1) {
   const fresh = !inputs.has(signal);
   inputs.set(signal, strength);
   if (!fresh) return;
   lastSignals.unshift(signal); lastSignals.length = Math.min(lastSignals.length, 4);
   unlockAudio();
   if (setup) return setupInput(signal);
-  // sideways on a screen with a controller we do not know yet: teach it first
-  if (!padMap && unfamiliar && matchMedia('(orientation: landscape)').matches) return startPadSetup();
   const action = actionOf(signal);
   if (!action || DIR_VECTORS[action]) return;
   if (action === 'menu') menuSince = performance.now();
@@ -74,7 +77,7 @@ const keySignal = e => 'k:' + [e.code, e.key, e.keyCode].join('|');
 window.addEventListener('keydown', e => {
   if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
   e.preventDefault();
-  if (!e.repeat) inputDown(keySignal(e), 1, true);
+  if (!e.repeat) inputDown(keySignal(e));
 });
 window.addEventListener('keyup', e => inputUp(keySignal(e)));
 window.addEventListener('blur', () => { for (const s of [...inputs.keys()]) inputUp(s); });
@@ -89,19 +92,17 @@ function pollGamepad() {
   }
   const now = new Map();
   for (const g of list) {
-    // a lone Joy-Con or a controller the browser does not know has no reliable button order
-    const unfamiliar = g.mapping !== 'standard' || /Joy-Con \((L|R)\)/i.test(g.id || '');
-    g.buttons.forEach((b, i) => { if (b.pressed) now.set('b:' + i, [1, unfamiliar]); });
+    g.buttons.forEach((b, i) => { if (b.pressed) now.set('b:' + i, 1); });
     // the dead zone is on the stick as a whole: cutting each axis on its own would bend diagonals
     g.axes.forEach((v, i) => {
       const other = g.axes[i ^ 1] || 0;
       // while teaching the controller only a clear push counts
       const pushed = setup ? Math.abs(v) > .6 && Math.abs(v) > Math.abs(other) : Math.hypot(v, other) > .35 && Math.abs(v) > .08;
-      if (pushed) now.set(`a:${i}${v < 0 ? '-' : '+'}`, [Math.min(1, Math.abs(v)), unfamiliar]);
+      if (pushed) now.set(`a:${i}${v < 0 ? '-' : '+'}`, Math.min(1, Math.abs(v)));
     });
   }
   for (const s of [...gamepadSignals.keys()]) if (!now.has(s)) { gamepadSignals.delete(s); inputUp(s); }
-  for (const [s, [strength, unfamiliar]] of now) { gamepadSignals.set(s, true); inputDown(s, strength, unfamiliar); }
+  for (const [s, strength] of now) { gamepadSignals.set(s, true); inputDown(s, strength); }
 
   // the stick: sum of the directions currently held, whatever produces them
   let x = 0, y = 0;
@@ -130,7 +131,7 @@ function startPadSetup() {
 }
 function setupInput(signal) {
   if (setup.wait.has(signal)) return;
-  if (setup.result) return closeSetup();
+  if (setup.result) { if (setup.result.map[signal] === setup.result.confirm) keepSetup(); return; }
   setup.seen[setup.step].add(signal);
   setup.released = 0;
 }
@@ -148,25 +149,36 @@ function finishSetup() {
     own.forEach(s => map[s] = action);
     if (setup.seen[i].size && !own.length) lost.push(i);
   });
-  if (Object.keys(map).length) {
-    padMap = map;
-    try { localStorage.setItem(PAD_KEY, JSON.stringify(map)); } catch (e) { /* not available */ }
-  }
-  if (!lost.length) return closeSetup('Controller configurato.');
-  // keep the report on screen, with what arrived: a photo of it explains the problem
-  setup.result = { since: performance.now() };
+  if (!Object.keys(map).length) return closeSetup();
+  const actions = Object.values(map), confirm = ['a', 'menu', 'b', 'up'].find(n => actions.includes(n)) || actions[0];
+  setup.result = { map, confirm, lost, since: performance.now(), limit: lost.length ? 60 : 15 };
   setup.wait = new Set(inputs.keys());
-  $('padsetup').innerHTML = `<div><h2>Tasti non distinguibili</h2><p class="ask">${lost.map(i => PAD_NAMES[PAD_STEPS[i][0]]).join(', ')}</p>
-    <p class="note">Il browser manda lo stesso segnale per tasti diversi. Gli altri sono salvati.</p>
-    <p class="seen">${PAD_STEPS.map(([a], i) => `${PAD_NAMES[a]}: ${[...setup.seen[i]].join('  ') || '-'}`).join('<br>')}</p>
-    <p class="skip">Fai una foto, poi premi un tasto per chiudere.</p></div>`;
+  drawConfirm();
+}
+function drawConfirm() {
+  const { confirm, lost, since, limit } = setup.result, left = Math.max(0, limit - Math.floor((performance.now() - since) / 1000));
+  setup.left = left;
+  // if some buttons cannot be told apart, what arrived is listed: a photo of it explains why
+  const report = lost.length ? `<p class="note">Non distinguo: ${lost.map(i => PAD_NAMES[PAD_STEPS[i][0]]).join(', ')}</p>
+    <p class="seen">${PAD_STEPS.map(([a], i) => `${PAD_NAMES[a]}: ${[...setup.seen[i]].join('  ') || '-'}`).join('<br>')}</p>` : '';
+  $('padsetup').innerHTML = `<div>${padPicture(confirm)}<p class="ask">Premi ${PAD_NAMES[confirm]} per tenerla</p>${report}<p class="skip">Se no, tra ${left} s torna quella di prima</p></div>`;
+}
+function keepSetup() {
+  padMap = setup.result.map;
+  try { localStorage.setItem(PAD_KEY, JSON.stringify(padMap)); } catch (e) { /* not available */ }
+  closeSetup('Controller configurato.');
 }
 function closeSetup(message) {
   setup = null; $('padsetup').remove(); inputs.clear();
   if (message) log(message, 'up');
 }
 function tickSetup() {
-  if (setup.result) { if (performance.now() - setup.result.since > 60000) closeSetup(); return; }
+  if (setup.result) {
+    for (const k of [...setup.wait]) if (!inputs.has(k)) setup.wait.delete(k);
+    const left = Math.max(0, setup.result.limit - Math.floor((performance.now() - setup.result.since) / 1000));
+    if (!left) closeSetup('Configurazione annullata: comandi di prima.'); else if (left !== setup.left) drawConfirm();
+    return;
+  }
   for (const s of [...setup.wait]) if (!inputs.has(s)) setup.wait.delete(s);
   const got = setup.seen[setup.step];
   if (got.size) { // pressed: wait for the release, and a moment more for stragglers
