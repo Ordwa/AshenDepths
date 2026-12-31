@@ -655,16 +655,11 @@ function askImport(goBack) {
   $('no').onclick = goBack;
 }
 
-// Immortal and twice as fast, for testing. The password is asked only the first time.
+// Immortal, fast and very strong, for testing (see debug.js).
 function toggleGod() {
   if (G.god) { G.god = G.p.god = false; log('God Mode disattivata.'); }
   else {
-    if (!G.p.godKey) {
-      const typed = window.prompt('Password per la God Mode:');
-      if (typed === null) return;
-      if (typed.trim() !== GOD_PASSWORD) return log('Password errata.', 'down');
-      G.p.godKey = true;
-    }
+    if (!unlockDebug()) return;
     G.god = G.p.god = true; // remembered with the character
     log('God Mode attiva: immortale, veloce, danni x10, nessuna ricarica.', 'up');
   }
@@ -674,7 +669,7 @@ window.addEventListener('keydown', e => {
   if (e.code !== 'F10' || e.repeat || G.mode !== 'play') return;
   e.preventDefault(); // the browser would open its menu
   toggleGod();
-  if ($('screen').querySelector('#godBtn')) showOptions();
+  if ($('screen').querySelector('[data-debug]')) showDebug();
 });
 
 // Settings are split into pages, chosen from the row of tabs on top.
@@ -686,7 +681,7 @@ function settingsPage() {
   if (settingsTab === 'audio') return Object.entries(VOLUME_LABELS).map(([k, label]) => settingRow(`data-vol="${k}"`, label, `◀ ${OPTIONS[k]} ▶`)).join('')
     + '<div class="hint">Destra e sinistra per regolare.</div>';
   if (settingsTab === 'game') return Object.entries(OPTION_LABELS).map(([k, label]) => settingRow(`data-opt="${k}"`, label, OPTIONS[k] ? 'sì' : 'no')).join('')
-    + settingRow('id="nameBtn"', 'Il tuo nome', esc(myName() || 'da impostare')) + settingRow('id="godBtn"', 'God Mode', G.god ? 'sì' : 'no');
+    + settingRow('id="nameBtn"', 'Il tuo nome', esc(myName() || 'da impostare')) + settingRow('id="debugBtn"', 'Debug Mode', '›');
   if (settingsTab === 'look') return '<div class="hint">Colore della console</div><div class="shells">'
     + Object.entries(SHELLS).map(([k, [label, light, dark]]) => `<button data-shell="${k}" class="${k === OPTIONS.shell ? 'on' : ''}"><i style="background:linear-gradient(160deg,${light},${dark})"></i>${label}${k === OPTIONS.shell ? ' ✓' : ''}</button>`).join('') + '</div>';
   if (settingsTab === 'save') return '<button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>';
@@ -705,7 +700,7 @@ function showOptions() {
   on('keyResetBtn', () => { resetKeys(); showOptions(); });
   on('padBtn', () => { unpause(); startPadSetup(); });
   on('padResetBtn', () => { resetPad(); unpause(); });
-  on('godBtn', () => { toggleGod(); showOptions(); });
+  on('debugBtn', openDebug);
   on('nameBtn', () => { askName(); showOptions(); });
   on('exportBtn', () => showExport(showOptions));
   on('importBtn', () => askImport(showOptions));
