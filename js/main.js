@@ -10,6 +10,7 @@ function startGame(cont) {
   p.world = Object.assign(newWorld(), p.world);
   p.quest = p.quest || newQuestState(0);
   p.taken = chestMemory(p);
+  relicSkills([...Object.values(p.equip), ...p.inv, ...(p.world.stash || [])]);
   p.map = quickSlotFrom(p.map || {});
   // quests saved under the old reward rules get a new, fairer reward
   if (p.quest.rules !== REWARD_RULES) Object.assign(p.quest, { reward: rollReward(p.quest.i), rules: REWARD_RULES });

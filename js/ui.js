@@ -37,7 +37,10 @@ function itemTip(it, title = '') {
   let h = `<div class="tip">${title ? `<div class="sub">${title}</div>` : ''}<div class="name r-${it.rarity}">${esc(it.name)}</div>`;
   if (it.name !== it.base) h += `<div class="r-${it.rarity}">${esc(it.base)}</div>`;
   h += `<div class="sub">${SLOTS[it.slot === 'ring' ? 'ring1' : WPN.includes(it.slot) ? 'weapon' : it.slot]}</div><hr>`;
-  if (it.skill) {
+  if (it.skill && SKILLS[it.skill].relic) {
+    const sk = SKILLS[it.skill];
+    h += `<div class="up">Abilità: ${sk.icon} ${sk.name} · ricarica ${sk.cd} s, niente mana</div><div class="sub">${sk.desc}</div>`;
+  } else if (it.skill) {
     const owner = Object.values(CLASSES).find(c => c.skills.includes(it.skill)), ready = CLASSES[G.p.cls].skills.includes(it.skill);
     h += `<div class="${ready ? 'up' : 'down'}">Abilità attiva: ${SKILLS[it.skill].icon} ${SKILLS[it.skill].name}${ready ? '' : ` (serve ${{ sword: 'la spada', staff: 'il bastone', bow: 'l\'arco' }[owner.weapon]})`}</div>`;
   }
@@ -198,7 +201,7 @@ function compareTips(worn, other) {
 // Card of an item with its actions
 function itemSheet(it, inBag, slotName) {
   const p = G.p, old = inBag ? p.equip[equipSlotFor(it)] : null;
-  const usable = it.skill && CLASSES[p.cls].skills.includes(it.skill);
+  const usable = it.skill && (SKILLS[it.skill].relic || CLASSES[p.cls].skills.includes(it.skill));
   openSheet(`<div class="acts">
       <button data-a="use">${inBag ? 'Equipaggia' : 'Togli'}</button>${it.starter ? '' : '<button data-a="drop">Getta</button>'}<button data-a="x">Chiudi</button></div>
     ${usable ? (inBag ? `<div class="hint">Equipaggialo per assegnarlo a ${keyName('y', 'Y')}.</div>` : mapButtons({ skill: it.skill })) : ''}

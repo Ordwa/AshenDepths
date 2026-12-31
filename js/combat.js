@@ -139,7 +139,9 @@ function castSkill(info, target, scale) {
   const fan = opts => { for (let i = 0; i < info.proj; i++) shoot((i - (info.proj - 1) / 2) * .17, opts); };
   const later = (c, delay, r, color, extra) => z.hazards.push({ x: c.x, y: c.y, r, delay, t: delay, info, scale, color, ...extra });
 
-  switch (id) {
+  if (sk.relic && castRelic(info, target, { scale, at, inRadius, boom, shoot, later })) return;
+
+  switch (sk.relic ? 'chain' : id) {
     case 'punch': case 'cleave': {
       z.fx.push({ type: 'arc', x: p.x, y: p.y, a: ang, r: info.radius, t: .18, max: .18, color: '#f2e8d0' });
       inRadius(p, info.radius).forEach(m => {

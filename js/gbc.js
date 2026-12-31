@@ -36,15 +36,18 @@ function updateGbc() {
   const m = p.map.y, cell = document.querySelector('#dmap .y');
   const name = keyName('y', 'Y'), tag = document.querySelector('#dmap span');
   if (tag.textContent !== name) tag.textContent = name;
-  let icon = '', count = '', off = false;
+  let icon = '', count = '', off = false, wait = '';
   if (m && m.supply) {
     const s = SUPPLIES[m.supply], n = p.supplies[m.supply] || 0;
     icon = s.icon; count = s.unique ? '' : n; off = !n;
   } else if (m && m.skill) {
     const info = skillInfo(m.skill);
-    icon = SKILLS[m.skill].icon; off = !hasSkill(m.skill) || info.cost > p.mana || p.cds[m.skill] > 0;
+    icon = SKILLS[m.skill].icon; off = !hasSkill(m.skill) || info.cost > p.mana;
+    // recharging: a clock-like veil that opens up, with the seconds left
+    const left = p.cds[m.skill] || 0;
+    if (left > 0 && info.cd) wait = `<u style="--k:${Math.ceil(left / info.cd * 72) / 72}"></u><em>${Math.ceil(left)}</em>`;
   }
-  const html = icon + (count === '' ? '' : `<small>${count}</small>`);
+  const html = icon + (count === '' ? '' : `<small>${count}</small>`) + wait;
   if (cell.innerHTML !== html) cell.innerHTML = html;
   cell.classList.toggle('off', off);
 }

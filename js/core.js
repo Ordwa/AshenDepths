@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '2.20';
+const VERSION = '2.21';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -44,7 +44,7 @@ applyOptions();
 const power = depth => Math.pow(1.08, depth - 1);
 const gearDepth = p => Object.keys(SLOTS).reduce((a, s) => a + (p.equip[s] ? p.equip[s].ilvl : 1), 0) / Object.keys(SLOTS).length;
 // A weapon has a primary and a secondary attack; its other abilities come from equipped items.
-const hasSkill = (id, p = G.p) => CLASSES[p.cls].skills.slice(0, 2).includes(id) || (CLASSES[p.cls].skills.includes(id) && Object.values(p.equip).some(it => it && it.skill === id));
+const hasSkill = (id, p = G.p) => SKILLS[id] && SKILLS[id].relic ? hasRelic(SKILLS[id].relic, p) : CLASSES[p.cls].skills.slice(0, 2).includes(id) || (CLASSES[p.cls].skills.includes(id) && Object.values(p.equip).some(it => it && it.skill === id));
 const SLOTKEYS = ['y']; // the quick slot button, assigned by the player (the portal has its own, SELECT)
 // older saves had four arrows: the first thing on them moves to Y
 function quickSlotFrom(map) {

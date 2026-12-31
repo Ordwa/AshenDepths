@@ -308,7 +308,7 @@ function render() {
 
   // decalcomanie a terra: pericoli, onde, avvisi
   for (const h of z.hazards) {
-    if (h.pool) { ctx.fillStyle = h.mine ? `rgba(255,130,30,${.3 + .12 * Math.sin(G.t * 12)})` : 'rgba(130,200,50,.3)'; groundEllipse(h.x, h.y, h.r); ctx.fill(); continue; }
+    if (h.pool) { ctx.fillStyle = h.tint ? `rgba(${h.tint},${.26 + .1 * Math.sin(G.t * 9)})` : h.mine ? `rgba(255,130,30,${.3 + .12 * Math.sin(G.t * 12)})` : 'rgba(130,200,50,.3)'; groundEllipse(h.x, h.y, h.r); ctx.fill(); continue; }
     const col = h.enemy ? '255,70,40' : '255,200,110';
     ctx.fillStyle = `rgba(${col},.14)`; groundEllipse(h.x, h.y, h.r); ctx.fill();
     ctx.strokeStyle = `rgba(${col},.8)`; ctx.lineWidth = 1.5; ctx.stroke();

@@ -18,7 +18,7 @@ const hasRelic = (id, p = G.p) => !!p && !!p.equip && Object.values(p.equip).som
 
 function makeRelic(id, ilvl) {
   const r = RELICS[id], it = makeItem({ slot: r.slot, ilvl, rarity: 'normal' });
-  Object.assign(it, { relic: id, rarity: 'unique', name: r.name, flavor: r.flavor });
+  Object.assign(it, { relic: id, rarity: 'unique', name: r.name, flavor: r.flavor, skill: 'relic_' + id });
   it.mods.life = Math.round(10 * power(ilvl));
   return it;
 }
@@ -77,4 +77,67 @@ function relicsOnKill(dead) {
     for (const m of foesNear(dead, 2)) hitMob(m, harm);
     bursting = false;
   }
+}
+
+// ---------- The active abilities ----------
+// Each relic also gives one ability, usable with any weapon: no mana, only a cooldown.
+const relicSkill = (id, name, icon, o) => ({ ['relic_' + id]: { relic: id, name, icon, kind: 'spell', elem: 'phys', cost: 0, time: .45, mult: 1, tags: ['area'], ...o } });
+Object.assign(SKILLS,
+  relicSkill('gorran', 'Maglio di Gorran', '🔨', { elem: 'fire', mult: 3, cd: 8, time: .7, radius: 2.4, stun: 2.5, desc: 'Una martellata che stordisce e lascia il suolo in fiamme.' }),
+  relicSkill('wormmother', 'Marea Velenosa', '🐛', { mult: .9, cd: 10, radius: 3, desc: 'Il veleno dilaga intorno a te per 4 secondi.' }),
+  relicSkill('vaelith', 'Passo nel Vuoto', '🌀', { mult: 2.2, cd: 7, time: .25, radius: 2, desc: 'Svanisci e ricompari addosso al nemico più vicino.' }),
+  relicSkill('ossan', "Raffica d'Ossa", '🦴', { mult: 1.3, cd: 8, speed: 12, count: 14, tags: ['proj'], desc: 'Schegge d\'ossa in ogni direzione.' }),
+  relicSkill('brina', 'Nova di Gelo', '❄️', { elem: 'cold', mult: 1.6, cd: 10, radius: 3.8, freeze: 2.5, desc: 'Un anello di gelo che congela chi ti sta intorno.' }),
+  relicSkill('karg', 'Uncino del Macellaio', '⚓', { mult: 1.4, cd: 9, radius: 7, stun: 2, desc: 'Trascini verso di te i nemici vicini (non i guardiani).' }),
+  relicSkill('ignar', 'Meteora del Cuore', '☄️', { elem: 'fire', mult: 6, cd: 14, time: .7, radius: 3, stun: 2, desc: 'Dopo un istante, devastazione sul bersaglio.' }),
+  relicSkill('stormeye', 'Catena Folgorante', '⚡', { elem: 'light', mult: 1.8, cd: 6, chains: 5, tags: ['proj'], desc: 'Un fulmine che salta da un nemico all\'altro.' }));
+
+// relics found before they had an ability get it too
+function relicSkills(items) {
+  for (const it of items) if (it && it.relic && RELICS[it.relic]) it.skill = 'relic_' + it.relic;
+}
+
+// what each ability does; returns false for the ones that work like an ordinary skill
+function castRelic(info, target, t) {
+  const p = G.p, z = G.zone, scale = t.scale;
+  const poison = (x, y, r, life, share, element, tint, wait) => z.hazards.push({ pool: true, mine: true, tint, x, y, r, life, tick: wait, hit: { ...relicHit(element, 0), dmg: Object.fromEntries(Object.entries(info.dmg).map(([k, v]) => [k, v * share])) } });
+  switch (info.sk.relic) {
+    case 'gorran': {
+      const c = t.at(3);
+      t.later(c, .4, info.radius, '#ff8a2a', { shake: 7 });
+      poison(c.x, c.y, info.radius * .8, 3, .15, 'fire', '255,120,30', .45);
+      sfx('boom'); break;
+    }
+    case 'wormmother':
+      poison(p.x, p.y, info.radius, 4, .45, 'phys', '130,210,50', 0);
+      ring(p.x, p.y, info.radius, '#9fdc4a', .5); burst(p.x, p.y, '#c8f060', 26); sfx('cast'); break;
+    case 'vaelith': {
+      const foe = z.mobs.filter(m => m.hp > 0 && dist(p, m) < 9 && lineClear(p, m)).sort((a, b) => dist(a, target) - dist(b, target))[0];
+      ring(p.x, p.y, 1.2, '#b98cff', .35); burst(p.x, p.y, '#cbb6ff', 16);
+      const to = foe || t.at(5), a = Math.atan2(to.y - p.y, to.x - p.x), d = Math.max(0, dist(p, to) - (foe ? foe.r + .4 : 0));
+      for (let i = 0; i < d / .25; i++) moveBody(p, Math.cos(a) * .25, Math.sin(a) * .25);
+      p.inv_t = Math.max(p.inv_t, .5); t.boom(p, info.radius, '#b98cff'); sfx('blink'); break;
+    }
+    case 'ossan':
+      for (let i = 0; i < info.proj; i++) t.shoot(i * Math.PI * 2 / info.proj, { color: '#efe6cc', arrow: true, pierce: 1 });
+      burst(p.x, p.y, '#e6dfc6', 14); sfx('cast'); break;
+    case 'brina':
+      t.boom(p, info.radius, '#8fdcff'); ring(p.x, p.y, info.radius * .6, '#d8f4ff', .45); burst(p.x, p.y, '#cdefff', 30); sfx('boom'); break;
+    case 'karg': {
+      const caught = t.inRadius(p, info.radius).filter(m => lineClear(p, m));
+      for (const m of caught) {
+        z.fx.push({ type: 'bolt', a: { x: p.x, y: p.y }, b: { x: m.x, y: m.y }, t: .2, max: .2 });
+        // the host moves the monsters, also for a guest's hook
+        if (m.rank !== 'boss' && (!info.ghost || NET.role === 'host')) {
+          const a = Math.atan2(p.y - m.y, p.x - m.x), d = Math.max(0, dist(p, m) - m.r - .7);
+          for (let i = 0; i < d / .25; i++) moveBody(m, Math.cos(a) * .25, Math.sin(a) * .25);
+        }
+        hitMob(m, info, scale);
+      }
+      ring(p.x, p.y, 1.6, '#c8453a', .35); sfx('hit'); break;
+    }
+    case 'ignar': t.later(t.at(11), .9, info.radius, '#ff6a20', { shake: 9, meteor: true }); sfx('cast'); break;
+    default: return false; // the storm uses the ordinary chain lightning
+  }
+  return true;
 }
