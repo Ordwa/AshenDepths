@@ -46,12 +46,12 @@ const gamepads = () => [...(navigator.getGamepads ? navigator.getGamepads() : []
 // ---------- Computer keyboard ----------
 // One key for every control of the console, changeable in the settings. Keys are told apart by
 // position (e.code), so the layout of the keyboard does not matter; the label is what is printed.
-const KEYS_KEY = 'ashenDepths.keys';
+const KEYS_KEY = 'ashenDepths.keys2'; // a new name brings everyone to the new defaults
 const KEY_ACTIONS = [['up', 'Su', 'KeyW', 'W'], ['down', 'Giù', 'KeyS', 'S'], ['left', 'Sinistra', 'KeyA', 'A'], ['right', 'Destra', 'KeyD', 'D'],
-  ['a', 'Attacco / parla (A)', 'Enter', 'Invio'], ['b', 'Schiva e corsa (B)', 'Space', 'Spazio'], ['x', 'Attacco secondario (X)', 'KeyR', 'R'], ['y', 'Quick slot (Y)', 'Backslash', 'Ù'],
-  ['start', 'Inventario', 'KeyI', 'I'], ['select', 'Portale', 'KeyT', 'T'], ['menu', 'Menu', 'Escape', 'Esc'], ['back', 'Indietro', 'ShiftRight', 'Shift dx']];
+  ['a', 'Attacco / parla (A)', 'Enter', 'Invio'], ['b', 'Schiva e corsa (B)', 'ShiftRight', 'Shift'], ['x', 'Attacco secondario (X)', 'Space', 'Spazio'], ['y', 'Quick slot (Y)', 'KeyQ', 'Q'],
+  ['start', 'Inventario', 'KeyI', 'I'], ['select', 'Portale', 'KeyT', 'T'], ['menu', 'Menu', 'Escape', 'Esc'], ['back', 'Indietro', 'Backspace', '⌫']];
 // always there as well, whatever has been chosen
-const EXTRA_KEYS = { NumpadEnter: 'a', Tab: 'menu', Backspace: 'back' };
+const EXTRA_KEYS = { NumpadEnter: 'a', ShiftLeft: 'b', Tab: 'menu', Backspace: 'back' };
 const defaultKeys = () => Object.fromEntries(KEY_ACTIONS.map(([action, , code, label]) => [action, { code, label }]));
 let keyBinds = defaultKeys();
 try { Object.assign(keyBinds, JSON.parse(localStorage.getItem(KEYS_KEY))); } catch (e) { /* not available */ }
@@ -153,8 +153,11 @@ function pollGamepad() {
   for (const [s, strength] of now) { gamepadSignals.set(s, true); inputDown(s, strength); }
 
   // the stick: sum of the directions currently held, whatever produces them
-  let x = 0, y = 0;
-  if (!setup) for (const [s, strength] of inputs) { const v = DIR_VECTORS[actionOf(s)]; if (v) { x += v[0] * strength; y += v[1] * strength; } }
+  let x = 0, y = 0, analog = false;
+  if (!setup) for (const [s, strength] of inputs) { const v = DIR_VECTORS[actionOf(s)]; if (v) { x += v[0] * strength; y += v[1] * strength; analog = analog || s.startsWith('a:'); } }
+  // Two keys (or two arrows of a d-pad) follow the lines of the floor, which are flatter than 45°:
+  // that is the diagonal the eye expects. A real stick goes exactly where it is pushed.
+  if (!analog && x && y && playing()) y *= TH / TW;
   if (x || y) { padSteering = true; const d = Math.max(1, Math.hypot(x, y)); steerStick(x / d, y / d); }
   else if (padSteering) { padSteering = false; stick.x = stick.y = 0; navStop(); }
 
