@@ -119,7 +119,7 @@ function drawPlayer(p = G.p) {
   // facing as seen on screen
   const a = Math.atan2(isoY(Math.cos(p.face), Math.sin(p.face)), isoX(Math.cos(p.face), Math.sin(p.face)));
   const back = Math.sin(a) < -.2, flip = Math.cos(a) < 0, side = flip ? -1 : 1;
-  const walking = stepping(p) && !p.sitting, phase = Math.floor(G.t * 8) % 4;
+  const walking = stepping(p) && !p.sitting, phase = Math.floor(G.t * (p.running ? 13 : 8)) % 4;
   const legs = walking ? [1, 0, 2, 0][phase] : 0;
   const img = heroSprite(p.cls, back, legs);
   // a soft bob when walking, slow breathing when still
@@ -131,6 +131,14 @@ function drawPlayer(p = G.p) {
     return blit(rollSprite(p.cls, p.roll.spin < 0 ? (8 - step) % 8 : step), sx, sy - 4, { lift: 3 });
   }
   if (style === 'gust') drawGust(p, sx, sy, img, flip);
+  if (p.running && walking) { // streaks behind, and a red glint: running leaves you exposed
+    const dx = Math.cos(a), dy = Math.sin(a);
+    for (let i = 0; i < 4; i++) {
+      const side = (i - 1.5) * 7, len = 10 + ((G.t * 60 + i * 9) % 12);
+      ctx.strokeStyle = i % 2 ? 'rgba(255,110,90,.8)' : 'rgba(255,255,255,.65)'; ctx.lineWidth = U;
+      ctx.beginPath(); ctx.moveTo(sx - dx * 16 - dy * side, sy - 18 - dy * 16 + dx * side); ctx.lineTo(sx - dx * (16 + len) - dy * side, sy - 18 - dy * (16 + len) + dx * side); ctx.stroke();
+    }
+  }
   const w = p.equip.weapon, t = p.act ? clamp(1 - p.act.t / p.act.max, 0, 1) : null;
   const hold = () => {
     if (!w) return;

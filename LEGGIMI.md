@@ -21,7 +21,7 @@ Ruotando il telefono il display va a tutto schermo e non ci sono tasti: si gioca
 Pixel art disegnata in codice (`js/pixel.js`, `js/sprites.js`, `js/creatures.js`): il mondo è dipinto a bassa risoluzione, i testi su un secondo livello nitido.
 
 ## Comandi
-Levetta per muoverti e per scorrere i menu. **A** attacca / raccoglie / parla, **B** schiva o torna indietro, **X** attacco secondario (nei menu: azione rapida), **Y** quello che assegni dall'inventario. **MENU** apre l'elenco (inventario, mappa, statistiche, bestiario, impostazioni), ogni voce si apre da sola e **B** torna all'elenco; **START** apre subito l'inventario; **SELECT** il portale. Lo schermo non si tocca.
+Levetta per muoverti e per scorrere i menu. **A** attacca / raccoglie / parla, **B** schiva (tenuto premuto dopo la schivata si corre, subendo più danni) o torna indietro, **X** attacco secondario (nei menu: azione rapida), **Y** quello che assegni dall'inventario. **MENU** apre l'elenco (inventario, mappa, statistiche, bestiario, impostazioni), ogni voce si apre da sola e **B** torna all'elenco; **START** apre subito l'inventario; **SELECT** il portale. Lo schermo non si tocca.
 
 ## Cosa c'è
 - Nessuna scelta iniziale: parti all'accampamento e prendi Spada (Guerriero), Bastone (Mago) o Arco (Arciere). L'arma in mano decide gli attacchi; le statistiche sono uguali per tutti e crescono solo con gli oggetti (la destrezza allunga la schivata). Ogni arma ha un attacco primario e uno secondario; gli oggetti indossati danno solo bonus passivi

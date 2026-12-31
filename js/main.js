@@ -54,7 +54,7 @@ function enterZone(z, at) {
   p.atCamp = !!z.town;
   G.zone = z;
   p.x = (at || z.start).x; p.y = (at || z.start).y;
-  p.act = null; p.roll = null; p.sitting = false; p.inv_t = 1.2;
+  p.act = null; p.roll = null; p.sitting = false; p.running = false; p.inv_t = 1.2;
   G.flowT = 0;
   if (openPanel) closePanel();
 }
@@ -173,6 +173,9 @@ function moveInput() {
   return screenToStep(stick.x, stick.y);
 }
 
+// Keep the dodge button down after the dodge to run: faster, but you take more damage.
+const RUN_SPEED = 1.45, RUN_HARM = 1.35;
+
 function update(dt) {
   const p = G.p, z = G.zone, st = p.stats;
   G.t += dt;
@@ -198,6 +201,7 @@ function update(dt) {
     }
   }
   if (p.roll) {
+    p.running = false;
     p.roll.t -= dt;
     moveBody(p, p.roll.dx * p.roll.speed * dt, p.roll.dy * p.roll.speed * dt);
     if (p.roll.t <= 0) {
@@ -205,11 +209,15 @@ function update(dt) {
       p.roll = null;
     }
   } else {
-    if (dodgeHeld) dodgeRoll(mx, my);
-    const spd = 4.3 * (1 + st.moveSpeed / 100) * (p.chill > 0 ? .7 : 1) * (weak === 'ice' ? .82 : 1) * (p.act && !p.act.mobile ? .3 : 1);
+    // one dodge per press: held afterwards it turns into a run
+    if (!dodgeHeld) p.dodged = false;
+    else if (!p.dodged) { dodgeRoll(mx, my); if (p.roll) p.dodged = true; }
+    p.running = !p.roll && p.dodged && dodgeHeld && !p.act && !p.sitting && !!(mx || my);
+    const spd = 4.3 * (p.running ? RUN_SPEED : 1) * (1 + st.moveSpeed / 100) * (p.chill > 0 ? .7 : 1) * (weak === 'ice' ? .82 : 1) * (p.act && !p.act.mobile ? .3 : 1);
     if (mx || my) {
       // a puff of dust and a soft step while walking
-      if (Math.floor(G.t / .27) !== Math.floor((G.t - dt) / .27)) { z.fx.push({ type: 'dot', x: p.x, y: p.y, vx: rand(-.5, .5), vy: rand(-.5, .5), z: 2, color: 'rgba(200,190,170,.6)', t: .35, max: .35 }); sfx('step'); }
+      const pace = p.running ? .11 : .27; // running kicks up more dust
+      if (Math.floor(G.t / pace) !== Math.floor((G.t - dt) / pace)) { z.fx.push({ type: 'dot', x: p.x, y: p.y, vx: rand(-.5, .5), vy: rand(-.5, .5), z: 2, color: 'rgba(200,190,170,.6)', t: .35, max: .35 }); sfx('step'); }
       moveBody(p, mx * spd * dt, my * spd * dt);
       if (!p.act) p.face = Math.atan2(my, mx);
     }

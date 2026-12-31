@@ -94,7 +94,7 @@ function hurtPlayer(amount, elem = 'phys', isAttack = false, source = null) {
     const ev = st.evasion / (st.evasion + 120 + 20 * G.zone.level);
     if (Math.random() < Math.min(.6, ev)) { floatText(p.x, p.y, 'evitato', '#9be89b'); return; }
   }
-  let d = amount * rand(.85, 1.15) * (debuff() === 'lava' ? 1.2 : 1);
+  let d = amount * rand(.85, 1.15) * (debuff() === 'lava' ? 1.2 : 1) * (p.running ? RUN_HARM : 1);
   if (elem === 'phys') d *= 1 - Math.min(.8, st.armour / (st.armour + d * 7 + 20));
   else if (st[elem + 'Res'] !== undefined) d *= 1 - st[elem + 'Res'] / 100;
   d = Math.max(1, d);
