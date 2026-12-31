@@ -401,8 +401,7 @@ function render() {
   if (!z || !p) { ctx.fillStyle = '#07070a'; ctx.fillRect(0, 0, VW, VH); return; }
   drawBackdrop(z.theme);
   ctx.textAlign = 'center';
-  const side = document.body.classList.contains('side-open') ? VW * .25 : 0; // keep the character visible
-  camX = VW / 2 - side - isoX(p.x, p.y); camY = VH / 2 - 30 - isoY(p.x, p.y);
+  camX = VW / 2 - isoX(p.x, p.y); camY = VH / 2 - 30 - isoY(p.x, p.y);
   if (OPTIONS.shake && G.shake > .2) { camX += rand(-G.shake, G.shake); camY += rand(-G.shake, G.shake); }
 
   const R = Math.ceil(VW / TW + VH / TH) / 2 + 3;

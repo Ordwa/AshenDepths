@@ -1,15 +1,14 @@
 'use strict';
-// Modalità console portatile (iPhone in verticale): frecce, levetta, tasti A B Z.
+// Modalità console portatile (iPhone in verticale): levetta, tasti A B X Y, MENU SELECT START.
 // Lo schermo non si tocca: i menu si usano con la levetta.
 // Si attiva sui dispositivi touch; su PC si può forzare aprendo index.html?gbc
 
 const btnHeld = [false, false, false, false, false];
 const stick = { x: 0, y: 0 };
 let dodgeHeld = false;
-const arrowHeld = {};
-const C_BUTTONS = [['left', '◀'], ['up', '▲'], ['down', '▼'], ['right', '▶']]; // in game: what the player mapped
+let slotHeld = false;
 const STEPS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-let gbcA = null, gbcZ = null, navEl = null, navLayer = null, navRepeat = 0;
+let gbcA = null, gbcX = null, navEl = null, navLayer = null, navRepeat = 0;
 const navMemory = {};
 
 function autoAim() {
@@ -25,27 +24,25 @@ function autoAim() {
 function updateGbc() {
   if (!gbcA) return;
   const p = G.p;
-  // A = primary attack of the weapon, Z = secondary
-  [gbcA, gbcZ].forEach((el, i) => {
+  // A = primary attack of the weapon, X = secondary
+  [gbcA, gbcX].forEach((el, i) => {
     const s = CLASSES[p.cls].skills[i], info = s && skillInfo(s);
     el.classList.toggle('nomana', !!s && info.cost > p.mana);
     el.querySelector('.cd').style.height = (s && p.cds[s] > 0 && info.cd ? p.cds[s] / info.cd * 100 : 0) + '%';
   });
-  // the small cross in the display shows what each arrow does
-  for (const d of DIRS) {
-    const m = p.map[d], cell = document.querySelector('#dmap .' + d);
-    let icon = '', count = '', off = false;
-    if (m && m.supply) {
-      const s = SUPPLIES[m.supply], n = p.supplies[m.supply] || 0;
-      icon = s.icon; count = s.unique ? '' : n; off = !n;
-    } else if (m && m.skill) {
-      const info = skillInfo(m.skill);
-      icon = SKILLS[m.skill].icon; off = !hasSkill(m.skill) || info.cost > p.mana || p.cds[m.skill] > 0;
-    }
-    const html = icon + (count === '' ? '' : `<small>${count}</small>`);
-    if (cell.innerHTML !== html) cell.innerHTML = html;
-    cell.classList.toggle('off', off);
+  // the box in the display shows what Y does
+  const m = p.map.y, cell = document.querySelector('#dmap .y');
+  let icon = '', count = '', off = false;
+  if (m && m.supply) {
+    const s = SUPPLIES[m.supply], n = p.supplies[m.supply] || 0;
+    icon = s.icon; count = s.unique ? '' : n; off = !n;
+  } else if (m && m.skill) {
+    const info = skillInfo(m.skill);
+    icon = SKILLS[m.skill].icon; off = !hasSkill(m.skill) || info.cost > p.mana || p.cds[m.skill] > 0;
   }
+  const html = icon + (count === '' ? '' : `<small>${count}</small>`);
+  if (cell.innerHTML !== html) cell.innerHTML = html;
+  cell.classList.toggle('off', off);
 }
 
 // ---------- Navigazione dei menu ----------
@@ -76,8 +73,6 @@ function setFocus(el) {
 // Richiamata a ogni cambio dei menu: tiene sempre una voce selezionata
 function navSync() {
   const layer = menuLayer();
-  // during play the menus sit on the right and the camera makes room for them
-  document.body.classList.toggle('side-open', !!layer && G.mode === 'play');
   if (!layer) { setFocus(null); navLayer = null; return; }
   if (!navLayer) { sfx('open'); stick.x = stick.y = 0; } // stop walking when a menu opens
   releaseActions();
@@ -88,9 +83,10 @@ function navSync() {
   if (layer.key === 'sheet' && !same) delete navMemory.sheet;
   let i = navMemory[layer.key];
   if (i === undefined) {
-    // nelle conferme parte da "Annulla"; nei pannelli salta il tasto "Chiudi"
+    // nelle conferme parte da "Annulla"; nei pannelli salta "Chiudi" e le schede
     const no = items.findIndex(e => e.id === 'no');
-    i = no >= 0 ? no : items.length > 1 && items[0].id === 'closeBtn' ? 1 : 0;
+    const body = items.findIndex(e => e.id !== 'closeBtn' && !e.closest('.tabs'));
+    i = no >= 0 ? no : Math.max(0, body >= 0 ? body : items.findIndex(e => e.classList.contains('active')));
   }
   setFocus(items[Math.min(i, items.length - 1)]);
 }
@@ -123,13 +119,7 @@ function navConfirm() {
 function navBack() {
   sfx('back');
   if (navLayer.key === 'sheet') return navLayer.el.remove();
-  if (openPanel && !$('screen').firstChild) {
-    // a panel opened from the menu goes back to the menu
-    const toMenu = panelFromMenu;
-    closePanel();
-    if (toMenu) showGbcMenu();
-    return;
-  }
+  if (openPanel && !$('screen').firstChild) return closePanel();
   const back = $('no') || $('back') || $('resume');
   if (back) back.click();
 }
@@ -138,7 +128,7 @@ function navBack() {
 // attack and dodge stop when a menu opens; walking does not
 function releaseActions() {
   btnHeld.fill(false);
-  for (const d of DIRS) arrowHeld[d] = false;
+  slotHeld = false;
   dodgeHeld = false;
 }
 function releaseAll() {
@@ -178,7 +168,7 @@ function holdButton(el, down, up) {
   return () => pid;
 }
 
-// no menu open: A, B and the arrows act in the world. Walking only needs to be in game.
+// no menu open: the buttons act in the world. Walking only needs to be in game.
 const menuOpen = () => !!openPanel || !!$('screen').firstChild;
 const playing = () => G.mode === 'play' && !menuOpen();
 
@@ -201,13 +191,14 @@ function setupGbc() {
   const con = document.createElement('div');
   con.id = 'console';
   con.innerHTML = `<div id="pad">
-    <svg id="links" viewBox="0 0 100 90"><path d="M80 54 L65 71 L86 78 Z"/></svg>
     <div id="stick"><div class="knob"></div></div>
-    <div class="round menu-btn" id="menuBtn"></div><label class="l-menu">MENU</label>
-    <div class="btn z">Z<div class="cd"></div></div>
-    <div class="btn b">B</div>
+    <div class="btn x">X<div class="cd"></div></div>
+    <div class="btn y">Y</div>
     <div class="btn a">A<div class="cd"></div></div>
-    ${C_BUTTONS.map(([d, arrow]) => `<div class="btn c c-${d}" data-arrow="${d}">${arrow}</div>`).join('')}
+    <div class="btn b">B</div>
+    <div class="small menu-btn" id="menuBtn"></div><label class="l-menu">MENU</label>
+    <div class="small select-btn" id="selectBtn"></div><label class="l-select">SELECT</label>
+    <div class="small start-btn" id="startBtn"></div><label class="l-start">START</label>
   </div>`;
   document.body.appendChild(con);
 
@@ -244,25 +235,30 @@ function setupGbc() {
     if (navLayer) return navBack();
     if (playing()) dodgeHeld = true;
   }, () => dodgeHeld = false);
-  gbcZ = con.querySelector('.btn.z');
-  holdButton(gbcZ, () => {
-    // in a menu Z is the quick action of the selected entry, where there is one
+  gbcX = con.querySelector('.btn.x');
+  holdButton(gbcX, () => {
+    // in a menu X is the quick action of the selected entry, where there is one
     if (navLayer) { if (navEl && navEl.quick) navEl.quick(); return; }
     if (playing() && !G.zone.town) btnHeld[1] = true;
   }, () => btnHeld[1] = false);
-  // in menus the arrows move, in game they do what the player mapped on them
-  con.querySelectorAll('[data-arrow]').forEach(el => {
-    const d = el.dataset.arrow;
-    holdButton(el, () => {
-      if (navLayer) return navMove(...STEPS[d]);
-      if (!playing()) return;
-      arrowHeld[d] = true;
-      pressArrow(d);
-    }, () => arrowHeld[d] = false);
-  });
+  // Y: what the player assigned from the inventory
+  holdButton(con.querySelector('.btn.y'), () => {
+    if (!playing()) return;
+    slotHeld = true;
+    pressSlot();
+  }, () => slotHeld = false);
+  // MENU: inventory (the other sections are its tabs). START: map. SELECT: portal.
   holdButton($('menuBtn'), () => {
     if (G.mode !== 'play') return;
-    if (openPanel) closePanel(); else if ($('screen').firstChild) unpause(); else showGbcMenu();
+    if (openPanel) closePanel(); else if ($('screen').firstChild) unpause(); else togglePanel('inv');
+  });
+  holdButton($('startBtn'), () => {
+    if (G.mode === 'play' && !$('screen').firstChild) togglePanel('map');
+  });
+  holdButton($('selectBtn'), () => {
+    if (!playing()) return;
+    if (!G.p.supplies.gem) return log('Non hai la Gemma del Portale.');
+    useSupply('gem');
   });
   const watch = new MutationObserver(navSync);
   watch.observe($('screen'), { childList: true, subtree: true });
@@ -277,6 +273,5 @@ document.addEventListener('visibilitychange', () => {
   releaseAll();
   navStop();
   save();
-  if (playing()) showGbcMenu();
 });
 window.addEventListener('pagehide', save);

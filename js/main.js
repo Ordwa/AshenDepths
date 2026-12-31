@@ -9,6 +9,7 @@ function startGame(cont) {
   G.zone = null; // nothing from the previous game carries over
   p.world = Object.assign(newWorld(), p.world);
   p.quest = p.quest || newQuestState(0);
+  p.map = quickSlotFrom(p.map || {});
   // quests saved under the old reward rules get a new, fairer reward
   if (p.quest.rules !== REWARD_RULES) Object.assign(p.quest, { reward: rollReward(p.quest.i), rules: REWARD_RULES });
   refresh();
@@ -32,7 +33,7 @@ function startGame(cont) {
   }
   if (!cont) {
     log('Scegli un\'arma: avvicinati e premi A.', 'up');
-    log('Levetta per muoverti, A attacca, B schiva. MENU per il menu.');
+    log('Levetta per muoverti, A attacca, X attacco secondario, B schiva. MENU per l\'inventario.');
     log('Poi parla con Mirel: ha un incarico per te.');
   }
   save();
@@ -154,9 +155,9 @@ function screenToStep(sx, sy) {
   const l = Math.hypot(sx, sy), x = sx / l * TW / 2, y = sy / l * TW / 2;
   return [(x / (TW / 2) + y / (TH / 2)) / 2, (y / (TH / 2) - x / (TW / 2)) / 2];
 }
-// What the arrow does when pressed: items are used once, abilities are held like attacks.
-function pressArrow(dir) {
-  const m = G.p.map[dir];
+// What Y does when pressed: items are used once, abilities are held like attacks.
+function pressSlot() {
+  const m = G.p.map.y;
   if (!m || !m.supply) return;
   if (!G.p.supplies[m.supply]) return log(`Non hai: ${SUPPLIES[m.supply].name}.`);
   useSupply(m.supply);
@@ -211,8 +212,8 @@ function update(dt) {
   if (!p.act && !p.roll && !z.town) {
     const target = autoAim();
     // mapped arrows first, then the secondary attack, then the primary one
-    const arrow = DIRS.find(d => arrowHeld[d] && p.map[d] && p.map[d].skill && useAbility(p.map[d].skill, target));
-    if (!arrow) for (const i of [1, 0]) if (btnHeld[i] && useSkill(i, target)) break;
+    const quick = slotHeld && p.map.y && p.map.y.skill && useAbility(p.map.y.skill, target);
+    if (!quick) for (const i of [1, 0]) if (btnHeld[i] && useSkill(i, target)) break;
   }
 
   G.flowT -= dt;

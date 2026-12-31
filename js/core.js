@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '1.27';
+const VERSION = '1.28';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -45,7 +45,13 @@ const power = depth => Math.pow(1.08, depth - 1);
 const gearDepth = p => Object.keys(SLOTS).reduce((a, s) => a + (p.equip[s] ? p.equip[s].ilvl : 1), 0) / Object.keys(SLOTS).length;
 // A weapon has a primary and a secondary attack; its other abilities come from equipped items.
 const hasSkill = (id, p = G.p) => CLASSES[p.cls].skills.slice(0, 2).includes(id) || (CLASSES[p.cls].skills.includes(id) && Object.values(p.equip).some(it => it && it.skill === id));
-const DIRS = ['left', 'up', 'right', 'down']; // the four arrow buttons, mapped by the player
+const SLOTKEYS = ['y']; // the quick slot button, assigned by the player (the portal has its own, SELECT)
+// older saves had four arrows: the first thing on them moves to Y
+function quickSlotFrom(map) {
+  if (map.y) return { y: map.y };
+  const first = ['left', 'up', 'right', 'down'].map(k => map[k]).find(m => m && m.supply !== 'gem');
+  return first ? { y: first } : {};
+}
 const classOfWeapon = slot => Object.keys(CLASSES).find(k => CLASSES[k].weapon === slot);
 const classOf = p => p.equip.weapon ? classOfWeapon(p.equip.weapon.slot) : 'none';
 
