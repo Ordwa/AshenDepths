@@ -12,10 +12,21 @@ function burst(x, y, color, n = 8) {
 
 // ---------- Danno ai mostri ----------
 function hitMob(m, info, scale = 1) {
-  if (m.hp <= 0) return;
+  if (m.hp <= 0 || info.ghost) return;
   const p = G.p;
+  // a guest reports the blow to the host, who decides what it does
+  if (NET.home && !G.remote) {
+    const d = info.dmg, total = (d.phys + d.fire + d.cold + d.light) * scale;
+    netSend({ t: 'hit', id: m.id, dmg: d, crit: info.crit, critMult: info.critMult, stun: info.stun, freeze: info.freeze, scale: scale * (debuff() === 'bones' ? .8 : 1) });
+    m.flash = .08;
+    floatText(m.x, m.y, Math.round(total), ELEM_COLOR[mainElem(d)]);
+    sfx('thwack'); burst(m.x, m.y, '#f4efe6', 3);
+    if (info.leech) p.life = Math.min(p.stats.maxLife, p.life + Math.min(total * info.leech / 100, p.stats.maxLife * .06));
+    return;
+  }
   const crit = Math.random() < info.crit;
-  let k = scale * (crit ? info.critMult : 1) * rand(.85, 1.15) * (m.shock > 0 ? 1.25 : 1) * (debuff() === 'bones' ? .8 : 1);
+  let k = scale * (crit ? info.critMult : 1) * rand(.85, 1.15) * (m.shock > 0 ? 1.25 : 1) * (!G.remote && debuff() === 'bones' ? .8 : 1);
+  if (hosting() && otherIn(G.zone) && zoneKey(G.zone) === zoneKey(G.zone) && bothHere()) k /= 1.6; // two against one monster: it lasts longer
   if (m.mods.includes('armored')) k *= .65;
   const d = info.dmg;
   let total = 0;
@@ -42,18 +53,24 @@ function hitMob(m, info, scale = 1) {
   if (m.hp <= 0) killMob(m);
 }
 
+// host and guest on the same floor
+const bothHere = () => hosting() && NET.other && G.zone && NET.other.at === zoneKey(G.zone) && (G.remote ? G.zone !== NET.remote : true);
 function killMob(m) {
-  const p = G.p, z = G.zone;
+  const p = G.self, z = G.zone;
   m.hp = 0;
-  p.kills++;
-  // the floor remembers who has died
-  if (m.id !== undefined) (p.world.dead[z.idx] || (p.world.dead[z.idx] = [])).push(m.id);
-  const kind = m.rank === 'boss' ? m.def.id : m.type;
-  p.bestiary[kind] = (p.bestiary[kind] || 0) + 1;
-  questEvent('kill', m);
+  // the floor remembers who has died (summoned monsters are not part of it)
+  if (m.id !== undefined && m.id < SUMMONED) (p.world.dead[z.idx] || (p.world.dead[z.idx] = [])).push(m.id);
+  // whoever is on this floor gets the credit
+  const kind = m.rank === 'boss' ? m.def.id : m.type, mine = z !== NET.remote;
+  if (mine) {
+    p.kills++;
+    p.bestiary[kind] = (p.bestiary[kind] || 0) + 1;
+    p.life = Math.min(p.stats.maxLife, p.life + (p.stats.lifeOnKill || 0));
+    questEvent('kill', m);
+  }
+  if (hosting() && NET.other && NET.other.at === zoneKey(z)) netSend({ t: 'kill', type: m.type, rank: m.rank, boss: m.def.id });
   if (m.rank !== 'boss') { sfx('kill'); ring(m.x, m.y, m.r + .5, m.color, .22); }
   burst(m.x, m.y, m.color, m.rank === 'boss' ? 60 : 10);
-  p.life = Math.min(p.stats.maxLife, p.life + (p.stats.lifeOnKill || 0));
   dropLoot(m.x, m.y, z.level, m.rank);
   if (m.mods.includes('volatile')) z.hazards.push({ x: m.x, y: m.y, r: 1.8, delay: 1.1, t: 1.1, dmg: m.dmg * 1.6, elem: 'fire', enemy: true });
   if (m.rank === 'boss') {
@@ -69,6 +86,7 @@ function killMob(m) {
 // ---------- Danno al giocatore ----------
 function hurtPlayer(amount, elem = 'phys', isAttack = false, source = null) {
   const p = G.p, st = p.stats;
+  if (p.remote) { if (!p.down) netSend({ t: 'hurt', amount, elem, isAttack }); return; } // the guest takes it on their phone
   if (G.god || p.inv_t > 0 || G.mode !== 'play') return;
   if (isAttack) {
     const ev = st.evasion / (st.evasion + 120 + 20 * G.zone.level);
@@ -101,6 +119,7 @@ function useAbility(id, target) {
   }
   if (info.cd) p.cds[id] = info.cd;
   p.face = Math.atan2(target.y - p.y, target.x - p.x);
+  if (otherIn(G.zone)) netSend({ t: 'cast', skill: id, x: p.x, y: p.y, tx: target.x, ty: target.y });
   p.act = { t: info.time, max: info.time, mobile: info.sk.mobile };
   castSkill(info, target, 1);
   return true;
@@ -139,7 +158,7 @@ function castSkill(info, target, scale) {
       hit.forEach(m => hitMob(m, info, scale));
       ring(p.x, p.y, info.radius, '#ffb060'); p.inv_t = Math.max(p.inv_t, .25); sfx('boom'); break;
     }
-    case 'warcry': p.buff = 6; refresh(); boom(p, info.radius, '#ff6a3a'); sfx('boom'); break;
+    case 'warcry': if (!info.ghost) { p.buff = 6; refresh(); } boom(p, info.radius, '#ff6a3a'); sfx('boom'); break;
     case 'whirl': boom(p, info.radius, '#cfd6e0'); sfx('hit'); break;
     case 'spark': case 'arrow': case 'volley': fan({ arrow: p.cls === 'ranger' }); sfx('cast'); break;
     case 'fireball': fan({ explode: info.radius, r: .32 }); sfx('cast'); break;
@@ -245,9 +264,17 @@ function updateHazards(dt) {
 }
 
 // ---------- IA ----------
-const enemyShot = (m, ang, speed, dmg, elem, life = 2.2) =>
-  G.zone.shots.push({ enemy: true, x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, dmg, elem, r: .22, life, color: elem === 'phys' ? '#e8dcc0' : ELEM_COLOR[elem] });
-const danger = (x, y, r, delay, dmg, elem, extra = {}) => G.zone.hazards.push({ x, y, r, delay, t: delay, dmg, elem, enemy: true, ...extra });
+const guestHere = () => hosting() && !!NET.other && NET.other.at === zoneKey(G.zone);
+function enemyShot(m, ang, speed, dmg, elem, life = 2.2) {
+  const shot = { enemy: true, x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, dmg, elem, r: .22, life, color: elem === 'phys' ? '#e8dcc0' : ELEM_COLOR[elem] };
+  G.zone.shots.push({ ...shot });
+  if (guestHere()) netSend({ t: 'shot', at: zoneKey(G.zone), shot });
+}
+function danger(x, y, r, delay, dmg, elem, extra = {}) {
+  const area = { x, y, r, delay, t: delay, dmg, elem, enemy: true, ...extra };
+  G.zone.hazards.push({ ...area });
+  if (guestHere()) netSend({ t: 'danger', at: zoneKey(G.zone), area });
+}
 const meleeElem = m => m.mods.includes('burning') ? 'fire' : m.mods.includes('freezing') ? 'cold' : m.mods.includes('shocking') ? 'light' : null;
 
 function bossAI(m, dt, d) {
@@ -349,10 +376,31 @@ function bossAI(m, dt, d) {
   }
 }
 
+// With both players on the host's own floor each monster goes for the nearer one.
 function updateMobs(dt) {
-  const z = G.zone, p = G.p;
+  const z = G.zone, self = G.p;
+  const other = !G.remote && hosting() && NET.other && NET.other.at === zoneKey(z) && !NET.other.down ? NET.other : null;
+  let flowOther = null;
+  if (other) {
+    const flow = z.flow;
+    flowOther = z.flowOther || (z.flowOther = new Int16Array(flow.length));
+    if (z.otherT === undefined || G.t - z.otherT > .3) { z.otherT = G.t; z.flow = flowOther; G.p = other; updateFlow(); G.p = self; z.flow = flow; }
+    other.x = other.tx; other.y = other.ty;
+  }
   for (const m of z.mobs) {
     if (m.hp <= 0) continue;
+    if (other) {
+      const near = self.life > 0 && dist(m, self) <= dist(m, other) ? self : other;
+      G.p = near;
+      const flow = z.flow;
+      if (near === other) z.flow = flowOther;
+      try { updateMob(m, dt, near, z); } finally { z.flow = flow; G.p = self; }
+    } else updateMob(m, dt, self, z);
+  }
+  separateMobs(z);
+}
+function updateMob(m, dt, p, z) {
+  {
     m.flash -= dt; m.chill -= dt; m.shock -= dt;
     m.freezeAcc = m.freezeAcc < 0 ? m.freezeAcc + dt * .1 : Math.max(0, m.freezeAcc - dt * .12);
     m.stunAcc = m.stunAcc < 0 ? m.stunAcc + dt * .1 : Math.max(0, m.stunAcc - dt * .12);
@@ -360,7 +408,7 @@ function updateMobs(dt) {
       m.hp -= m.ignite.dps * dt; m.ignite.t -= dt;
       if (Math.random() < dt * 8) burst(m.x, m.y, '#ff8a30', 1);
       if (m.ignite.t <= 0) m.ignite = null;
-      if (m.hp <= 0) { killMob(m); continue; }
+      if (m.hp <= 0) { killMob(m); return; }
     }
     if (m.mods.includes('regen') && m.hp < m.maxHp) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * .025 * dt);
     const d = dist(m, p);
@@ -369,11 +417,11 @@ function updateMobs(dt) {
         m.aggro = true;
         if (m.rank !== 'boss') z.mobs.forEach(o => { if (dist(o, m) < 4 && o.rank !== 'boss') o.aggro = true; });
       }
-      continue;
+      return;
     }
-    if (m.freeze > 0) { m.freeze -= dt; continue; }
-    if (m.stun > 0) { m.stun -= dt; continue; }
-    if (m.rank === 'boss') { bossAI(m, dt, d); continue; }
+    if (m.freeze > 0) { m.freeze -= dt; return; }
+    if (m.stun > 0) { m.stun -= dt; return; }
+    if (m.rank === 'boss') { bossAI(m, dt, d); return; }
 
     const def = m.def, slow = m.chill > 0 ? .65 : 1;
     if (m.lunge) {
@@ -381,11 +429,11 @@ function updateMobs(dt) {
       moveBody(m, m.lunge.dx * 12 * dt, m.lunge.dy * 12 * dt);
       if (!m.lunge.hit && dist(m, p) < m.r + p.r + .25) { m.lunge.hit = true; hurtPlayer(m.dmg, meleeElem(m) || 'phys', true); }
       if (m.lunge.t <= 0) m.lunge = null;
-      continue;
+      return;
     }
     if (m.wind > 0) {
       m.wind -= dt * slow;
-      if (m.wind > 0) continue;
+      if (m.wind > 0) return;
       // l'attacco parte
       const el = meleeElem(m);
       if (def.ai === 'melee') { if (dist(m, p) < def.range + m.r + .35) hurtPlayer(m.dmg, el || 'phys', true); }
@@ -395,7 +443,7 @@ function updateMobs(dt) {
       } else if (def.ai === 'bomb') { m.hp = 0; danger(m.x, m.y, 2.1, .05, m.dmg, 'fire'); burst(m.x, m.y, m.color, 20); killMob(m); }
       else if (def.ai === 'lunge') m.lunge = { t: .42, dx: Math.cos(m.face), dy: Math.sin(m.face) };
       m.cd = def.ai === 'ranged' ? rand(1.4, 2.4) : def.ai === 'lunge' ? rand(1.6, 2.6) : rand(.5, 1.1);
-      continue;
+      return;
     }
     m.cd -= dt * slow;
     const see = d < 10 && lineClear(m, p);
@@ -404,7 +452,7 @@ function updateMobs(dt) {
     if (d < reach && see && m.cd <= 0) {
       m.wind = def.wind;
       if (def.ai === 'slam') { danger(m.x + Math.cos(m.face) * 1.4, m.y + Math.sin(m.face) * 1.4, 1.7, def.wind / slow, m.dmg, meleeElem(m) || 'phys'); m.cd = 2.2; }
-      continue;
+      return;
     }
     const stop = def.ai === 'ranged' ? see && d < def.range * .8 : d < m.r + p.r + .2;
     if (!stop) {
@@ -412,6 +460,8 @@ function updateMobs(dt) {
       if (dir) moveBody(m, dir[0] * m.spd * slow * dt, dir[1] * m.spd * slow * dt);
     }
   }
+}
+function separateMobs(z) {
   // separazione tra mostri
   const live = z.mobs.filter(m => m.hp > 0 && m.aggro);
   for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {

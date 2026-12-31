@@ -465,8 +465,8 @@ function render() {
   z.npcs.forEach(n => solids.push({ d: n.x + n.y, f: () => drawNpc(n) }));
   z.mobs.forEach(m => solids.push({ d: m.x + m.y, f: () => drawMob(m) }));
   if (G.mode !== 'dead') solids.push({ d: p.x + p.y, f: () => drawPlayer() });
-  // the other player, when both are in camp
-  const other = z.town && NET.other && NET.other.inTown ? NET.other : null;
+  // the other player, when in the same map
+  const other = otherIn(z) && !NET.other.down ? NET.other : null;
   if (other) {
     other.x += (other.tx - other.x) * .3; other.y += (other.ty - other.y) * .3;
     solids.push({ d: other.x + other.y, f: () => {
@@ -578,6 +578,6 @@ function drawMinimap(canvas = mm, big = false) {
   else if (z.exit) dot(z.exit, '#ff7a3a', 5);
   if (z.campPortal && seen(z.campPortal)) dot(z.campPortal, '#ffb15c', 6);
   z.npcs.forEach(n => { if (!n.open && !n.used && n.type !== 'fire' && seen(n)) dot(n, n.type === 'statue' ? '#ffe9a0' : '#e0b866', n.type === 'statue' ? 5.5 : 4); });
-  if (z.town && NET.other && NET.other.inTown) dot(NET.other, '#9fe8ff', 4.5);
+  if (otherIn(z)) dot(NET.other, '#9fe8ff', 4.5);
   dot(p, '#fff', 4.5);
 }

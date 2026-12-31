@@ -4,7 +4,8 @@
 function startGame(cont) {
   const p = newPlayer();
   if (cont) Object.assign(p, loadSave());
-  G.p = p;
+  if (NET.peer) netStop();
+  G.p = G.self = p;
   G.zone = null; // nothing from the previous game carries over
   p.world = Object.assign(newWorld(), p.world);
   p.quest = p.quest || newQuestState(0);
@@ -39,8 +40,16 @@ function startGame(cont) {
 
 function enterZone(z, at) {
   const p = G.p;
-  if (G.zone) keepZone(G.zone);
-  restoreZone(z);
+  if (!NET.home) {
+    const old = G.zone;
+    // a map the guest is standing in stays alive; the same map is taken over, not rebuilt
+    if (old) {
+      if (otherIn(old) && zoneKey(old) !== zoneKey(z)) NET.remote = old;
+      else keepZone(old);
+    }
+    if (NET.remote && zoneKey(NET.remote) === zoneKey(z)) { z = NET.remote; NET.remote = null; }
+    else restoreZone(z);
+  }
   p.atCamp = !!z.town;
   G.zone = z;
   p.x = (at || z.start).x; p.y = (at || z.start).y;
@@ -84,18 +93,18 @@ function takeWeapon(slot) {
 }
 function usePortal(o) {
   const p = G.p, z = G.zone;
-  if (isGuest() && (o.to === 'entrance' || o.to === 'return')) return log('Il dungeon insieme arriva col prossimo passo.');
   if (o.to === 'entrance' && !p.equip.weapon) return log('Prima scegli un\'arma.');
+  if (o.to === 'return' && !p.equip.weapon) return log('Prima scegli un\'arma.');
   sfx('portal');
   if (o.to === 'town') {
-    // remember the spot; the portal is used up
-    p.world.portal = { idx: z.idx, x: p.x, y: p.y };
-    z.campPortal = null;
+    // remember the spot; only the owner of the world keeps a portal there
+    if (!NET.home) { p.world.portal = { idx: z.idx, x: p.x, y: p.y }; z.campPortal = null; }
     return enterTown(BY_PORTAL);
   }
   if (o.to === 'return') {
-    const back = p.world.portal;
-    p.world.portal = null;
+    const back = NET.home ? NET.hostPortal : p.world.portal;
+    if (!back) return;
+    if (!NET.home) p.world.portal = null; // a guest leaves the host's portal where it is
     return enterFloor(back.idx, back);
   }
   // the main entrance always starts from floor 1
@@ -108,13 +117,16 @@ function interact() {
     if (npc.type === 'weapon') return takeWeapon(npc.wpn);
     if (npc.type === 'vendor') return togglePanel('vendor');
     // shared storage comes with the next step
-    if (npc.type === 'stash') return isGuest() ? log('Il deposito condiviso arriva col prossimo passo.') : togglePanel('stash');
+    if (npc.type === 'stash') return NET.home ? log('Il deposito condiviso arriva col prossimo passo.') : togglePanel('stash');
     if (npc.type === 'fire') { p.sitting = true; sfx('ok'); return log('Ti siedi al falò.', 'up'); }
     if (npc.type === 'statue') return pray(npc);
     if (npc.type === 'travel') { showTravel(); return sfx('ok'); }
     npc.open = true;
-    p.world.chests[z.idx] = true;
-    dropLoot(npc.x, npc.y, z.level, 'chest');
+    if (NET.home) netSend({ t: 'chest' }); // the host fills it
+    else {
+      p.world.chests[z.idx] = true;
+      dropLoot(npc.x, npc.y, z.level, 'chest');
+    }
     questEvent('chest');
     save();
     return sfx('rare');
@@ -130,7 +142,7 @@ function die() {
   G.mode = 'dead';
   p.life = 0; p.deaths++;
   // nothing is lost, but the portal closes: the next run starts from the entrance
-  p.zoneIdx = 0; p.atCamp = true; p.world.portal = null;
+  if (!NET.home) { p.zoneIdx = 0; p.atCamp = true; p.world.portal = null; }
   p.life = p.stats.maxLife * .25; p.mana = p.stats.maxMana * .25;
   if (openPanel) closePanel();
   sfx('die');
@@ -206,11 +218,13 @@ function update(dt) {
   }
 
   G.flowT -= dt;
-  if (G.flowT <= 0) { G.flowT = .3; updateFlow(); }
+  if (G.flowT <= 0 && !NET.home) { G.flowT = .3; updateFlow(); }
   updateShots(dt);
   if (G.mode !== 'play' || G.zone !== z) return;
   updateHazards(dt);
-  updateMobs(dt);
+  // a guest only draws the monsters where the host says they are
+  if (NET.home) for (const m of z.mobs) { if (m.tx !== undefined) { m.x += (m.tx - m.x) * .25; m.y += (m.ty - m.y) * .25; } m.flash -= dt; }
+  else updateMobs(dt);
 
   for (const f of z.fx) {
     f.t -= dt;
@@ -227,9 +241,11 @@ let last = performance.now(), hudT = 0, saveT = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000);
   last = now;
+  if (G.mode === 'dead') simulateRemote(dt);
   if (G.mode === 'play') {
     // menus do not stop the world
     update(dt);
+    simulateRemote(dt);
     if (G.mode !== 'play') return requestAnimationFrame(frame);
     // walking away from the merchant ends the trade
     if ((openPanel === 'vendor' || openPanel === 'stash') && !G.zone.npcs.some(n => n.type === openPanel && dist(n, G.p) < 2.6)) closePanel();

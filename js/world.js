@@ -47,7 +47,7 @@ function flowDir(e) {
 }
 
 // Endless dungeon: floor = idx + 1, a boss every BOSS_EVERY floors.
-const BOSS_EVERY = 3, CAMP_CHANCE = .3;
+const BOSS_EVERY = 3, CAMP_CHANCE = .3, SUMMONED = 100000;
 
 // ---------- Persistent world ----------
 // Floors are built from the world seed, so a floor seen once stays the same. The save only
@@ -182,6 +182,7 @@ function makeZone(idx) {
   const z = seeded(idx, () => generateFloor(idx, meta));
   // ids follow the generation order, which the seed makes repeatable
   z.mobs.forEach((m, i) => m.id = i);
+  z.nextId = SUMMONED; // monsters summoned later get their own numbers
   const dead = new Set(w.dead[idx] || []);
   z.mobs = z.mobs.filter(m => !dead.has(m.id));
   const chest = z.npcs.find(n => n.type === 'chest');
@@ -306,6 +307,7 @@ function spawnMob(z, type, x, y, rank, bossDef, mods = []) {
     name: rank === 'rare' ? `${d.name} ${mods.map(k => RARE_MODS[k].n).join(' e ')}` : d.name,
   };
   m.hp = m.maxHp;
+  if (z.nextId) m.id = z.nextId++;
   z.mobs.push(m);
   return m;
 }

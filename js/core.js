@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '1.21';
+const VERSION = '1.22';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -12,7 +12,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const $ = id => document.getElementById(id);
 
-const G = { mode: 'menu', p: null, zone: null, t: 0, shake: 0, god: false };
+const G = { mode: 'menu', p: null, zone: null, t: 0, shake: 0, god: false, self: null, remote: false };
 
 // ---------- Options (kept apart from the character save) ----------
 const OPTIONS = { volMaster: 8, volMusic: 5, volSfx: 8, volMenu: 6, shake: true, numbers: true, messages: true, minimap: true };
@@ -140,13 +140,16 @@ try {
 } catch (e) { /* salvataggio non disponibile */ }
 const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'quest', 'bestiary', 'life', 'mana'];
 function save() {
-  if (!G.p) return;
-  if (G.zone && G.p.world) {
+  const p = G.self;
+  if (!p || G.remote) return;
+  if (G.zone && p.world && !NET.home) {
     keepZone(G.zone);
-    G.p.pos = { zone: zoneKey(G.zone), x: G.p.x, y: G.p.y };
+    p.pos = { zone: zoneKey(G.zone), x: p.x, y: p.y };
   }
   const d = {};
-  SAVE_FIELDS.forEach(k => d[k] = G.p[k]);
+  // as a guest, the world written to the save is still my own
+  const from = NET.home ? { ...p, ...NET.home } : p;
+  SAVE_FIELDS.forEach(k => d[k] = from[k]);
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { /* salvataggio non disponibile */ }
 }
 function loadSave() {
@@ -177,7 +180,7 @@ function readCode(text) {
   } catch (e) { return null; }
 }
 function importData(d) {
-  G.p = null; // so the autosave cannot overwrite what was just imported
+  G.p = G.self = null; // so the autosave cannot overwrite what was just imported
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(d.save));
     if (d.options) localStorage.setItem('ashenDepths.options', JSON.stringify(d.options));

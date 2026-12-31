@@ -92,7 +92,7 @@ const canCarrySupply = (kind, p = G.p) => p.supplies[kind] > 0 || !bagFull(p);
 
 function randomSupply() {
   // a unique item never drops again once it is owned or lying on the floor
-  const taken = k => SUPPLIES[k].unique && ((G.p && G.p.supplies[k]) || (G.zone && G.zone.drops.some(d => d.kind === k)));
+  const taken = k => SUPPLIES[k].unique && ((G.self && G.self.supplies[k]) || (G.zone && G.zone.drops.some(d => d.kind === k)));
   const pool = Object.keys(SUPPLIES).filter(k => !taken(k));
   let r = Math.random() * pool.reduce((a, k) => a + SUPPLIES[k].weight, 0);
   return pool.find(k => (r -= SUPPLIES[k].weight) < 0) || 'bandage';
@@ -131,6 +131,7 @@ function applyGate(kind) {
     G.zone.campPortal = null;
   }
   ring(G.zone.portal.x, G.zone.portal.y, 3, '#b98cff', .8);
+  if (SUPPLIES[kind].gate === 'rebuild' && hosting()) { NET.remote = null; sendWorld(); }
   sfx('portal'); save();
   log(SUPPLIES[kind].gate === 'rebuild' ? 'Il dungeon è cambiato.' : 'I mostri sono tornati.', 'r-rare');
 }
@@ -138,6 +139,7 @@ function applyGate(kind) {
 function useSupply(kind) {
   const p = G.p, s = SUPPLIES[kind], st = p.stats;
   if (!p.supplies[kind]) return false;
+  if ((s.portal || s.gate) && NET.home) { log('Nel mondo di un altro lo può usare solo chi ospita.'); return false; }
   if (s.portal) return openReturnPortal(kind);
   if (s.gate) return useAtEntrance(kind);
   if (!(s.life && p.life < st.maxLife) && !(s.mana && p.mana < st.maxMana)) { log('Non ti serve adesso.'); return false; }
@@ -154,7 +156,7 @@ function dropLoot(x, y, ilvl, kind) {
   const put = o => {
     let nx = x + rand(-1.1, 1.1), ny = y + rand(-1.1, 1.1);
     if (!walkable(nx, ny)) { nx = x; ny = y; }
-    z.drops.push({ x: nx, y: ny, born: G.t, ...o });
+    z.drops.push({ x: nx, y: ny, born: G.t, uid: newUid(), ...o });
   };
   const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic', chest = kind === 'chest';
   for (let i = 0; i < (boss ? 3 : 1); i++) if (Math.random() < (boss ? 1 : rare ? .5 : magic ? .15 : .05)) put({ type: 'supply', kind: randomSupply() });
@@ -173,7 +175,8 @@ function dropLoot(x, y, ilvl, kind) {
 function dropOnFloor(drop) {
   const p = G.p, a = Math.atan2(Math.sin(p.face), Math.cos(p.face));
   const spot = [0, 1.6, -1.6, 3.14].map(k => ({ x: p.x + Math.cos(a + k) * 1.1, y: p.y + Math.sin(a + k) * 1.1 })).find(o => fits(o.x, o.y, .2)) || { x: p.x, y: p.y };
-  G.zone.drops.push({ ...drop, ...spot, born: G.t, dropped: true });
+  if (NET.home) netSend({ t: 'drop', drop: { ...drop }, dropped: true }); // the host puts it on the floor for both
+  else G.zone.drops.push({ ...drop, ...spot, born: G.t, uid: newUid(), dropped: true });
   sfx('loot'); save();
 }
 function dropSupply(kind) {
@@ -183,8 +186,13 @@ function dropSupply(kind) {
   dropOnFloor({ type: 'supply', kind, n });
 }
 
-function takeDrop(d) {
+function takeDrop(d, given = false) {
   const p = G.p, z = G.zone;
+  // a guest asks the host first: whoever asks first gets it
+  if (NET.home && !given) {
+    if (!d.asked || G.t - d.asked > 2) { d.asked = G.t; netSend({ t: 'take', uid: d.uid }); }
+    return;
+  }
   if (d.type === 'item') {
     if (bagFull(p)) { log('Borsa piena.'); return; }
     d.dropped = false;

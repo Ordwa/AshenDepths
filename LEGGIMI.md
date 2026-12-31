@@ -6,8 +6,8 @@ Si gioca dal telefono, in verticale, come su una console portatile: https://ordw
 
 Gli oggetti lasciati a terra restano per 3 minuti dopo che lasci la mappa.
 
-## In due (in arrivo)
-Alla Pietra del Viaggio uno apre il suo mondo e legge il codice di 6 caratteri, l'altro entra: per ora ci si vede all'accampamento. Usa la libreria [PeerJS](https://peerjs.com) (MIT, in `vendor/`).
+## In due
+Alla Pietra del Viaggio uno apre il suo mondo e legge il codice di 6 caratteri, l'altro entra con il proprio personaggio. Mostri, bottino e portali sono quelli di chi ospita; l'ospite non usa gemma, campana e clessidra. Su iPhone serve Safari. Usa la libreria [PeerJS](https://peerjs.com) (MIT, in `vendor/`).
 
 ## Comandi
 Levetta per muoverti, **A** attacca / raccoglie / parla, **B** schiva, **Z** attacco secondario dell'arma. Le quattro frecce nere fanno quello che mappi dall'inventario. **MENU** apre inventario, mappa, statistiche, bestiario e impostazioni. Lo schermo non si tocca: nei menu ci si muove con la croce (**A** conferma, **B** torna indietro).

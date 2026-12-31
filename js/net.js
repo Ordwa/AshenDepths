@@ -1,9 +1,15 @@
 'use strict';
 // Two-player link, phone to phone (WebRTC through PeerJS).
 // The public PeerJS server only introduces the two phones to each other using the room code.
-// Step 1: a guest joins the host's camp and both see each other. The dungeon comes next.
+// Playing together. The host's phone runs the world: monsters, loot, chests, sanctuaries and portals,
+// also on a floor where only the guest is. Each phone runs its own character (movement, attacks,
+// damage taken), so controls answer at once. The floors come from the host's seed on both phones.
 
-const NET = { peer: null, conn: null, role: null, code: null, status: '', other: null, heard: 0, server: false, ice: [], found: {}, diag: '' };
+const NET = { peer: null, conn: null, role: null, code: null, status: '', other: null, heard: 0, server: false, ice: [], found: {}, diag: '', home: null, remote: null, hostPortal: null, sent: '' };
+const hosting = () => NET.role === 'host' && connected();
+const netSend = msg => { if (connected()) NET.conn.send(msg); };
+// is the other player in the map I am in (or in the one being simulated right now)?
+const otherIn = z => !!(z && connected() && NET.other && NET.other.at === zoneKey(z));
 const ROOM_PREFIX = 'ashendepths-';
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no look-alikes
 const connected = () => !!(NET.conn && NET.conn.open);
@@ -60,10 +66,27 @@ function netStatus(text) {
 
 function netStop(status = '', diag = '') {
   const { peer, conn } = NET;
-  Object.assign(NET, { peer: null, conn: null, role: null, code: null, other: null, server: false, ice: [], found: {}, diag });
+  clearTimeout(NET.retry);
+  Object.assign(NET, { peer: null, conn: null, role: null, code: null, other: null, server: false, ice: [], found: {}, diag, remote: null, hostPortal: null, sent: '' });
   if (conn) conn.close();
   if (peer) peer.destroy();
+  goHome();
   netStatus(status);
+}
+
+// a guest returns to their own camp with their own world
+function goHome() {
+  const home = NET.home, p = G.self;
+  if (!home || !p) return;
+  NET.home = null;
+  Object.assign(p, home);
+  if (G.mode === 'play' || G.mode === 'dead') { G.mode = 'play'; screen(''); G.zone = null; enterTown(); }
+}
+
+// the other one is gone: put down what was being kept for them
+function hostAlone() {
+  if (NET.remote && G.self) { keepZone(NET.remote); NET.remote = null; }
+  NET.sent = '';
 }
 
 function netLost(why) {
@@ -73,13 +96,30 @@ function netLost(why) {
     const conn = NET.conn;
     NET.conn = NET.other = null;
     if (conn) conn.close();
+    hostAlone();
     netStatus('In attesa di viaggiatori…');
   } else netStop(why, diagnose('lost'));
 }
 
+// Codes kept on this phone: my own world's (always the same) and the last one I entered.
+const readLocal = key => { try { return localStorage.getItem(key) || ''; } catch (e) { return ''; } };
+const writeLocal = (key, value) => { try { localStorage.setItem(key, value); } catch (e) { /* not available */ } };
+const makeCode = () => Array.from({ length: 6 }, () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]).join('');
+function myCode() {
+  let code = readLocal('ashenDepths.room');
+  if (!/^[A-Z0-9]{6}$/.test(code)) writeLocal('ashenDepths.room', code = makeCode());
+  return code;
+}
+
 function netError(e) {
   if (e.type === 'peer-unavailable') return netFail('Codice non trovato. Controlla e riprova.', errorText(e));
-  if (e.type === 'unavailable-id') return hostGame(); // that code is taken: draw another
+  // after a crash the server may still hold the code for a while: keep it and try again
+  if (e.type === 'unavailable-id' && NET.role === 'host' && NET.tries < 12) {
+    const tries = NET.tries + 1;
+    netStop('Il codice risulta ancora occupato: riprovo…');
+    NET.retry = setTimeout(() => hostGame(tries), 5000);
+    return;
+  }
   netFail('Collegamento non riuscito. Controlla la connessione e riprova.', errorText(e));
 }
 
@@ -91,11 +131,12 @@ function canLink() {
   return false;
 }
 
-function hostGame() {
+function hostGame(tries = 0) {
   netStop('Preparo il mondo…');
   if (!canLink()) return;
   NET.role = 'host';
-  NET.code = Array.from({ length: 6 }, () => pick(CODE_LETTERS)).join('');
+  NET.tries = tries;
+  NET.code = myCode();
   const peer = NET.peer = new Peer(ROOM_PREFIX + NET.code, peerOptions());
   peer.on('open', () => { NET.server = true; netStatus('In attesa di viaggiatori…'); });
   peer.on('connection', conn => {
@@ -114,6 +155,7 @@ function joinGame(code) {
   if (!canLink()) return;
   NET.role = 'guest';
   NET.code = code;
+  writeLocal('ashenDepths.lastRoom', code); // offered again next time
   const peer = NET.peer = new Peer(peerOptions());
   peer.on('open', () => { if (NET.peer === peer) { NET.server = true; netWire(peer.connect(ROOM_PREFIX + code, { reliable: true })); } });
   peer.on('error', e => { if (NET.peer === peer && !connected()) netError(e); });
@@ -145,28 +187,210 @@ function netReceive(m) {
     netStatus('Collegati!');
     log(NET.role === 'host' ? 'Un viandante è arrivato nel tuo mondo.' : 'Sei nel mondo di un altro viandante.', 'up');
     sfx('portal');
+    if (NET.role === 'host') sendWorld();
     return;
   }
-  if (m.t !== 'state' || ![m.x, m.y, m.face].every(Number.isFinite)) return;
-  const old = NET.other;
-  NET.other = {
-    x: old && old.inTown ? old.x : m.x, y: old && old.inTown ? old.y : m.y, tx: m.x, ty: m.y, face: m.face,
-    inTown: !!m.inTown, sitting: !!m.sitting,
-    cls: CLASSES[m.cls] ? m.cls : 'none',
+  if (m.t === 'state') return receiveState(m);
+  if (!G.self || (G.mode !== 'play' && G.mode !== 'dead')) return;
+  if (m.t === 'cast') return replayCast(m);
+  (NET.role === 'host' ? HOST_MESSAGES : GUEST_MESSAGES)[m.t]?.(m);
+}
+
+function receiveState(m) {
+  if (![m.x, m.y, m.face].every(Number.isFinite)) return;
+  const old = NET.other, at = m.at === 'town' ? 'town' : Math.max(0, m.at | 0), same = old && old.at === at;
+  const roll = m.roll && ['roll', 'blink', 'gust'].includes(m.roll.style) ? m.roll : null;
+  const o = NET.other = {
+    remote: true, at, down: !!m.down, r: .35, inv_t: 0, supplies: {}, chill: 0,
+    x: same ? old.x : m.x, y: same ? old.y : m.y, tx: m.x, ty: m.y, face: m.face, sitting: !!m.sitting,
+    cls: CLASSES[m.cls] ? m.cls : 'none', stats: { rarity: 0, dex: BASE_STATS.dex },
     equip: { weapon: WPN.includes(m.weapon) ? { slot: m.weapon } : null },
     act: Number.isFinite(m.act) && m.act > 0 && m.act <= 1 ? { t: m.act, max: 1 } : null,
-    roll: null, buff: 0,
+    roll: roll ? { style: roll.style, t: .28 * (1 - clamp(+roll.k || 0, 0, 1)), spin: roll.spin < 0 ? -1 : 1, from: { x: +roll.x || m.x, y: +roll.y || m.y } } : null,
+    buff: 0,
   };
+  // the flash of a teleport, at both ends
+  if (G.zone && at === zoneKey(G.zone) && same) {
+    if (o.roll && o.roll.style === 'blink' && !old.roll) { ring(o.roll.from.x, o.roll.from.y, 1, '#8fd8ff', .3); burst(o.roll.from.x, o.roll.from.y, '#bfeaff', 14); }
+    if (!o.roll && old.roll && old.roll.style === 'blink') { ring(m.x, m.y, 1.2, '#d8f4ff', .35); burst(m.x, m.y, '#bfeaff', 18); }
+  }
+  if (hosting()) watchGuest();
 }
+
+// show what the other one is doing: the same attack, without any damage
+function replayCast(m) {
+  const sk = SKILLS[m.skill], o = NET.other, z = G.zone;
+  if (!sk || !o || !z || !otherIn(z) || ![m.x, m.y, m.tx, m.ty].every(Number.isFinite)) return;
+  const dmg = { phys: 0, fire: 0, cold: 0, light: 0 };
+  dmg[sk.elem || 'phys'] = .001;
+  const info = { id: m.skill, sk, dmg, ghost: true, radius: sk.radius || 0, proj: sk.count || 1, chains: sk.chains || 0, freeze: 1, stun: 1, leech: 0, crit: 0, critMult: 1 };
+  const actor = { ...o, x: m.x, y: m.y, stats: o.stats };
+  asPlayer(actor, z, () => castSkill(info, { x: m.tx, y: m.ty }, 1));
+}
+
+// run a piece of the game on behalf of someone else, or on another map
+function asPlayer(player, zone, fn) {
+  const p = G.p, z = G.zone, remote = G.remote;
+  G.p = player; G.zone = zone; G.remote = true;
+  try { return fn(); } finally { G.p = p; G.zone = z; G.remote = remote; }
+}
+
+// ---------- Host side ----------
+const sendWorld = () => netSend({ t: 'world', seed: G.self.world.seed });
+// the map where the guest is, as the host keeps it
+const guestZone = () => !NET.other ? null : G.zone && zoneKey(G.zone) === NET.other.at ? G.zone : NET.remote && zoneKey(NET.remote) === NET.other.at ? NET.remote : null;
+
+// keep a map alive for the guest when the host is somewhere else
+function watchGuest() {
+  const at = NET.other.at;
+  if (!G.zone || G.mode === 'menu') return;
+  if (zoneKey(G.zone) === at) { NET.remote = null; return; }
+  if (NET.remote && zoneKey(NET.remote) === at) return;
+  if (NET.remote) keepZone(NET.remote);
+  asPlayer(G.self, G.zone, () => {
+    const z = at === 'town' ? makeTown() : makeZone(at);
+    restoreZone(z);
+    NET.remote = z;
+  });
+  NET.sent = '';
+}
+
+// monsters on the guest's floor move even if the host is not there
+function simulateRemote(dt) {
+  const z = NET.remote;
+  if (!hosting() || !z || !NET.other || zoneKey(z) !== NET.other.at || z.town) return;
+  NET.other.x = NET.other.tx; NET.other.y = NET.other.ty; // nobody draws them here, so no smoothing
+  asPlayer(NET.other, z, () => {
+    z.flowT = (z.flowT || 0) - dt;
+    if (z.flowT <= 0) { z.flowT = .3; updateFlow(); }
+    updateMobs(dt);
+    z.shots.length = z.hazards.length = z.fx.length = z.texts.length = 0; // the guest draws and suffers them
+  });
+}
+
+const HOST_MESSAGES = {
+  hit(m) {
+    const z = guestZone(), mob = z && z.mobs.find(o => o.id === m.id);
+    if (!mob || !m.dmg || !['phys', 'fire', 'cold', 'light'].every(k => Number.isFinite(m.dmg[k]))) return;
+    const info = { dmg: m.dmg, crit: +m.crit || 0, critMult: +m.critMult || 1.5, stun: +m.stun || 1, freeze: +m.freeze || 1, leech: 0 };
+    asPlayer(NET.other, z, () => hitMob(mob, info, +m.scale || 1));
+  },
+  take(m) {
+    const z = guestZone(), i = z ? z.drops.findIndex(d => d.uid === m.uid) : -1;
+    if (i >= 0) netSend({ t: 'loot', drop: z.drops.splice(i, 1)[0] });
+  },
+  drop(m) {
+    const z = guestZone(), d = m.drop;
+    if (!z || !d || !['item', 'supply', 'gold'].includes(d.type) || (d.type === 'supply' && !SUPPLIES[d.kind])) return;
+    z.drops.push({ ...d, uid: newUid(), x: NET.other.tx + .8, y: NET.other.ty + .3, born: G.t, dropped: m.dropped !== false });
+  },
+  chest() {
+    const z = guestZone(), chest = z && z.npcs.find(n => n.type === 'chest');
+    if (!chest || chest.open) return;
+    chest.open = true;
+    G.self.world.chests[z.idx] = true;
+    asPlayer(NET.other, z, () => dropLoot(chest.x, chest.y, z.level, 'chest'));
+  },
+  pray() {
+    const z = guestZone(), statue = z && z.npcs.find(n => n.type === 'statue');
+    if (!statue || statue.used) return;
+    statue.used = true;
+    G.self.world.prayed[z.idx] = true;
+    G.self.world.cleansed[groupOf(z.idx)] = true;
+    if (z === G.zone) refresh();
+  },
+};
+
+// what the guest sees of their map, ten times a second
+function sendZone() {
+  const z = guestZone();
+  if (!z) return;
+  const w = G.self.world, gate = g => g && { x: g.x, y: g.y, to: g.to, label: g.label };
+  const drops = z.drops.map(({ born, asked, refused, ...d }) => d);
+  const msg = { t: 'zone', at: zoneKey(z), hostPortal: w.portal, cleansed: w.cleansed };
+  // the list of things on the floor is heavier: only when it changes, and now and then
+  const signature = `${msg.at}:${drops.map(d => d.uid + (d.dropped ? '!' : '')).join(',')}:${Math.floor(Date.now() / 3000)}`;
+  if (signature !== NET.sent) { NET.sent = signature; msg.drops = drops; }
+  if (!z.town) {
+    msg.mobs = z.mobs.filter(m => m.hp > 0).map(m => [m.id, m.type, m.rank, +m.x.toFixed(2), +m.y.toFixed(2), Math.ceil(m.hp), Math.ceil(m.maxHp), +m.face.toFixed(2), +Math.max(0, m.wind).toFixed(2), m.freeze > 0 ? 1 : 0, m.flash > 0 ? 1 : 0, m.aggro ? 1 : 0]);
+    msg.portal = gate(z.portal); msg.camp = gate(z.campPortal);
+    msg.chest = !!z.npcs.find(n => n.type === 'chest' && n.open);
+    msg.statue = !!z.npcs.find(n => n.type === 'statue' && n.used);
+  }
+  netSend(msg);
+}
+setInterval(() => { if (hosting() && G.self && G.mode !== 'menu') sendZone(); }, 100);
+
+// ---------- Guest side ----------
+const GUEST_MESSAGES = {
+  // step into the host's world: the character is mine, the world is theirs
+  world(m) {
+    const p = G.self;
+    if (!NET.home) { save(); NET.home = { world: p.world, zoneIdx: p.zoneIdx, pos: p.pos, atCamp: p.atCamp }; }
+    p.world = { ...newWorld(), seed: m.seed | 0 };
+    NET.hostPortal = null;
+    G.mode = 'play'; screen(''); G.zone = null;
+    enterTown();
+  },
+  zone(m) {
+    const z = G.zone, p = G.self;
+    NET.hostPortal = m.hostPortal && Number.isFinite(m.hostPortal.x) ? m.hostPortal : null;
+    p.world.cleansed = m.cleansed || {};
+    if (!z || zoneKey(z) !== m.at) return;
+    if (m.drops) z.drops = m.drops.map(d => ({ ...d, born: G.t - 1, asked: z.drops.find(o => o.uid === d.uid)?.asked }));
+    if (z.town) {
+      z.campPortal = NET.hostPortal ? { x: 17.4, y: 11.2, to: 'return', label: `Portale di chi ospita (piano ${NET.hostPortal.idx + 1})` } : null;
+      return;
+    }
+    const byId = new Map(z.mobs.map(o => [o.id, o])), alive = new Set();
+    for (const [id, type, rank, x, y, hp, maxHp, face, wind, freeze, flash, aggro] of m.mobs || []) {
+      alive.add(id);
+      let o = byId.get(id);
+      if (!o) { // summoned by a boss
+        if (!MONSTERS[type]) continue;
+        o = spawnMob(z, type, x, y, rank, null); o.id = id;
+      }
+      Object.assign(o, { tx: x, ty: y, hp, maxHp, face, wind, freeze: freeze ? 1 : 0, flash: flash ? .08 : o.flash, aggro: !!aggro });
+    }
+    for (const o of z.mobs) if (!alive.has(o.id)) { o.hp = 0; burst(o.x, o.y, o.color, o.rank === 'boss' ? 60 : 10); }
+    z.mobs = z.mobs.filter(o => o.hp > 0);
+    if (z.boss && !z.mobs.includes(z.boss)) z.boss = null;
+    z.portal = m.portal || null; z.campPortal = m.camp || null;
+    const chest = z.npcs.find(n => n.type === 'chest'); if (chest) chest.open = !!m.chest;
+    const statue = z.npcs.find(n => n.type === 'statue'); if (statue) statue.used = !!m.statue;
+  },
+  hurt(m) { if (G.mode === 'play' && G.zone && !G.zone.town) hurtPlayer(+m.amount || 0, m.elem, !!m.isAttack); },
+  shot(m) { if (G.zone && zoneKey(G.zone) === m.at) G.zone.shots.push({ ...m.shot, enemy: true }); },
+  danger(m) { if (G.zone && zoneKey(G.zone) === m.at) G.zone.hazards.push({ ...m.area, enemy: true }); },
+  loot(m) {
+    const d = m.drop, z = G.zone;
+    if (!d || !z) return;
+    const drop = { ...d, x: G.p.x, y: G.p.y };
+    z.drops.push(drop);
+    takeDrop(drop, true);
+    // no room: it goes back on the floor for whoever can carry it
+    if (z.drops.includes(drop)) { z.drops.splice(z.drops.indexOf(drop), 1); netSend({ t: 'drop', drop: d, dropped: true }); }
+  },
+  kill(m) {
+    const p = G.self, kind = m.rank === 'boss' ? m.boss : m.type;
+    if (!MONSTERS[kind] && !BOSSES[kind]) return;
+    p.kills++;
+    p.bestiary[kind] = (p.bestiary[kind] || 0) + 1;
+    p.life = Math.min(p.stats.maxLife, p.life + (p.stats.lifeOnKill || 0));
+    questEvent('kill', { rank: m.rank });
+    if (m.rank === 'boss') { log(`${BOSSES[kind].name}: sconfitto!`, 'r-unique'); sfx('fanfare'); }
+  },
+};
 
 // my position and pose, about fifteen times a second
 setInterval(() => {
   if (!connected()) return;
   if (Date.now() - NET.heard > 8000) return netLost('L\'altro giocatore non risponde più.');
-  const p = G.p, here = G.mode === 'play' && p && G.zone;
-  NET.conn.send(here ? {
-    t: 'state', x: p.x, y: p.y, face: p.face, inTown: !!G.zone.town, sitting: !!p.sitting,
+  const p = G.self, here = (G.mode === 'play' || G.mode === 'dead') && p && G.zone;
+  netSend(here ? {
+    t: 'state', x: p.x, y: p.y, face: p.face, at: zoneKey(G.zone), down: G.mode === 'dead', sitting: !!p.sitting,
     cls: p.cls, weapon: p.equip.weapon ? p.equip.weapon.slot : null, act: p.act ? p.act.t / p.act.max : 0,
+    roll: p.roll ? { style: p.roll.style, k: 1 - p.roll.t / .28, spin: p.roll.spin, x: p.roll.from.x, y: p.roll.from.y } : null,
   } : { t: 'ping' });
 }, 66);
 
@@ -176,14 +400,14 @@ window.addEventListener('pagehide', () => { if (connected()) NET.conn.send({ t: 
 // ---------- The travel stone ----------
 function showTravel() {
   const linked = connected();
-  const body = linked ? `<p>Collegati. Vi vedete all'accampamento.</p><button id="stop">Scollega</button>`
+  const body = linked ? `<p>${NET.role === 'host' ? 'Un viaggiatore è nel tuo mondo.' : 'Sei nel mondo di un altro.'}</p><button id="stop">Scollega</button>`
     : NET.role === 'host' ? `<p>Il tuo codice:</p><div class="roomcode">${NET.code}</div><button id="stop">Chiudi il mondo</button>`
       : NET.role === 'guest' ? `<button id="stop">Annulla</button>`
         : `<button id="host">Apri il mio mondo</button><button id="join">Entra in un mondo</button>`;
   screen(`<h2>Pietra del Viaggio</h2><div class="menu">${body}<div class="hint" id="travelStatus">${esc(NET.status)}</div>${NET.diag ? `<div class="diag">${esc(NET.diag)}</div>` : ''}<button id="resume">Chiudi</button></div>`);
-  if ($('host')) $('host').onclick = hostGame;
+  if ($('host')) $('host').onclick = () => hostGame();
   if ($('join')) $('join').onclick = () => {
-    const code = window.prompt('Scrivi il codice di 6 caratteri:');
+    const code = window.prompt('Scrivi il codice di 6 caratteri:', readLocal('ashenDepths.lastRoom'));
     if (code) joinGame(code);
   };
   if ($('stop')) $('stop').onclick = () => { if (connected()) NET.conn.send({ t: 'bye' }); netStop('Scollegato.'); };
