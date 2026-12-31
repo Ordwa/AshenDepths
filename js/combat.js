@@ -44,10 +44,6 @@ function killMob(m) {
   m.hp = 0;
   p.kills++;
   burst(m.x, m.y, m.color, m.rank === 'boss' ? 60 : 10);
-  const rankK = m.rank === 'boss' ? 1 : m.rank === 'rare' ? 5 : m.rank === 'magic' ? 2 : 1;
-  const baseXp = m.rank === 'boss' ? 180 : m.def.xp;
-  const diff = Math.max(0, p.level - z.level - 2);
-  gainXp(Math.round(baseXp * rankK * (1 + (z.level - 1) * .3) / (1 + diff * .35)));
   const ch = m.rank === 'boss' ? 30 : m.rank === 'rare' ? 8 : m.rank === 'magic' ? 2 : 1;
   p.flask.life = Math.min(30, p.flask.life + ch);
   p.flask.mana = Math.min(30, p.flask.mana + ch);
@@ -55,30 +51,14 @@ function killMob(m) {
   dropLoot(m.x, m.y, z.level, m.rank);
   if (m.mods.includes('volatile')) z.hazards.push({ x: m.x, y: m.y, r: 1.8, delay: 1.1, t: 1.1, dmg: m.dmg * 1.6, elem: 'fire', enemy: true });
   if (m.rank === 'boss') {
-    log(`${m.name} è caduto!`, 'r-unique');
+    log(`${m.name}: sconfitto!`, 'r-unique');
     sfx('level');
-    if (!z.tier) { p.bonusPoints++; log('Ricevi 1 punto passivo extra.', 'up'); }
-    z.portal = { x: m.x, y: m.y + 1.5, to: 'next', label: z.idx === 8 ? 'Entra nell\'Abisso' : 'Prosegui' };
+    p.lastBoss = p.boss; p.boss = null;
+    z.portal = { x: m.x, y: m.y + 1.5, to: 'next', label: 'Prosegui' };
     if (!walkable(z.portal.x, z.portal.y)) z.portal.y = m.y;
     z.hazards = z.hazards.filter(h => !h.enemy);
     z.shots = z.shots.filter(s => !s.enemy);
-    if (z.idx === 8) showVictory();
-  }
-}
-
-function gainXp(n) {
-  const p = G.p;
-  p.xp += n;
-  while (p.xp >= xpNeeded(p.level)) {
-    p.xp -= xpNeeded(p.level);
-    p.level++;
-    refresh();
-    p.life = p.stats.maxLife; p.mana = p.stats.maxMana; p.es = p.stats.maxEs;
-    log(`Livello ${p.level}! Hai un punto passivo (P).`, 'up');
-    CLASSES[p.cls].skills.forEach((s, i) => { if (SKILL_UNLOCK[i] === p.level) log(`Nuova skill: ${SKILLS[s].name} [${SKILL_KEYS[i]}]`, 'up'); });
-    if (p.level === 12) log('Terzo incastro sbloccato per tutte le skill (K).', 'up');
-    ring(p.x, p.y, 3, '#ffe9a0', .6);
-    sfx('level');
+    save();
   }
 }
 
@@ -108,16 +88,14 @@ function hurtPlayer(amount, elem = 'phys', isAttack = false, source = null) {
 function useSkill(slot, target) {
   const p = G.p, c = CLASSES[p.cls];
   const id = c.skills[slot];
-  if (!id || p.level < SKILL_UNLOCK[slot] || p.act || p.roll || (p.cds[id] || 0) > 0) return false;
+  if (!id || p.act || p.roll || (p.cds[id] || 0) > 0) return false;
   const info = skillInfo(id);
-  const blood = p.stats.bloodMagic;
-  if (info.cost > (blood ? p.life - 1 : p.mana)) return false;
-  if (blood) p.life -= info.cost; else p.mana -= info.cost;
+  if (info.cost > p.mana) return false;
+  p.mana -= info.cost;
   if (info.cd) p.cds[id] = info.cd;
   p.face = Math.atan2(target.y - p.y, target.x - p.x);
   p.act = { t: info.time, max: info.time, mobile: info.sk.mobile };
   castSkill(info, target, 1);
-  if (info.echo) G.zone.fx.push({ type: 'echo', t: .28, max: .28, info, target: { ...target } });
   return true;
 }
 
@@ -128,7 +106,7 @@ function castSkill(info, target, scale) {
   const at = max => ({ x: p.x + Math.cos(ang) * Math.min(td, max), y: p.y + Math.sin(ang) * Math.min(td, max) });
   const inRadius = (c, r) => z.mobs.filter(m => m.hp > 0 && dist(c, m) < r + m.r);
   const boom = (c, r, color) => { ring(c.x, c.y, r, color, .3); inRadius(c, r).forEach(m => hitMob(m, info, scale)); };
-  const shoot = (spread, opts) => z.shots.push({ x: p.x, y: p.y, vx: Math.cos(ang + spread) * sk.speed, vy: Math.sin(ang + spread) * sk.speed, life: 1.1, r: .2, info, scale, pierce: info.pierce, hit: new Set(), color: ELEM_COLOR[mainElem(info.dmg)], ...opts });
+  const shoot = (spread, opts) => z.shots.push({ x: p.x, y: p.y, vx: Math.cos(ang + spread) * sk.speed, vy: Math.sin(ang + spread) * sk.speed, life: 1.1, r: .2, info, scale, pierce: 0, hit: new Set(), color: ELEM_COLOR[mainElem(info.dmg)], ...opts });
   const fan = opts => { for (let i = 0; i < info.proj; i++) shoot((i - (info.proj - 1) / 2) * .17, opts); };
   const later = (c, delay, r, color, extra) => z.hazards.push({ x: c.x, y: c.y, r, delay, t: delay, info, scale, color, ...extra });
 
@@ -258,9 +236,10 @@ const meleeElem = m => m.mods.includes('burning') ? 'fire' : m.mods.includes('fr
 
 function bossAI(m, dt, d) {
   const p = G.p, z = G.zone;
-  const enraged = m.hp < m.maxHp * .5;
+  const enraged = m.hp < m.maxHp * .5, elem = m.def.elem;
   if (m.act) {
     m.act.t -= dt;
+    if (m.act.type === 'leap') { if (m.act.t <= 0) { m.x = m.act.x; m.y = m.act.y; m.act = null; } return; }
     if (m.act.type === 'charging') {
       const bx = m.x, by = m.y;
       moveBody(m, m.act.dx * 11 * dt, m.act.dy * 11 * dt);
@@ -271,7 +250,7 @@ function bossAI(m, dt, d) {
       if (m.act.type === 'charge') m.act = { type: 'charging', t: .7, dx: m.act.dx, dy: m.act.dy };
       else if (m.act.type === 'spiral' && m.act.n > 0) {
         m.act.n--; m.act.a += .42; m.act.t = .1;
-        for (let k = 0; k < (enraged ? 3 : 2); k++) enemyShot(m, m.act.a + k * Math.PI * 2 / (enraged ? 3 : 2), 6, m.dmg * .55, 'fire');
+        for (let k = 0; k < (enraged ? 3 : 2); k++) enemyShot(m, m.act.a + k * Math.PI * 2 / (enraged ? 3 : 2), 6, m.dmg * .55, elem);
       } else m.act = null;
     }
     return;
@@ -295,7 +274,7 @@ function bossAI(m, dt, d) {
       m.act = { type: 'charge', t: .7, dx: Math.cos(m.face), dy: Math.sin(m.face) }; break;
     case 'ring': {
       const n = enraged ? 22 : 16, off = rand(0, 1);
-      for (let i = 0; i < n; i++) enemyShot(m, off + i * Math.PI * 2 / n, 5.5, m.dmg * .7, 'fire', 3);
+      for (let i = 0; i < n; i++) enemyShot(m, off + i * Math.PI * 2 / n, 5.5, m.dmg * .7, elem, 3);
       m.act = { type: 'wait', t: .6 }; break;
     }
     case 'spiral': m.act = { type: 'spiral', t: .4, n: enraged ? 26 : 18, a: m.face }; break;
@@ -316,6 +295,32 @@ function bossAI(m, dt, d) {
       danger(p.x, p.y, 2.2, 1.1, m.dmg * 1.5, 'fire', { shake: 5 });
       for (let i = 0; i < (enraged ? 9 : 6); i++) danger(p.x + rand(-6, 6), p.y + rand(-6, 6), 1.7, rand(1, 2), m.dmg * 1.2, 'fire');
       break;
+    case 'cross': {
+      const off = Math.random() < .5 ? 0 : Math.PI / 4, arms = enraged ? 8 : 4;
+      for (let a = 0; a < arms; a++) for (let i = 1; i <= 5; i++) {
+        const ang = off + a * Math.PI * 2 / arms;
+        danger(m.x + Math.cos(ang) * i * 1.5, m.y + Math.sin(ang) * i * 1.5, .9, .8 + i * .08, m.dmg * 1.2, elem);
+      }
+      m.act = { type: 'wait', t: 1.2 }; break;
+    }
+    case 'volley': {
+      const n = enraged ? 9 : 5;
+      for (let i = 0; i < n; i++) enemyShot(m, m.face + (i - (n - 1) / 2) * .2, 8, m.dmg * .7, elem);
+      m.act = { type: 'wait', t: .5 }; break;
+    }
+    case 'nova':
+      // concentric waves: step between them
+      for (let k = 1; k <= (enraged ? 4 : 3); k++) for (let i = 0; i < k * 7; i++) {
+        const ang = i * Math.PI * 2 / (k * 7);
+        danger(m.x + Math.cos(ang) * k * 2.2, m.y + Math.sin(ang) * k * 2.2, .7, .5 + k * .45, m.dmg, elem, { quiet: true });
+      }
+      m.act = { type: 'wait', t: 1.6 }; break;
+    case 'leap': {
+      const x = p.x, y = p.y;
+      danger(x, y, 2.8, .9, m.dmg * 1.6, elem, { shake: 7 });
+      if (fits(x, y, .45)) m.act = { type: 'leap', t: .9, x, y };
+      break;
+    }
     case 'blink': {
       ring(m.x, m.y, 2, '#b98cff', .4);
       for (let i = 0; i < 20; i++) {

@@ -61,8 +61,7 @@ body.gbc #bottom { padding: 8px 10px; gap: 8px; justify-content: space-between; 
 body.gbc .orb { width: 52px; height: 52px; border-width: 2px; }
 body.gbc .orb span { font-size: 10px; line-height: 1.15; }
 body.gbc #center { flex: 1; }
-body.gbc #xpbar { width: 100%; height: 12px; }
-body.gbc #xpText { font-size: 9px; line-height: 10px; }
+body.gbc #statusbar { width: 100%; min-width: 0; font-size: 10px; }
 body.gbc #zoneInfo { top: 8px; left: 10px; right: 100px; }
 body.gbc #zoneName { font-size: 14px; }
 body.gbc #zoneSub { font-size: 10px; }
@@ -82,22 +81,16 @@ body.gbc .cols > div:last-child { width: auto; }
 body.gbc .equip { grid-template-columns: repeat(5, 1fr); }
 body.gbc .grid { grid-template-columns: repeat(6, 1fr); }
 body.gbc .cell, body.gbc .equip .cell { width: auto; height: auto; aspect-ratio: 1; font-size: 22px; }
-body.gbc .currencies button { font-size: 12px; }
+body.gbc .shop button { font-size: 12px; }
 body.gbc .hint { font-size: 11px; }
-body.gbc .skillrow { flex-wrap: wrap; width: auto; max-width: none; gap: 6px; }
-body.gbc .skillrow .info { min-width: 70%; font-size: 13px; }
-body.gbc .socket { flex: 1; width: auto; }
-body.gbc .pouch { width: auto; max-width: none; }
-body.gbc #treeCanvas { margin: 0 auto; }
 body.gbc #screen { justify-content: flex-start; gap: 8px; padding: 10px; }
 body.gbc #screen > :first-child { margin-top: auto; }
 body.gbc #screen > :last-child { margin-bottom: auto; }
 body.gbc #screen > * { flex: none; }
 body.gbc #screen h1 { font-size: 24px; }
 body.gbc .classes { flex-direction: column; width: 100%; gap: 6px; }
-body.gbc .class { width: auto; padding: 6px 10px; display: grid; grid-template-columns: 40px 1fr; text-align: left; align-items: center; }
-body.gbc .class .ico { grid-row: span 2; font-size: 26px; }
-body.gbc .class p { font-size: 11px; }
+body.gbc .class { width: auto; padding: 8px 10px; display: flex; gap: 12px; align-items: center; }
+body.gbc .class .ico { font-size: 26px; }
 body.gbc .help { font-size: 12px; }
 
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 80%; overflow: auto; background: #0e0c12; border-top: 2px solid #c9a45c; padding: 8px; z-index: 4; display: flex; flex-direction: column; gap: 6px; align-items: center; }

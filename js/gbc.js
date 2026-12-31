@@ -6,7 +6,7 @@
 const btnHeld = [false, false, false, false, false];
 const stick = { x: 0, y: 0 };
 const C_BUTTONS = [['left', '◀'], ['down', '▼'], ['right', '▶'], ['up', '▲']]; // abilità 1-4
-let gbcA = null, gbcC = [], navEl = null, navLayer = null, navRepeat = 0, treeNav = null;
+let gbcA = null, gbcC = [], navEl = null, navLayer = null, navRepeat = 0;
 const navMemory = {};
 
 function autoAim() {
@@ -24,19 +24,19 @@ function contextAction() {
   const p = G.p, z = G.zone;
   if (z.mobs.some(m => m.hp > 0 && dist(m, p) < 6 && lineClear(p, m))) return null;
   if (z.npcs.some(n => !n.open && dist(n, p) < 1.8)) return '💬';
-  if (z.portal && dist(z.portal, p) < 1.8) return '🌀';
+  if ([z.portal, z.campPortal].some(o => o && dist(o, p) < 1.8)) return '🌀';
   if (z.drops.some(d => d.type !== 'gold' && dist(d, p) < 2.5)) return '✋';
   return null;
 }
 
 function updateGbc() {
   if (!GBC || !gbcA) return;
-  const p = G.p, st = p.stats;
+  const p = G.p;
   CLASSES[p.cls].skills.forEach((s, i) => {
-    const el = i ? gbcC[i] : gbcA, info = skillInfo(s), locked = p.level < SKILL_UNLOCK[i];
-    el.classList.toggle('nomana', !locked && info.cost > (st.bloodMagic ? p.life : p.mana));
+    const el = i ? gbcC[i] : gbcA, info = skillInfo(s);
+    el.classList.toggle('nomana', info.cost > p.mana);
     el.querySelector('.cd').style.height = (p.cds[s] > 0 && info.cd ? p.cds[s] / info.cd * 100 : 0) + '%';
-    if (i) el.querySelector('.ico').textContent = locked ? '' : SKILLS[s].icon;
+    if (i) el.querySelector('.ico').textContent = SKILLS[s].icon;
   });
   gbcA.querySelector('.ico').textContent = contextAction() || '';
 }
@@ -74,7 +74,6 @@ function navSync() {
   const items = navItems(layer);
   const same = navLayer && navLayer.key === layer.key;
   navLayer = layer;
-  if (layer.key === 'p:tree') return setFocus(null); // nell'albero la croce si muove tra i nodi
   if (same && items.includes(navEl)) return;
   if (layer.key === 'sheet' && !same) delete navMemory.sheet;
   let i = navMemory[layer.key];
@@ -88,7 +87,6 @@ function navSync() {
 
 function navMove(dx, dy) {
   if (!navLayer) return;
-  if (navLayer.key === 'p:tree' && treeNav) return treeNav.move(dx, dy);
   const items = navItems(navLayer);
   if (!navEl || !items.includes(navEl)) return setFocus(items[0]);
   const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -107,16 +105,12 @@ function navMove(dx, dy) {
 }
 
 function navConfirm() {
-  if (navLayer.key === 'p:tree' && treeNav) return treeNav.take();
   if (navEl) navEl.click();
 }
 
 function navBack() {
   if (navLayer.key === 'sheet') return navLayer.el.remove();
-  if (openPanel && !$('screen').firstChild) {
-    if (activeCur || activeGem) { activeCur = activeGem = null; return renderPanel(); }
-    return closePanel();
-  }
+  if (openPanel && !$('screen').firstChild) return closePanel();
   const back = $('no') || $('resume');
   if (back) back.click();
 }
@@ -233,10 +227,7 @@ function setupGbc() {
   con.querySelectorAll('[data-slot]').forEach(el => {
     const i = +el.dataset.slot;
     gbcC[i] = el;
-    holdButton(el, () => {
-      if (i === 1 && navLayer && navLayer.key === 'p:tree' && treeNav) return treeNav.refund(); // ◀ rimborsa
-      if (playing()) btnHeld[i] = true;
-    }, () => btnHeld[i] = false);
+    holdButton(el, () => { if (playing()) btnHeld[i] = true; }, () => btnHeld[i] = false);
   });
   holdButton($('menuBtn'), () => {
     if (G.mode !== 'play') return;

@@ -1,5 +1,5 @@
 'use strict';
-// Input, ciclo di gioco, passaggi di zona.
+// Input, game loop, moving between zones.
 
 const keys = {};
 const mouse = { x: 0, y: 0, l: false, r: false, swallow: false };
@@ -15,7 +15,7 @@ function startGame(cls, cont) {
   $('hud').classList.remove('hidden');
   $('log').innerHTML = '';
   buildHud();
-  if (cont) enterTown();
+  if (cont) restartFloor();
   else {
     enterZone(makeZone(0));
     log(GBC ? 'Levetta per muoverti, A attacca, B schiva.' : 'WASD per muoverti, clic per attaccare, Spazio per schivare.', 'up');
@@ -32,6 +32,15 @@ function enterZone(z, at) {
   G.flowT = 0;
   if (openPanel) closePanel();
 }
+// A fresh copy of the current floor, with full resources.
+function restartFloor() {
+  const p = G.p;
+  p.life = p.stats.maxLife; p.mana = p.stats.maxMana; p.es = p.stats.maxEs;
+  p.flask.life = p.flask.mana = 30;
+  G.saved = null;
+  enterZone(makeZone(p.zoneIdx));
+  save();
+}
 function enterTown() {
   const p = G.p;
   const z = makeTown();
@@ -40,15 +49,14 @@ function enterTown() {
   enterZone(z);
   save();
 }
-function townPortal() {
-  const p = G.p;
-  if (G.zone.town) return;
-  if (G.zone.mobs.some(m => m.aggro && dist(m, p) < 7)) return log('Non puoi aprire un portale con nemici vicini.');
-  G.saved = { zone: G.zone, x: p.x, y: p.y };
-  enterTown();
-}
 function usePortal(o) {
   const p = G.p;
+  if (o.to === 'town') {
+    // one trip only: the portal is gone when you come back
+    G.zone.campPortal = null;
+    G.saved = { zone: G.zone, x: p.x, y: p.y };
+    return enterTown();
+  }
   if (o.to === 'next') {
     p.zoneIdx = G.zone.idx + 1;
     G.saved = null;
@@ -67,7 +75,8 @@ function interact() {
     dropLoot(npc.x, npc.y, z.level, 'rare');
     return sfx('rare');
   }
-  if (z.portal && dist(z.portal, p) < 1.8) return usePortal(z.portal);
+  const gate = [z.portal, z.campPortal].find(o => o && dist(o, p) < 1.8);
+  if (gate) return usePortal(gate);
   const d = z.drops.filter(d => dist(d, p) < 2.5 && d.type !== 'gold').sort((a, b) => dist(a, p) - dist(b, p))[0];
   if (d) takeDrop(d);
 }
@@ -84,7 +93,6 @@ function die() {
   const p = G.p;
   G.mode = 'dead';
   p.life = 0; p.deaths++;
-  p.xp = Math.floor(p.xp * .7);
   G.saved = null;
   if (openPanel) closePanel();
   sfx('die');
@@ -104,14 +112,10 @@ window.addEventListener('keydown', e => {
   keys[k] = true;
   if (e.repeat) return;
   if (k === 'i') togglePanel('inv');
-  else if (k === 'k') togglePanel('skills');
-  else if (k === 'p') togglePanel('tree');
   else if (k === 'h') togglePanel('help');
   else if (k === '1') useFlask('life');
   else if (k === '2') useFlask('mana');
   else if (k === 'f') interact();
-  else if (k === 't') townPortal();
-  else if (k === 'z') G.showAll = !G.showAll;
   else if (k === 'm') { muted = !muted; log(muted ? 'Audio disattivato' : 'Audio attivato'); }
   else if (k === 'tab') { G.bigMap = !G.bigMap; $('minimap').classList.toggle('big', G.bigMap); }
 });
@@ -133,7 +137,7 @@ cv.addEventListener('mousedown', e => {
     if (l && dist(l.d, G.p) < 6) return takeDrop(l.d);
     // clic su mercante / forziere / portale vicino
     const w = screenToWorld(mouse.x, mouse.y + 18);
-    const near = [...G.zone.npcs.filter(n => !n.open), ...(G.zone.portal ? [G.zone.portal] : [])].find(o => dist(o, w) < 1.1 && dist(o, G.p) < 2.5);
+    const near = [...G.zone.npcs.filter(n => !n.open), G.zone.portal, G.zone.campPortal].filter(Boolean).find(o => dist(o, w) < 1.1 && dist(o, G.p) < 2.5);
     if (near) return interact();
     if (!GBC) mouse.l = true;
     else mouse.x = mouse.y = -1;
@@ -202,12 +206,11 @@ function update(dt) {
   for (const f of z.fx) {
     f.t -= dt;
     if (f.type === 'dot') { f.x += f.vx * dt; f.y += f.vy * dt; f.z = Math.max(0, f.z - 40 * dt); }
-    if (f.type === 'echo' && f.t <= 0) castSkill(f.info, f.target, .6);
   }
   z.fx = z.fx.filter(f => f.t > 0);
   z.texts.forEach(t => t.t -= dt);
   z.texts = z.texts.filter(t => t.t > 0);
-  // oro, schegge e gemme si raccolgono passandoci sopra
+  // gold is picked up by walking over it
   for (const d of [...z.drops]) if (d.type !== 'item' && dist(d, p) < 1.1 && G.t - d.born > .4) takeDrop(d);
 }
 

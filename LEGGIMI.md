@@ -17,19 +17,17 @@ Per usarlo sull'iPhone i file vanno messi online. Per provarlo su PC: `index.htm
 | Spazio | schivata |
 | 1 / 2 | ampolla vita / mana |
 | F (o clic) | raccogli, parla, apri, portale |
-| T | torna all'accampamento |
-| I / K / P | inventario / gemme / passive |
+| I | inventario |
 | Tab | mappa grande |
-| Z | nascondi oggetti normali |
 | M, Esc | audio, pausa |
 
 ## Cosa c'è
-- 3 classi, 5 skill ciascuna, 12 gemme di supporto da incastrare nelle skill
-- Albero passivo con nodi, notevoli e nodi chiave
-- Oggetti normali / magici / rari / unici e 4 tipi di schegge per modificarli
-- 3 atti da 3 zone con mappe casuali e 3 boss, poi l'Abisso senza fine
-- Mercante all'accampamento, salvataggio automatico nel browser
+- 3 classi: Guerriero, Mago, Arciere, con 5 abilità ciascuna
+- Oggetti normali / magici / rari / unici
+- Un dungeon procedurale senza fine, con un boss ogni 3 piani (8 boss, in ordine casuale)
+- Ogni tanto compare un portale per l'accampamento, dove c'è la mercante
+- Salvataggio automatico nel browser
 
 ## Modificare il gioco
-`js/data.js` contiene classi, skill, mostri, oggetti e atti: cambia i numeri, salva e ricarica la pagina.
+`js/data.js` contiene classi, skill, mostri, boss e oggetti: cambia i numeri, salva e ricarica la pagina.
 Il salvataggio è legato al browser: cancellando i dati di navigazione si perde il personaggio.

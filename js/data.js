@@ -2,12 +2,9 @@
 // Tutti i contenuti del gioco: modifica qui per bilanciare o aggiungere roba.
 
 const CLASSES = {
-  warrior: { name: 'Spezzaferro', icon: '🔨', color: '#d9653b', desc: 'Guerriero da mischia. Schianti, cariche, tanta armatura e stordimenti.',
-    base: { life: 90, mana: 45, str: 20, dex: 8, int: 7 }, weapon: 'mace', skills: ['cleave', 'slam', 'charge', 'warcry', 'whirl'] },
-  sorcerer: { name: 'Arcanista', icon: '🔮', color: '#4f8fe8', desc: 'Incantatrice elementale. Fuoco che brucia, gelo che immobilizza, fulmini a catena.',
-    base: { life: 62, mana: 90, str: 7, dex: 8, int: 22 }, weapon: 'staff', skills: ['spark', 'fireball', 'frostnova', 'chain', 'meteor'] },
-  ranger: { name: 'Ramingo', icon: '🏹', color: '#5fbf5a', desc: 'Arciere agile. Salve di frecce, trappole e tanta evasione.',
-    base: { life: 72, mana: 60, str: 8, dex: 22, int: 8 }, weapon: 'bow', skills: ['arrow', 'volley', 'explosive', 'rain', 'vault'] },
+  warrior: { name: 'Guerriero', icon: '🔨', color: '#d9653b', base: { life: 90, mana: 45, str: 20, dex: 8, int: 7 }, weapon: 'mace', skills: ['cleave', 'slam', 'charge', 'warcry', 'whirl'] },
+  sorcerer: { name: 'Mago', icon: '🔮', color: '#4f8fe8', base: { life: 62, mana: 90, str: 7, dex: 8, int: 22 }, weapon: 'staff', skills: ['spark', 'fireball', 'frostnova', 'chain', 'meteor'] },
+  ranger: { name: 'Arciere', icon: '🏹', color: '#5fbf5a', base: { life: 72, mana: 60, str: 8, dex: 22, int: 8 }, weapon: 'bow', skills: ['arrow', 'volley', 'explosive', 'rain', 'vault'] },
 };
 
 // kind: attack (usa il danno dell'arma) | spell (danno proprio)
@@ -30,22 +27,7 @@ const SKILLS = {
   rain:     { name: 'Pioggia di Frecce', icon: '🌧️', kind: 'attack', mult: .55, cost: 18, cd: 4, time: .5, tags: ['area'], radius: 2.8, desc: 'Bersaglia una zona per 2 secondi.' },
   vault:    { name: 'Balzo di Brina', icon: '🦘', kind: 'attack', mult: 1.3, cost: 10, cd: 4, time: .25, tags: ['area'], radius: 2.8, elem: 'cold', freeze: 3, desc: 'Salta all\'indietro lasciando un\'esplosione gelida.' },
 };
-const SKILL_UNLOCK = [1, 2, 4, 6, 9];
 const SKILL_KEYS = ['LMB', 'RMB', 'Q', 'E', 'R'];
-
-const SUPPORTS = {
-  multi:  { name: 'Proiettili Multipli', desc: '+2 proiettili, 25% danno in meno', need: 'proj', m: { proj: 2, more: -.25 } },
-  brutal: { name: 'Potenza Brutale', desc: '+35% danno, +30% costo', m: { more: .35, cost: .3 } },
-  haste:  { name: 'Rapidità', desc: '25% più veloce', m: { speed: .25 } },
-  area:   { name: 'Area Estesa', desc: '+35% raggio', need: 'area', m: { radius: .35 } },
-  focus:  { name: 'Concentrazione', desc: '+50% danno, 30% raggio in meno', need: 'area', m: { more: .5, radius: -.3 } },
-  ignite: { name: 'Braci', desc: '+30% del danno come fuoco extra', m: { extraFire: .3 } },
-  frost:  { name: 'Brina', desc: '+30% del danno come gelo extra, congela di più', m: { extraCold: .3, freeze: 1 } },
-  leech:  { name: 'Sete di Sangue', desc: '3% del danno torna come vita', m: { leech: 3 } },
-  pierce: { name: 'Perforazione', desc: 'I proiettili trapassano 3 nemici', need: 'proj', m: { pierce: 3 } },
-  echo:   { name: 'Eco', desc: 'La skill si ripete una volta al 60% del danno', m: { echo: 1 } },
-  thrift: { name: 'Parsimonia', desc: '-40% costo, -25% ricarica', m: { cost: -.4, cdr: .25 } },
-};
 
 const SLOTS = { weapon: 'Arma', helmet: 'Elmo', chest: 'Corazza', gloves: 'Guanti', boots: 'Stivali', amulet: 'Amuleto', ring1: 'Anello', ring2: 'Anello', belt: 'Cintura' };
 const SLOT_ICON = { mace: '🔨', staff: '🪄', bow: '🏹', helmet: '🪖', chest: '🦺', gloves: '🧤', boots: '🥾', amulet: '📿', ring: '💍', belt: '🎗️' };
@@ -106,9 +88,9 @@ const STAT_TEXT = {
   fireRes: '+#% resistenza fuoco', coldRes: '+#% resistenza gelo', lightRes: '+#% resistenza fulmine', lifeRegen: '+# vita rigenerata al secondo', manaRegen: '#% rigenerazione mana',
   moveSpeed: '#% velocità di movimento', atkSpeed: '#% velocità d\'attacco', castSpeed: '#% velocità di lancio', crit: '#% probabilità critica aumentata', critMulti: '+#% danno critico',
   dmgPct: '#% danno aumentato', physPct: '#% danno fisico aumentato', firePct: '#% danno da fuoco', coldPct: '#% danno da gelo', lightPct: '#% danno da fulmine',
-  spellPct: '#% danno degli incantesimi', atkPct: '#% danno degli attacchi', projPct: '#% danno dei proiettili', areaPct: '#% danno ad area', aoe: '#% area d\'effetto',
+  spellPct: '#% danno degli incantesimi', projPct: '#% danno dei proiettili', aoe: '#% area d\'effetto',
   addPhys: '+# danno fisico', addFire: '+# danno da fuoco', addCold: '+# danno da gelo', addLight: '+# danno da fulmine', leech: '#% danno sottratto come vita',
-  rarity: '#% rarità degli oggetti', lifeOnKill: '+# vita per uccisione', flaskPct: '#% efficacia delle ampolle',
+  rarity: '#% rarità degli oggetti', lifeOnKill: '+# vita per uccisione',
 };
 
 const UNIQUES = [
@@ -122,36 +104,39 @@ const UNIQUES = [
   { n: 'Vincolo del Vuoto', slot: 'ring', base: 0, mods: { leech: 2, lightPct: 25, dmgPct: 15, lightRes: 25 }, flavor: '"Ciò che prende, lo restituisce."' },
 ];
 
-const CURRENCY = {
-  awaken: { name: 'Scheggia del Risveglio', icon: '🔹', desc: 'Oggetto normale → magico' },
-  add:    { name: 'Scheggia dell\'Innesto', icon: '🔸', desc: 'Aggiunge un modificatore a un oggetto magico o raro' },
-  crown:  { name: 'Scheggia della Corona', icon: '👑', desc: 'Oggetto normale o magico → raro' },
-  chaos:  { name: 'Scheggia del Caos', icon: '🌀', desc: 'Rigenera tutti i modificatori di un raro' },
-};
-
 // ---- Mostri ----
 const MONSTERS = {
-  raider:  { name: 'Razziatore', hp: 26, dmg: 7, spd: 2.7, r: .38, xp: 6, color: '#b5654a', h: 30, ai: 'melee', range: 1.1, wind: .45 },
-  skitter: { name: 'Zampettante', hp: 13, dmg: 4, spd: 4.1, r: .28, xp: 4, color: '#8a9a4a', h: 17, ai: 'melee', range: .9, wind: .3 },
-  archer:  { name: 'Arciere d\'Ossa', hp: 19, dmg: 7, spd: 2.3, r: .34, xp: 7, color: '#d8d2bd', h: 30, ai: 'ranged', range: 8, wind: .6, pspd: 8, elem: 'phys' },
-  cultist: { name: 'Cultista', hp: 23, dmg: 9, spd: 2.1, r: .36, xp: 9, color: '#8d4fb5', h: 33, ai: 'ranged', range: 7, wind: .8, pspd: 6, elem: 'fire' },
-  brute:   { name: 'Bruto', hp: 90, dmg: 18, spd: 1.8, r: .65, xp: 18, color: '#7d5b46', h: 48, ai: 'slam', range: 1.9, wind: 1 },
-  bloat:   { name: 'Gonfio', hp: 22, dmg: 16, spd: 3, r: .45, xp: 8, color: '#9fbf3f', h: 26, ai: 'bomb', range: 1.3, wind: .65, elem: 'fire' },
-  hound:   { name: 'Segugio', hp: 30, dmg: 10, spd: 3.1, r: .4, xp: 9, color: '#5f6f8f', h: 22, ai: 'lunge', range: 5, wind: .5 },
+  raider:  { name: 'Razziatore', hp: 26, dmg: 7, spd: 2.7, r: .38, color: '#b5654a', h: 30, ai: 'melee', range: 1.1, wind: .45 },
+  skitter: { name: 'Zampettante', hp: 13, dmg: 4, spd: 4.1, r: .28, color: '#8a9a4a', h: 17, ai: 'melee', range: .9, wind: .3 },
+  archer:  { name: 'Arciere d\'Ossa', hp: 19, dmg: 7, spd: 2.3, r: .34, color: '#d8d2bd', h: 30, ai: 'ranged', range: 8, wind: .6, pspd: 8, elem: 'phys' },
+  cultist: { name: 'Cultista', hp: 23, dmg: 9, spd: 2.1, r: .36, color: '#8d4fb5', h: 33, ai: 'ranged', range: 7, wind: .8, pspd: 6, elem: 'fire' },
+  brute:   { name: 'Bruto', hp: 90, dmg: 18, spd: 1.8, r: .65, color: '#7d5b46', h: 48, ai: 'slam', range: 1.9, wind: 1 },
+  bloat:   { name: 'Gonfio', hp: 22, dmg: 16, spd: 3, r: .45, color: '#9fbf3f', h: 26, ai: 'bomb', range: 1.3, wind: .65, elem: 'fire' },
+  hound:   { name: 'Segugio', hp: 30, dmg: 10, spd: 3.1, r: .4, color: '#5f6f8f', h: 22, ai: 'lunge', range: 5, wind: .5 },
 };
 const RARE_MODS = {
   fast: { n: 'Veloce' }, armored: { n: 'Corazzato' }, burning: { n: 'Ardente' }, freezing: { n: 'Gelido' },
   shocking: { n: 'Folgorante' }, regen: { n: 'Rigenerante' }, volatile: { n: 'Instabile' }, mighty: { n: 'Possente' },
 };
 
-const ACTS = [
-  { name: 'Le Catacombe di Cenere', zones: ['Cripta Esterna', 'Ossari Profondi', 'La Fucina Sepolta'], mobs: ['raider', 'raider', 'skitter', 'archer', 'bloat'],
-    floor: ['#2b2622', '#302a25'], wall: ['#5a4c42', '#40362f', '#342c27'],
-    boss: { name: 'Gorran, il Fabbro Sepolto', hp: 620, dmg: 17, spd: 2.1, r: 1, h: 74, color: '#c2602e', moves: ['slam', 'charge', 'ring'] } },
-  { name: 'La Palude Livida', zones: ['Rive Marce', 'Bosco Annegato', 'Il Nido'], mobs: ['skitter', 'skitter', 'hound', 'cultist', 'bloat', 'brute'],
-    floor: ['#1f2b23', '#243128'], wall: ['#3f5540', '#2d3f2f', '#243326'],
-    boss: { name: 'La Madre dei Vermi', hp: 780, dmg: 17, spd: 1.6, r: 1.15, h: 68, color: '#8fae3c', moves: ['pools', 'spawn', 'spiral'] } },
-  { name: 'La Guglia Spezzata', zones: ['Scale Infrante', 'Galleria del Vuoto', 'La Sommità'], mobs: ['raider', 'archer', 'cultist', 'brute', 'hound'],
-    floor: ['#222233', '#28283b'], wall: ['#55527a', '#3b395a', '#302e4a'],
-    boss: { name: 'Vaelith, Araldo del Vuoto', hp: 960, dmg: 19, spd: 2.5, r: .9, h: 80, color: '#9a5cff', moves: ['ring', 'meteors', 'blink', 'spiral'] } },
+// Floor looks and monster mixes; the dungeon cycles through them at random.
+const THEMES = [
+  { name: 'Catacombe di Cenere', zones: ['Cripta', 'Ossari', 'Fucina Sepolta'], mobs: ['raider', 'raider', 'skitter', 'archer', 'bloat'],
+    floor: ['#2b2622', '#302a25'], wall: ['#5a4c42', '#40362f', '#342c27'] },
+  { name: 'Palude Livida', zones: ['Rive Marce', 'Bosco Annegato', 'Nido'], mobs: ['skitter', 'skitter', 'hound', 'cultist', 'bloat', 'brute'],
+    floor: ['#1f2b23', '#243128'], wall: ['#3f5540', '#2d3f2f', '#243326'] },
+  { name: 'Guglia Spezzata', zones: ['Scale Infrante', 'Galleria del Vuoto', 'Sommità'], mobs: ['raider', 'archer', 'cultist', 'brute', 'hound'],
+    floor: ['#222233', '#28283b'], wall: ['#55527a', '#3b395a', '#302e4a'] },
 ];
+
+// `shape` picks the silhouette drawn in render.js, `elem` the damage of projectiles and areas.
+const BOSSES = {
+  gorran: { name: 'Gorran, il Fabbro Sepolto', shape: 'hammer', elem: 'fire', hp: 620, dmg: 17, spd: 2.1, r: 1, h: 74, color: '#c2602e', moves: ['slam', 'charge', 'ring'] },
+  wormmother: { name: 'La Madre dei Vermi', shape: 'worm', elem: 'chaos', hp: 780, dmg: 16, spd: 1.6, r: 1.15, h: 68, color: '#8fae3c', moves: ['pools', 'spawn', 'spiral'] },
+  vaelith: { name: 'Vaelith, Araldo del Vuoto', shape: 'halo', elem: 'chaos', hp: 700, dmg: 18, spd: 2.5, r: .9, h: 80, color: '#9a5cff', moves: ['meteors', 'blink', 'spiral'] },
+  ossan: { name: 'Ossan, il Re d\'Ossa', shape: 'crown', elem: 'phys', hp: 660, dmg: 16, spd: 2, r: .95, h: 82, color: '#ded6bd', moves: ['cross', 'volley', 'spawn'] },
+  brina: { name: 'Brina, la Vedova di Ghiaccio', shape: 'spikes', elem: 'cold', hp: 600, dmg: 16, spd: 2.3, r: .85, h: 72, color: '#8fdcff', moves: ['nova', 'volley', 'cross'] },
+  karg: { name: 'Karg, il Macellaio', shape: 'horns', elem: 'phys', hp: 760, dmg: 19, spd: 2.7, r: 1.1, h: 70, color: '#b33a3a', moves: ['leap', 'charge', 'slam'] },
+  ignar: { name: 'Ignar, il Cuore Ardente', shape: 'flame', elem: 'fire', hp: 640, dmg: 17, spd: 1.9, r: 1, h: 66, color: '#ff8a2a', moves: ['nova', 'meteors', 'ring'] },
+  stormeye: { name: 'L\'Occhio della Tempesta', shape: 'eye', elem: 'light', hp: 580, dmg: 16, spd: 2.6, r: .9, h: 64, color: '#ffe95c', moves: ['spiral', 'blink', 'volley'] },
+};

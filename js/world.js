@@ -46,14 +46,20 @@ function flowDir(e) {
   return [(bx - e.x) / d, (by - e.y) / d];
 }
 
-// idx: 0..8 campagna, 9+ Abisso (endgame); 'town' accampamento
+// Endless dungeon: floor = idx + 1, a boss every BOSS_EVERY floors.
+const BOSS_EVERY = 3, CAMP_CHANCE = .3;
+
 function zoneMeta(idx) {
-  if (idx < 9) {
-    const act = Math.floor(idx / 3), sub = idx % 3;
-    return { act: ACTS[act], name: ACTS[act].zones[sub], sub: `Atto ${act + 1} · ${ACTS[act].name}`, level: idx * 2 + 1, boss: sub === 2 };
-  }
-  const tier = idx - 8, act = ACTS[tier % 3];
-  return { act, name: `Abisso, profondità ${tier}`, sub: `Endgame · echi di ${act.name}`, level: 18 + tier * 2, boss: true, tier };
+  const floor = idx + 1, theme = pick(THEMES);
+  return { theme, name: `${pick(theme.zones)} · Piano ${floor}`, sub: theme.name, level: floor, boss: floor % BOSS_EVERY === 0 };
+}
+
+// Shuffled bag: no boss comes back until all of them have been met.
+// The drawn boss stays in p.boss until killed, so dying does not skip it.
+function nextBoss(p) {
+  if (BOSSES[p.boss]) return p.boss;
+  if (!p.bossBag.length) p.bossBag = Object.keys(BOSSES).map(k => [Math.random(), k]).sort().map(x => x[1]).filter(k => k !== p.lastBoss);
+  return p.boss = p.bossBag.pop();
 }
 
 function carve(map, W, x, y, w, h) {
@@ -62,24 +68,24 @@ function carve(map, W, x, y, w, h) {
 }
 
 function emptyZone(W) {
-  return { w: W, h: W, map: new Uint8Array(W * W), flow: new Int16Array(W * W), seen: new Uint8Array(W * W), mobs: [], shots: [], hazards: [], drops: [], fx: [], texts: [], npcs: [], portal: null, boss: null };
+  return { w: W, h: W, map: new Uint8Array(W * W), flow: new Int16Array(W * W), seen: new Uint8Array(W * W), mobs: [], shots: [], hazards: [], drops: [], fx: [], texts: [], npcs: [], portal: null, campPortal: null, boss: null };
 }
 
 function makeTown() {
   const z = emptyZone(26);
   carve(z.map, 26, 5, 5, 16, 16);
   z.town = true; z.name = 'L\'Ultimo Fuoco'; z.sub = 'Accampamento sicuro';
-  z.act = ACTS[0]; z.level = 1;
+  z.theme = THEMES[0]; z.level = 1;
   z.start = { x: 13, y: 15 };
   z.npcs.push({ x: 9.5, y: 10.5, name: 'Mirel, la mercante', type: 'vendor', color: '#e0b866' });
-  z.portal = { x: 16.5, y: 9.5, to: 'zone', label: 'Portale' };
+  z.portal = { x: 16.5, y: 9.5, to: 'zone', label: 'Torna nel dungeon' };
   return z;
 }
 
 function makeZone(idx) {
   const meta = zoneMeta(idx);
   const W = 72, z = emptyZone(W);
-  Object.assign(z, { idx, name: meta.name, sub: meta.sub, level: meta.level, act: meta.act, tier: meta.tier || 0 });
+  Object.assign(z, { idx, name: meta.name, sub: meta.sub, level: meta.level, theme: meta.theme });
   // stanze su una griglia 4x4, percorse con un cammino casuale
   const cell = 17, used = new Map();
   let cx = randi(0, 3), cy = 3;
@@ -127,18 +133,23 @@ function makeZone(idx) {
   const cr = rooms[randi(1, rooms.length - 2)];
   z.npcs.push({ x: cr.x + 1.5, y: cr.y + 1.5, name: 'Forziere', type: 'chest', color: '#b8893a' });
 
-  if (meta.boss) {
-    const b = meta.act.boss;
-    z.boss = spawnMob(z, 'boss', end.cx + .5, end.cy + .5, 'boss', b);
-    z.boss.name = z.tier ? `Eco di ${b.name}` : b.name;
-  } else z.portal = { x: z.exit.x, y: z.exit.y, to: 'next', label: 'Prosegui' };
+  if (meta.boss) z.boss = spawnMob(z, 'boss', end.cx + .5, end.cy + .5, 'boss', BOSSES[nextBoss(G.p)]);
+  else {
+    z.portal = { x: z.exit.x, y: z.exit.y, to: 'next', label: 'Prosegui' };
+    // sometimes a way back to camp shows up in one of the middle rooms
+    if (idx > 0 && Math.random() < CAMP_CHANCE) {
+      const r = rooms[randi(1, rooms.length - 2)];
+      z.campPortal = { x: r.cx + .5, y: r.cy + .5, to: 'town', label: 'Accampamento' };
+    }
+  }
   return z;
 }
 
 function spawnPack(z, r) {
   const roll = Math.random();
-  const rank = roll < .1 + z.tier * .02 ? 'rare' : roll < .28 + z.tier * .02 ? 'magic' : 'normal';
-  const type = pick(z.act.mobs);
+  const deeper = Math.min(.15, (z.level - 1) * .006);
+  const rank = roll < .1 + deeper ? 'rare' : roll < .28 + deeper ? 'magic' : 'normal';
+  const type = pick(z.theme.mobs);
   const count = type === 'brute' ? randi(1, 2) : type === 'skitter' ? randi(5, 8) : randi(3, 5);
   const px = rand(r.x + 2, r.x + r.w - 2), py = rand(r.y + 2, r.y + r.h - 2);
   const mods = rank === 'normal' ? [] : [pick(Object.keys(RARE_MODS))];
@@ -159,13 +170,13 @@ function spawnMob(z, type, x, y, rank, bossDef, mods = []) {
   // makeZone chiama spawnMob prima che G.zone sia aggiornata: si lavora su z
   const d = bossDef || MONSTERS[type];
   const L = z.level;
-  const hpK = 1 + (L - 1) * .3 + (L - 1) * (L - 1) * .012;
-  const dmgK = 1 + (L - 1) * .14;
-  const tierK = 1 + z.tier * .09;
+  // gentler than before: the player now grows only through items
+  const hpK = 1 + (L - 1) * .17 + (L - 1) * (L - 1) * .004;
+  const dmgK = 1 + (L - 1) * .08;
   const m = {
     type, def: d, rank, mods, x, y, r: d.r * (rank === 'rare' ? 1.3 : 1), h: d.h * (rank === 'rare' ? 1.3 : 1), color: d.color,
-    maxHp: d.hp * hpK * tierK * (rank === 'rare' ? 4.5 : rank === 'magic' ? 2 : 1),
-    dmg: d.dmg * dmgK * tierK * (rank === 'rare' ? 1.3 : 1) * (mods.includes('mighty') ? 1.4 : 1),
+    maxHp: d.hp * hpK * (rank === 'rare' ? 4.5 : rank === 'magic' ? 2 : 1),
+    dmg: d.dmg * dmgK * (rank === 'rare' ? 1.3 : 1) * (mods.includes('mighty') ? 1.4 : 1),
     spd: d.spd * (mods.includes('fast') ? 1.4 : 1),
     cd: rand(.5, 1.5), wind: 0, aggro: false, chill: 0, freeze: 0, freezeAcc: 0, stun: 0, stunAcc: 0, ignite: null, shock: 0, flash: 0, face: 0,
     name: rank === 'rare' ? `${d.name} ${mods.map(k => RARE_MODS[k].n).join(' e ')}` : d.name,

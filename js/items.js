@@ -1,5 +1,5 @@
 'use strict';
-// Generazione oggetti, crafting, bottino a terra.
+// Item generation and ground loot.
 
 let itemSeq = 1;
 const newUid = () => Date.now().toString(36) + (itemSeq++);
@@ -14,7 +14,6 @@ function rollAffix(it) {
   return true;
 }
 const modCount = it => Object.keys(it.mods).length;
-const maxMods = r => r === 'magic' ? 2 : r === 'rare' ? 5 : 0;
 
 const RARE_A = ['Morso', 'Giuramento', 'Lamento', 'Artiglio', 'Sussurro', 'Fardello', 'Marchio', 'Veglia', 'Rovina', 'Presagio'];
 const RARE_B = ['del Corvo', 'delle Ceneri', 'del Sepolcro', 'della Tempesta', 'del Lupo', 'dell\'Abisso', 'del Martire', 'della Brina', 'del Verme', 'della Guglia'];
@@ -66,28 +65,6 @@ function randomDrop(ilvl, bonus = 0) {
   return makeItem({ slot, ilvl, rarity });
 }
 
-function applyCurrency(kind, it) {
-  const c = G.p.currency;
-  if (!c[kind]) return false;
-  let ok = false;
-  if (it.rarity === 'unique') { log('Gli oggetti unici non si possono modificare.'); return false; }
-  if (kind === 'awaken' && it.rarity === 'normal') { it.rarity = 'magic'; rollAffix(it); if (Math.random() < .5) rollAffix(it); ok = true; }
-  else if (kind === 'add' && modCount(it) < maxMods(it.rarity)) ok = rollAffix(it);
-  else if (kind === 'crown' && (it.rarity === 'normal' || it.rarity === 'magic')) {
-    it.rarity = 'rare';
-    const target = randi(3, 4);
-    while (modCount(it) < target && rollAffix(it));
-    nameItem(it); ok = true;
-  } else if (kind === 'chaos' && it.rarity === 'rare') {
-    it.mods = {};
-    const target = randi(3, 5);
-    while (modCount(it) < target && rollAffix(it));
-    ok = true;
-  }
-  if (ok) { c[kind]--; sfx('rare'); } else log('Non puoi usare quella scheggia su questo oggetto.');
-  return ok;
-}
-
 const salvageValue = it => Math.round(({ normal: 2, magic: 6, rare: 18, unique: 60 })[it.rarity] * (1 + it.ilvl * .25));
 
 // ---------- Bottino a terra ----------
@@ -107,24 +84,15 @@ function dropLoot(x, y, ilvl, kind) {
     put({ type: 'item', item: it });
     if (it.rarity === 'rare' || it.rarity === 'unique') sfx('rare');
   }
-  const cr = boss ? 1 : rare ? .5 : magic ? .08 : .025;
-  for (let i = 0; i < (boss ? 3 : 1); i++) if (Math.random() < cr) {
-    const r = Math.random();
-    put({ type: 'currency', cur: r < .42 ? 'awaken' : r < .7 ? 'add' : r < .88 ? 'crown' : 'chaos' });
-  }
-  const missing = Object.keys(SUPPORTS).filter(g => !p.gems.includes(g) && !z.drops.some(d => d.gem === g));
-  if (missing.length && Math.random() < (boss ? 1 : rare ? .28 : .007)) put({ type: 'gem', gem: pick(missing) });
 }
 
 function takeDrop(d) {
   const p = G.p, z = G.zone;
   if (d.type === 'item') {
-    if (p.inv.length >= 40) { log('Inventario pieno! Frantuma qualcosa (I).'); return; }
+    if (p.inv.length >= 40) { log('Inventario pieno! Frantuma qualcosa.'); return; }
     p.inv.push(d.item);
     log(`Raccolto: ${d.item.name}`, 'r-' + d.item.rarity);
     sfx('loot');
   } else if (d.type === 'gold') p.gold += d.amount;
-  else if (d.type === 'currency') { p.currency[d.cur]++; log(`${CURRENCY[d.cur].icon} ${CURRENCY[d.cur].name}`); sfx('loot'); }
-  else if (d.type === 'gem') { p.gems.push(d.gem); log(`Nuova gemma di supporto: ${SUPPORTS[d.gem].name} (K)`, 'up'); sfx('rare'); }
   z.drops.splice(z.drops.indexOf(d), 1);
 }

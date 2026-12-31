@@ -1,5 +1,5 @@
 'use strict';
-// Rendering isometrico su canvas, etichette del bottino, minimappa.
+// Isometric canvas rendering, loot labels, minimap.
 
 const TW = 64, TH = 32;
 const cv = $('game'), ctx = cv.getContext('2d');
@@ -37,7 +37,7 @@ function groundEllipse(x, y, r) {
 
 function drawWall(tx, ty, z) {
   const [sx, sy] = scr(tx + .5, ty + .5);
-  const H = 30, c = z.act.wall;
+  const H = 30, c = z.theme.wall;
   const p = G.p;
   // i muri davanti al giocatore diventano trasparenti
   const front = tx + ty + 1 > p.x + p.y && Math.abs(isoX(tx + .5, ty + .5) - isoX(p.x, p.y)) < 90 && tx + ty - p.x - p.y < 6;
@@ -115,7 +115,8 @@ function drawMob(m) {
     for (const s of [-1, 1]) for (const k of [.35, .8]) { ctx.beginPath(); ctx.moveTo(sx + s * w * .3, sy - m.h * .4); ctx.lineTo(sx + s * w * k + st * s, sy); ctx.stroke(); }
     ctx.fillStyle = '#ff4030';
     ctx.fillRect(sx - 4 + wob, sy - m.h * .55, 3, 3); ctx.fillRect(sx + 2 + wob, sy - m.h * .55, 3, 3);
-  } else figure(sx + wob, sy, w * swell, m.h * swell, col, m.face);
+  } else if (m.rank === 'boss') drawBoss(sx + wob, sy, w, m, col);
+  else figure(sx + wob, sy, w * swell, m.h * swell, col, m.face);
   if (m.wind > 0 && m.def.ai !== 'slam') { ctx.fillStyle = '#ff5030'; ctx.font = 'bold 16px Georgia'; ctx.fillText('!', sx, sy - m.h - 10); }
   if (m.shock > 0) { ctx.fillStyle = '#ffe95c'; ctx.font = '12px sans-serif'; ctx.fillText('⚡', sx + w / 2 + 3, sy - m.h + 6); }
   if (m.rank !== 'boss' && (m.hp < m.maxHp || m.rank !== 'normal')) {
@@ -123,6 +124,48 @@ function drawMob(m) {
     ctx.fillStyle = '#300'; ctx.fillRect(sx - bw / 2, sy - m.h - 7, bw, 4);
     ctx.fillStyle = '#e44'; ctx.fillRect(sx - bw / 2, sy - m.h - 7, bw * clamp(m.hp / m.maxHp, 0, 1), 4);
     if (m.rank === 'rare') { ctx.font = '11px sans-serif'; ctx.fillStyle = '#f0de63'; ctx.fillText(m.name, sx, sy - m.h - 11); }
+  }
+}
+
+// One silhouette per boss, so they are told apart at a glance.
+function drawBoss(sx, sy, w, m, col) {
+  const h = m.h, top = sy - h * .82, pulse = Math.sin(G.t * 5);
+  const poly = (color, pts) => { ctx.fillStyle = color; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); };
+  const dot = (color, x, y, r) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+  switch (m.def.shape) {
+    case 'worm':
+      for (let i = 0; i < 4; i++) dot(col, sx + Math.sin(G.t * 3 + i) * 6, sy - 12 - i * h * .2, w * (.62 - i * .09));
+      for (const s of [-1, 1]) dot('#111', sx + s * 7 + Math.sin(G.t * 3 + 3) * 6, sy - 14 - h * .6, 3);
+      return;
+    case 'eye':
+      for (let i = 0; i < 6; i++) dot('#fff6b0', sx + Math.cos(G.t * 2 + i) * w * .8, sy - h * .7 + Math.sin(G.t * 2 + i) * w * .35, 4);
+      dot(col, sx, sy - h * .7 + pulse * 3, w * .55); dot('#fff', sx, sy - h * .7 + pulse * 3, w * .3); dot('#220', sx, sy - h * .7 + pulse * 3, w * .14);
+      return;
+    case 'flame':
+      for (const [dx, k, c] of [[-.4, .8, '#c2371a'], [.4, .9, '#c2371a'], [0, 1.25, col], [0, .7, '#ffe07a']])
+        poly(c, [[sx + (dx - .4) * w, sy], [sx + dx * w + pulse * 4, sy - h * k], [sx + (dx + .4) * w, sy]]);
+      for (const s of [-1, 1]) dot('#220', sx + s * 7, sy - h * .32, 3);
+      return;
+  }
+  figure(sx, sy, w, h, col, m.face);
+  switch (m.def.shape) {
+    case 'hammer':
+      ctx.fillStyle = '#5a4634'; ctx.fillRect(sx + w * .5, top - 8, 6, h * .75);
+      ctx.fillStyle = '#9aa0a8'; ctx.fillRect(sx + w * .5 - 13, top - 24, 32, 18);
+      break;
+    case 'halo':
+      ctx.strokeStyle = '#d9b8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(sx, top - w * .5 + pulse * 2, w * .5, w * .18, 0, 0, 7); ctx.stroke();
+      for (const s of [-1, 1]) poly('rgba(154,92,255,.55)', [[sx + s * w * .4, sy - h * .65], [sx + s * w * 1.25, sy - h * (.95 + pulse * .05)], [sx + s * w * .75, sy - h * .25]]);
+      break;
+    case 'crown':
+      poly('#f2c94c', [[sx - 16, top - 10], [sx - 16, top - 30], [sx - 8, top - 18], [sx, top - 34], [sx + 8, top - 18], [sx + 16, top - 30], [sx + 16, top - 10]]);
+      break;
+    case 'spikes':
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) poly('#e2f7ff', [[sx + s * w * .4, sy - h * (.62 - i * .18)], [sx + s * w * (1.05 - i * .12), sy - h * (.82 - i * .2)], [sx + s * w * .4, sy - h * (.5 - i * .18)]]);
+      break;
+    case 'horns':
+      for (const s of [-1, 1]) poly('#f0e6d0', [[sx + s * 8, top - 8], [sx + s * w * .85, top - 30], [sx + s * 16, top + 4]]);
+      break;
   }
 }
 
@@ -140,15 +183,16 @@ function drawNpc(n) {
 
 function drawPortal(o) {
   const [sx, sy] = scr(o.x, o.y);
-  ctx.strokeStyle = '#6fd0ff'; ctx.lineWidth = 2;
+  const camp = o.to === 'town';
+  ctx.strokeStyle = camp ? '#ffb15c' : '#6fd0ff'; ctx.lineWidth = 2;
   for (let i = 0; i < 3; i++) {
     ctx.globalAlpha = .9 - i * .25;
     ctx.beginPath(); ctx.ellipse(sx, sy - 22, 14 + i * 4 + Math.sin(G.t * 4 + i) * 2, 24 + i * 4, 0, 0, 7); ctx.stroke();
   }
-  ctx.globalAlpha = .45; ctx.fillStyle = '#3a8fd0';
+  ctx.globalAlpha = .45; ctx.fillStyle = camp ? '#c8721f' : '#3a8fd0';
   ctx.beginPath(); ctx.ellipse(sx, sy - 22, 13, 23, 0, 0, 7); ctx.fill();
   ctx.globalAlpha = 1;
-  ctx.fillStyle = '#bfe8ff'; ctx.font = '13px Georgia'; ctx.fillText(o.label, sx, sy - 58);
+  ctx.fillStyle = camp ? '#ffdcae' : '#bfe8ff'; ctx.font = '13px Georgia'; ctx.fillText(o.label, sx, sy - 58);
 }
 
 function render() {
@@ -169,7 +213,7 @@ function render() {
     if (sx < -TW || sx > VW + TW || sy < -TH || sy > VH + 60) continue;
     const i = ty * z.w + tx;
     if (z.map[i] === 1) {
-      ctx.fillStyle = z.act.floor[((tx * 7 + ty * 13) % 5) < 2 ? 1 : 0];
+      ctx.fillStyle = z.theme.floor[((tx * 7 + ty * 13) % 5) < 2 ? 1 : 0];
       diamond(sx, sy, TW + 1, TH + 1); ctx.fill();
     } else {
       // disegna solo i muri che confinano con un pavimento
@@ -204,11 +248,12 @@ function render() {
   }
   for (const d of z.drops) {
     const [sx, sy] = scr(d.x, d.y);
-    ctx.fillStyle = d.type === 'gold' ? '#f2c94c' : d.type === 'gem' ? '#4fd8a0' : d.type === 'currency' ? '#7fc8ff' : '#b9b0a0';
+    ctx.fillStyle = d.type === 'gold' ? '#f2c94c' : '#b9b0a0';
     diamond(sx, sy, 12, 8); ctx.fill();
   }
 
   if (z.portal) solids.push({ d: z.portal.x + z.portal.y, f: () => drawPortal(z.portal) });
+  if (z.campPortal) solids.push({ d: z.campPortal.x + z.campPortal.y, f: () => drawPortal(z.campPortal) });
   z.npcs.forEach(n => solids.push({ d: n.x + n.y, f: () => drawNpc(n) }));
   z.mobs.forEach(m => solids.push({ d: m.x + m.y, f: () => drawMob(m) }));
   if (G.mode !== 'dead') solids.push({ d: p.x + p.y, f: drawPlayer });
@@ -266,11 +311,9 @@ function drawLabels() {
   ctx.font = '12px sans-serif';
   for (const d of G.zone.drops) {
     if (d.type === 'gold') continue;
-    if (d.type === 'item' && d.item.rarity === 'normal' && !G.showAll) continue;
     const [sx, sy] = scr(d.x, d.y);
     if (sx < 0 || sx > VW || sy < 0 || sy > VH) continue;
-    const text = d.type === 'item' ? d.item.name : d.type === 'gem' ? '◆ ' + SUPPORTS[d.gem].name : CURRENCY[d.cur].name;
-    const color = d.type === 'item' ? RARITY_COLOR[d.item.rarity] : d.type === 'gem' ? '#4fd8a0' : '#9fd4ff';
+    const text = d.item.name, color = RARITY_COLOR[d.item.rarity];
     const w = ctx.measureText(text).width + 12, h = 18;
     let x = sx - w / 2, y = sy - 26, tries = 0;
     while (tries++ < 20 && labels.some(l => x < l.x + l.w && x + w > l.x && y < l.y + l.h && y + h > l.y)) y -= 19;
@@ -304,6 +347,7 @@ function drawMinimap() {
   z.drops.forEach(d => { if (d.type === 'item' && (d.item.rarity === 'unique' || d.item.rarity === 'rare')) dot(d, RARITY_COLOR[d.item.rarity], 4); });
   if (z.portal) dot(z.portal, '#6fd0ff', 8);
   else if (z.exit) dot(z.exit, '#ff7a3a', 8);
+  if (z.campPortal && z.seen[Math.floor(z.campPortal.y) * z.w + Math.floor(z.campPortal.x)]) dot(z.campPortal, '#ffb15c', 8);
   z.npcs.forEach(n => { if (!n.open && z.seen[Math.floor(n.y) * z.w + Math.floor(n.x)]) dot(n, '#e0b866', 5); });
   dot(p, '#fff', 6);
 }
