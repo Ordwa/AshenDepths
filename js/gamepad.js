@@ -3,7 +3,7 @@
 // sends for it. What each input does can be taught once with the guided setup, which also takes
 // care of a single Joy-Con held sideways: "up" is whatever the player pushes as up.
 
-const PAD_KEY = 'ashenDepths.pad3'; // a new name asks everyone to run the setup again
+const PAD_KEY = 'ashenDepths.pad4'; // a new name asks everyone to run the setup again
 // both groups are asked in the same order: up, right, down, left
 const PAD_STEPS = [
   ['up', 'Levetta in SU'], ['right', 'Levetta a DESTRA'], ['down', 'Levetta in GIÙ'], ['left', 'Levetta a SINISTRA'],
@@ -176,12 +176,13 @@ function tickSetup() {
     return;
   }
   const left = 10 - Math.floor((performance.now() - setup.since) / 1000);
-  if (left <= 0) return nextStep(); // nothing arrives for this one: skip it
+  // nothing arrives for this one: skip it. Never Menu: without it there is no way back into the game's screens
+  if (left <= 0 && PAD_STEPS[setup.step][0] !== 'menu') return nextStep();
   if (left !== setup.left) { setup.left = left; drawSetup(); }
 }
 function drawSetup() {
   const [action, text] = PAD_STEPS[setup.step], left = 10 - Math.floor((performance.now() - setup.since) / 1000);
   const dots = PAD_STEPS.map((_, i) => `<i class="${i < setup.step ? (setup.seen[i].size ? 'done' : 'skipped') : i === setup.step ? 'now' : ''}"></i>`).join('');
   $('padsetup').innerHTML = `<div><div class="dots">${dots}</div>${padPicture(action)}<p class="ask">${text}</p>
-    <p class="skip">⏱ ${left}</p><p class="seen">${lastSignals.join('  ')}</p></div>`;
+    <p class="skip">${action === 'menu' ? '' : '⏱ ' + left}</p><p class="seen">${lastSignals.join('  ')}</p></div>`;
 }
