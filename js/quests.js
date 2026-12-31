@@ -37,7 +37,7 @@ function pray(statue) {
 // ---------- Quests ----------
 // kind: kill (any), type (one monster), rare, boss, floor (reach), chest, pray
 const QUESTS = [
-  { title: 'Primi passi', text: 'Elimina 6 creature là sotto. Se sopravvivi, ho un regalino per te. Se non sopravvivi, me lo tengo io.', kind: 'kill', n: 6 },
+  { title: 'Primi passi', text: 'Elimina 6 creature là sotto. Se sopravvivi, ho un regalino per te.', kind: 'kill', n: 6 },
   { title: 'La via è aperta', text: 'Raggiungi il piano 2. Le scale sono in discesa: più facile di così!', kind: 'floor', n: 2 },
   { title: 'Roba dimenticata', text: 'Qualcuno lascia forzieri lì sotto. Aprine 1. Se ti morde, non era un forziere.', kind: 'chest', n: 1 },
   { title: 'Pulizie', text: 'Elimina 25 creature. Io intanto penso a te, comodamente seduto.', kind: 'kill', n: 25 },
