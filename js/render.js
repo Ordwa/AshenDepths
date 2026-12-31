@@ -17,7 +17,8 @@ let labels = [];
 function resize() {
   DPR = window.devicePixelRatio || 1;
   const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
-  S = Math.max(1, Math.round(2 * DPR));
+  // on a computer everything is bigger: see desk.js
+  S = Math.max(1, Math.round(2 * DPR * fitDesk()));
   ZOOM = S / (U * DPR);
   cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
   VW = cv.width * U / S; VH = cv.height * U / S;
@@ -25,7 +26,8 @@ function resize() {
 }
 // writes on the sharp layer, in game units
 function say(text, x, y, color, font = '12px Georgia') {
-  octx.font = font; octx.textAlign = 'center';
+  // names are part of the interface: on a computer they grow a bit more than the world
+  octx.font = deskUi > 1 ? font.replace(/(\d+)px/, (m, n) => Math.round(n * Math.min(1.4, deskUi * .55)) + 'px') : font; octx.textAlign = 'center';
   octx.fillStyle = 'rgba(0,0,0,.75)'; octx.fillText(text, x + 1, y + 1);
   octx.fillStyle = color; octx.fillText(text, x, y);
 }
@@ -81,10 +83,6 @@ function drawAir(air) {
 
 const themeKey = z => z.town ? 'camp' : z.themeKey;
 
-function drawWall(tx, ty, z) {
-  const [sx, sy] = scr(tx + .5, ty + .5);
-  blit(wallTile(themeKey(z), z.theme, Math.floor(noise(tx, ty) * 3)), sx, sy + TH / 2);
-}
 
 function shadow(x, y, r) { ctx.fillStyle = 'rgba(0,0,0,.4)'; groundEllipse(x, y, r); ctx.fill(); }
 
@@ -283,7 +281,7 @@ function render() {
   const R = Math.ceil(VW / TW + VH / TH) / 2 + 3;
   const x0 = Math.max(0, Math.floor(p.x - R)), x1 = Math.min(z.w - 1, Math.ceil(p.x + R));
   const y0 = Math.max(0, Math.floor(p.y - R)), y1 = Math.min(z.h - 1, Math.ceil(p.y + R));
-  const solids = [];
+  const solids = [], floors = [];
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const [sx, sy] = scr(tx + .5, ty + .5);
     if (sx < -TW || sx > VW + TW || sy < -TH || sy > VH + 60) continue;
@@ -294,6 +292,7 @@ function render() {
       const clearing = !z.town || Math.hypot(tx + .5 - 13, ty + .5 - 13.5) < 9.5;
       const base = (clearing ? z.theme.floor : z.theme.wild)[shade];
       blit(floorTile(themeKey(z), z.theme, base, Math.floor(noise(tx + 1, ty + 2) * 12)), sx, sy + TH / 2);
+      if (!z.town) floors.push([tx, ty, sx, sy]);
     } else if (!z.town) {
       // disegna solo i muri che confinano con un pavimento
       let near = false;
@@ -304,6 +303,8 @@ function render() {
       if (near) solids.push({ d: tx + ty + 1, f: () => drawWall(tx, ty, z) });
     }
   }
+
+  if (!z.town) drawFloorScenery(z, floors);
 
   // decalcomanie a terra: pericoli, onde, avvisi
   for (const h of z.hazards) {
@@ -334,11 +335,15 @@ function render() {
 
   drawHighlight();
   if (z.town) { drawFireLight(z); z.decor.forEach(d => solids.push({ d: d.x + d.y, f: () => drawDecor(d) })); }
-  if (z.portal) solids.push({ d: z.portal.x + z.portal.y, f: () => drawPortal(z.portal) });
+  if (z.portal) solids.push(z.portal.to === 'entrance' ? { d: GATE.x + GATE.y, f: () => drawGate(z.portal) } : { d: z.portal.x + z.portal.y, f: () => drawPortal(z.portal) });
   if (z.campPortal) solids.push({ d: z.campPortal.x + z.campPortal.y, f: () => drawPortal(z.campPortal) });
   z.npcs.forEach(n => solids.push({ d: n.x + n.y, f: () => drawNpc(n) }));
   z.mobs.forEach(m => solids.push({ d: m.x + m.y, f: () => drawMob(m) }));
-  if (G.mode !== 'dead') solids.push({ d: p.x + p.y, f: () => drawPlayer() });
+  if (G.mode !== 'dead') solids.push({ d: p.x + p.y, f: () => {
+    const fade = G.trans && G.trans.fade !== undefined && !G.trans.done ? G.trans.fade : 1; // swallowed by the doorway
+    if (fade <= 0) return;
+    ctx.globalAlpha = fade; drawPlayer(); ctx.globalAlpha = 1;
+  } });
   // the other player, when in the same map
   const other = otherIn(z) && !NET.other.down ? NET.other : null;
   if (other) {
@@ -408,6 +413,7 @@ function startDescent(gate) {
   releaseActions(); stick.x = stick.y = 0;
   G.p.inv_t = 3; G.p.act = null;
   G.trans = { t: 0, gate, done: false };
+  if (gate.to === 'entrance') G.trans.from = { x: G.p.x, y: G.p.y };
   sfx('portal');
 }
 function stepDescent(dt) {
@@ -415,19 +421,23 @@ function stepDescent(dt) {
   if (!tr) return;
   tr.t += dt;
   G.p.inv_t = Math.max(G.p.inv_t, 1.5);
-  if (!tr.done && tr.t >= DESCENT.close) {
+  if (tr.from && !tr.done && stepGateWalk(tr)) return;
+  const t = tr.t - (tr.from ? ENTER.walk : 0);
+  if (!tr.done && t >= DESCENT.close) {
     tr.done = true;
     usePortal(tr.gate);
     if (G.mode !== 'play' || !G.zone || G.zone.town) { G.trans = null; return; }
   }
-  if (tr.t >= DESCENT.close + DESCENT.card + DESCENT.open) G.trans = null;
+  if (t >= DESCENT.close + DESCENT.card + DESCENT.open) G.trans = null;
 }
 function drawDescent() {
   const tr = G.trans;
   $('log').style.visibility = tr ? 'hidden' : ''; // messages wait for the scene to end
   if (!tr) return;
   const { close, card, open } = DESCENT;
-  const k = tr.t < close ? 1 - tr.t / close : tr.t < close + card ? 0 : (tr.t - close - card) / open;
+  const t = tr.t - (tr.from ? ENTER.walk : 0);
+  if (t < 0) return;
+  const k = t < close ? 1 - t / close : t < close + card ? 0 : (t - close - card) / open;
   const [sx, sy] = scr(G.p.x, G.p.y);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#05040a';
@@ -438,7 +448,7 @@ function drawDescent() {
   if (k < .85) octx.clearRect(0, 0, ov.width, ov.height);
   if (k > 0 || !tr.done || !G.zone || G.zone.idx === undefined) return;
   // the card: floor number, place and the three steps towards the guardian
-  const W = ov.width, H = ov.height, u = DPR, z = G.zone, step = z.idx % BOSS_EVERY;
+  const W = ov.width, H = ov.height, u = DPR * (deskUi > 1 ? deskUi * .7 : 1), z = G.zone, step = z.idx % BOSS_EVERY;
   octx.textAlign = 'center';
   octx.fillStyle = '#e0b866'; octx.font = `${30 * u}px Georgia`; octx.fillText(`Piano ${z.idx + 1}`, W / 2, H * .42);
   octx.fillStyle = '#c0b8a8'; octx.font = `${15 * u}px Georgia`; octx.fillText(z.name, W / 2, H * .42 + 26 * u);

@@ -165,14 +165,17 @@ function makeTown() {
     z.decor.push({ type: 'tree', x: 13 + Math.cos(a) * r, y: 13.5 + Math.sin(a) * r, size: .85 + (i * 7 % 5) * .09 });
   }
   z.decor.forEach(d => { if (d.solid) z.map[Math.floor(d.y) * 26 + Math.floor(d.x)] = 0; });
+  // the dungeon gate takes the ground it is built on, and no tree grows against it
+  for (let y = GATE.y - GATE.depth; y < GATE.y; y++) for (let x = GATE.x; x < GATE.x + GATE.w; x++) z.map[y * 26 + x] = 0;
+  z.decor = z.decor.filter(d => d.type !== 'tree' || Math.hypot(d.x - GATE.door, d.y - GATE.y + 1) > 4);
   z.npcs.push({ x: 10.8, y: 17.2, name: 'Mirel - Merchant', type: 'vendor' });
   z.npcs.push({ x: 14.3, y: 19.8, name: 'Deposito', type: 'stash' });
   z.npcs.push({ x: 12.5, y: 13.5, name: '', type: 'fire' });
   z.npcs.push({ x: 19.8, y: 14.8, name: '', type: 'travel' });
   // the three starting weapons: taking one decides how you fight
   [['sword', 'Spada', 7.6, 12], ['staff', 'Bastone', 8.9, 9.9], ['bow', 'Arco', 11, 8.4]].forEach(([wpn, name, x, y]) => z.npcs.push({ x, y, name, wpn, type: 'weapon', color: '#8a7a5c' }));
-  // the dungeon gate stands on the upper right side of the clearing
-  z.portal = { x: 15.2, y: 9.8, to: 'entrance', label: 'Ingresso del dungeon' };
+  // the way down: a gate in the rock, on the upper right side of the clearing
+  z.portal = { x: GATE.door, y: GATE.y + .5, to: 'entrance', label: 'Ingresso del dungeon' };
   const back = G.p.world.portal;
   if (back) z.campPortal = { x: 18.4, y: 12, to: 'return', label: `Il tuo portale (piano ${back.idx + 1})` };
   return z;

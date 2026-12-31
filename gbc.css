@@ -137,3 +137,12 @@ body.gbc .equip.doll small { font-size: 8px; }
   body.gbc .cols .equip.doll { width: min(100%, 210px, calc((100vh - 70px) * .48)); }
   @supports (height: 1dvh) { body.gbc .cols .equip.doll { width: min(100%, 210px, calc((100dvh - 70px) * .48)); } }
 }
+
+/* ---------- Computer: larger interface, panels as a window in the middle (see desk.js) ---------- */
+body.gbc.desk #zoneInfo, body.gbc.desk #minimap, body.gbc.desk #bossBar, body.gbc.desk #log, body.gbc.desk #bottom, body.gbc.desk #screen, body.gbc.desk #panel { zoom: var(--ui); }
+body.gbc.desk #panel { inset: 0; margin: auto; width: 640px; height: 440px; max-width: 96%; max-height: 94%; border: 2px solid #6b5a3e; border-radius: 8px; }
+body.gbc.desk .sheet { margin: 0 auto; max-width: 560px; border: 2px solid #c9a45c; border-bottom: none; border-radius: 8px 8px 0 0; }
+body.gbc.desk #panel.shopview .sheet { margin: 0; }
+/* the figure fits the window, boots included */
+body.gbc.desk .cols .equip.doll { width: min(100%, 136px); }
+body.gbc.desk .cols { align-items: flex-start; }
