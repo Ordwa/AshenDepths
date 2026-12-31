@@ -92,7 +92,8 @@ function closePanel() {
 function renderPanel() {
   if (!openPanel) return;
   $('panel').classList.toggle('shopview', openPanel === 'vendor');
-  ({ inv: renderInventory, stats: renderStats, vendor: renderVendor, stash: renderStash, bestiary: renderBestiary, map: renderMap, quest: renderQuest })[openPanel]();
+  $('panel').classList.toggle('craftview', openPanel === 'craft');
+  ({ inv: renderInventory, stats: renderStats, vendor: renderVendor, stash: renderStash, bestiary: renderBestiary, map: renderMap, quest: renderQuest, craft: renderCraft })[openPanel]();
 }
 // Indietro / B: back to the MENU list if the section was opened from there
 function leavePanel() {
@@ -207,7 +208,7 @@ function openSheet(html, onAction) {
 function supplySheet(kind) {
   const s = SUPPLIES[kind];
   openSheet(`<div class="tip"><div class="name">${s.icon} ${s.name}</div><div class="sub">${s.desc}</div></div>
-    <div class="acts"><button data-a="use">Usa</button><button data-a="drop">Getta</button><button data-a="x">Chiudi</button></div>${s.portal ? `<div class="hint">${keyName('select', 'SELECT')} apre il portale.</div>` : mapButtons({ supply: kind })}`, data => {
+    <div class="acts">${s.material ? '' : '<button data-a="use">Usa</button>'}<button data-a="drop">Getta</button><button data-a="x">Chiudi</button></div>${s.material ? '' : s.portal ? `<div class="hint">${keyName('select', 'SELECT')} apre il portale.</div>` : mapButtons({ supply: kind })}`, data => {
     if (data.map) { toggleMap(data.map, { supply: kind }); renderPanel(); return supplySheet(kind); }
     if (data.a === 'drop') { dropSupply(kind); updateGbc(); return renderPanel(); }
     if (data.a === 'use') quickUse(kind);
@@ -354,24 +355,78 @@ function journalCreatures() {
     <h3>Guardiani</h3><div class="beasts">${Object.entries(BOSSES).map(([id, d]) => entry(id, d.name, `${THEMES[d.theme].name} · sconfitti: ${p.bestiary[id]}`)).join('')}</div>`;
 }
 // every biome there is; what has not been walked yet stays a question mark
+const BIOME_LORE = {
+  forest: 'Il bosco era qui prima del primo fuoco. Le radici del Vecchio Ceppo tengono insieme la terra, e chi taglia senza chiedere sente scricchiolare sotto i piedi.',
+  forge: 'Gorran forgiava per un re che non tornò a ritirare le armi. I mantici soffiano ancora, da soli, e il carbone non finisce mai.',
+  swamp: 'L\'acqua non scorre da secoli. Sotto la crosta verde qualcosa cova, e la Madre chiama tutti figli, anche chi ci cade dentro.',
+  void: 'Una torre costruita verso il basso, dove le scale finiscono nel niente. Vaelith dice di aver visto il fondo. Non ha più chiuso gli occhi.',
+  bones: 'Il re volle essere sepolto con la sua corte. La corte non era d\'accordo, e da allora discute ancora, con le ossa.',
+  ice: 'Un lago gelato in una notte sola, con tutto quello che stava facendo. Brina tesse fra le stalattiti e aspetta il disgelo che non viene.',
+  blood: 'Qui si tenevano le bestie per le feste dei signori. Le feste sono finite. Le gabbie sono aperte. Karg ha ancora fame.',
+  lava: 'Il cuore del monte batte piano. Ogni colpo apre una crepa, e da ogni crepa esce qualcosa che ha caldo ed è di cattivo umore.',
+  storm: 'La cima dove il cielo è più vicino del terreno. Le antenne raccolgono i fulmini per qualcuno che non ha mai detto chi è.',
+};
+const biomeBoss = key => Object.entries(BOSSES).find(([, b]) => b.theme === key);
+const biomePics = key => {
+  const [bossId] = biomeBoss(key);
+  return `<canvas class="pic boss" width="96" height="96" data-pic="${bossId}"></canvas><span class="mobs">${[...new Set(THEMES[key].mobs)].map(id => `<canvas class="pic" width="64" height="64" data-pic="${id}"></canvas>`).join('')}</span>`;
+};
 function journalBiomes() {
-  const p = G.p, biomes = Object.entries(THEMES).filter(([, t]) => t.zones);
-  const known = biomes.filter(([k]) => p.biomes?.[k]).length;
-  const card = ([key, t]) => {
-    const seen = p.biomes?.[key] || 0, [bossId, boss] = Object.entries(BOSSES).find(([, b]) => b.theme === key) || [];
-    if (!seen) return '<button class="biome unknown"><b>???</b><span>non ancora esplorato</span></button>';
-    return `<button class="biome" style="border-left-color:${t.mark}"><b>${t.name}</b>
-      <span>Zone: ${t.zones.map((z, i) => i < seen ? z : '???').join(' · ')}</span>
-      <span>Creature: ${[...new Set(t.mobs)].map(id => p.bestiary[id] ? MONSTERS[id].name : '???').join(', ')}</span>
-      ${boss ? `<span>Guardiano: ${p.bestiary[bossId] ? boss.name : '???'}</span>` : ''}</button>`;
-  };
-  return `<h3>Biomi esplorati: ${known} di ${biomes.length}</h3>${biomes.map(card).join('')}`;
+  const p = G.p, known = BIOMES().filter(k => p.biomes?.[k]).length;
+  const card = key => p.biomes?.[key]
+    ? `<button class="biome" data-biome="${key}" style="border-top-color:${THEMES[key].mark}"><b>${THEMES[key].name}</b>${biomePics(key)}</button>`
+    : `<button class="biome unknown" data-biome="${key}"><b>???</b>${biomePics(key)}</button>`;
+  return `<h3>Biomi esplorati: ${known} di ${BIOMES().length}</h3><div class="biomes">${BIOMES().map(card).join('')}</div>`;
+}
+// a creature never beaten is only a black shape
+function drawPics(root) {
+  root.querySelectorAll('canvas[data-pic]').forEach(c => {
+    const id = c.dataset.pic, boss = BOSSES[id], g = c.getContext('2d'), img = boss ? bossSprite(boss.shape, 0) : mobSprite(id, 0);
+    const k = Math.min(c.width / img.width, c.height / img.height), w = img.width * k, h = img.height * k;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(G.p.bestiary[id] ? img : tinted(img, '#0b0910'), (c.width - w) / 2, c.height - h, w, h);
+  });
+}
+// the "photograph" of a biome: its floor, what borders it, and who lives there
+function biomePhoto(c, key) {
+  const t = THEMES[key], g = c.getContext('2d'), W = c.width, H = c.height;
+  g.imageSmoothingEnabled = false;
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, t.bg[0]); sky.addColorStop(1, t.bg[1]);
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  for (let i = -6; i < 9; i++) for (let j = -6; j < 9; j++) {
+    const x = W / 2 + (i - j) * 12 - 12, y = 30 + (i + j) * 6;
+    if (i < -2 || j < -2 || y > H) continue;
+    g.drawImage(floorTile(key, t, t.floor[(i * 7 + j * 13 + 70) % 5 < 2 ? 1 : 0], (i * 5 + j * 3 + 60) % 12), x, y);
+  }
+  [[2, 'back'], [22, 'tall'], [44, 'back'], [68, 'back'], [92, 'tall'], [112, 'back']].forEach(([x, kind], n) => {
+    const v = n * 7 + 3, img = sprite(`scene|${key}|${kind}|${v}`, () => paint(24, SCENE_H, pen => { seedR = v; KIT[key][kind](pen, SCENE_H - 1, v); }));
+    g.drawImage(img, x - 8, 52 + Math.abs(x - 58) * -.25 - img.height + 14);
+  });
+  const put = (img, x, y) => { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y - 2, img.width / 4, 3, 0, 0, 7); g.fill(); g.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height)); };
+  const [bossId, boss] = biomeBoss(key), shape = (id, img) => G.p.bestiary[id] ? img : tinted(img, '#0b0910');
+  put(shape(bossId, bossSprite(boss.shape, 0)), W / 2, H - 24);
+  [...new Set(t.mobs)].slice(0, 2).forEach((id, n) => put(shape(id, mobSprite(id, 0)), n ? W - 20 : 20, H - 8));
+  g.fillStyle = t.air.color; for (let i = 0; i < 18; i++) g.fillRect(Math.floor(noise(i, 3) * W), Math.floor(noise(3, i) * H), 1, 1);
+}
+function diaryPage(key) {
+  const p = G.p, t = THEMES[key];
+  if (!p.biomes?.[key]) return log('Non hai ancora esplorato questo bioma.');
+  const materials = WOODY[key] && woodUnlocked(p) ? ['wood'] : [];
+  openSheet(`<div class="page"><h3>${t.name}</h3>
+    <div class="spread"><figure><canvas width="128" height="112"></canvas></figure><p>${BIOME_LORE[key]}</p></div>
+    <div class="materials"><b>Materiali</b> ${materials.length ? materials.map(k => `<span>${SUPPLIES[k].icon} ${SUPPLIES[k].name}</span>`).join('') : '<span>nessuno conosciuto</span>'}</div></div>
+    <div class="acts"><button data-a="x">Chiudi</button></div>`, () => {});
+  const sheet = $('panel').querySelector('.sheet');
+  sheet.classList.add('diary');
+  biomePhoto(sheet.querySelector('canvas'), key);
 }
 function renderBestiary() {
   const p = G.p;
   panelShell('Journal', `<div class="tabs">${JOURNAL_TABS.map(([id, label]) => `<button data-journal="${id}" class="${id === journalTab ? 'on' : ''}">${label}</button>`).join('')}</div>
     ${journalTab === 'mobs' ? journalCreatures() : journalBiomes()}`);
   $('panel').querySelectorAll('[data-journal]').forEach(b => b.onclick = () => { journalTab = b.dataset.journal; renderPanel(); });
+  $('panel').querySelectorAll('[data-biome]').forEach(b => b.onclick = () => diaryPage(b.dataset.biome));
+  drawPics($('panel'));
   $('panel').querySelectorAll('[data-beast]').forEach(el => {
     const id = el.dataset.beast, boss = BOSSES[id], g = el.querySelector('canvas').getContext('2d');
     const img = boss ? bossSprite(boss.shape, 0) : mobSprite(id, 0);
@@ -384,14 +439,13 @@ function renderBestiary() {
 // What Mirel asked for and how far along it is; taking and handing in still happen at her counter.
 function questCard(q, buttons) {
   const def = questDef(q.i);
-  const note = q.state === 'offer' ? 'Parla con Mirel per accettarlo.' : q.state === 'done' ? 'Completato: torna da Mirel.' : '';
-  return `<div class="quest ${q.state}"><b>${def.title}</b><span>${def.text}</span>
-    ${q.state === 'active' ? `<span class="count">${q.n}/${def.n}</span>` : ''}<span class="prize">Premio: ${rewardText(q.reward)}</span>
-    ${buttons ? (q.state === 'offer' ? '<button id="acceptBtn">Accetta incarico</button>' : q.state === 'done' ? '<button id="deliverBtn">Consegna</button>' : '') : note ? `<span class="count">${note}</span>` : ''}</div>`;
+  const button = !buttons ? undefined : q.state === 'offer' ? '<button id="acceptBtn">Accetta incarico</button>' : q.state === 'done' ? '<button id="deliverBtn">Consegna</button>' : '';
+  return questBlock({ state: q.state, title: def.title, text: def.text, goal: questGoal(def), n: q.state === 'offer' ? 0 : q.n, max: def.n, reward: rewardText(q.reward), button });
 }
 function renderQuest() {
   const q = G.p.quest;
-  panelShell('Incarichi', `${questCard(q, false)}<div class="hint">Incarichi consegnati: ${q.i}</div>`);
+  offerSideQuest();
+  panelShell('Incarichi', `${questCard(q, false)}${sideQuestCard(false)}<div class="hint">Incarichi consegnati: ${q.i}</div>`);
 }
 
 // Mirel's counter has three pages.
@@ -407,6 +461,8 @@ function renderVendor() {
   ];
   const row = (attr, icon, name, price) => `<button class="row ${p.gold < price ? 'poor' : ''}" ${attr}><span>${icon} ${name}</span><b>${price} ${COIN}</b></button>`;
   const q = p.quest;
+  offerSideQuest();
+  const side = p.craft && (p.craft.state === 'offer' || p.craft.state === 'done');
   const buying = () => `<div class="shop">
     ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
     ${offers.map((o, i) => row(`data-off="${i}"`, iconImg('mystery'), o[0], o[1])).join('')}</div>`;
@@ -416,12 +472,12 @@ function renderVendor() {
     <div class="hint">${keyName('x', 'X')}: vendi subito</div>
     ${sold.length ? `<h3>Riacquista (ultimi venduti)</h3>${sold.map((it, i) => itemRow(it, `data-back="${i}"`, p.gold < sellPrice(it))).join('')}` : ''}</div>`;
   // the quest tab calls for attention when there is something to take or to hand in
-  const mark = q.state === 'offer' || q.state === 'done' ? ' <i class="news">!</i>' : '';
+  const mark = q.state === 'offer' || q.state === 'done' || side ? ' <i class="news">!</i>' : '';
   // Mirel on the left, the shop on the right
   $('panel').innerHTML = `<canvas class="portrait" width="90" height="195"></canvas><div class="counter">
     <div class="head"><h2>Bottega <span class="money">${p.gold} ${COIN}</span></h2><button id="closeBtn">Chiudi</button></div>
     <div class="tabs">${VENDOR_TABS.map(([id, label]) => `<button data-tab="${id}" class="${id === vendorTab ? 'on' : ''}">${label}${id === 'quest' ? mark : ''}</button>`).join('')}</div>
-    ${vendorTab === 'buy' ? buying() : vendorTab === 'sell' ? selling() : questCard(q, true)}</div>`;
+    ${vendorTab === 'buy' ? buying() : vendorTab === 'sell' ? selling() : sideQuestCard(true) + questCard(q, true)}</div>`;
   $('panel').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { vendorTab = b.dataset.tab; renderPanel(); });
   const sell = it => {
     if (!p.inv.includes(it)) return;
@@ -450,6 +506,8 @@ function renderVendor() {
   drawMerchantPortrait($('panel').querySelector('.portrait'));
   if ($('acceptBtn')) $('acceptBtn').onclick = () => { acceptQuest(); renderPanel(); };
   if ($('deliverBtn')) $('deliverBtn').onclick = () => { deliverQuest(); renderPanel(); };
+  if ($('sideAccept')) $('sideAccept').onclick = () => { acceptSideQuest(); renderPanel(); };
+  if ($('sideDeliver')) $('sideDeliver').onclick = () => { deliverSideQuest(); renderPanel(); };
   const root = $('panel');
   // choosing a row only opens its card: nothing is bought before the confirmation
   root.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
@@ -517,7 +575,7 @@ function showTitle() {
   $('importBtn').onclick = () => freeSlot('Quale vuoi sostituire?', () => askImport(showTitle));
 }
 function pickSlot(title, slots, then) {
-  screen(`<h2>${title}</h2><div class="menu">${slots.map(n => `<button data-slot="${n}">${n} · ${slotSummary(saveIn(n))}</button>`).join('')}
+  screen(`<h2>${title}</h2><div class="menu">${slots.map(n => `<button data-slot="${n}">${slotSummary(saveIn(n))}</button>`).join('')}
     <button id="back">Indietro</button></div>`);
   $('screen').querySelectorAll('[data-slot]').forEach(b => b.onclick = () => then(+b.dataset.slot));
   $('back').onclick = showTitle;
@@ -593,7 +651,7 @@ function askImport(goBack) {
     $('back').onclick = goBack;
     return;
   }
-  screen(`<h2>Importare?</h2><p>${loadSave() ? `Il contenuto del salvataggio ${saveSlot} verrà sostituito.` : `Finirà nel salvataggio ${saveSlot}.`}</p><button id="yes">Sì, importa</button><button id="no">Annulla</button>`);
+  screen(`<h2>Importare?</h2><p>${loadSave() ? `Il salvataggio di ${slotSummary(loadSave())} verrà sostituito.` : 'Verrà aggiunto come nuovo salvataggio.'}</p><button id="yes">Sì, importa</button><button id="no">Annulla</button>`);
   $('yes').onclick = () => { if (importData(data)) showTitle(); };
   $('no').onclick = goBack;
 }

@@ -31,7 +31,8 @@ Il colore della console si sceglie da Impostazioni > Aspetto.
 - Oggetti normali / magici / rari / unici
 - Un dungeon procedurale senza fine, con un boss ogni 3 piani (8 boss, in ordine casuale); i 3 piani prendono il tema del loro boss
 - Stile extraction: se muori torni all'accampamento senza perdere nulla, e la discesa riparte dal piano 1
-- Sconfitto il boss si aprono due portali: piano successivo e accampamento (dove c'è la mercante). Negli altri piani il portale per l'accampamento compare a caso
+- Sconfitto il boss si apre un buco: ci salti dentro per andare al piano successivo, e da lì non si risale
+- Visti tutti i biomi, la mercante offre un incarico: abbattere 10 alberi (Bosco Antico e Palude) per avere il tavolo da costruzione, che trasforma il legno del deposito in materiali
 - La Gemma del Portale è tua dall'inizio e si risveglia dopo il primo guardiano e la fine del tutorial: apre quando vuoi un portale per l'accampamento; uscendo si torna dov'eri. Sconfitto il guardiano del bosco, un carretto riporta al campo
 - Tre salvataggi separati (personaggio e mondo), scelti dalla schermata iniziale
 - Salvataggio automatico nel browser, esportabile con un codice dalle impostazioni

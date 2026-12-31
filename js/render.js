@@ -145,6 +145,7 @@ function drawPlayer(p = G.p) {
   }
   const w = p.equip.weapon, t = p.act ? clamp(1 - p.act.t / p.act.max, 0, 1) : null;
   const hold = () => {
+    if (p.chop) return holdAxe(p, sx, sy, a, side, bob);
     if (!w) return;
     let angle = a;
     if (w.slot === 'sword') angle = t === null ? -Math.PI / 2 + side * .7 : a + side * (-1.7 + 3.1 * Math.min(1, t * 1.6));
@@ -190,6 +191,7 @@ function drawDecor(d) {
   const [sx, sy] = scr(d.x, d.y);
   if (d.type === 'tree') blitScenery(prop('tree', Math.floor(noise(d.x, d.y) * 3)), sx, sy, d.x + d.y, { lift: 3 });
   else if (d.type === 'site') { shadow(d.x, d.y, 1); blitScenery(prop('site'), sx, sy, d.x + d.y, { lift: 9 }); }
+  else if (d.type === 'bench') drawBench(d, sx, sy);
   else if (d.type === 'tent') { shadow(d.x, d.y, .9); blitScenery(prop('tent', TENTS[d.color] || TENTS['#8a4b33']), sx, sy, d.x + d.y, { lift: 6 }); }
   else if (d.type === 'hut') { shadow(d.x, d.y, 1.2); blitScenery(prop('hut'), sx, sy, d.x + d.y, { lift: 23, flip: true }); } // door to the right
   else if (d.type === 'log') { shadow(d.x, d.y, .45); blit(prop('log'), sx, sy, { lift: 1 }); }
@@ -234,6 +236,7 @@ function drawSanctuary(n, sx, sy) {
 function drawNpc(n) {
   const [sx, sy] = scr(n.x, n.y);
   if (n.type === 'fire' || n.type === 'travel') return;
+  if (n.type === 'craft') return say(n.name, sx, sy - 80, '#e8dcb8');
   if (n.type === 'stash') { const [hx, hy] = scr(CAMP.hut.x, CAMP.hut.y); return say(n.name, hx, hy - 84, '#e8dcb8'); }
   if (n.type === 'statue') { drawSanctuary(n, sx, sy); return say(n.used ? 'Santuario spento' : n.name, sx, sy - 112, '#ffe9a0'); }
   shadow(n.x, n.y, .45);
@@ -260,7 +263,9 @@ function interactTarget() {
   const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && arrived(o) && dist(o, p) < 1.8);
   if (gate) return { o: gate };
   const drop = z.drops.find(d => (d.type === 'item' || d.dropped) && dist(d, p) < 2.5);
-  return drop ? { o: drop } : null;
+  if (drop) return { o: drop };
+  const tree = nearTree();
+  return tree ? { o: tree } : null;
 }
 const currentTarget = () => G.mode === 'play' && !openPanel && !G.p.sitting && !$('screen').firstChild && interactTarget();
 
@@ -361,7 +366,7 @@ function render() {
   drawHighlight();
   if (z.town) { drawFireLight(z); z.decor.forEach(d => solids.push({ d: d.x + d.y, f: () => drawDecor(d) })); }
   if (!z.town) drawDoors(z, solids);
-  if (!z.town) drawRemains(z, solids);
+  if (!z.town) { drawRemains(z, solids); drawTrees(z, solids); }
   for (const o of [z.up, z.out]) if (o && explored(z, o)) drawUpStairs(z, solids, o);
   if (z.portal && z.portal.to === 'next') { if (explored(z, z.portal)) stairPosts(z, solids); }
   else if (z.portal) solids.push(z.portal.to === 'entrance' ? { d: GATE.x + GATE.y, f: () => drawGate(z.portal) } : { d: z.portal.x + z.portal.y, f: () => drawPortal(z.portal) });

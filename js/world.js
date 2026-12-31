@@ -54,7 +54,7 @@ const BOSS_EVERY = 3, SUMMONED = 100000;
 // keeps what changed: dead monsters, opened chests, prayers, the return portal and the stash.
 const newSeed = () => (Math.random() * 2147483647) | 0;
 const WORLD_LAYOUT = 3; // 3: doors, and rooms joined one after the other
-const newWorld = () => ({ layout: WORLD_LAYOUT, seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {}, ground: {}, seen: {}, doors: {} });
+const newWorld = () => ({ layout: WORLD_LAYOUT, seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {}, ground: {}, seen: {}, doors: {}, chopped: {} });
 
 // ---------- What lies on the floor ----------
 // Things left in a map stay for a while after you leave it, then they are gone.
@@ -211,7 +211,7 @@ function makeZone(idx) {
 function openBossGates(z) {
   // after the wood's guardian a wagon waits to drive you back to camp: the gem still sleeps
   if (z.idx === TUT_FLOORS - 1) z.out = { x: z.exit.x - 2, y: z.exit.y + 2, to: 'up', camp: true };
-  z.portal = { x: z.exit.x + 2, y: z.exit.y - 2, to: 'next', label: 'Scendi' };
+  z.portal = { x: z.exit.x + 2, y: z.exit.y - 2, to: 'next', label: 'Salta giù' };
 }
 
 function generateFloor(idx, meta) {
@@ -260,7 +260,8 @@ function generateFloor(idx, meta) {
   z.start = { x: rooms[0].cx + .5, y: rooms[0].cy + .5 };
   const end = rooms[rooms.length - 1];
   z.exit = { x: end.cx + .5, y: end.cy + .5 };
-  z.up = upStairsAt(z.start);
+  // the first floor after a guardian has no way back up: what is beaten stays behind
+  z.up = idx && idx % BOSS_EVERY === 0 ? null : upStairsAt(z.start);
 
   rooms.forEach((r, n) => {
     if (n === 0 || (meta.boss && n === rooms.length - 1)) return;

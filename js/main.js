@@ -64,7 +64,7 @@ function enterZone(z, at) {
   p.atCamp = !!z.town;
   G.zone = z;
   p.x = (at || z.start).x; p.y = (at || z.start).y;
-  p.act = null; p.roll = null; p.sitting = false; p.running = false; p.inv_t = 1.2;
+  p.act = null; p.chop = null; p.roll = null; p.sitting = false; p.running = false; p.inv_t = 1.2;
   G.flowT = 0;
   if (openPanel) closePanel();
 }
@@ -96,13 +96,16 @@ function enterFloor(idx, at) {
   const d = debuff();
   if (d) log(`Il bioma ti indebolisce: ${DEBUFFS[d].name} (${DEBUFFS[d].desc}).`, 'down');
   questEvent('floor', idx + 1);
+  offerSideQuest(p);
   save();
 }
 const FROM_BELOW = {}; // see enterFloor
 // next to your own portal when you come back through it, otherwise in the middle of the camp
 const BY_PORTAL = { x: 17.2, y: 12.8 };
 function enterTown(at) {
-  enterZone(makeTown(), at);
+  const town = makeTown();
+  placeBench(town);
+  enterZone(town, at);
 }
 // Everyone starts as a warrior: bows and staves are only found in the dungeon. A character with
 // no weapon anywhere (new, or just reset) is handed the starting sword, which cannot be thrown away.
@@ -147,6 +150,7 @@ function interact() {
   if (npc) {
     if (npc.type === 'vendor') return togglePanel('vendor');
     if (npc.type === 'stash') return togglePanel('stash');
+    if (npc.type === 'craft') return togglePanel('craft');
     if (npc.type === 'fire') { p.sitting = true; sfx('ok'); return log('Ti siedi al falò.', 'up'); }
     if (npc.type === 'statue') return pray(npc);
     if (npc.type === 'travel') {
@@ -170,7 +174,9 @@ function interact() {
     return enterGate(gate); // going down has its little scene; a group goes together
   }
   const d = z.drops.filter(d => dist(d, p) < 2.5 && (d.type === 'item' || d.dropped)).sort((a, b) => dist(a, p) - dist(b, p))[0];
-  if (d) takeDrop(d);
+  if (d) return takeDrop(d);
+  const tree = nearTree();
+  if (tree) startChop(tree);
 }
 
 // The gate leads to the first floor of any biome already reached: a biome is always done whole.
@@ -179,7 +185,7 @@ function enterGate(gate) {
   const ahead = connected() && [...NET.mates.values()].some(o => o.at !== 'town' && !o.down); // then you join them
   if (gate.to !== 'entrance' || !G.zone.town || !G.p.equip.weapon || ahead || deepest < BOSS_EVERY) return travelTogether(gate);
   const starts = [];
-  for (let i = 0; i <= deepest; i += BOSS_EVERY) starts.unshift(i);
+  for (let i = 0; i <= deepest; i += BOSS_EVERY) starts.push(i);
   screen(`<h2>Da dove scendi?</h2><div class="menu">${starts.map(i => `<button data-floor="${i}">Piano ${i + 1} · ${zoneMeta(i).biome}</button>`).join('')}<button id="back">Annulla</button></div>`);
   $('screen').querySelectorAll('[data-floor]').forEach(b => b.onclick = () => { unpause(); travelTogether({ ...gate, join: +b.dataset.floor }); });
   $('back').onclick = unpause;
@@ -235,6 +241,7 @@ function update(dt) {
   for (const k in p.cds) p.cds[k] -= dt;
   if (p.buff > 0) { p.buff -= dt; if (p.buff <= 0) refresh(); }
   if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; }
+  stepChop(dt);
   const weak = debuff();
   p.life = Math.min(st.maxLife, p.life + st.lifeRegen * dt);
   p.mana = Math.min(st.maxMana, p.mana + st.manaRegenPs * (weak === 'forge' ? .5 : 1) * dt);
@@ -314,7 +321,7 @@ function frame(now) {
     simulateRemote(dt);
     if (G.mode !== 'play') return requestAnimationFrame(frame);
     // walking away from the merchant ends the trade
-    if ((openPanel === 'vendor' || openPanel === 'stash') && !G.zone.npcs.some(n => n.type === openPanel && dist(n, G.p) < 2.6)) closePanel();
+    if (['vendor', 'stash', 'craft'].includes(openPanel) && !G.zone.npcs.some(n => n.type === openPanel && dist(n, G.p) < 2.6)) closePanel();
     hudT -= dt; saveT += dt;
     if (hudT <= 0) { hudT = .08; updateTutorial(.08); updateHud(); updateGbc(); drawMinimap(); if (openPanel === 'map') drawMinimap($('bigMap'), true); }
     if (saveT > 5) { saveT = 0; save(); }

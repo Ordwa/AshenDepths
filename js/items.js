@@ -136,7 +136,7 @@ function randomSupply() {
 }
 
 // The gem sleeps until a guardian has fallen and, in a first game, the lessons are over.
-const portalAwake = p => Object.keys(BOSSES).some(id => p.bestiary[id]) && (!p.tutorial || !!p.tutorial.over);
+const portalAwake = p => Object.keys(BOSSES).some(id => p.bestiary[id]) && (!p.tutorial || !!p.tutorial.over || (p.world && p.world.deepest >= BOSS_EVERY));
 
 // Opens a lasting portal to camp here; it replaces the previous one.
 function openReturnPortal(kind) {
@@ -166,7 +166,7 @@ function applyGate(kind) {
   p.supplies[kind]--;
   w.dead = {};
   if (SUPPLIES[kind].gate === 'rebuild') {
-    Object.assign(w, { seed: newSeed(), chests: {}, prayed: {}, cleansed: {}, stairs: {}, doors: {}, portal: null, ground: w.ground.town ? { town: w.ground.town } : {}, seen: w.seen.town ? { town: w.seen.town } : {} });
+    Object.assign(w, { seed: newSeed(), chests: {}, prayed: {}, cleansed: {}, stairs: {}, doors: {}, chopped: {}, portal: null, ground: w.ground.town ? { town: w.ground.town } : {}, seen: w.seen.town ? { town: w.seen.town } : {} });
     p.zoneIdx = 0;
     G.zone.campPortal = null;
   }
@@ -179,6 +179,7 @@ function applyGate(kind) {
 function useSupply(kind) {
   const p = G.p, s = SUPPLIES[kind], st = p.stats;
   if (!p.supplies[kind]) return false;
+  if (s.material) { log('Portalo nel deposito: serve al tavolo da costruzione.'); return false; }
   if ((s.portal || s.gate) && NET.home) { log('Nel mondo di un altro lo può usare solo chi ospita.'); return false; }
   if (s.portal && !portalAwake(p)) { log('La gemma si risveglia dopo il primo guardiano e la fine del tutorial.'); return false; }
   if (s.portal) return openReturnPortal(kind);

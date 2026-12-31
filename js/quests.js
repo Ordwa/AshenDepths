@@ -93,7 +93,7 @@ function rollReward(i) {
   const what = pick(['coins', 'coins', 'gear', 'supplies']);
   return what === 'coins' ? { coins: coins() } : what === 'gear' ? { gear: gear() } : { supplies: { [pick(t.supplies)]: 1 } };
 }
-const GEAR_TEXT = { normal: 'un oggetto comune', magic: 'un oggetto non comune', rare: 'un oggetto raro' };
+const GEAR_TEXT = { normal: '1 oggetto comune', magic: '1 oggetto non comune', rare: '1 oggetto raro' };
 const rewardText = r => [r.bag ? `+${r.bag} posti nella borsa` : '', r.stash ? `+${r.stash} posti nel deposito` : '', r.coins ? `${r.coins} ${COIN}` : '', r.gear ? GEAR_TEXT[r.gear] : '',
   ...Object.entries(r.supplies || {}).map(([k, n]) => SUPPLIES[k].unique ? SUPPLIES[k].name : `${n} × ${SUPPLIES[k].name}`)].filter(Boolean).join(' · ');
 

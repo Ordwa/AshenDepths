@@ -59,17 +59,28 @@ function postSprite(key, theme, t) {
 
 const stairOrigin = o => [o.x - STAIR.side / 2, o.y - STAIR.side / 2];
 
+// the floor a guardian held gives way: there you jump
+const holeHere = z => z.idx % BOSS_EVERY === BOSS_EVERY - 1;
+function holeSprite(theme) {
+  return sprite('hole|' + theme.wall[0], () => paint(60, 36, g => {
+    const [top, mid, dark] = theme.wall;
+    const ring = (k, dy) => Array.from({ length: 18 }, (_, i) => { const a = i / 18 * Math.PI * 2, j = 1 + (noise(i, 7) - .5) * .28; return [30 + Math.cos(a) * 27 * k * j, 18 + Math.sin(a) * 15 * k * j + dy]; });
+    g.p(shade(dark, .8), ring(1, 0)); g.p(mid, ring(.9, 0)); g.p(shade(dark, .55), ring(.82, 1)); g.p('#140d12', ring(.7, 3)); g.p('#05030a', ring(.5, 4));
+    for (let i = 0; i < 9; i++) { const a = i * .7 + .3; g.r(i % 2 ? top : mid, 30 + Math.cos(a) * 28, 18 + Math.sin(a) * 16, 3, 2); }
+  }));
+}
 // flat on the floor, under everything that stands
 function drawStairs(z) {
   const o = z.portal;
   if (!o || o.to !== 'next') return;
+  if (holeHere(z)) { const [hx, hy] = scr(o.x, o.y); return blit(holeSprite(z.theme), hx, hy, { lift: 19 }); }
   const [x, y] = stairOrigin(o), [sx, sy] = scr(x, y), img = stairSprite(z.themeKey, z.theme);
   // the far corner of the opening is at pixel (34, 8) of the outlined sprite
   blit(img, sx - 34 * U + img.width * U / 2, sy - 8 * U + img.height * U);
 }
 function stairPosts(z, solids) {
   const o = z.portal, [x, y] = stairOrigin(o), S = STAIR.side, t = Math.floor(G.t * 4) % 2;
-  for (const [px, py] of [[x + S + .25, y - .1], [x - .1, y + S + .25]]) solids.push({ d: px + py, f: () => { const [sx, sy] = scr(px, py); blitScenery(postSprite(z.themeKey, z.theme, t), sx, sy + 6, px + py); } });
+  for (const [px, py] of holeHere(z) ? [] : [[x + S + .25, y - .1], [x - .1, y + S + .25]]) solids.push({ d: px + py, f: () => { const [sx, sy] = scr(px, py); blitScenery(postSprite(z.themeKey, z.theme, t), sx, sy + 6, px + py); } });
   if (!(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say(o.label, lx, ly - 80, '#ffe2a8', '13px Georgia') }); }
 }
 
@@ -83,6 +94,7 @@ function intoStairs(e, x, y) {
   // the wagon and what is left of the camp are solid too
   if (ups.some(s => toCamp(z, s) && arrived(s) && onWagon(z, s, x, y) && !onWagon(z, s, e.x, e.y))) return true;
   if (campRemains(z).some(d => d.r && Math.hypot(x - d.x, y - d.y) < d.r + .15 && Math.hypot(e.x - d.x, e.y - d.y) >= d.r + .15)) return true;
+  if (treeBlocks(e, x, y)) return true;
   return [o && o.to === 'next' && o, ...ups.filter(s => !toCamp(z, s))].some(s => {
     const inside = (px, py) => Math.abs(px - s.x) < half && Math.abs(py - s.y) < half;
     return !!s && inside(x, y) && !inside(e.x, e.y);
@@ -93,6 +105,7 @@ function intoStairs(e, x, y) {
 function stepStairWalk(tr) {
   const p = G.p, o = tr.gate;
   if (tr.t >= STAIR_WALK) return false;
+  if (holeHere(G.zone)) return stepHoleJump(tr);
   const top = { x: o.x, y: o.y + STAIR.side / 2 }, bottom = { x: o.x, y: o.y - .35 };
   const k = clamp(tr.t / .4, 0, 1), k2 = clamp((tr.t - .4) / (STAIR_WALK - .4), 0, 1);
   const x = tr.from.x + (top.x - tr.from.x) * k + (bottom.x - top.x) * k2;
@@ -101,6 +114,19 @@ function stepStairWalk(tr) {
   p.x = x; p.y = y;
   tr.sink = Math.floor(k2 * 6) * 6; // one step at a time, in game units
   tr.fade = 1 - clamp((k2 - .6) / .4, 0, 1);
+  return true;
+}
+
+// a few steps to the edge, a hop, and down into the dark
+function stepHoleJump(tr) {
+  const p = G.p, o = tr.gate, edge = { x: o.x + .75, y: o.y + .75 };
+  const k = clamp(tr.t / .45, 0, 1), k2 = clamp((tr.t - .45) / (STAIR_WALK - .45), 0, 1);
+  const x = tr.from.x + (edge.x - tr.from.x) * k + (o.x - edge.x) * k2;
+  const y = tr.from.y + (edge.y - tr.from.y) * k + (o.y - edge.y) * k2;
+  if (Math.hypot(x - p.x, y - p.y) > .001) p.face = Math.atan2(y - p.y, x - p.x);
+  p.x = x; p.y = y;
+  tr.sink = -Math.sin(Math.PI * Math.min(1, k2 * 1.5)) * 34 + Math.max(0, k2 - .6) * 160;
+  tr.fade = 1 - clamp((k2 - .75) / .25, 0, 1);
   return true;
 }
 
