@@ -10,6 +10,8 @@ function startGame(cont) {
   G.p = p;
   p.world = Object.assign(newWorld(), p.world);
   p.quest = p.quest || newQuestState(0);
+  // quests saved under the old reward rules get a new, fairer reward
+  if (p.quest.rules !== REWARD_RULES) Object.assign(p.quest, { reward: rollReward(p.quest.i), rules: REWARD_RULES });
   refresh();
   // life and mana carry over, so reloading is not a free heal
   p.life = cont && p.life > 1 ? Math.min(p.life, p.stats.maxLife) : p.stats.maxLife;

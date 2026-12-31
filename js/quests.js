@@ -73,21 +73,31 @@ function questDef(i) {
   ][k % 4];
 }
 
-// The reward is drawn when the quest is offered: coins, items or both.
+// Rewards grow with the chain. Early quests give one modest thing; later ones give more and better.
+// Some milestones, after the guardians, enlarge the bag or the storage instead.
+const UPGRADES = { 4: { bag: 2 }, 8: { stash: 4 }, 13: { bag: 2 }, 17: { stash: 4 }, 22: { bag: 2 } };
+const REWARD_TIERS = [
+  { from: 0, coins: [15, 25], gear: 'normal', supplies: ['bandage'], both: 0 },
+  { from: 5, coins: [30, 50], gear: 'magic', supplies: ['bandage', 'life', 'mana'], both: 0 },
+  { from: 12, coins: [60, 100], gear: 'magic', supplies: ['life', 'mana', 'elixir'], both: .35, rare: .2 },
+  { from: 18, coins: [110, 180], gear: 'magic', supplies: ['elixir', 'bell'], both: .7, rare: .4 },
+];
 function rollReward(i) {
-  if (i === 0) return { coins: 40, gear: 'magic', supplies: { bandage: 2 } };
-  const what = pick(['coins', 'items', 'both']), reward = {};
-  if (what !== 'items') reward.coins = Math.round((35 + i * 18) * rand(.8, 1.3));
-  if (what !== 'coins') {
-    if (Math.random() < .55) reward.gear = i > 10 && Math.random() < .4 ? 'rare' : Math.random() < .3 ? 'rare' : 'magic';
-    else reward.supplies = { [pick(['life', 'mana', 'elixir', 'bandage', 'bell'])]: randi(1, 2) };
-  }
-  return reward;
+  const t = [...REWARD_TIERS].reverse().find(t => i >= t.from), up = UPGRADES[i];
+  const coins = () => Math.round(rand(...t.coins) / 5) * 5;
+  if (i === 0) return { coins: 20 };
+  if (up) return i >= 12 ? { ...up, coins: coins() } : { ...up };
+  const gear = () => t.rare && Math.random() < t.rare ? 'rare' : t.gear;
+  if (Math.random() < t.both) return Math.random() < .5 ? { coins: coins(), gear: gear() } : { coins: coins(), supplies: { [pick(t.supplies)]: 1 } };
+  const what = pick(['coins', 'coins', 'gear', 'supplies']);
+  return what === 'coins' ? { coins: coins() } : what === 'gear' ? { gear: gear() } : { supplies: { [pick(t.supplies)]: 1 } };
 }
-const rewardText = r => [r.coins ? `${r.coins} ${COIN}` : '', r.gear ? (r.gear === 'rare' ? 'un oggetto raro' : 'un oggetto magico') : '',
+const GEAR_TEXT = { normal: 'un oggetto semplice', magic: 'un oggetto magico', rare: 'un oggetto raro' };
+const rewardText = r => [r.bag ? `+${r.bag} posti nella borsa` : '', r.stash ? `+${r.stash} posti nel deposito` : '', r.coins ? `${r.coins} ${COIN}` : '', r.gear ? GEAR_TEXT[r.gear] : '',
   ...Object.entries(r.supplies || {}).map(([k, n]) => `${n} × ${SUPPLIES[k].name}`)].filter(Boolean).join(' · ');
 
-const newQuestState = i => ({ i, state: 'offer', n: 0, reward: rollReward(i) });
+const REWARD_RULES = 2;
+const newQuestState = i => ({ i, state: 'offer', n: 0, reward: rollReward(i), rules: REWARD_RULES });
 
 function questEvent(kind, arg) {
   const q = G.p && G.p.quest;
@@ -117,9 +127,12 @@ function deliverQuest() {
   const needed = (r.gear ? 1 : 0) + Object.keys(r.supplies || {}).filter(k => !p.supplies[k]).length;
   if (bagUsed(p) + needed > bagSize(p)) return log(`Borsa piena: servono ${needed} posti per il premio.`);
   if (r.coins) p.gold += r.coins;
+  if (r.bag) p.bagBonus = (p.bagBonus || 0) + r.bag;
+  if (r.stash) p.world.stashBonus = (p.world.stashBonus || 0) + r.stash;
   if (r.gear) {
     const slot = pick(['helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'belt']);
-    p.inv.push(makeItem({ slot, ilvl: Math.max(1, p.zoneIdx + 1, q.i), rarity: r.gear }));
+    // never stronger than what the player can find where they are
+    p.inv.push(makeItem({ slot, ilvl: Math.max(1, Math.min(p.zoneIdx + 1, q.i + 1)), rarity: r.gear }));
   }
   for (const k in r.supplies || {}) p.supplies[k] = (p.supplies[k] || 0) + r.supplies[k];
   sfx('level');
