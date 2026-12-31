@@ -57,8 +57,9 @@ body.gbc #zoneSub { font-size: 9px; }
 /* the minimap is optional, see the settings */
 body.gbc:not(.show-map) #minimap:not(.big) { display: none; }
 body.gbc.show-map #minimap:not(.big) { width: 96px; height: 54px; top: 4px; right: 4px; }
-body.gbc #bossBar { top: 62px; width: 80%; }
-body.gbc #bossName { font-size: 13px; }
+/* between the bars and the quick slot, so it never covers the guardian */
+body.gbc #bossBar { top: auto; bottom: 8px; left: 64px; right: 52px; width: auto; transform: none; }
+body.gbc #bossName { font-size: 12px; }
 body.gbc .bar { height: 9px; }
 body.gbc #log { left: 10px; bottom: 70px; font-size: 11px; max-width: 80%; }
 

@@ -155,17 +155,18 @@ function makeTown() {
   z.decor = [
     { type: 'fire', x: 12.5, y: 13.5, solid: true },
     { type: 'log', x: 10.8, y: 12.8 }, { type: 'log', x: 14.4, y: 14.4 },
-    { type: 'hut', x: 12.6, y: 20, solid: true }, { type: 'tent', x: 16, y: 18.4, solid: true, color: '#3f5f78' },
+    { type: 'hut', x: 14.3, y: 20.2, solid: true }, { type: 'tent', x: 17.6, y: 17, solid: true, color: '#3f5f78' },
     // for now only scenery: one day it will take you into another player's world
     { type: 'waystone', x: 18.3, y: 15, solid: true },
   ];
   for (let i = 0; i < 46; i++) {
-    const a = i / 46 * Math.PI * 2, r = 8.7 + (i % 3) * .9;
+    // the trees on the near side stand further back, so they do not hide the camp
+    const a = i / 46 * Math.PI * 2, r = 8.7 + (i % 3) * .9 + (Math.cos(a) + Math.sin(a) > .3 ? 1.9 : 0);
     z.decor.push({ type: 'tree', x: 13 + Math.cos(a) * r, y: 13.5 + Math.sin(a) * r, size: .85 + (i * 7 % 5) * .09 });
   }
   z.decor.forEach(d => { if (d.solid) z.map[Math.floor(d.y) * 26 + Math.floor(d.x)] = 0; });
   z.npcs.push({ x: 11, y: 17, name: 'Mirel - Merchant', type: 'vendor' });
-  z.npcs.push({ x: 12.8, y: 19, name: 'Deposito', type: 'stash' });
+  z.npcs.push({ x: 13.9, y: 19.2, name: 'Deposito', type: 'stash' });
   z.npcs.push({ x: 12.5, y: 13.5, name: '', type: 'fire' });
   z.npcs.push({ x: 18.3, y: 15, name: '', type: 'travel' });
   // the three starting weapons: taking one decides how you fight

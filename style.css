@@ -132,3 +132,12 @@ h1, h2, h3 { font-family: Georgia, serif; color: #e0b866; font-weight: normal; l
 .equip.doll [data-eq="belt"] { left: 34%; top: 46.2%; } .equip.doll [data-eq="boots"] { left: 34%; top: 82%; }
 .equip.doll [data-eq="gloves"] { left: 1.3%; top: 42.3%; }
 .equip.doll [data-eq="ring1"] { left: 67.3%; top: 39%; } .equip.doll [data-eq="ring2"] { left: 67.3%; top: 55.8%; }
+
+/* pixel art: the world canvas is scaled up without smoothing, text lives on the one above */
+#game { image-rendering: pixelated; }
+#overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+img.px { image-rendering: pixelated; width: 1.5em; height: 1.5em; vertical-align: middle; }
+.cell img.px { width: 78%; height: 78%; }
+.orb, .orb .fill, #dmap i, #minimap { border-radius: 0 !important; }
+.orb { box-shadow: 0 0 0 2px #120c14, inset 0 0 0 1px #120c14; }
+#dmap i img.px { width: 26px; height: 26px; }

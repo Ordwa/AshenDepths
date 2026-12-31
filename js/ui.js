@@ -79,7 +79,7 @@ function panelShell(title, body) {
   $('closeBtn').onclick = leavePanel;
 }
 
-const itemIcon = it => SLOT_ICON[it.slot];
+const itemIcon = it => iconImg(it.slot);
 function equipSlotFor(it) {
   if (WPN.includes(it.slot)) return 'weapon';
   if (it.slot === 'ring') return !G.p.equip.ring1 ? 'ring1' : !G.p.equip.ring2 ? 'ring2' : 'ring1';
@@ -308,16 +308,13 @@ function renderBestiary() {
     <span><b>${p.bestiary[id] ? name : '???'}</b><small>${p.bestiary[id] ? `${note} · sconfitti: ${p.bestiary[id]}` : 'non ancora incontrato'}</small></span></button>`;
   panelShell('Bestiario', `<h3>Creature</h3><div class="beasts">${Object.entries(MONSTERS).map(([id, d]) => entry(id, d.name, MOB_NOTES[id])).join('')}</div>
     <h3>Guardiani</h3><div class="beasts">${Object.entries(BOSSES).map(([id, d]) => entry(id, d.name, THEMES[d.theme].name)).join('')}</div>`);
-  const game = ctx;
   $('panel').querySelectorAll('[data-beast]').forEach(el => {
-    const id = el.dataset.beast, boss = BOSSES[id], d = boss || MONSTERS[id], g = el.querySelector('canvas').getContext('2d');
-    ctx = g;
-    const k = 100 / (d.h * (boss ? 1.45 : 1.3) + 10);
-    g.setTransform(k, 0, 0, k, 64, 118);
-    drawCreature({ type: id, def: d, rank: boss ? 'boss' : 'normal', r: d.r, h: d.h, color: d.color, face: 0, wind: 0, mods: [] }, 0, 0, d.color, 1.2);
-    if (!p.bestiary[id]) { g.globalCompositeOperation = 'source-atop'; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0910'; g.fillRect(0, 0, 128, 128); }
+    const id = el.dataset.beast, boss = BOSSES[id], g = el.querySelector('canvas').getContext('2d');
+    const img = boss ? bossSprite(boss.shape, 0) : mobSprite(id, 0);
+    const k = Math.min(128 / img.width, 128 / img.height), w = img.width * k, h = img.height * k;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(p.bestiary[id] ? img : tinted(img, '#0b0910'), (128 - w) / 2, 128 - h, w, h);
   });
-  ctx = game;
 }
 
 function renderVendor() {
