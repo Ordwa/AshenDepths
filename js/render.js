@@ -333,7 +333,7 @@ function render() {
     // drawn finer than the world around, so they keep their detail at about the same size
     const coins = name === 'coins';
     if (coins) shadow(d.x, d.y, .34);
-    blit(icon(name), sx, sy + 12, { scale: coins ? .65 : .55, lift: coins ? 0 : Math.floor(G.t * 2 + d.x) % 2 ? -1 : 0 });
+    blit(icon(name), sx, sy + 12, { scale: .6, lift: coins ? 0 : Math.floor(G.t * 2 + d.x) % 2 ? -1 : 0 });
     const glint = (G.t * 1.6 + d.x * 7) % 3; // now and then the gold catches the light
     if (coins && glint < .5) { const gx = sx + (glint < .25 ? -8 : 9), gy = sy + 12 - 22; ctx.fillStyle = '#fff8d0'; ctx.fillRect(snap(gx), snap(gy - U), U / 2, U * 2.5); ctx.fillRect(snap(gx - U), snap(gy), U * 2.5, U / 2); }
   }

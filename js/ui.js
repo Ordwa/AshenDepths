@@ -365,7 +365,7 @@ function renderVendor() {
     ${q.state === 'offer' ? '<button id="acceptBtn">Accetta incarico</button>' : q.state === 'done' ? '<button id="deliverBtn">Consegna</button>' : ''}</div>`;
   const buying = () => `<div class="shop">
     ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
-    ${offers.map((o, i) => row(`data-off="${i}"`, '🎁', o[0], o[1])).join('')}</div>`;
+    ${offers.map((o, i) => row(`data-off="${i}"`, iconImg('mystery'), o[0], o[1])).join('')}</div>`;
   const selling = () => `<div class="shop">${p.inv.map((it, i) => it.starter ? '' : `<button class="row" data-sell="${i}"><span>${itemIcon(it)} <span class="r-${it.rarity}">${esc(it.name)}</span></span><b>${sellPrice(it)} ${COIN}</b></button>`).join('') || '<div class="hint">Non hai oggetti da vendere.</div>'}</div>`;
   // the quest tab calls for attention when there is something to take or to hand in
   const mark = q.state === 'offer' || q.state === 'done' ? ' <i class="news">!</i>' : '';
@@ -399,7 +399,7 @@ function renderVendor() {
   root.querySelectorAll('[data-off]').forEach(b => b.onclick = () => {
     const [name, price, slotOf, desc] = offers[+b.dataset.off];
     buySheet({
-      icon: '🎁', name, desc, price, room: bagSize(p) - bagUsed(p),
+      icon: iconImg('mystery'), name, desc, price, room: bagSize(p) - bagUsed(p),
       buy: n => {
         for (let i = 0; i < n; i++) {
           const it = L >= TIERS[5].from && Math.random() < .02 ? makeUnique(L, p.cls) : makeItem({ slot: slotOf(), ilvl: L, rarity: capRarity(Math.random() < .15 ? 'rare' : 'magic', L) });
