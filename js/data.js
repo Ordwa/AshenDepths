@@ -35,10 +35,10 @@ const SKILLS = {
 
 // Consumables: found in the dungeon, used from the inventory. Only those with a price are sold.
 const SUPPLIES = {
-  bandage: { name: 'Benda', icon: '🩹', desc: '+20% vita · ricarica 5s', life: .2, price: 10, weight: 55, cd: 5 },
-  life: { name: 'Ampolla di vita', icon: '❤️', desc: '+50% vita · ricarica 12s', life: .5, price: 35, weight: 22, cd: 12 },
-  mana: { name: 'Ampolla di mana', icon: '💧', desc: '+50% mana · ricarica 12s', mana: .5, price: 30, weight: 21, cd: 12 },
-  elixir: { name: 'Elisir', icon: '🧪', desc: 'Vita e mana al massimo · ricarica 45s', life: 1, mana: 1, price: 250, weight: 2, cd: 45 },
+  bandage: { name: 'Benda', icon: '🩹', desc: '+25 HP · ricarica 5s', life: 25, price: 10, weight: 55, cd: 5 },
+  life: { name: 'Ampolla di vita', icon: '❤️', desc: '+60 HP · ricarica 12s', life: 60, price: 35, weight: 22, cd: 12 },
+  mana: { name: 'Ampolla di mana', icon: '💧', desc: '+50 mana · ricarica 12s', mana: 50, price: 30, weight: 21, cd: 12 },
+  elixir: { name: 'Elisir', icon: '🧪', desc: 'Vita e mana al massimo · ricarica 45s', life: Infinity, mana: Infinity, price: 250, weight: 2, cd: 45 },
   bell: { name: 'Campana della Rinascita', icon: '🔔', desc: "mostri e materiali raccolti ricompaiono in tutto il dungeon. Si usa all'ingresso", gate: 'respawn', price: 150, weight: 0 },
   hourglass: { name: 'Clessidra del Caos', icon: '⏳', desc: "il dungeon viene rigenerato da zero. Si usa all'ingresso", gate: 'rebuild', price: 300, weight: 0 },
   gem: { name: 'Gemma del Portale', icon: '💠', desc: "apre un portale per l'accampamento, si riusa sempre. Si risveglia dopo il primo guardiano e la fine del tutorial", portal: true, unique: true, weight: 0 },

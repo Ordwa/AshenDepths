@@ -236,10 +236,8 @@ function drawFireLight(z) {
 }
 
 function drawSanctuary(n, sx, sy) {
-  // a tiny camp around a praying statue
-  ctx.fillStyle = `rgba(255,230,150,${n.used ? .06 : .16 + .05 * Math.sin(G.t * 3)})`; groundEllipse(n.x, n.y, 2.4); ctx.fill();
-  blit(prop('tent', TENTS['#3f5f78']), sx - 64, sy + 10, { lift: 2 });
-  blit(prop('fire', Math.floor(G.t * 8) % 4), sx + 48, sy + 14, { lift: 3, alpha: n.used ? .45 : 1 });
+  // a lit circle on the floor round the obelisk
+  ctx.fillStyle = `rgba(255,230,150,${n.used ? .06 : .16 + .05 * Math.sin(G.t * 3)})`; groundEllipse(n.x, n.y, 1.8); ctx.fill();
   blit(prop('statue', n.used), sx, sy, { lift: 10 });
 }
 
@@ -253,7 +251,7 @@ function drawNpc(n) {
   if (n.type === 'vendor') blit(prop('merchant', Math.floor(G.t * 3) % 2), sx, sy, { lift: 4 });
   else if (n.type === 'goblin') blit(prop('goblin', Math.floor(G.t * 3) % 2), sx, sy, { lift: 3 });
   else blit(prop('chest', !!n.open), sx, sy, { lift: 3 });
-  if (!n.open) say(n.name, sx, sy - ({ vendor: 90, goblin: 82 }[n.type] || 52), '#e8dcb8');
+  if (!n.open) say(n.name, sx, sy - ({ vendor: 90, goblin: 52 }[n.type] || 52), '#e8dcb8');
 }
 
 function drawPortal(o) {

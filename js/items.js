@@ -190,8 +190,8 @@ function useSupply(kind) {
   if (wait > 0 && !G.god) { log(`${s.name}: ancora ${Math.ceil(wait)}s.`); return false; }
   p.cds['use:' + kind] = s.cd || 0;
   p.supplies[kind]--;
-  p.life = Math.min(st.maxLife, p.life + st.maxLife * (s.life || 0) * (debuff() === 'blood' ? .6 : 1));
-  p.mana = Math.min(st.maxMana, p.mana + st.maxMana * (s.mana || 0));
+  p.life = Math.min(st.maxLife, p.life + (s.life === Infinity ? st.maxLife : s.life || 0) * (debuff() === 'blood' ? .6 : 1));
+  p.mana = Math.min(st.maxMana, p.mana + (s.mana || 0));
   sfx('potion');
   tutorialDid('supply');
   save();
