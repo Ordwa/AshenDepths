@@ -12,7 +12,7 @@ const RELICS = {
   ignar:      { name: 'Cuore Ardente', slot: 'ring', desc: "l'attacco secondario costa il 60% di mana in meno", flavor: '"Batte ancora."' },
   stormeye:   { name: 'Stivali della Tempesta', slot: 'boots', desc: 'ogni schivata scaglia un fulmine sul nemico più vicino', flavor: '"Corri, e il cielo ti segue."' },
 };
-const RELIC_CHANCE = .4, RELIC_PITY = 3; // at the latest on the third victory over the same guardian
+const RELIC_CHANCE = .05; // from the second victory over that guardian, never on the first
 const RELIC_FROM = 12; // no unique before this floor
 
 const hasRelic = (id, p = G.p) => !!p && !!p.equip && Object.values(p.equip).some(it => it && it.relic === id);
@@ -33,9 +33,8 @@ function ownsRelic(id) {
 function dropRelic(m) {
   const p = G.self, id = m.def.id;
   if (!RELICS[id] || G.zone.level < RELIC_FROM || ownsRelic(id)) return;
-  const misses = p.relicMiss[id] || 0;
-  if (misses < RELIC_PITY - 1 && Math.random() >= RELIC_CHANCE) { p.relicMiss[id] = misses + 1; return; }
-  delete p.relicMiss[id];
+  // the victory just won is already counted
+  if ((p.bestiary[id] || 0) < 2 || Math.random() >= RELIC_CHANCE) return;
   G.zone.drops.push({ type: 'item', item: makeRelic(id, G.zone.level), x: m.x, y: m.y, from: { x: m.x, y: m.y }, born: G.t, uid: newUid() });
   log(`${m.def.name} lascia il suo cimelio: ${RELICS[id].name}!`, 'r-unique');
   sfx('rare');

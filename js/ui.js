@@ -524,7 +524,7 @@ function renderVendor() {
       icon: iconImg('mystery'), name, desc, price, room: bagSize(p) - bagUsed(p),
       buy: n => {
         for (let i = 0; i < n; i++) {
-          const it = L >= TIERS[5].from && Math.random() < .02 ? makeUnique(L, p.cls) : makeItem({ slot: slotOf(), ilvl: L, rarity: capRarity(Math.random() < .15 ? 'rare' : 'magic', L) });
+          const it = makeItem({ slot: slotOf(), ilvl: L, rarity: capRarity(Math.random() < .15 ? 'rare' : 'magic', L) });
           p.inv.push(it); log(`Ottieni: ${it.name}`, 'r-' + it.rarity);
         }
       },

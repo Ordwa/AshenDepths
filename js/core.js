@@ -88,7 +88,7 @@ function newPlayer() {
   return {
     cls: 'none', gold: 0, zoneIdx: 0, deaths: 0, kills: 0, atCamp: false, world: null, quest: null, bestiary: {}, biomes: {}, craft: null, sold: [],
     equip: {}, inv: [], tutorial: null,
-    supplies: { life: 1 }, map: {}, relicMiss: {}, life: 1, mana: 1, es: 0,
+    supplies: { life: 1 }, map: {}, life: 1, mana: 1, es: 0,
     x: 0, y: 0, r: .35, face: 0, act: null, cds: {}, roll: null, rollCd: 0, buff: 0, hurtT: 0, stun: 0, chill: 0, inv_t: 0,
   };
 }
@@ -177,7 +177,7 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft', 'sold', 'relicMiss', 'tutorial', 'life', 'mana'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft', 'sold', 'tutorial', 'life', 'mana'];
 function save() {
   const p = G.self;
   if (!p || G.remote) return;

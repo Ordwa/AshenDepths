@@ -10,7 +10,7 @@ Gli oggetti lasciati a terra restano per 3 minuti dopo che lasci la mappa.
 Alla Pietra del Viaggio uno apre il suo mondo e legge il codice di 6 caratteri, l'altro entra con il proprio personaggio. Mostri, bottino, portali e deposito sono quelli di chi ospita; l'ospite non usa gemma, campana e clessidra. Il nome del personaggio si sceglie quando crei il salvataggio e si cambia dalla Pietra del Viaggio o da Impostazioni > Gioco. Su iPhone serve Safari. Usa la libreria [PeerJS](https://peerjs.com) (MIT, in `vendor/`).
 
 ## Cimeli
-Dal piano 12 ogni guardiano può lasciare un suo oggetto unico (40%, garantito alla terza vittoria) con un potere che cambia il combattimento; vedi `js/relics.js`.
+Dal piano 12 ogni guardiano può lasciare il suo cimelio (5% a vittoria, mai alla prima) con un potere che cambia il combattimento; vedi `js/relics.js`.
 
 ## In orizzontale e col controller
 La configurazione del controller si fa da Impostazioni (o tenendo premuto Menu per 5 secondi), va confermata e si annulla con "Controller predefinito".

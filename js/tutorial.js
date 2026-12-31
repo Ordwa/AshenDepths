@@ -60,7 +60,7 @@ const LATER = [
   { id: 'gem', title: 'La Gemma del Portale', ready: () => camped() && !!G.p.supplies.gem, read: true, text: () => `${btn('select')}<br>Finito il tutorial, nel dungeon apre un portale verso il campo: poi torni dov'eri.` },
   { id: 'stash', title: 'Il deposito', ready: camped, done: () => openPanel === 'stash', text: () => `${btn('a')}<br>Apri il <b>deposito</b>, accanto a Mirel: ciò che lasci lì è al sicuro.` },
   { id: 'travel', title: 'La Pietra del Viaggio', ready: camped, read: true, text: () => 'La pietra in alto ti fa giocare nel mondo di un amico, o lui nel tuo.' },
-  { id: 'end', title: 'Tutorial finito!', ready: camped, read: true, text: () => 'La grotta porta giù: dal piano 4 i biomi cambiano; dal piano 12 i guardiani lasciano oggetti unici. Morendo non perdi nulla.' },
+  { id: 'end', title: 'Tutorial finito!', ready: camped, read: true, text: () => 'La grotta porta giù: dal piano 4 i biomi cambiano; dal piano 12 i guardiani, di rado, lasciano un cimelio. Morendo non perdi nulla.' },
 ];
 // The flask comes before anything else, the guardian included.
 const flaskOnFloor = () => G.zone.drops.some(d => d.kind === 'life');

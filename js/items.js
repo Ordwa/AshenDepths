@@ -10,7 +10,7 @@ const TIERS = [
   { id: 'rare', label: 'Raro', from: 7, chance: .08, mods: [2, 3], price: 18 },
   { id: 'epic', label: 'Epico', from: 13, chance: .03, mods: [3, 4], price: 30 },
   { id: 'legendary', label: 'Leggendario', from: 19, chance: .012, mods: [5, 6], price: 45 },
-  { id: 'unique', label: 'Unico', from: 25, chance: .004, mods: [0, 0], price: 60 },
+  { id: 'unique', label: 'Unico', from: 19, chance: .012, mods: [0, 0], price: 45 }, // as common as a legendary
 ];
 const tierOf = id => TIERS.findIndex(t => t.id === id);
 // no better than what the floor allows
@@ -82,6 +82,8 @@ function giveActive(it, cls) {
   return it;
 }
 
+// their bonuses are this share of what is written in data.js; drawbacks stay whole
+const UNIQUE_POWER = .65;
 // `pool`: only these kinds of item (null if there is no unique among them)
 function makeUnique(ilvl, cls, pool) {
   const list = UNIQUES.filter(u => pool ? pool.includes(u.slot) : !WPN.includes(u.slot) || !CLASSES[cls].weapon || u.slot === CLASSES[cls].weapon);
@@ -93,7 +95,10 @@ function makeUnique(ilvl, cls, pool) {
   it.name = u.n;
   it.flavor = u.flavor;
   const k = 1 + (ilvl - 1) * .05;
-  for (const s in u.mods) it.mods[s] = ['life', 'es', 'armour', 'addFire', 'lifeRegen'].includes(s) ? Math.round(u.mods[s] * k) : u.mods[s];
+  for (const s in u.mods) {
+    const v = u.mods[s] > 0 ? u.mods[s] * UNIQUE_POWER : u.mods[s];
+    it.mods[s] = Math.round(['life', 'es', 'armour', 'addFire', 'lifeRegen'].includes(s) ? v * k : v);
+  }
   return it;
 }
 
@@ -217,7 +222,7 @@ function dropLoot(x, y, ilvl, kind, type) {
   for (let i = 0; i < n; i++) {
     let it = randomDrop(ilvl, boss ? 250 : rare ? 80 : chest ? 30 : magic ? 20 : 0, !boss && !chest ? MONSTER_LOOT[type] : null);
     // a guardian's first item is as good as the depth allows, up to blue (rarely a unique)
-    if (boss && i === 0 && tierOf(it.rarity) < tierOf('rare')) it = ilvl >= TIERS[5].from && Math.random() < .25 ? makeUnique(ilvl, p.cls) : makeItem({ slot: it.slot, ilvl, rarity: capRarity('rare', ilvl) });
+    if (boss && i === 0 && tierOf(it.rarity) < tierOf('rare')) it = makeItem({ slot: it.slot, ilvl, rarity: capRarity('rare', ilvl) });
     put({ type: 'item', item: it });
     if (tierOf(it.rarity) >= tierOf('rare')) sfx('rare');
   }
