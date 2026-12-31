@@ -27,7 +27,7 @@ function hitMob(m, info, scale = 1) {
   }
   const crit = Math.random() < info.crit;
   let k = scale * (G.god && !G.remote ? 2 : 1) * (crit ? info.critMult : 1) * rand(.85, 1.15) * (m.shock > 0 ? 1.25 : 1) * (!G.remote && debuff() === 'bones' ? .8 : 1);
-  if (hosting() && otherIn(G.zone) && zoneKey(G.zone) === zoneKey(G.zone) && bothHere()) k /= 1.6; // two against one monster: it lasts longer
+  if (hosting()) k /= 1 + .6 * (playersOn(G.zone) - 1); // several against one monster: it lasts longer
   if (m.mods.includes('armored')) k *= .65;
   const d = info.dmg;
   let total = 0;
@@ -54,8 +54,6 @@ function hitMob(m, info, scale = 1) {
   if (m.hp <= 0) killMob(m);
 }
 
-// host and guest on the same floor
-const bothHere = () => hosting() && NET.other && G.zone && NET.other.at === zoneKey(G.zone) && (G.remote ? G.zone !== NET.remote : true);
 function killMob(m) {
   const p = G.self, z = G.zone;
   m.hp = 0;
@@ -69,7 +67,7 @@ function killMob(m) {
     p.life = Math.min(p.stats.maxLife, p.life + (p.stats.lifeOnKill || 0));
     questEvent('kill', m);
   }
-  if (hosting() && NET.other && NET.other.at === zoneKey(z)) netSend({ t: 'kill', type: m.type, rank: m.rank, boss: m.def.id, x: m.x, y: m.y });
+  if (hosting()) sendToMap(z, { t: 'kill', type: m.type, rank: m.rank, boss: m.def.id, x: m.x, y: m.y });
   if (m.rank !== 'boss') { sfx('kill'); ring(m.x, m.y, m.r + .5, m.color, .22); }
   burst(m.x, m.y, m.color, m.rank === 'boss' ? 60 : 10);
   dropLoot(m.x, m.y, z.level, m.rank, m.type);
@@ -90,7 +88,7 @@ function killMob(m) {
 // ---------- Danno al giocatore ----------
 function hurtPlayer(amount, elem = 'phys', isAttack = false, source = null) {
   const p = G.p, st = p.stats;
-  if (p.remote) { if (!p.down) netSend({ t: 'hurt', amount, elem, isAttack }); return; } // the guest takes it on their phone
+  if (p.remote) { if (!p.down) sendTo(p.id, { t: 'hurt', amount, elem, isAttack }); return; } // the guest takes it on their phone
   if (G.god || p.inv_t > 0 || G.mode !== 'play') return;
   if (isAttack) {
     const ev = st.evasion / (st.evasion + 120 + 20 * G.zone.level);
@@ -284,16 +282,15 @@ function updateHazards(dt) {
 }
 
 // ---------- IA ----------
-const guestHere = () => hosting() && !!NET.other && NET.other.at === zoneKey(G.zone);
 function enemyShot(m, ang, speed, dmg, elem, life = 2.2) {
   const shot = { enemy: true, x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, dmg, elem, r: .22, life, color: elem === 'phys' ? '#e8dcc0' : ELEM_COLOR[elem] };
   G.zone.shots.push({ ...shot });
-  if (guestHere()) netSend({ t: 'shot', at: zoneKey(G.zone), shot });
+  if (hosting()) sendToMap(G.zone, { t: 'shot', at: zoneKey(G.zone), shot });
 }
 function danger(x, y, r, delay, dmg, elem, extra = {}) {
   const area = { x, y, r, delay, t: delay, dmg, elem, enemy: true, ...extra };
   G.zone.hazards.push({ ...area });
-  if (guestHere()) netSend({ t: 'danger', at: zoneKey(G.zone), area });
+  if (hosting()) sendToMap(G.zone, { t: 'danger', at: zoneKey(G.zone), area });
 }
 const meleeElem = m => m.mods.includes('burning') ? 'fire' : m.mods.includes('freezing') ? 'cold' : m.mods.includes('shocking') ? 'light' : null;
 
@@ -399,23 +396,28 @@ function bossAI(m, dt, d) {
 // With both players on the host's own floor each monster goes for the nearer one.
 function updateMobs(dt) {
   const z = G.zone, self = G.p;
-  const other = !G.remote && hosting() && NET.other && NET.other.at === zoneKey(z) && !NET.other.down ? NET.other : null;
-  let flowOther = null;
-  if (other) {
-    const flow = z.flow;
-    flowOther = z.flowOther || (z.flowOther = new Int16Array(flow.length));
-    if (z.otherT === undefined || G.t - z.otherT > .3) { z.otherT = G.t; z.flow = flowOther; G.p = other; updateFlow(); G.p = self; z.flow = flow; }
-    other.x = other.tx; other.y = other.ty;
+  // on the host, monsters go after whoever is nearest among all who are on their floor
+  const others = hosting() ? matesIn(z).filter(o => o !== self && !o.down) : [];
+  const flows = others.length ? z.flows || (z.flows = new Map()) : null;
+  if (others.length) {
+    const flow = z.flow, stale = z.otherT === undefined || G.t - z.otherT > .3;
+    if (stale) z.otherT = G.t;
+    for (const o of others) {
+      o.x = o.tx; o.y = o.ty;
+      if (!stale && flows.has(o.id)) continue;
+      if (!flows.has(o.id)) flows.set(o.id, new Int16Array(flow.length));
+      z.flow = flows.get(o.id); G.p = o; updateFlow(); G.p = self; z.flow = flow;
+    }
   }
+  const up = p => p.remote ? !p.down : p.life > 0;
   for (const m of z.mobs) {
     if (m.hp <= 0) continue;
-    if (other) {
-      const near = self.life > 0 && dist(m, self) <= dist(m, other) ? self : other;
-      G.p = near;
-      const flow = z.flow;
-      if (near === other) z.flow = flowOther;
-      try { updateMob(m, dt, near, z); } finally { z.flow = flow; G.p = self; }
-    } else updateMob(m, dt, self, z);
+    let near = self;
+    for (const o of others) if (!up(near) || dist(m, o) < dist(m, near)) near = o;
+    if (near === self) { updateMob(m, dt, self, z); continue; }
+    const flow = z.flow;
+    G.p = near; z.flow = flows.get(near.id);
+    try { updateMob(m, dt, near, z); } finally { z.flow = flow; G.p = self; }
   }
   separateMobs(z);
 }

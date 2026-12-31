@@ -113,7 +113,7 @@ function usePortal(o) {
     return enterFloor(back.idx, back);
   }
   // the main entrance always starts from floor 1
-  enterFloor(o.to === 'entrance' ? 0 : z.idx + 1);
+  enterFloor(o.to === 'entrance' ? o.join ?? 0 : z.idx + 1);
 }
 const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p) < 1.8).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
 function interact() {
@@ -141,9 +141,7 @@ function interact() {
   if (door) return openDoor(door);
   const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && dist(o, p) < 1.8);
   if (gate) {
-    // going down (or back down) has its little scene; a locked entrance just says why
-    if ((gate.to === 'next' || gate.to === 'up' || gate.to === 'entrance' || gate.to === 'return') && p.equip.weapon) return startDescent(gate);
-    return usePortal(gate);
+    return travelTogether(gate); // going down has its little scene; a group goes together
   }
   const d = z.drops.filter(d => dist(d, p) < 2.5 && (d.type === 'item' || d.dropped)).sort((a, b) => dist(a, p) - dist(b, p))[0];
   if (d) takeDrop(d);
@@ -262,7 +260,7 @@ function update(dt) {
   z.texts.forEach(t => t.t -= dt);
   z.texts = z.texts.filter(t => t.t > 0);
   // gold is picked up by walking over it
-  for (const d of [...z.drops]) if (d.type !== 'item' && !d.dropped && dist(d, p) < 1.1 && G.t - d.born > .4) takeDrop(d);
+  for (const d of [...z.drops]) if (d.type !== 'item' && !d.dropped && !goldTaken(d) && dist(d, p) < 1.1 && G.t - d.born > .4) takeDrop(d);
 }
 
 let last = performance.now(), hudT = 0, saveT = 0;

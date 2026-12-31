@@ -233,6 +233,14 @@ function dropSupply(kind) {
 
 function takeDrop(d, given = false) {
   const p = G.p, z = G.zone;
+  // in company, a pile of gold is taken by each for themselves and stays for the others
+  if (d.type === 'gold' && connected()) {
+    if (goldTaken(d)) return;
+    NET.myGold.add(d.uid);
+    p.gold += d.amount; sfx('coin'); floatText(p.x, p.y, `+${d.amount}`, '#ffd76a');
+    updateHud(); save();
+    return;
+  }
   // a guest asks the host first: whoever asks first gets it
   if (NET.home && !given) {
     if (!d.asked || G.t - d.asked > 2) { d.asked = G.t; netSend({ t: 'take', uid: d.uid }); }

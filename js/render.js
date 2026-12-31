@@ -343,7 +343,7 @@ function render() {
     }
   }
   for (const d of z.drops) {
-    if (!explored(z, d)) continue;
+    if (!explored(z, d) || goldTaken(d)) continue;
     const [sx, sy] = scr(d.x, d.y);
     const name = d.type === 'supply' ? d.kind : d.type === 'gold' ? 'coins' : d.item.slot === 'ring' ? 'ring' : artKey(d.item);
     if (d.type === 'item') { ctx.fillStyle = RARITY_COLOR[d.item.rarity]; ctx.globalAlpha = .3; groundEllipse(d.x, d.y, .45); ctx.fill(); ctx.globalAlpha = 1; }
@@ -375,14 +375,14 @@ function render() {
     }
     ctx.globalAlpha = fade; drawPlayer(); ctx.restore(); ctx.globalAlpha = 1;
   } });
-  // the other player, when in the same map
-  const other = otherIn(z) && !NET.other.down ? NET.other : null;
-  if (other) {
+  // the other players, when in the same map
+  for (const other of matesIn(z)) {
+    if (other.down) continue;
     other.x += (other.tx - other.x) * .3; other.y += (other.ty - other.y) * .3;
     solids.push({ d: other.x + other.y, f: () => {
       drawPlayer(other);
       const [ox, oy] = scr(other.x, other.y);
-      say(NET.role === 'host' ? 'Ospite' : 'Viandante', ox, oy - 58, '#9fe8ff');
+      say(mateName(other.id), ox, oy - 58 - other.id * 3, ['#ffe2a8', '#9fe8ff', '#c8ff9a'][other.id] || '#9fe8ff');
     } });
   }
   solids.sort((a, b) => a.d - b.d).forEach(s => s.f());
@@ -631,6 +631,6 @@ function drawMinimap(canvas = mm, big = false) {
   const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', travel: 'travel', statue: 'statue' };
   z.npcs.forEach(n => { if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type], null, .9); });
   z.mobs.forEach(m => { if (seen(m) && m.rank === 'boss') mark(m, 'boss', null, 1.25); });
-  if (otherIn(z)) mark(NET.other, 'hero', '#9fe8ff', .9, heading(NET.other.face));
+  for (const o of matesIn(z)) mark(o, 'hero', ['#ffd24a', '#9fe8ff', '#c8ff9a'][o.id] || '#9fe8ff', .9, heading(o.face));
   mark(p, 'hero', '#fff', .9, heading(p.face));
 }

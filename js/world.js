@@ -63,7 +63,7 @@ const zoneKey = z => z.town ? 'town' : z.idx;
 // called while in a map and when leaving it, so the countdown starts from the last time you were there
 function keepGround(z) {
   const ground = G.p.world.ground, until = Date.now() + GROUND_LIFE;
-  if (z.drops.length) ground[zoneKey(z)] = { until, drops: z.drops.map(({ born, refused, ...d }) => d) };
+  if (z.drops.length) ground[zoneKey(z)] = { until, drops: z.drops.filter(d => connected() || !goldTaken(d)).map(({ born, refused, ...d }) => d) };
   else delete ground[zoneKey(z)];
 }
 // ---------- Where you have been ----------
