@@ -295,6 +295,6 @@ function showOptions() {
 }
 function unpause() { G.paused = false; screen(''); }
 function showDeath() {
-  screen(`<h1 style="color:#c33">SEI CADUTO</h1><p>Non perdi nulla, ma la discesa riparte dal primo piano.</p><button id="respawn">Torna all'accampamento</button>`);
+  screen(`<h1 style="color:#c33">SEI CADUTO</h1><button id="respawn">Torna all'accampamento</button>`);
   $('respawn').onclick = () => { screen(''); G.mode = 'play'; enterTown(); };
 }
