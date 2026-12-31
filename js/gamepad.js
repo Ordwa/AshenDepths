@@ -34,10 +34,6 @@ const DIR_VECTORS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const PAD_DEFAULTS = {
   'b:0': 'b', 'b:1': 'a', 'b:2': 'y', 'b:3': 'x', 'b:4': 'select', 'b:8': 'menu', 'b:9': 'start', 'b:12': 'up', 'b:13': 'down', 'b:14': 'left', 'b:15': 'right',
   'a:0-': 'left', 'a:0+': 'right', 'a:1-': 'up', 'a:1+': 'down', 'k:ArrowUp': 'up', 'k:ArrowDown': 'down', 'k:ArrowLeft': 'left', 'k:ArrowRight': 'right',
-  // computer keyboard, by position of the key
-  'k:KeyW': 'up', 'k:KeyS': 'down', 'k:KeyA': 'left', 'k:KeyD': 'right',
-  'k:Enter': 'a', 'k:KeyE': 'a', 'k:NumpadEnter': 'a', 'k:Space': 'b', 'k:ShiftRight': 'back', 'k:Backspace': 'back', 'k:KeyR': 'x', 'k:ControlRight': 'y', 'k:KeyQ': 'y',
-  'k:Escape': 'menu', 'k:Tab': 'menu', 'k:KeyI': 'start', 'k:KeyT': 'select',
 };
 
 let padMap = null;
@@ -47,8 +43,47 @@ let setup = null, padSteering = false, menuSince = 0;
 const lastSignals = [];
 
 const gamepads = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected);
-// (a key signal carries code, key and number: the defaults only need the code)
-const actionOf = signal => (padMap && padMap[signal]) || PAD_DEFAULTS[signal] || PAD_DEFAULTS[signal.split('|')[0]];
+// ---------- Computer keyboard ----------
+// One key for every control of the console, changeable in the settings. Keys are told apart by
+// position (e.code), so the layout of the keyboard does not matter; the label is what is printed.
+const KEYS_KEY = 'ashenDepths.keys';
+const KEY_ACTIONS = [['up', 'Su', 'KeyW', 'W'], ['down', 'Giù', 'KeyS', 'S'], ['left', 'Sinistra', 'KeyA', 'A'], ['right', 'Destra', 'KeyD', 'D'],
+  ['a', 'Attacco / parla (A)', 'Enter', 'Invio'], ['b', 'Schiva e corsa (B)', 'Space', 'Spazio'], ['x', 'Attacco secondario (X)', 'KeyR', 'R'], ['y', 'Quick slot (Y)', 'Backslash', 'Ù'],
+  ['start', 'Inventario', 'KeyI', 'I'], ['select', 'Portale', 'KeyT', 'T'], ['menu', 'Menu', 'Escape', 'Esc'], ['back', 'Indietro', 'ShiftRight', 'Shift dx']];
+// always there as well, whatever has been chosen
+const EXTRA_KEYS = { NumpadEnter: 'a', Tab: 'menu', Backspace: 'back' };
+const defaultKeys = () => Object.fromEntries(KEY_ACTIONS.map(([action, , code, label]) => [action, { code, label }]));
+let keyBinds = defaultKeys();
+try { Object.assign(keyBinds, JSON.parse(localStorage.getItem(KEYS_KEY))); } catch (e) { /* not available */ }
+let rebinding = null; // { action, done } while waiting for the new key
+
+function saveKeys() { try { localStorage.setItem(KEYS_KEY, JSON.stringify(keyBinds)); } catch (e) { /* not available */ } }
+function resetKeys() { keyBinds = defaultKeys(); saveKeys(); }
+function rebind(e) {
+  const { action, done } = rebinding;
+  if (/^(Control|Alt|Meta|OS)|^F\d+$/.test(e.code) || !e.code) return log('Questo tasto serve al browser: scegline un altro.', 'down');
+  rebinding = null;
+  if (e.code !== 'Escape' || action === 'menu') {
+    const label = e.code === 'Space' ? 'Spazio' : e.code === 'Enter' ? 'Invio' : e.code === 'Escape' ? 'Esc' : e.code.startsWith('Shift') ? (e.code === 'ShiftRight' ? 'Shift dx' : 'Shift sx')
+      : e.code.startsWith('Arrow') ? { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }[e.code] : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+    // a key does one thing: whoever had it takes the old one
+    const other = Object.keys(keyBinds).find(k => k !== action && keyBinds[k].code === e.code);
+    if (other) keyBinds[other] = keyBinds[action];
+    keyBinds[action] = { code: e.code, label };
+    saveKeys();
+  }
+  done();
+}
+
+// (a key signal carries code, key and number)
+function actionOf(signal) {
+  if (padMap && padMap[signal]) return padMap[signal];
+  if (signal.startsWith('k:')) {
+    const code = signal.slice(2).split('|')[0], own = Object.keys(keyBinds).find(k => keyBinds[k].code === code);
+    if (own || EXTRA_KEYS[code]) return own || EXTRA_KEYS[code];
+  }
+  return PAD_DEFAULTS[signal] || PAD_DEFAULTS[signal.split('|')[0]];
+}
 function resetPad() {
   padMap = null;
   try { localStorage.removeItem(PAD_KEY); } catch (e) { /* not available */ }
@@ -83,9 +118,8 @@ window.addEventListener('keydown', e => {
   if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
   const signal = keySignal(e);
   // browser shortcuts (reload, zoom, developer tools) stay with the browser
-  // right Ctrl is a game key: while it is held the other keys still play
-  const ownCtrl = e.code === 'ControlRight' || heldKeys.has('ControlRight');
-  if ((e.ctrlKey && !ownCtrl) || e.metaKey || e.altKey || (!setup && !actionOf(signal) && /^F\d+$/.test(e.code))) return;
+  if (rebinding) { e.preventDefault(); if (!e.repeat) rebind(e); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || (!setup && !actionOf(signal) && /^F\d+$/.test(e.code))) return;
   e.preventDefault();
   if (!e.repeat) { heldKeys.set(e.code || signal, signal); inputDown(signal); }
 });
@@ -213,45 +247,5 @@ function drawSetup() {
     <p class="skip">${action === 'menu' ? '' : '⏱ ' + left}</p><p class="seen">${lastSignals.join('  ')}</p></div>`;
 }
 
-// ---------- Mouse ----------
-// With a mouse the screen can be clicked: left button attacks or talks, right button is the
-// secondary attack, both aimed at the pointer. In menus, right click is the quick action.
-const mouse = { x: 0, y: 0, held: new Set() };
-
-function mouseAim() {
-  if (!mouse.held.size) return null;
-  const r = $('game').getBoundingClientRect();
-  // the pointer is usually on a monster's body, a bit above the floor it stands on
-  const u = (mouse.x - r.left) / ZOOM - camX, v = (mouse.y - r.top) / ZOOM - camY + 14;
-  return { x: (u / (TW / 2) + v / (TH / 2)) / 2, y: (v / (TH / 2) - u / (TW / 2)) / 2 };
-}
-
-const usingMouse = e => { if (e.pointerType) document.body.classList.toggle('mouse', e.pointerType === 'mouse'); };
-window.addEventListener('pointermove', e => { usingMouse(e); mouse.x = e.clientX; mouse.y = e.clientY; }, true);
-window.addEventListener('pointerdown', usingMouse, true);
-const MOUSE_ACTIONS = { 0: 'a', 2: 'x' };
-window.addEventListener('mousedown', e => {
-  if (!document.body.classList.contains('mouse') || e.target.closest('#console, #padsetup')) return;
-  mouse.x = e.clientX; mouse.y = e.clientY;
-  unlockAudio();
-  const action = MOUSE_ACTIONS[e.button];
-  if (navLayer) { const item = e.target.closest('button, .cell, .class'); if (item && navLayer.el.contains(item)) setFocus(item); return; }
-  if (!action || !playing() || e.target.closest('button, .cell')) return;
-  e.preventDefault();
-  mouse.held.add(action);
-  ACTIONS[action][0]();
-});
-const mouseRelease = action => { if (mouse.held.delete(action)) ACTIONS[action][1](); };
-window.addEventListener('mouseup', e => mouseRelease(MOUSE_ACTIONS[e.button]));
-window.addEventListener('blur', () => { mouseRelease('a'); mouseRelease('x'); });
-window.addEventListener('contextmenu', e => {
-  if (!document.body.classList.contains('mouse')) return;
-  e.preventDefault();
-  const item = navLayer && e.target.closest('button, .cell');
-  if (item && item.quick) { setFocus(item); item.quick(); }
-});
-
-// The browser will not let a page stop Ctrl+W (right Ctrl + walking up): at least it asks first.
-window.addEventListener('beforeunload', e => { if (heldKeys.has('ControlRight')) { e.preventDefault(); e.returnValue = ''; } });
 // Back (menus only): leaves a screen like B, without ever dodging.
 ACTIONS.back = [() => { if (navLayer) navBack(); }, () => {}];

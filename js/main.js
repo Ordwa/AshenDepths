@@ -9,7 +9,7 @@ function startGame(cont) {
   G.p = G.self = p;
   G.zone = null; // nothing from the previous game carries over
   // the floors changed since this save was made: what was done on them starts over
-  if (cont && p.world && p.world.layout !== WORLD_LAYOUT) { Object.assign(p.world, { layout: WORLD_LAYOUT, dead: {}, chests: {}, prayed: {}, seen: {}, ground: {}, portal: null }); p.atCamp = true; p.pos = null; p.zoneIdx = 0; }
+  if (cont && p.world && p.world.layout !== WORLD_LAYOUT) { Object.assign(p.world, { layout: WORLD_LAYOUT, dead: {}, chests: {}, prayed: {}, seen: {}, ground: {}, stairs: {}, portal: null }); p.atCamp = true; p.pos = null; p.zoneIdx = 0; }
   p.world = Object.assign(newWorld(), p.world);
   p.quest = p.quest || newQuestState(0);
   p.taken = chestMemory(p);
@@ -240,7 +240,7 @@ function update(dt) {
   }
   // skill: le più specifiche hanno priorità sull'attacco base
   if (!p.act && !p.roll && !z.town) {
-    const target = mouseAim() || autoAim();
+    const target = autoAim();
     // mapped arrows first, then the secondary attack, then the primary one
     const quick = slotHeld && p.map.y && p.map.y.skill && useAbility(p.map.y.skill, target);
     if (!quick) for (const i of [1, 0]) if (btnHeld[i] && useSkill(i, target)) break;

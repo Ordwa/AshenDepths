@@ -45,4 +45,4 @@ Levetta per muoverti e per scorrere i menu. **A** attacca / raccoglie / parla, *
 Il salvataggio è legato al browser: cancellando i dati di navigazione si perde il personaggio.
 
 ## Al computer
-Movimento con WASD o frecce. Clic sinistro attacca o parla, clic destro attacco secondario (si mira col cursore). Invio interagisce, Spazio schiva (tenuto: corsa), Ctrl destro usa il quick slot, Shift destro torna indietro, R secondario, I inventario, T portale, Esc o Tab menu. Nei menu si clicca; clic destro fa l'azione rapida.
+Solo tastiera (i tasti si cambiano in Impostazioni > Comandi): WASD o frecce per muoversi, Invio attacca o parla, Spazio schiva (tenuto: corsa), R attacco secondario, ù quick slot, I inventario, T portale, Esc o Tab menu, Shift destro indietro.

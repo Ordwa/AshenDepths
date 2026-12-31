@@ -144,7 +144,7 @@ function renderInventory() {
   for (let i = 0; i < Math.max(p.inv.length, bagSize(p) - supplies.length); i++) grid += cell(p.inv[i], `data-i="${i}"`);
   panelShell(`Inventario <span class="money">${p.gold} ${COIN}</span>`, `<div class="cols">
     <div><div class="equip doll">${DOLL}${equip}</div></div>
-    <div><div class="hint">Borsa ${bagUsed(p)}/${bagSize(p)} · ${onDesk() ? 'clic destro: usa o equipaggia · clic: dettagli' : 'X: usa o equipaggia · A: dettagli'}</div><div class="grid">${grid}</div></div>
+    <div><div class="hint">Borsa ${bagUsed(p)}/${bagSize(p)} · ${keyName('x', 'X')}: usa o equipaggia · ${keyName('a', 'A')}: dettagli</div><div class="grid">${grid}</div></div>
   </div>`);
 
   // A opens the card, Z acts at once: use a consumable, wear or take off an item
@@ -262,7 +262,7 @@ function renderStash() {
     }
     return html;
   };
-  panelShell('Deposito', `<div class="hint">${onDesk() ? 'Clic destro: sposta al volo · clic: dettagli' : 'X: sposta al volo · A: dettagli'}</div><div class="two">
+  panelShell('Deposito', `<div class="hint">${keyName('x', 'X')}: sposta al volo · ${keyName('a', 'A')}: dettagli</div><div class="two">
     <div><h3>Deposito ${w.stash.length + stacksIn(w.stashSupplies)}/${stashSize()}</h3><div class="grid">${cells(w.stash, w.stashSupplies, 'box', stashSize())}</div></div>
     <div><h3>Borsa ${bagUsed(p)}/${bagSize(p)}</h3><div class="grid">${cells(p.inv, p.supplies, 'bag', bagSize(p))}</div></div></div>`);
   const boxFull = () => w.stash.length + stacksIn(w.stashSupplies) >= stashSize();
@@ -417,7 +417,7 @@ function buySheet({ icon, name, desc, price, room, buy }) {
   const why = room < 1 ? 'Borsa piena.' : p.gold < price ? 'Non hai abbastanza monete.' : '';
   openSheet(`<div class="tip"><div class="name">${icon} ${name}</div><div class="sub">${desc}</div></div>
     ${max ? `<div class="qty"><button id="lessBtn">−</button><button id="qtyBtn"></button><button id="moreBtn">+</button></div>
-    <div class="hint">Massimo ${max} · ${onDesk() ? 'A o D per cambiare' : 'levetta a destra o sinistra per cambiare'}</div>` : `<div class="down">${why}</div>`}
+    <div class="hint">Massimo ${max} · ${onDesk() ? `${keyName('left')} o ${keyName('right')} per cambiare` : 'levetta a destra o sinistra per cambiare'}</div>` : `<div class="down">${why}</div>`}
     <div class="acts">${max ? '<button data-a="buy" id="buyBtn"></button>' : ''}<button data-a="x">Annulla</button></div>`, data => {
     if (data.a !== 'buy' || n < 1 || p.gold < n * price) return;
     p.gold -= n * price; buy(n); sfx('coin'); save(); renderPanel();
@@ -547,10 +547,9 @@ function settingsPage() {
   if (settingsTab === 'game') return Object.entries(OPTION_LABELS).map(([k, label]) => settingRow(`data-opt="${k}"`, label, OPTIONS[k] ? 'sì' : 'no')).join('')
     + settingRow('id="godBtn"', 'God Mode', G.god ? 'sì' : 'no');
   if (settingsTab === 'save') return '<button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>';
-  const keys = onDesk() ? [['Muoversi', 'WASD · frecce'], ['Attacco / parla', 'clic sinistro · Invio'], ['Attacco secondario', 'clic destro · R'], ['Schiva e corsa', 'Spazio'],
-    ['Quick slot', 'Ctrl destro'], ['Indietro', 'Shift destro'], ['Inventario', 'I'], ['Portale', 'T'], ['Menu', 'Esc · Tab']] : [];
-  return `<div class="keys">${keys.map(([what, key]) => `<div class="keyline"><span>${what}</span><b>${key}</b></div>`).join('')}</div>
-    <button id="padBtn">Configura controller</button><button id="padResetBtn">Controller predefinito</button>`;
+  const keys = onDesk() ? `<div class="keys">${KEY_ACTIONS.map(([action, what]) => settingRow(`data-key="${action}"`, what, rebinding && rebinding.action === action ? 'premi un tasto…' : keyBinds[action].label)).join('')}</div>
+    <div class="hint">Scegli una voce, premi ${keyName('a', 'A')} e poi il nuovo tasto (Esc annulla).</div><button id="keyResetBtn">Tasti predefiniti</button>` : '';
+  return `${keys}<button id="padBtn">Configura controller</button><button id="padResetBtn">Controller predefinito</button>`;
 }
 
 function showOptions() {
@@ -559,6 +558,8 @@ function showOptions() {
     <div class="menu settings">${settingsPage()}<button id="back">Indietro</button></div>`);
   const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
   $('screen').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { settingsTab = b.dataset.tab; showOptions(); });
+  $('screen').querySelectorAll('[data-key]').forEach(b => b.onclick = () => { rebinding = { action: b.dataset.key, done: showOptions }; showOptions(); });
+  on('keyResetBtn', () => { resetKeys(); showOptions(); });
   on('padBtn', () => { unpause(); startPadSetup(); });
   on('padResetBtn', () => { resetPad(); unpause(); });
   on('godBtn', () => { toggleGod(); showOptions(); });

@@ -15,13 +15,6 @@ function fitDesk() {
   return desk ? Math.max(1, h / 480) : 1;
 }
 
-// On a computer the screen names the keys and the mouse, not the console buttons.
+// On a computer the screen names the keys, not the console buttons.
 const onDesk = () => document.body.classList.contains('desk') && !document.body.classList.contains('pad');
-const KEY_LABELS = { ControlRight: 'Ctrl', Space: 'Spazio', Enter: 'Invio', Escape: 'Esc', Backspace: '⌫', Tab: 'Tab' };
-// the key bound to an action (a custom setup wins over the defaults)
-function keyName(action, button) {
-  if (!onDesk()) return button;
-  const custom = Object.keys(padMap || {}).find(s => s.startsWith('k:') && padMap[s] === action);
-  const code = custom ? custom.slice(2).split('|')[0] : { a: 'Enter', b: 'Space', x: 'KeyR', y: 'ControlRight', start: 'KeyI', menu: 'Escape', select: 'KeyT' }[action];
-  return KEY_LABELS[code] || code.replace(/^(Key|Digit|Numpad)/, '') || button;
-}
+const keyName = (action, button) => !onDesk() ? button : (keyBinds[action] || {}).label || button;

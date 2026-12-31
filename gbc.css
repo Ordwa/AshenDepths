@@ -8,8 +8,6 @@ body.gbc #stage {
 }
 /* lo schermo non si tocca: si comanda tutto dalla console */
 body.gbc #stage, body.gbc #stage * { pointer-events: none !important; }
-/* a mouse is another matter: menus can be clicked */
-body.gbc.mouse #stage, body.gbc.mouse #stage * { pointer-events: auto !important; }
 body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; height: var(--padh); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; display: flex; align-items: center; justify-content: center; touch-action: none; }
 #console div { touch-action: none; }
 
@@ -163,3 +161,8 @@ body.gbc.in-dungeon #tip:not(.low) { top: 62px; }
 body.gbc.desk #tip { zoom: var(--ui); }
 body.gbc #panel.shopview .tabs button { font-size: 10px; }
 #dmap span { width: auto; min-width: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; }
+
+/* key bindings: two columns of rows, and the page scrolls if the window is low */
+body.gbc.desk .menu.settings .keys { grid-template-columns: 1fr 1fr; gap: 3px 6px; width: 100%; }
+body.gbc.desk .menu.settings .keys button { padding: 3px 7px; font-size: 11px; }
+body.gbc.desk .menu.settings:has(.keys) { max-width: 460px; }

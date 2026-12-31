@@ -304,7 +304,7 @@ function render() {
     }
   }
 
-  if (!z.town) { explore(z, p); drawFloorScenery(z, floors); drawStairs(z); }
+  if (!z.town) { explore(z, p); drawFloorScenery(z, floors); if (z.portal && explored(z, z.portal)) drawStairs(z); }
 
   // decalcomanie a terra: pericoli, onde, avvisi
   for (const h of z.hazards) {
@@ -553,6 +553,14 @@ function drawFog(z, floors) {
   ctx.imageSmoothingEnabled = false;
 }
 
+// The way down shows on the map only once you have actually got to it (and is then remembered).
+const FIND_STAIRS = 8;
+function foundStairs(z) {
+  const o = z.portal || z.exit, found = G.p.world.stairs || (G.p.world.stairs = {});
+  if (o && !found[z.idx] && dist(o, G.p) < FIND_STAIRS) found[z.idx] = true;
+  return !!found[z.idx];
+}
+
 function drawMinimap(canvas = mm, big = false) {
   if (!canvas) return;
   const z = G.zone, p = G.p, W = canvas.width, H = canvas.height, unit = W / 220;
@@ -584,8 +592,11 @@ function drawMinimap(canvas = mm, big = false) {
   const heading = f => Math.atan2((Math.cos(f) + Math.sin(f)) / 2, Math.cos(f) - Math.sin(f));
   z.drops.forEach(d => { if (d.type === 'item' && (d.item.rarity === 'unique' || d.item.rarity === 'rare')) mark(d, 'loot', RARITY_COLOR[d.item.rarity], .7); });
   z.mobs.forEach(m => { if (seen(m) && m.rank !== 'boss') mark(m, 'foe', m.rank === 'rare' ? '#f0de63' : '#ff5b4a', m.rank === 'rare' ? .8 : .55); });
-  if (z.portal) mark(z.portal, z.portal.to === 'next' ? 'stairs' : 'door', '#6fd0ff');
-  else if (z.exit) mark(z.exit, 'stairs', '#ff7a3a'); // still guarded
+  if (z.town) mark(z.portal, 'door', '#6fd0ff');
+  else if (foundStairs(z)) {
+    if (z.portal) mark(z.portal, 'stairs', '#6fd0ff');
+    else if (z.exit) mark(z.exit, 'stairs', '#ff7a3a'); // still guarded
+  }
   if (z.campPortal && seen(z.campPortal)) mark(z.campPortal, 'camp');
   const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', armory: 'chest', travel: 'travel', statue: 'statue' };
   z.npcs.forEach(n => { if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type], null, .9); });

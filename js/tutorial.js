@@ -18,28 +18,28 @@ const LESSONS = [
   { id: 'boss', when: () => G.zone.boss && G.zone.boss.aggro, title: 'Il guardiano',
     text: () => `Le zone rosse a terra stanno per colpire: esci o schiva con ${btn('b', 'B')}. Usa l'ampolla se la vita scende.` },
   { id: 'upgrade', find: () => G.p.inv.find(it => wearable(it) && isUpgrade(it) && G.p.equip[equipSlotFor(it)]), title: 'Un oggetto migliore',
-    text: () => openPanel === 'inv' ? `La freccia verde segna un oggetto migliore di quello indossato. ${onDesk() ? 'Cliccalo' : 'Selezionalo e premi A'} per confrontarli, poi Equipaggia: il vecchio va in borsa.`
+    text: () => openPanel === 'inv' ? `La freccia verde segna un oggetto migliore di quello indossato. Selezionalo e premi ${btn('a', 'A')} per confrontarli, poi Equipaggia: il vecchio va in borsa.`
       : `Hai raccolto qualcosa di meglio. Apri l'inventario con ${btn('start', 'START')}: cerca la freccia verde.` },
   { id: 'equip', find: () => G.p.inv.find(it => wearable(it) && !G.p.equip[equipSlotFor(it)]), title: 'Indossa un oggetto',
-    text: () => openPanel === 'inv' ? `${onDesk() ? 'Clic sull\'oggetto' : 'Selezionalo e premi A'}, poi Equipaggia. ${onDesk() ? 'Col clic destro' : 'Con X'} lo indossi subito.`
+    text: () => openPanel === 'inv' ? `Selezionalo e premi ${btn('a', 'A')}, poi Equipaggia. Con ${btn('x', 'X')} lo indossi subito.`
       : `Apri l'inventario con ${btn('start', 'START')} (o dal menu, ${btn('menu', 'MENU')}).` },
   { id: 'pickup', when: () => G.zone.drops.some(d => d.type === 'item' && nearby(d, 7)), done: () => G.p.inv.length > 0, title: 'Un oggetto a terra',
     text: () => `Avvicinati e premi ${btn('a', 'A')} per raccoglierlo. Oro e pozioni si prendono camminandoci sopra.` },
   { id: 'potion', when: () => inDungeon() && G.p.life < G.p.stats.maxLife * .75 && G.p.supplies.life, done: () => !!G.p.map.y, title: 'Cura al volo',
     text: () => `Nell'inventario scegli l'ampolla e "Assegna a ${btn('y', 'Y')}": poi ti curi con ${btn('y', 'Y')} mentre combatti.` },
   { id: 'weapon', when: () => G.zone.town && !G.p.equip.weapon, done: () => !!G.p.equip.weapon, title: 'Benvenuto all\'Ultimo Fuoco',
-    text: () => `Muoviti con ${onDesk() ? 'WASD' : 'la levetta'}. Il forziere in basso a destra contiene le armi: avvicinati e premi ${btn('a', 'A')}. L'arma decide come combatti.` },
+    text: () => `Muoviti con ${onDesk() ? 'i tasti di movimento' : 'la levetta'}. Il forziere in basso a destra contiene le armi: avvicinati e premi ${btn('a', 'A')}. L'arma decide come combatti.` },
   { id: 'enter', when: () => G.zone.town && G.p.equip.weapon && !G.p.bestiary.oldoak, done: () => !G.zone.town, title: 'Il dungeon',
     text: () => `Il portone in alto a destra porta giù. Avvicinati e premi ${btn('a', 'A')}.` },
   { id: 'attack', when: () => inDungeon() && !G.p.kills, done: () => G.p.kills > 0, title: 'Combattere',
-    text: () => onDesk() ? 'Muoviti con WASD. Clic sinistro attacca, clic destro usa l\'attacco secondario (consuma mana). Miri col cursore.' : 'Muoviti con la levetta. A attacca, X è l\'attacco secondario (consuma mana). La mira è automatica.' },
+    text: () => onDesk() ? `Muoviti con ${['up', 'left', 'down', 'right'].map(k => keyName(k)).join(' ')}. ${keyName('a')} attacca, ${keyName('x')} è l'attacco secondario (consuma mana). La mira è automatica.` : 'Muoviti con la levetta. A attacca, X è l\'attacco secondario (consuma mana). La mira è automatica.' },
   { id: 'dodge', when: () => inDungeon() && G.p.kills > 0, done: () => !!G.p.roll, title: 'Schivata e corsa',
     text: () => `${btn('b', 'B')} schiva. Tienilo premuto dopo la schivata per correre, ma correndo subisci più danni.` },
   { id: 'chest', when: () => G.zone.npcs.some(n => n.type === 'chest' && !n.open && nearby(n, 6)), title: 'Un forziere', text: () => `Avvicinati e premi ${btn('a', 'A')} per aprirlo.` },
   { id: 'stairs', when: () => G.zone.portal && G.zone.portal.to === 'next' && nearby(G.zone.portal, 7), title: 'La scalinata',
     text: () => `Porta al piano di sotto: premi ${btn('a', 'A')} sul bordo. La barra in alto mostra dove sei; il teschio è un guardiano.` },
   { id: 'gem', when: () => inDungeon() && G.zone.idx >= 1 && G.p.supplies.gem, title: 'Tornare al campo',
-    text: () => `${onDesk() ? 'Con ' + btn('select', 'T') : 'Con SELECT'} la Gemma del Portale apre un passaggio per l'accampamento. Da lì torni dove eri.` },
+    text: () => `Con ${btn('select', 'SELECT')} la Gemma del Portale apre un passaggio per l'accampamento. Da lì torni dove eri.` },
   { id: 'camp', when: () => G.zone.town && G.p.inv.some(wearable), title: 'Mercante e deposito',
     text: () => 'In alto a sinistra: Mirel compra ciò che non usi, vende pozioni e dà incarichi; il deposito tiene al sicuro gli oggetti.' },
 ];
