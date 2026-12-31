@@ -1,6 +1,33 @@
 'use strict';
 // Item generation and ground loot.
 
+// Six rarities, from common to unique. `from` is the first floor where one can be found, `chance`
+// how likely it is there once well past it; `mods` how many bonuses it carries.
+// (The internal names are older than the colours: 'magic' is the green tier, 'rare' the blue one.)
+const TIERS = [
+  { id: 'normal', label: 'Comune', from: 1, mods: [0, 0], price: 2 },
+  { id: 'magic', label: 'Non comune', from: 4, chance: .22, mods: [1, 2], price: 6 },
+  { id: 'rare', label: 'Raro', from: 7, chance: .08, mods: [2, 3], price: 18 },
+  { id: 'epic', label: 'Epico', from: 13, chance: .03, mods: [3, 4], price: 30 },
+  { id: 'legendary', label: 'Leggendario', from: 19, chance: .012, mods: [5, 6], price: 45 },
+  { id: 'unique', label: 'Unico', from: 25, chance: .004, mods: [0, 0], price: 60 },
+];
+const tierOf = id => TIERS.findIndex(t => t.id === id);
+// no better than what the floor allows
+const capRarity = (id, ilvl) => TIERS[Math.min(tierOf(id), TIERS.filter(t => ilvl >= t.from).length - 1)].id;
+// the deeper past its first floor, the likelier a tier gets
+function rollRarity(ilvl, boost = 1) {
+  const roll = Math.random();
+  let sum = 0;
+  for (let i = TIERS.length - 1; i > 0; i--) {
+    const t = TIERS[i];
+    if (ilvl < t.from) continue;
+    sum += t.chance * Math.min(1, .4 + (ilvl - t.from) * .1) * boost;
+    if (roll < sum) return t.id;
+  }
+  return 'normal';
+}
+
 let itemSeq = 1;
 const newUid = () => Date.now().toString(36) + (itemSeq++);
 const slotKind = slot => slot.startsWith('ring') ? 'ring' : slot;
@@ -21,7 +48,7 @@ const RARE_B = ['del Corvo', 'delle Ceneri', 'del Sepolcro', 'della Tempesta', '
 function nameItem(it) {
   const base = BASES[it.slot][it.baseIdx].n;
   it.base = base;
-  if (it.rarity === 'rare') it.name = `${pick(RARE_A)} ${pick(RARE_B)}`;
+  if (['rare', 'epic', 'legendary'].includes(it.rarity)) it.name = `${pick(RARE_A)} ${pick(RARE_B)}`;
   else if (it.rarity !== 'unique') it.name = base;
 }
 
@@ -36,7 +63,7 @@ function makeItem({ slot, ilvl = 1, rarity = 'normal', baseIdx }) {
     it.dmg = [Math.round(base.dmg[0] * w), Math.round(base.dmg[1] * w)];
     it.aps = base.aps;
   }
-  const n = rarity === 'magic' ? randi(1, 2) : rarity === 'rare' ? randi(3, 5) : 0;
+  const n = randi(...TIERS[tierOf(rarity)].mods);
   for (let i = 0; i < n; i++) rollAffix(it);
   nameItem(it);
   return it;
@@ -47,7 +74,7 @@ const ACTIVE_CHANCE = .08;
 function giveActive(it, cls) {
   const pool = CLASSES[cls].skills.slice(2);
   if (!pool.length || WPN.includes(it.slot) || Math.random() >= ACTIVE_CHANCE) return it;
-  it.skill = pick(pool); it.mods = {}; it.rarity = 'magic';
+  it.skill = pick(pool); it.mods = {}; it.rarity = 'magic'; // never on the first floors: see randomDrop
   nameItem(it);
   return it;
 }
@@ -67,18 +94,18 @@ function makeUnique(ilvl, cls) {
 function randomDrop(ilvl, bonus = 0) {
   const p = G.p;
   const rar = 1 + ((p.stats.rarity || 0) + bonus) / 100;
-  const roll = Math.random();
-  if (roll < .003 * rar) return makeUnique(ilvl, p.cls);
-  const rarity = roll < .025 * rar ? 'rare' : roll < .15 * rar ? 'magic' : 'normal';
+  const rarity = rollRarity(ilvl, rar);
+  if (rarity === 'unique') return makeUnique(ilvl, p.cls);
   // mostly the weapon in hand, sometimes another one
   const weapon = () => CLASSES[p.cls].weapon && Math.random() < .75 ? CLASSES[p.cls].weapon : pick(WPN);
   let slot = pick(['weapon', 'weapon', 'helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring', 'belt']);
   if (slot === 'weapon') slot = weapon();
-  return giveActive(makeItem({ slot, ilvl, rarity }), p.cls);
+  const it = makeItem({ slot, ilvl, rarity });
+  return ilvl >= TIERS[1].from && rarity !== 'epic' && rarity !== 'legendary' ? giveActive(it, p.cls) : it;
 }
 
 // what the merchant pays; weapons from the camp rack are worth nothing
-const sellPrice = it => it.starter ? 0 : Math.round(({ normal: 2, magic: 6, rare: 18, unique: 60 })[it.rarity] * (1 + it.ilvl * .25));
+const sellPrice = it => it.starter ? 0 : Math.round(TIERS[tierOf(it.rarity)].price * (1 + it.ilvl * .25));
 
 // ---------- Bottino a terra ----------
 // ---------- Space in the bag and in storage ----------
@@ -147,6 +174,7 @@ function useSupply(kind) {
   p.life = Math.min(st.maxLife, p.life + st.maxLife * (s.life || 0) * (debuff() === 'blood' ? .6 : 1));
   p.mana = Math.min(st.maxMana, p.mana + st.maxMana * (s.mana || 0));
   sfx('potion');
+  tutorialDid('supply');
   save();
   return true;
 }
@@ -169,9 +197,10 @@ function dropLoot(x, y, ilvl, kind) {
   let n = boss ? 2 : chest ? 1 : rare ? chance(.6) : magic ? chance(.1) : chance(.025);
   for (let i = 0; i < n; i++) {
     let it = randomDrop(ilvl, boss ? 250 : rare ? 80 : chest ? 30 : magic ? 20 : 0);
-    if (boss && i === 0 && it.rarity !== 'unique') it = Math.random() < .25 ? makeUnique(ilvl, p.cls) : makeItem({ slot: it.slot, ilvl, rarity: 'rare' });
+    // a guardian's first item is as good as the depth allows, up to blue (rarely a unique)
+    if (boss && i === 0 && tierOf(it.rarity) < tierOf('rare')) it = ilvl >= TIERS[5].from && Math.random() < .25 ? makeUnique(ilvl, p.cls) : makeItem({ slot: it.slot, ilvl, rarity: capRarity('rare', ilvl) });
     put({ type: 'item', item: it });
-    if (it.rarity === 'rare' || it.rarity === 'unique') sfx('rare');
+    if (tierOf(it.rarity) >= tierOf('rare')) sfx('rare');
   }
 }
 

@@ -54,7 +54,7 @@ const statLine = (k, v) => (STAT_TEXT[k] || k + ' #').replace('+#', (v < 0 ? '' 
 function itemTip(it, title = '') {
   let h = `<div class="tip">${title ? `<div class="sub">${title}</div>` : ''}<div class="name r-${it.rarity}">${esc(it.name)}</div>`;
   if (it.name !== it.base) h += `<div class="r-${it.rarity}">${esc(it.base)}</div>`;
-  h += `<div class="sub">${SLOTS[it.slot === 'ring' ? 'ring1' : WPN.includes(it.slot) ? 'weapon' : it.slot]}</div><hr>`;
+  h += `<div class="r-${it.rarity} tier">${TIERS[tierOf(it.rarity)].label}</div><div class="sub">${SLOTS[it.slot === 'ring' ? 'ring1' : WPN.includes(it.slot) ? 'weapon' : it.slot]}</div><hr>`;
   if (it.skill && SKILLS[it.skill].relic) {
     const sk = SKILLS[it.skill];
     h += `<div class="up">Abilità: ${sk.icon} ${sk.name} · ricarica ${sk.cd} s, niente mana</div><div class="sub">${sk.desc}</div>`;
@@ -354,9 +354,9 @@ let vendorTab = 'buy';
 function renderVendor() {
   const p = G.p, L = p.zoneIdx + 1; // prices and item level follow the depth
   const offers = [
-    ['Oggetto misterioso: arma', 30 + L * 12, () => CLASSES[p.cls].weapon || pick(WPN), 'Un\'arma a caso del tipo che impugni: magica, a volte rara.'],
-    ['Oggetto misterioso: armatura', 25 + L * 10, () => pick(['helmet', 'chest', 'gloves', 'boots']), 'Elmo, corazza, guanti o stivali: magici, a volte rari.'],
-    ['Oggetto misterioso: gioiello', 30 + L * 12, () => pick(['amulet', 'ring', 'belt']), 'Amuleto, anello o cintura: magici, a volte rari.'],
+    ['Oggetto misterioso: arma', 30 + L * 12, () => CLASSES[p.cls].weapon || pick(WPN), 'Un\'arma a caso del tipo che impugni: di rarità adatta alla tua profondità.'],
+    ['Oggetto misterioso: armatura', 25 + L * 10, () => pick(['helmet', 'chest', 'gloves', 'boots']), 'Elmo, corazza, guanti o stivali: di rarità adatta alla tua profondità.'],
+    ['Oggetto misterioso: gioiello', 30 + L * 12, () => pick(['amulet', 'ring', 'belt']), 'Amuleto, anello o cintura: di rarità adatta alla tua profondità.'],
   ];
   const row = (attr, icon, name, price) => `<button class="row ${p.gold < price ? 'poor' : ''}" ${attr}><span>${icon} ${name}</span><b>${price} ${COIN}</b></button>`;
   const q = p.quest, def = questDef(q.i);
@@ -402,7 +402,7 @@ function renderVendor() {
       icon: '🎁', name, desc, price, room: bagSize(p) - bagUsed(p),
       buy: n => {
         for (let i = 0; i < n; i++) {
-          const it = Math.random() < .02 ? makeUnique(L, p.cls) : makeItem({ slot: slotOf(), ilvl: L, rarity: Math.random() < .15 ? 'rare' : 'magic' });
+          const it = L >= TIERS[5].from && Math.random() < .02 ? makeUnique(L, p.cls) : makeItem({ slot: slotOf(), ilvl: L, rarity: capRarity(Math.random() < .15 ? 'rare' : 'magic', L) });
           p.inv.push(it); log(`Ottieni: ${it.name}`, 'r-' + it.rarity);
         }
       },

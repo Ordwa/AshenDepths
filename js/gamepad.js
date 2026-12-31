@@ -49,7 +49,7 @@ const gamepads = () => [...(navigator.getGamepads ? navigator.getGamepads() : []
 const KEYS_KEY = 'ashenDepths.keys2'; // a new name brings everyone to the new defaults
 const KEY_ACTIONS = [['up', 'Su', 'KeyW', 'W'], ['down', 'Giù', 'KeyS', 'S'], ['left', 'Sinistra', 'KeyA', 'A'], ['right', 'Destra', 'KeyD', 'D'],
   ['a', 'Attacco / parla (A)', 'Enter', 'Invio'], ['b', 'Schiva e corsa (B)', 'ShiftRight', 'Shift'], ['x', 'Attacco secondario (X)', 'Space', 'Spazio'], ['y', 'Quick slot (Y)', 'KeyQ', 'Q'],
-  ['start', 'Inventario', 'KeyI', 'I'], ['select', 'Portale', 'KeyT', 'T'], ['menu', 'Menu', 'Escape', 'Esc'], ['back', 'Indietro', 'Backspace', '⌫']];
+  ['start', 'Inventario', 'KeyI', 'I'], ['map', 'Mappa', 'KeyM', 'M'], ['select', 'Portale', 'KeyT', 'T'], ['menu', 'Menu', 'Escape', 'Esc'], ['back', 'Indietro', 'Backspace', '⌫']];
 // always there as well, whatever has been chosen
 const EXTRA_KEYS = { NumpadEnter: 'a', ShiftLeft: 'b', Tab: 'menu', Backspace: 'back' };
 const defaultKeys = () => Object.fromEntries(KEY_ACTIONS.map(([action, , code, label]) => [action, { code, label }]));
@@ -252,3 +252,10 @@ function drawSetup() {
 
 // Back (menus only): leaves a screen like B, without ever dodging.
 ACTIONS.back = [() => { if (navLayer) navBack(); }, () => {}];
+// The map, straight from the keyboard.
+ACTIONS.map = [() => {
+  if (G.mode !== 'play' || G.trans) return;
+  if ($('screen').firstChild && !$('screen').classList.contains('side')) return;
+  if ($('screen').firstChild) unpause();
+  togglePanel('map');
+}, () => {}];

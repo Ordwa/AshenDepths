@@ -125,7 +125,8 @@ function useAbility(id, target) {
   if (otherIn(G.zone)) netSend({ t: 'cast', skill: id, x: p.x, y: p.y, tx: target.x, ty: target.y });
   p.act = { t: info.time, max: info.time, mobile: info.sk.mobile };
   castSkill(info, target, 1);
-  if (id === CLASSES[p.cls].skills[1]) relicsOnSecondary(target);
+  if (id === CLASSES[p.cls].skills[0]) tutorialDid('attack');
+  if (id === CLASSES[p.cls].skills[1]) { relicsOnSecondary(target); tutorialDid('secondary'); }
   return true;
 }
 
@@ -211,6 +212,7 @@ function dodgeRoll(dx, dy) {
   p.face = Math.atan2(dy, dx);
   sfx({ roll: 'dodge', blink: 'blink', gust: 'wind' }[style]);
   relicsOnDodge();
+  tutorialDid('roll');
 }
 
 // ---------- Proiettili e zone ----------

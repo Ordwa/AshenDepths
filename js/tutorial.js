@@ -1,83 +1,130 @@
 'use strict';
-// The first game teaches as it goes: a small card shows up when something happens for the first
-// time, and leaves when the player has done it. Lasts until the first guardian falls.
+// The first game is a lesson in small steps: each card stays until the player has actually done
+// what it asks, on the three floors of the wood and then in camp. Ends after the camp tour.
 
-const TUT_FLOORS = 3, TUT_READ = 14; // seconds an informative card stays up
-let tutNow = null;
+const TUT_FLOORS = 3, TUT_READ = 9; // seconds a card with nothing to do stays up
+let tutNow = null, tutDone = null;  // the step on screen; the one just completed, shown ticked
 
-// button names, or keys and mouse on a computer
-const btn = (action, pad) => keyName(action, pad);
+// ---------- Icons: keys on a computer, buttons and stick on a phone or with a controller ----------
+const tutKeys = () => COMPUTER && !document.body.classList.contains('pad');
+const padIcon = () => document.body.classList.contains('pad');
+const cap = text => `<kbd>${text}</kbd>`;
+const PAD_LABEL = { a: 'A', b: 'B', x: 'X', y: 'Y', start: 'START', select: 'SELECT', menu: 'MENU' };
+function btn(action) {
+  if (tutKeys()) return cap(keyBinds[action].label);
+  return `<em class="pb${PAD_LABEL[action].length > 1 ? ' wide' : ''}">${PAD_LABEL[action]}</em>`;
+}
+const moveIcon = () => tutKeys() ? ['up', 'left', 'down', 'right'].map(a => cap(keyBinds[a].label)).join('') : '<em class="stk"></em>';
+const moveWord = () => tutKeys() ? 'i tasti' : padIcon() ? 'la levetta del controller' : 'la levetta';
+
 const wearable = it => !!it && !!SLOTS[it.slot === 'ring' ? 'ring1' : WPN.includes(it.slot) ? 'weapon' : it.slot];
 const inDungeon = () => !G.zone.town;
-const nearby = (o, r) => !!o && dist(o, G.p) < r;
+const spare = () => G.p.inv.find(it => wearable(it) && !G.p.equip[equipSlotFor(it)]);
+const better = () => G.p.inv.find(it => wearable(it) && isUpgrade(it) && G.p.equip[equipSlotFor(it)]);
+const unopened = () => G.zone.npcs.some(n => n.type === 'chest' && !n.open);
+const camped = () => G.zone.town && !!G.p.bestiary.oldoak;
 
-// in order of importance. when: it makes sense now; done: the player did it (no done: just read it)
-const LESSONS = [
-  { id: 'end', when: () => G.p.bestiary.oldoak, title: 'Tutorial finito!',
-    text: () => 'Hai battuto il primo guardiano. Da qui in poi i biomi cambiano ogni 3 piani e i guardiani lasciano oggetti unici. Puoi scendere o tornare al campo: non si perde nulla.' },
-  { id: 'boss', when: () => G.zone.boss && G.zone.boss.aggro, title: 'Il guardiano',
-    text: () => `Le zone rosse a terra stanno per colpire: esci o schiva con ${btn('b', 'B')}. Usa l'ampolla se la vita scende.` },
-  { id: 'upgrade', find: () => G.p.inv.find(it => wearable(it) && isUpgrade(it) && G.p.equip[equipSlotFor(it)]), title: 'Un oggetto migliore',
-    text: () => openPanel === 'inv' ? `La freccia verde segna un oggetto migliore di quello indossato. Selezionalo e premi ${btn('a', 'A')} per confrontarli, poi Equipaggia: il vecchio va in borsa.`
-      : `Hai raccolto qualcosa di meglio. Apri l'inventario con ${btn('start', 'START')}: cerca la freccia verde.` },
-  { id: 'equip', find: () => G.p.inv.find(it => wearable(it) && !G.p.equip[equipSlotFor(it)]), title: 'Indossa un oggetto',
-    text: () => openPanel === 'inv' ? `Selezionalo e premi ${btn('a', 'A')}, poi Equipaggia. Con ${btn('x', 'X')} lo indossi subito.`
-      : `Apri l'inventario con ${btn('start', 'START')} (o dal menu, ${btn('menu', 'MENU')}).` },
-  { id: 'pickup', when: () => G.zone.drops.some(d => d.type === 'item' && nearby(d, 7)), done: () => G.p.inv.length > 0, title: 'Un oggetto a terra',
-    text: () => `Avvicinati e premi ${btn('a', 'A')} per raccoglierlo. Oro e pozioni si prendono camminandoci sopra.` },
-  { id: 'potion', when: () => inDungeon() && G.p.life < G.p.stats.maxLife * .75 && G.p.supplies.life, done: () => !!G.p.map.y, title: 'Cura al volo',
-    text: () => `Nell'inventario scegli l'ampolla e "Assegna a ${btn('y', 'Y')}": poi ti curi con ${btn('y', 'Y')} mentre combatti.` },
-  { id: 'enter', when: () => G.zone.town && G.p.equip.weapon && !G.p.bestiary.oldoak, done: () => !G.zone.town, title: 'Il dungeon',
-    text: () => `Il portone in alto a destra porta giù. Avvicinati e premi ${btn('a', 'A')}.` },
-  { id: 'attack', when: () => inDungeon() && !G.p.kills, done: () => G.p.kills > 0, title: 'Combattere',
-    text: () => onDesk() ? `Muoviti con ${['up', 'left', 'down', 'right'].map(k => keyName(k)).join(' ')}. ${keyName('a')} attacca, ${keyName('x')} è l'attacco secondario (consuma mana). La mira è automatica.` : 'Muoviti con la levetta. A attacca, X è l\'attacco secondario (consuma mana). La mira è automatica.' },
-  { id: 'dodge', when: () => inDungeon() && G.p.kills > 0, done: () => !!G.p.roll, title: 'Schivata e corsa',
-    text: () => `${btn('b', 'B')} schiva. Tienilo premuto dopo la schivata per correre, ma correndo subisci più danni.` },
-  { id: 'chest', when: () => G.zone.npcs.some(n => n.type === 'chest' && !n.open && nearby(n, 6)), title: 'Un forziere', text: () => `Avvicinati e premi ${btn('a', 'A')} per aprirlo.` },
-  { id: 'stairs', when: () => G.zone.portal && G.zone.portal.to === 'next' && nearby(G.zone.portal, 7), title: 'La scalinata',
-    text: () => `Porta al piano di sotto: premi ${btn('a', 'A')} sul bordo. La barra in alto mostra dove sei; il teschio è un guardiano.` },
-  { id: 'gem', when: () => inDungeon() && G.zone.idx >= 1 && G.p.supplies.gem, title: 'Tornare al campo',
-    text: () => `Con ${btn('select', 'SELECT')} la Gemma del Portale apre un passaggio per l'accampamento. Da lì torni dove eri.` },
-  { id: 'camp', when: () => G.zone.town && G.p.inv.some(wearable), title: 'Mercante e deposito',
-    text: () => 'In alto a sinistra: Mirel compra ciò che non usi, vende pozioni e dà incarichi; il deposito tiene al sicuro gli oggetti.' },
+// ---------- The steps ----------
+// Basics come first and in this order. The others show up when their moment comes (ready).
+// goal: how much of the action is needed, counted while the card is up. done: a state to reach.
+// read: nothing to do, it leaves after a while.
+const BASICS = [
+  { id: 'move', title: 'Muoversi', goal: 5, count: 'move', text: () => `${moveIcon()}<br>Usa ${moveWord()} per camminare.` },
+  { id: 'attack', title: 'Attaccare', goal: 3, count: 'attack', text: () => `${btn('a')}<br>Attacca tre volte. La mira è automatica: colpisci il nemico più vicino.` },
+  { id: 'secondary', title: 'Attacco secondario', goal: 2, count: 'secondary', text: () => `${btn('x')}<br>Il colpo secondario è più forte ma consuma <b class="mana">mana</b> (la barra blu), che si ricarica col tempo. Usalo due volte.` },
+  { id: 'dodge', title: 'Rotolare', goal: 2, count: 'roll', text: () => `${btn('b')}<br>Rotola due volte: schivi i colpi e per un istante sei intoccabile.` },
+  { id: 'run', title: 'Correre', goal: 1.5, count: 'run', text: () => `${btn('b')} <i>tieni premuto</i> + ${moveIcon()}<br>Dopo la rotolata non lasciare il tasto: corri. Correndo però subisci più danni.` },
+  { id: 'kill', title: 'Combattere', goal: 1, count: 'kill', text: () => `${btn('a')} ${btn('x')}<br>Trova un nemico e sconfiggilo. Le monete si raccolgono camminandoci sopra.` },
 ];
+const LATER = [
+  { id: 'chest', title: 'Un forziere', ready: () => inDungeon() && unopened() && !G.p.tutorial.gift1, done: () => !!G.p.tutorial.gift1, text: () => `${btn('a')}<br>Cerca il forziere ed aprilo standogli vicino.` },
+  { id: 'pickup', title: 'Raccogliere', ready: () => G.zone.drops.some(d => d.type === 'item'), done: () => G.p.inv.some(wearable), text: () => `${btn('a')}<br>Avvicinati all'oggetto a terra e raccoglilo.` },
+  { id: 'equip', title: 'Indossare', ready: () => !!spare(), watch: spare,
+    text: () => openPanel === 'inv' ? `${btn('a')} sull'oggetto, poi <b>Equipaggia</b><br>oppure ${btn('x')} per indossarlo subito.` : `${btn('start')}<br>Apri l'inventario.` },
+  { id: 'upgrade', title: 'Un oggetto migliore', ready: () => !!better(), watch: better,
+    text: () => openPanel === 'inv' ? `La <b class="up">freccia verde</b> segna un oggetto migliore.<br>${btn('a')} confronta, poi <b>Equipaggia</b>.` : `${btn('start')}<br>Raccogli l'oggetto e apri l'inventario: cerca la freccia verde.` },
+  { id: 'assign', title: "L'ampolla", ready: () => !!G.p.supplies.life && !G.p.map.y, done: () => !!G.p.map.y,
+    text: () => openPanel === 'inv' ? `${btn('a')} sull'ampolla, poi <b>Assegna a ${tutKeys() ? keyBinds.y.label : 'Y'}</b>.` : `${btn('start')}<br>Apri l'inventario per tenere l'ampolla a portata di mano.` },
+  { id: 'quick', title: 'Curarsi', ready: () => G.p.map.y && G.p.map.y.supply === 'life' && !!G.p.supplies.life && G.p.life < G.p.stats.maxLife - 1, goal: 1, count: 'supply', text: () => `${btn('y')}<br>Bevi l'ampolla mentre combatti.` },
+  { id: 'stairs', title: 'Scendere', ready: () => inDungeon() && G.zone.idx < TUT_FLOORS - 1, floor: true,
+    text: () => `${btn('a')}<br>Trova la scalinata e scendi. La barra in alto mostra il piano; il teschio è un guardiano.` },
+  { id: 'leave', title: 'Il guardiano è caduto', ready: () => inDungeon() && !!G.p.bestiary.oldoak, done: () => !!G.zone.town, text: () => `${btn('a')}<br>Entra nel portale <b>Accampamento</b>.` },
+  { id: 'gem', title: 'La Gemma del Portale', ready: camped, read: true, text: () => `${btn('select')}<br>Nel dungeon apre un portale verso il campo: poi torni dov'eri.` },
+  { id: 'shop', title: 'Il mercante', ready: camped, done: () => openPanel === 'vendor', text: () => `${btn('a')}<br>Parla con <b>Mirel</b>, in alto a sinistra: compra, vende e dà incarichi.` },
+  { id: 'stash', title: 'Il deposito', ready: camped, done: () => openPanel === 'stash', text: () => `${btn('a')}<br>Apri il <b>deposito</b>, accanto a Mirel: ciò che lasci lì è al sicuro.` },
+  { id: 'travel', title: 'La Pietra del Viaggio', ready: camped, read: true, text: () => 'La pietra in alto ti fa giocare nel mondo di un amico, o lui nel tuo.' },
+  { id: 'end', title: 'Tutorial finito!', ready: camped, read: true, text: () => 'Il portone porta giù: dal piano 4 i biomi cambiano e i guardiani lasciano oggetti unici. Morendo non perdi nulla.' },
+];
+const BOSS_STEP = { id: 'boss', title: 'Il guardiano', ready: () => G.zone.boss && G.zone.boss.aggro && G.zone.boss.hp > 0, done: () => !!G.p.bestiary.oldoak,
+  text: () => `${btn('b')}<br>Rotola fuori dalle <b class="hurt">zone rosse</b> prima che colpiscano. ${btn('y')} cura.` };
 
 // from the first step of a new game until the first guardian falls
 const inTutorial = () => !!G.p && !!G.p.tutorial && !G.p.bestiary.oldoak && !NET.home;
-
 const tutorialOn = () => G.mode === 'play' && !!G.p && !!G.p.tutorial && !G.p.tutorial.over && !!G.zone;
 
-function tutorialCard(lesson) {
-  let box = $('tip');
-  if (!box) { box = document.createElement('div'); box.id = 'tip'; $('stage').appendChild(box); }
-  box.classList.toggle('hidden', !lesson);
-  if (!lesson) return;
-  const html = `<b>${lesson.title}</b><span>${lesson.text()}</span>`;
-  if (box.innerHTML !== html) box.innerHTML = html;
-  box.classList.toggle('low', !!openPanel);
+// the game reports what the player just did
+function tutorialDid(what, amount = 1) {
+  if (tutNow && tutNow.count === what && !G.remote) tutNow.got += amount;
 }
 
-function updateTutorial(dt) {
-  if (!tutorialOn() || $('screen').firstChild || G.trans) return tutorialCard(null);
+function tutorialNext() {
   const seen = G.p.tutorial;
-  const finish = () => { seen[tutNow.id] = true; if (tutNow.id === 'end') seen.over = true; tutNow = null; save(); };
-  if (tutNow) {
-    const gone = tutNow.find ? !G.p.inv.includes(tutNow.item) : tutNow.done && tutNow.done();
-    if (gone) finish();
-    else if (!tutNow.done && !tutNow.find) { tutNow.left -= dt; if (tutNow.left <= 0) finish(); }
-    else if (tutNow.when && !tutNow.when()) tutNow = null; // not the moment any more: another time
+  if (BOSS_STEP.ready() && !seen.boss) return BOSS_STEP;
+  if (!G.p.bestiary.oldoak) { const basic = BASICS.find(s => !seen[s.id]); if (basic) return basic; }
+  return LATER.find(s => !seen[s.id] && s.ready());
+}
+
+function tutorialCard(step, ticked) {
+  let box = $('tip');
+  if (!box) { box = document.createElement('div'); box.id = 'tip'; $('stage').appendChild(box); }
+  box.classList.toggle('hidden', !step);
+  document.body.classList.toggle('tutoring', !!step); // the world greys out behind the card
+  if (!step) return;
+  const part = step.goal > 1 ? `<s><u style="width:${Math.min(100, step.got / step.goal * 100)}%"></u></s>` : '';
+  const html = ticked ? `<b class="title">✓ ${step.title}</b>` : `<b class="title">${step.title}</b><span>${step.text()}</span>${part}`;
+  if (box.innerHTML !== html) box.innerHTML = html;
+  box.classList.toggle('ticked', !!ticked);
+  // the card never moves: an open panel makes room for it
+  const room = (box.getBoundingClientRect().bottom - $('stage').getBoundingClientRect().top) / deskUi + 4;
+  document.body.style.setProperty('--tiph', Math.round(room) + 'px');
+}
+
+let tutLast = null;
+function updateTutorial(dt) {
+  if (!tutorialOn() || $('screen').firstChild || G.trans) { tutLast = null; return tutorialCard(null); }
+  const p = G.p, seen = p.tutorial;
+  // walking and running are measured here
+  if (tutLast && tutNow) {
+    const gone = Math.hypot(p.x - tutLast.x, p.y - tutLast.y);
+    if (gone < 2) tutorialDid('move', gone);
+    if (p.running) tutorialDid('run', dt);
+    tutorialDid('kill', Math.max(0, p.kills - tutLast.kills));
   }
-  if (seen.over) return tutorialCard(null);
-  // the most important lesson that applies takes the card
-  for (const l of LESSONS) {
-    if (seen[l.id]) continue;
-    if (tutNow && l.id === tutNow.id) break;
-    const item = l.find && l.find();
-    if (l.find ? !item : !l.when()) continue;
-    if (!l.find && l.done && l.done()) { seen[l.id] = true; continue; }
-    tutNow = { ...l, item, left: TUT_READ };
+  tutLast = { x: p.x, y: p.y, kills: p.kills };
+
+  if (tutDone) { // a moment to see the tick
+    tutDone.left -= dt;
+    if (tutDone.left > 0) return tutorialCard(tutDone.step, true);
+    tutDone = null;
+  }
+  const next = tutorialNext();
+  if (tutNow) {
+    const s = tutNow;
+    const complete = s.count ? s.got >= s.goal : s.watch ? !p.inv.includes(s.item) : s.done ? s.done() : s.floor ? G.zone.town || G.zone.idx > s.from : (s.left -= dt) <= 0;
+    if (complete) {
+      seen[s.id] = true; if (s.id === 'end') seen.over = true;
+      tutNow = null; save(); sfx('ok');
+      tutDone = { step: s, left: .9 };
+      return tutorialCard(s, true);
+    }
+    // another step takes over (the guardian wakes, or this is not the moment any more)
+    if (!next || next.id !== s.id) tutNow = null;
+  }
+  if (!tutNow && next) {
+    // already done before being asked: no card for it
+    if (next.done && next.done()) { seen[next.id] = true; return; }
+    tutNow = { ...next, got: 0, left: TUT_READ, from: G.zone.idx, item: next.watch && next.watch() };
     sfx('quest');
-    break;
   }
   tutorialCard(tutNow);
 }
@@ -87,7 +134,12 @@ function tutorialChest(put) {
   if (!tutorialOn()) return false;
   const seen = G.p.tutorial;
   if (!seen.gift1) { seen.gift1 = true; put({ type: 'item', item: makeItem({ slot: 'helmet', ilvl: 1, rarity: 'normal', baseIdx: 0 }) }); put({ type: 'supply', kind: 'life' }); }
-  else if (!seen.gift2) { seen.gift2 = true; put({ type: 'item', item: makeItem({ slot: 'helmet', ilvl: 6, rarity: 'magic' }) }); }
+  else if (!seen.gift2) { // the same white helmet, only a little sturdier: just enough to show the swap
+    seen.gift2 = true;
+    const it = makeItem({ slot: 'helmet', ilvl: 1, rarity: 'normal', baseIdx: 0 });
+    it.imp.armour += 3;
+    put({ type: 'item', item: it });
+  }
   else return false;
   return true;
 }

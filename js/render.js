@@ -473,7 +473,7 @@ function drawDescent() {
   }
 }
 
-const RARITY_COLOR = { normal: '#dcdcdc', magic: '#8c9bff', rare: '#f0de63', unique: '#e8862f' };
+const RARITY_COLOR = { normal: '#dcdcdc', magic: '#52e06a', rare: '#5aa0ff', epic: '#b97bff', legendary: '#ffd23f', unique: '#ff4b4b' };
 function drawLabels() {
   labels = [];
   octx.font = '12px sans-serif'; octx.textAlign = 'center';
@@ -489,7 +489,7 @@ function drawLabels() {
     const l = { x, y, w, h, d };
     labels.push(l);
     octx.fillStyle = 'rgba(5,5,8,.82)'; octx.fillRect(x, y, w, h);
-    octx.strokeStyle = color; octx.lineWidth = d.item && d.item.rarity === 'unique' ? 2 : 1; octx.strokeRect(x, y, w, h);
+    octx.strokeStyle = color; octx.lineWidth = d.item && tierOf(d.item.rarity) >= tierOf('legendary') ? 2 : 1; octx.strokeRect(x, y, w, h);
     octx.fillStyle = color; octx.fillText(text, x + w / 2, y + 13);
   }
 }
@@ -593,7 +593,7 @@ function drawMinimap(canvas = mm, big = false) {
   };
   // facing as seen on the map
   const heading = f => Math.atan2((Math.cos(f) + Math.sin(f)) / 2, Math.cos(f) - Math.sin(f));
-  z.drops.forEach(d => { if (d.type === 'item' && (d.item.rarity === 'unique' || d.item.rarity === 'rare')) mark(d, 'loot', RARITY_COLOR[d.item.rarity], .7); });
+  z.drops.forEach(d => { if (d.type === 'item' && tierOf(d.item.rarity) >= tierOf('rare')) mark(d, 'loot', RARITY_COLOR[d.item.rarity], .7); });
   z.mobs.forEach(m => { if (seen(m) && m.rank !== 'boss') mark(m, 'foe', m.rank === 'rare' ? '#f0de63' : '#ff5b4a', m.rank === 'rare' ? .8 : .55); });
   if (z.up && seen(z.up)) mark(z.up, 'upstairs', '#8fe08f');
   if (z.town) mark(z.portal, 'door', '#6fd0ff');

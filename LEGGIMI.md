@@ -45,4 +45,4 @@ Levetta per muoverti e per scorrere i menu. **A** attacca / raccoglie / parla, *
 Il salvataggio è legato al browser: cancellando i dati di navigazione si perde il personaggio.
 
 ## Al computer
-Solo tastiera (i tasti si cambiano in Impostazioni > Comandi): WASD o frecce per muoversi, Invio attacca o parla, Shift schiva (tenuto: corsa) e nei menu torna indietro, Spazio attacco secondario, Q quick slot, I inventario, T portale, Esc o Tab menu.
+Solo tastiera (i tasti si cambiano in Impostazioni > Comandi): WASD o frecce per muoversi, Invio attacca o parla, Shift schiva (tenuto: corsa) e nei menu torna indietro, Spazio attacco secondario, Q quick slot, I inventario, M mappa, T portale, Esc o Tab menu.

@@ -133,7 +133,8 @@ function deliverQuest() {
   if (r.gear) {
     const slot = pick(['helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'belt']);
     // never stronger than what the player can find where they are
-    p.inv.push(makeItem({ slot, ilvl: Math.max(1, Math.min(p.zoneIdx + 1, q.i + 1)), rarity: r.gear }));
+    const depth = Math.max(1, Math.min(p.zoneIdx + 1, q.i + 1));
+    p.inv.push(makeItem({ slot, ilvl: depth, rarity: capRarity(r.gear, depth) }));
   }
   for (const k in r.supplies || {}) p.supplies[k] = (p.supplies[k] || 0) + r.supplies[k];
   sfx('fanfare');

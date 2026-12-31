@@ -156,8 +156,6 @@ body.gbc.desk #floors { zoom: var(--ui); }
 body.gbc.desk .keys { grid-template-columns: repeat(3, 1fr); }
 body.gbc.desk .menu.settings { max-width: 420px; gap: 4px; }
 
-body.gbc #tip:not(.low) { top: 42px; }
-body.gbc.in-dungeon #tip:not(.low) { top: 62px; }
 body.gbc.desk #tip { zoom: var(--ui); }
 body.gbc #panel.shopview .tabs button { font-size: 10px; }
 #dmap span { width: auto; min-width: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; }
@@ -166,3 +164,11 @@ body.gbc #panel.shopview .tabs button { font-size: 10px; }
 body.gbc.desk .menu.settings .keys { grid-template-columns: 1fr 1fr; gap: 3px 6px; width: 100%; }
 body.gbc.desk .menu.settings .keys button { padding: 3px 7px; font-size: 11px; }
 body.gbc.desk .menu.settings:has(.keys) { max-width: 460px; }
+
+/* a tutorial card: always in the same place, with the world greyed behind it */
+body.gbc #tip { top: 58px; }
+body.gbc.tutoring #game, body.gbc.tutoring #overlay { filter: grayscale(.75) brightness(.7); }
+body.gbc.tutoring #panel { top: var(--tiph); height: calc(100% - var(--tiph)); }
+body.gbc.tutoring .sheet { max-height: calc(100% - var(--tiph)); }
+body.gbc.desk.tutoring #panel { bottom: 4px; height: auto; max-height: 440px; }
+body.gbc.tutoring #panel.shopview .sheet { max-height: 100%; }

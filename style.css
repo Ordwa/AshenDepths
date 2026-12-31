@@ -50,9 +50,11 @@ h1, h2, h3 { font-family: Georgia, serif; color: #e0b866; font-weight: normal; l
 .cell { position: relative; width: 52px; height: 52px; background: #1c1822; border: 1px solid #3c3428; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; }
 .equip .cell { width: 62px; height: 62px; }
 .cell small { position: absolute; bottom: 0; right: 2px; font-size: 9px; color: #777; }
-.cell.magic { border-color: #6c7dff; background: #1b1d3a; }
-.cell.rare { border-color: #e6d35a; background: #2e2a14; }
-.cell.unique { border-color: #d9772b; background: #33200f; }
+.cell.magic { border-color: #46c95c; background: #14301b; }
+.cell.rare { border-color: #4a8ff0; background: #16243f; }
+.cell.epic { border-color: #a866f0; background: #271740; }
+.cell.legendary { border-color: #f0c23a; background: #33290f; }
+.cell.unique { border-color: #ef4444; background: #381313; }
 .cell.locked::after { content: "✖"; position: absolute; top: -3px; right: 2px; font-size: 11px; color: #f55; }
 .shop { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
 .shop button { text-align: left; font-size: 13px; }
@@ -69,7 +71,8 @@ h1, h2, h3 { font-family: Georgia, serif; color: #e0b866; font-weight: normal; l
 .tip .flavor { color: #b8763c; font-style: italic; font-size: 12px; margin-top: 4px; }
 .tip hr { border: none; border-top: 1px solid #3c3428; margin: 4px 0; }
 .up { color: #7dff8a; } .down { color: #ff6b6b; }
-.r-normal { color: #ddd; } .r-magic { color: #8c9bff; } .r-rare { color: #f0de63; } .r-unique { color: #e8862f; }
+.r-normal { color: #ddd; } .r-magic { color: #52e06a; } .r-rare { color: #5aa0ff; } .r-epic { color: #b97bff; } .r-legendary { color: #ffd23f; } .r-unique { color: #ff4b4b; }
+.tip .tier { font-size: 11px; font-weight: 700; }
 
 #screen { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(ellipse at 50% 40%, rgba(50,24,20,.9), rgba(4,3,6,.97)); text-align: center; padding: 20px; overflow: auto; }
 #screen:empty { display: none; }
@@ -118,7 +121,7 @@ h1, h2, h3 { font-family: Georgia, serif; color: #e0b866; font-weight: normal; l
 #panel.shopview .sheet .down { color: #a3261c; }
 #bigMap { width: 100%; aspect-ratio: 660 / 372; background: rgba(0,0,0,.45); border: 1px solid #4a3f30; border-radius: 6px; }
 #panel.shopview h3 { font-size: 13px; margin: 10px 0 4px; color: #4a2e17; }
-#panel.shopview .r-magic { color: #2f3fa8; } #panel.shopview .r-rare { color: #7a5c00; } #panel.shopview .r-unique { color: #a34a10; } #panel.shopview .r-normal { color: #3a2410; }
+#panel.shopview .r-magic { color: #1c7a30; } #panel.shopview .r-rare { color: #1d4fa8; } #panel.shopview .r-epic { color: #6b2aa8; } #panel.shopview .r-legendary { color: #8a6200; } #panel.shopview .r-unique { color: #b01818; } #panel.shopview .r-normal { color: #3a2410; }
 #panel.shopview .sheet .tip .mod { color: #2f3fa8; } #panel.shopview .sheet .tip .imp { color: #5a4020; } #panel.shopview .sheet .tip .flavor { color: #8a4a10; } #panel.shopview .sheet .tip hr { border-color: #b79c66; }
 .roomcode { font: bold 26px/1.2 monospace; letter-spacing: 3px; color: #9fe8ff; text-align: center; user-select: text; }
 .diag { font: 10px/1.35 monospace; color: #ffb08a; word-break: break-all; text-align: left; }
@@ -187,7 +190,6 @@ body.gbc .compare .tip { font-size: 10px; }
 /* a lesson of the first game: on top, or at the bottom while a panel is open */
 #tip { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); top: 24px; width: min(94%, 420px); box-sizing: border-box; padding: 7px 10px; background: rgba(16,13,20,.95); border: 2px solid #ffd24a; border-radius: 8px; pointer-events: none; font: 12px/1.35 system-ui, sans-serif; color: #e8dfcc; }
 #tip b { display: block; color: #ffd24a; font-size: 13px; margin-bottom: 2px; }
-#tip.low { top: auto; bottom: 6px; }
 #tip.hidden { display: none; }
 
 /* the merchant's tabs, on parchment */
@@ -195,3 +197,15 @@ body.gbc .compare .tip { font-size: 10px; }
 #panel.shopview .tabs button { flex: 1; min-width: 0; white-space: nowrap; padding: 6px 1px; border: 1px solid #8a6a3a; border-radius: 4px; }
 #panel.shopview .tabs button.on { background: #4a2e17; color: #fff3d6; }
 #panel.shopview .tabs .news { display: inline-block; min-width: 12px; border-radius: 6px; background: #c8362a; color: #fff; font-style: normal; font-weight: 800; }
+
+/* tutorial steps: keys, buttons and stick drawn as icons */
+#tip b.title { font-size: 13px; }
+#tip span b { display: inline; color: #fff; font-size: inherit; }
+#tip span b.mana { color: #6fb6ff; } #tip span b.up { color: #52e06a; } #tip span b.hurt { color: #ff6a5a; }
+#tip kbd { display: inline-block; min-width: 14px; margin: 3px 2px; padding: 2px 6px; font: 800 12px system-ui, sans-serif; text-align: center; color: #1b1508; background: #f1ead8; border-radius: 4px; box-shadow: 0 3px 0 #8d8672; }
+#tip .pb { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: 3px 2px; border-radius: 50%; background: #05040a; border: 2px solid #fff; color: #fff; font: 800 12px system-ui, sans-serif; font-style: normal; vertical-align: middle; }
+#tip .pb.wide { width: auto; padding: 0 7px; border-radius: 12px; font-size: 9px; }
+#tip .stk { display: inline-block; width: 30px; height: 30px; margin: 2px; border-radius: 50%; border: 2px solid #fff; background: radial-gradient(circle, #ffd24a 0 6px, #05040a 7px); vertical-align: middle; }
+#tip s { display: block; height: 5px; margin-top: 5px; border-radius: 3px; background: #35313f; text-decoration: none; overflow: hidden; }
+#tip s u { display: block; height: 100%; background: #ffd24a; }
+#tip.ticked { border-color: #52e06a; } #tip.ticked b.title { color: #52e06a; margin: 0; }
