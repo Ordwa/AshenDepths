@@ -1,7 +1,7 @@
 'use strict';
 // Two-player link, phone to phone (WebRTC through PeerJS).
 // The public PeerJS server only introduces the two phones to each other using the room code.
-// Step 1: the friend joins the host's camp and both see each other. The dungeon comes next.
+// Step 1: a guest joins the host's camp and both see each other. The dungeon comes next.
 
 const NET = { peer: null, conn: null, role: null, code: null, status: '', other: null, heard: 0 };
 const ROOM_PREFIX = 'ashendepths-';
@@ -31,7 +31,7 @@ function netLost(why) {
     const conn = NET.conn;
     NET.conn = NET.other = null;
     if (conn) conn.close();
-    netStatus('In attesa di tuo fratello…');
+    netStatus('In attesa di viaggiatori…');
   } else netStop(why);
 }
 
@@ -46,7 +46,7 @@ function hostGame() {
   NET.role = 'host';
   NET.code = Array.from({ length: 6 }, () => pick(CODE_LETTERS)).join('');
   const peer = NET.peer = new Peer(ROOM_PREFIX + NET.code, peerOptions());
-  peer.on('open', () => netStatus('In attesa di tuo fratello…'));
+  peer.on('open', () => netStatus('In attesa di viaggiatori…'));
   peer.on('connection', conn => {
     if (connected()) return conn.on('open', () => { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 500); });
     netWire(conn);
@@ -89,7 +89,7 @@ function netReceive(m) {
   if (m.t === 'hello') {
     if (m.version !== VERSION) return netStop(`Versioni diverse (V ${VERSION} e V ${String(m.version).slice(0, 6)}): ricaricate entrambi il gioco.`);
     netStatus('Collegati!');
-    log(NET.role === 'host' ? 'Un viandante è arrivato nel tuo mondo.' : 'Sei nel mondo di tuo fratello.', 'up');
+    log(NET.role === 'host' ? 'Un viandante è arrivato nel tuo mondo.' : 'Sei nel mondo di un altro viandante.', 'up');
     sfx('portal');
     return;
   }

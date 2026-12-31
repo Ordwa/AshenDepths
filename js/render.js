@@ -473,7 +473,7 @@ function render() {
       if (other.sitting) { const [ox, oy] = scr(other.x, other.y); ctx.save(); ctx.translate(0, 6); ctx.translate(ox, oy); ctx.scale(1, .78); ctx.translate(-ox, -oy); drawPlayer(other); ctx.restore(); }
       else drawPlayer(other);
       const [ox, oy] = scr(other.x, other.y);
-      ctx.fillStyle = '#9fe8ff'; ctx.font = '12px Georgia'; ctx.fillText(NET.role === 'host' ? 'Ospite' : 'Fratello', ox, oy - 50);
+      ctx.fillStyle = '#9fe8ff'; ctx.font = '12px Georgia'; ctx.fillText(NET.role === 'host' ? 'Ospite' : 'Viandante', ox, oy - 50);
     } });
   }
   solids.sort((a, b) => a.d - b.d).forEach(s => s.f());
