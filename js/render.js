@@ -189,6 +189,7 @@ const TENTS = { '#8a4b33': ['#b05c3a', '#7a3c28', '#d8805a'], '#3f5f78': ['#4a74
 function drawDecor(d) {
   const [sx, sy] = scr(d.x, d.y);
   if (d.type === 'tree') blitScenery(prop('tree', Math.floor(noise(d.x, d.y) * 3)), sx, sy, d.x + d.y, { lift: 3 });
+  else if (d.type === 'site') { shadow(d.x, d.y, 1); blitScenery(prop('site'), sx, sy, d.x + d.y, { lift: 9 }); }
   else if (d.type === 'tent') { shadow(d.x, d.y, .9); blitScenery(prop('tent', TENTS[d.color] || TENTS['#8a4b33']), sx, sy, d.x + d.y, { lift: 6 }); }
   else if (d.type === 'hut') { shadow(d.x, d.y, 1.2); blitScenery(prop('hut'), sx, sy, d.x + d.y, { lift: 23, flip: true }); } // door to the right
   else if (d.type === 'log') { shadow(d.x, d.y, .45); blit(prop('log'), sx, sy, { lift: 1 }); }

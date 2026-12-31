@@ -3,6 +3,9 @@
 // what it asks, on the three floors of the wood and then in camp. Ends after the camp tour.
 
 const TUT_FLOORS = 3, TUT_READ = 9; // seconds a card with nothing to do stays up
+// A card (and the grey behind it) goes away after TUT_SHOW seconds; its lesson keeps listening,
+// and after TUT_WAIT more without the action it is let go, so that the next one can come.
+const TUT_SHOW = 10, TUT_WAIT = 25;
 let tutNow = null, tutDone = null;  // the step on screen; the one just completed, shown ticked
 
 // ---------- Icons: keys on a computer, buttons and stick on a phone or with a controller ----------
@@ -147,7 +150,13 @@ function updateTutorial(dt) {
     tutNow = { ...next, got: 0, left: TUT_READ, from: G.zone.idx, item: next.watch && next.watch() };
     sfx('quest');
   }
-  tutorialCard(tutNow);
+  if (!tutNow) return tutorialCard(null);
+  // each new thing it says gets its ten seconds
+  const says = tutNow.title + tutNow.text();
+  if (says !== tutNow.says) { tutNow.says = says; tutNow.shown = 0; }
+  tutNow.shown += dt;
+  if (tutNow.shown > TUT_SHOW + TUT_WAIT) { seen[tutNow.id] = true; tutNow = null; save(); return tutorialCard(null); }
+  tutorialCard(tutNow.shown > TUT_SHOW ? null : tutNow);
 }
 
 // The last monster standing before the guardian leaves the flask. Who runs straight to the guardian

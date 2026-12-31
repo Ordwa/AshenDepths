@@ -76,6 +76,19 @@ const PROPS = {
       speck(g, '#4a8a5a', 15 - r * .6, y - 8, r * .9, 7, 9, v * 7 + k);
     });
   }),
+  site: () => paint(48, 40, g => {
+    // stones and a stack of planks
+    for (const [x, y, r] of [[6, 33, 4], [11, 35, 3], [3, 36, 2]]) { g.e('#6d6a74', x, y, r, r * .8); g.e('#97949e', x - 1, y - 1, r * .5); }
+    for (let i = 0; i < 3; i++) { g.p('#9a6a3c', [[28, 34 - i * 4], [44, 26 - i * 4], [47, 28 - i * 4], [31, 36 - i * 4]]); g.l('#c99a60', [[28, 34 - i * 4], [44, 26 - i * 4]]); g.r('#6a4426', 30, 34 - i * 4, 2, 2); }
+    // a sawhorse with a plank across
+    for (const x of [8, 20]) { g.l('#6a4426', [[x, 26], [x - 3, 34]], 2); g.l('#6a4426', [[x, 26], [x + 3, 34]], 2); }
+    g.p('#b07c48', [[4, 24], [24, 24], [25, 27], [5, 27]]); g.r('#d9a86a', 5, 24, 18, 1);
+    // the sign
+    g.r('#5a3a20', 22, 16, 3, 22); g.r('#8a5a30', 9, 2, 30, 16); g.r('#e8c46a', 11, 4, 26, 12);
+    const ink = '#3a2410';
+    g.l(ink, [[13, 6], [15, 13], [17, 8], [19, 13], [21, 6]], 2); g.r(ink, 24, 6, 2, 8); g.r(ink, 29, 6, 2, 8); g.r(ink, 29, 6, 6, 2); g.r(ink, 33, 6, 2, 5); g.r(ink, 29, 10, 6, 2);
+    for (const x of [10, 37]) g.r('#3a3940', x, 3, 1, 1);
+  }),
   tent: colors => paint(40, 32, g => {
     g.p(colors[0], [[1, 24], [16, 2], [23, 30]]); g.p(colors[1], [[23, 30], [16, 2], [39, 21]]);
     g.l(colors[2], [[16, 2], [2, 24]]); g.l(colors[2], [[16, 2], [38, 21]]);
@@ -237,17 +250,9 @@ const ICONS = {
     g.p('#8fdcff', [[12, 5], [16, 12], [12, 19], [8, 12]]); g.p('#2f9be0', [[12, 5], [16, 12], [12, 19]]); g.r('#ffffff', 10, 9, 2, 3);
     for (const [x, y] of [[3, 4], [20, 6], [19, 19]]) { g.r('#e8fbff', x, y - 1, 1, 3); g.r('#e8fbff', x - 1, y, 3, 1); }
   },
-  coins: g => { // a sack of gold, spilling over
-    // the sack
-    g.e(LEATHER[1], 9, 14, 8, 7); g.e(LEATHER[0], 12, 17, 6, 4); g.e(LEATHER[1], 8, 14, 6, 6); g.r(LEATHER[2], 3, 12, 2, 6); g.r(LEATHER[2], 5, 10, 2, 2);
-    g.p(LEATHER[1], [[4, 9], [6, 2], [9, 5], [11, 1], [13, 5], [15, 3], [14, 9]]); g.r(LEATHER[2], 6, 4, 2, 4); g.r(LEATHER[0], 12, 5, 2, 4);
-    g.r('#c8352c', 4, 8, 11, 2); g.r('#ff7a6a', 4, 8, 4, 1); g.r('#c8352c', 14, 10, 2, 4);
-    g.e(GOLD[1], 8, 15, 3, 3); g.r(GOLD[0], 8, 13, 1, 5); g.r(GOLD[2], 6, 13, 2, 2);
-    // coins, each with its own dark rim so they do not melt into one another
-    const coin = (x, y) => { g.e('#3a2606', x, y, 5, 3); g.e(GOLD[0], x, y, 4, 2); g.e(GOLD[1], x, y - 1, 4, 1); g.r(GOLD[2], x - 3, y - 1, 3, 1); };
-    for (const [x, y] of [[18, 18], [13, 20], [6, 21], [19, 21], [17, 15]]) coin(x, y);
-    g.e('#3a2606', 19, 9, 4, 4); g.e(GOLD[1], 19, 9, 3, 3); g.e(GOLD[2], 18, 8, 1, 1); g.r(GOLD[0], 19, 7, 1, 5);
-    for (const [x, y] of [[21, 3], [17, 2]]) { g.r('#fff8d0', x, y - 1, 1, 3); g.r('#fff8d0', x - 1, y, 3, 1); }
+  coins: g => { // three coins, nothing more: they must read at a glance even in numbers
+    const coin = (x, y) => { g.e('#3a2606', x, y, 7, 6); g.e(GOLD[0], x, y, 6, 5); g.e(GOLD[1], x - 1, y - 1, 5, 4); g.r(GOLD[2], x - 4, y - 3, 3, 1); g.r(GOLD[2], x - 4, y - 2, 1, 2); g.r(GOLD[0], x, y - 2, 2, 5); };
+    coin(12, 9); coin(7, 16); coin(17, 16);
   },
   sword: g => {
     g.p(STEEL[1], [[18, 1], [23, 1], [23, 6], [11, 18], [6, 13]]); g.p(STEEL[0], [[23, 3], [23, 6], [11, 18], [9, 16]]); g.l(STEEL[2], [[19, 2], [7, 13]]); g.l(STEEL[0], [[21, 3], [10, 14]]);
