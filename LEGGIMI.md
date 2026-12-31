@@ -7,10 +7,10 @@ Si gioca dal telefono, in verticale, come su una console portatile: https://ordw
 Gli oggetti lasciati a terra restano per 3 minuti dopo che lasci la mappa.
 
 ## In due
-Alla Pietra del Viaggio uno apre il suo mondo e legge il codice di 6 caratteri, l'altro entra con il proprio personaggio. Mostri, bottino, portali e deposito sono quelli di chi ospita; l'ospite non usa gemma, campana e clessidra. Su iPhone serve Safari. Usa la libreria [PeerJS](https://peerjs.com) (MIT, in `vendor/`).
+Alla Pietra del Viaggio uno apre il suo mondo e legge il codice di 6 caratteri, l'altro entra con il proprio personaggio. Mostri, bottino, portali e deposito sono quelli di chi ospita; l'ospite non usa gemma, campana e clessidra. Il proprio nome si imposta dalla Pietra del Viaggio o da Impostazioni > Gioco. Su iPhone serve Safari. Usa la libreria [PeerJS](https://peerjs.com) (MIT, in `vendor/`).
 
 ## Cimeli
-Ogni guardiano può lasciare un suo oggetto unico (40%, garantito alla terza vittoria) con un potere che cambia il combattimento; vedi `js/relics.js`.
+Dal piano 12 ogni guardiano può lasciare un suo oggetto unico (40%, garantito alla terza vittoria) con un potere che cambia il combattimento; vedi `js/relics.js`.
 
 ## In orizzontale e col controller
 La configurazione del controller si fa da Impostazioni (o tenendo premuto Menu per 5 secondi), va confermata e si annulla con "Controller predefinito".
@@ -30,7 +30,7 @@ Levetta per muoverti e per scorrere i menu. **A** attacca / raccoglie / parla, *
 - Un dungeon procedurale senza fine, con un boss ogni 3 piani (8 boss, in ordine casuale); i 3 piani prendono il tema del loro boss
 - Stile extraction: se muori torni all'accampamento senza perdere nulla, e la discesa riparte dal piano 1
 - Sconfitto il boss si aprono due portali: piano successivo e accampamento (dove c'è la mercante). Negli altri piani il portale per l'accampamento compare a caso
-- La Gemma del Portale (si trova una volta nel dungeon) apre quando vuoi un portale per l'accampamento; uscendo si torna dov'eri
+- La Gemma del Portale è tua dall'inizio e si risveglia dopo il primo guardiano e la fine del tutorial: apre quando vuoi un portale per l'accampamento; uscendo si torna dov'eri. Sconfitto il guardiano del bosco, un carretto riporta al campo
 - Salvataggio automatico nel browser, esportabile con un codice dalle impostazioni
 
 ## Dungeon e accampamento

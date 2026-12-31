@@ -137,6 +137,9 @@ function randomSupply() {
   return pool.find(k => (r -= SUPPLIES[k].weight) < 0) || 'bandage';
 }
 
+// The gem sleeps until a guardian has fallen and, in a first game, the lessons are over.
+const portalAwake = p => Object.keys(BOSSES).some(id => p.bestiary[id]) && (!p.tutorial || !!p.tutorial.over);
+
 // Opens a lasting portal to camp here; it replaces the previous one.
 function openReturnPortal(kind) {
   const p = G.p, z = G.zone;
@@ -179,6 +182,7 @@ function useSupply(kind) {
   const p = G.p, s = SUPPLIES[kind], st = p.stats;
   if (!p.supplies[kind]) return false;
   if ((s.portal || s.gate) && NET.home) { log('Nel mondo di un altro lo può usare solo chi ospita.'); return false; }
+  if (s.portal && !portalAwake(p)) { log('La gemma si risveglia dopo il primo guardiano e la fine del tutorial.'); return false; }
   if (s.portal) return openReturnPortal(kind);
   if (s.gate) return useAtEntrance(kind);
   if (!(s.life && p.life < st.maxLife) && !(s.mana && p.mana < st.maxMana)) { log('Non ti serve adesso.'); return false; }
@@ -196,7 +200,7 @@ function dropLoot(x, y, ilvl, kind, type) {
   const put = o => {
     let nx = x + rand(-1.1, 1.1), ny = y + rand(-1.1, 1.1);
     if (!walkable(nx, ny)) { nx = x; ny = y; }
-    z.drops.push({ x: nx, y: ny, born: G.t, uid: newUid(), ...o });
+    z.drops.push({ x: nx, y: ny, from: { x, y }, born: G.t, uid: newUid(), ...o });
   };
   const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic', chest = kind === 'chest';
   if (ilvl <= TUT_FLOORS) { // the wood: monsters carry gold and nothing else
@@ -221,7 +225,7 @@ function dropOnFloor(drop) {
   const p = G.p, a = Math.atan2(Math.sin(p.face), Math.cos(p.face));
   const spot = [0, 1.6, -1.6, 3.14].map(k => ({ x: p.x + Math.cos(a + k) * 1.1, y: p.y + Math.sin(a + k) * 1.1 })).find(o => fits(o.x, o.y, .2)) || { x: p.x, y: p.y };
   if (NET.home) netSend({ t: 'drop', drop: { ...drop }, dropped: true }); // the host puts it on the floor for both
-  else G.zone.drops.push({ ...drop, ...spot, born: G.t, uid: newUid(), dropped: true });
+  else G.zone.drops.push({ ...drop, ...spot, from: { x: p.x, y: p.y }, born: G.t, uid: newUid(), dropped: true });
   sfx('loot'); save();
 }
 function dropSupply(kind) {

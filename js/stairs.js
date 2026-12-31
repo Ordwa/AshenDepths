@@ -118,13 +118,58 @@ function upSprite(key, theme) {
     }
   }));
 }
+// ---------- The wagon back to camp ----------
+const toCamp = (z, o) => !z.idx || !!o.camp;
+// A western covered wagon, side view: canvas on hoops, plank bed, spoked wheels, the pole in front.
+function wagonSprite() {
+  return sprite('wagon', () => paint(66, 46, g => {
+    const wood = '#8a5a30', dark = '#3a2418', light = '#b9854a', cloth = '#eee4cc', shadeCloth = '#c6b795';
+    g.l(dark, [[48, 33], [64, 40]], 2);
+    g.p(cloth, [[6, 27], [4, 15], [8, 7], [15, 3], [23, 6], [30, 2], [39, 6], [46, 3], [52, 9], [54, 17], [50, 27]]);
+    g.p(shadeCloth, [[6, 27], [5, 20], [53, 20], [50, 27]]);
+    for (const x of [15, 26, 38]) { g.l('#a8977a', [[x - 1, 5], [x - 2, 15], [x - 1, 26]]); g.l('#fbf5e4', [[x, 6], [x - 1, 15]]); }
+    g.e(shadeCloth, 49, 17, 5, 10); g.e('#2a1c14', 49, 18, 3, 8); // the open end
+    g.p(wood, [[3, 26], [55, 26], [51, 36], [7, 36]]);
+    g.r(light, 3, 26, 52, 2); g.r(dark, 5, 31, 48, 1);
+    for (const x of [14, 28, 42]) g.r(dark, x, 28, 1, 8);
+    for (const [cx, cy, r] of [[15, 36, 8], [44, 37, 7]]) {
+      g.e(dark, cx, cy, r); g.e(light, cx, cy, r - 1); g.e('#241610', cx, cy, r - 3);
+      for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+        const k = dx && dy ? .7 : 1, n = Math.round((r - 2) * k);
+        g.l(light, [[cx - dx * n, cy - dy * n], [cx + dx * n, cy + dy * n]]);
+      }
+      g.e(dark, cx, cy, 2); g.r('#e0b866', cx, cy);
+    }
+  }));
+}
+function drawWagon(z, solids, o) {
+  solids.push({ d: o.x + o.y, f: () => {
+    const [sx, sy] = scr(o.x, o.y);
+    shadow(o.x, o.y, 1);
+    blitScenery(wagonSprite(), sx, sy, o.x + o.y, { lift: 8 });
+  } });
+  if (!(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say('Torna al campo', lx, ly - 106, '#ffe2a8', '13px Georgia') }); }
+}
+// climbing aboard: up to the wagon, then gone under the canvas
+function stepWagonWalk(tr) {
+  const p = G.p, o = tr.gate;
+  if (tr.t >= STAIR_WALK) return false;
+  const k = clamp(tr.t / .8, 0, 1);
+  const x = tr.from.x + (o.x + .4 - tr.from.x) * k, y = tr.from.y + (o.y + .4 - tr.from.y) * k;
+  if (Math.hypot(x - p.x, y - p.y) > .001) p.face = Math.atan2(y - p.y, x - p.x);
+  p.x = x; p.y = y;
+  tr.fade = 1 - clamp((tr.t - .6) / .4, 0, 1);
+  return true;
+}
+
 function drawUpStairs(z, solids, o) {
+  if (toCamp(z, o)) return drawWagon(z, solids, o);
   const [x, y] = stairOrigin(o);
   solids.push({ d: o.x + o.y, f: () => {
     const [sx, sy] = scr(x, y), img = upSprite(z.themeKey, z.theme);
     blitScenery(img, sx - 27 * U + img.width * U / 2, sy - 31 * U + img.height * U, o.x + o.y);
   } });
-  if (!(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say(z.idx && !o.camp ? 'Sali' : 'Torna al campo', lx, ly - 90, '#cdeeff', '13px Georgia') }); }
+  if (!(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say('Sali', lx, ly - 90, '#cdeeff', '13px Georgia') }); }
 }
 // going up: to the foot of the flight, then step by step upwards
 function stepUpWalk(tr) {

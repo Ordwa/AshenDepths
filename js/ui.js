@@ -92,7 +92,7 @@ function closePanel() {
 function renderPanel() {
   if (!openPanel) return;
   $('panel').classList.toggle('shopview', openPanel === 'vendor');
-  ({ inv: renderInventory, stats: renderStats, vendor: renderVendor, stash: renderStash, bestiary: renderBestiary, map: renderMap })[openPanel]();
+  ({ inv: renderInventory, stats: renderStats, vendor: renderVendor, stash: renderStash, bestiary: renderBestiary, map: renderMap, quest: renderQuest })[openPanel]();
 }
 // Indietro / B: back to the MENU list if the section was opened from there
 function leavePanel() {
@@ -220,17 +220,21 @@ function compareTips(worn, other) {
   return `<div class="compare">${column('worn', '✓ INDOSSATO', worn)}${column('new', isUpgrade(other) ? '▲ NUOVO · migliore' : 'NUOVO', other)}</div>`;
 }
 
+// The sword you start with can be thrown away once you have another weapon.
+const lastWeapon = (it, more = []) => !!it && !!it.starter && ![G.p.equip.weapon, ...G.p.inv, ...more].some(o => o && o !== it && WPN.includes(o.slot));
+
 // Card of an item with its actions
 function itemSheet(it, inBag, slotName) {
   const p = G.p, old = inBag ? p.equip[equipSlotFor(it)] : null;
   const usable = it.skill && (SKILLS[it.skill].relic || CLASSES[p.cls].skills.includes(it.skill));
   openSheet(`<div class="acts">
-      <button data-a="use">${inBag ? 'Equipaggia' : 'Togli'}</button>${it.starter ? '' : '<button data-a="drop">Getta</button>'}<button data-a="x">Chiudi</button></div>
+      <button data-a="use">${inBag ? 'Equipaggia' : 'Togli'}</button><button data-a="drop">Getta</button><button data-a="x">Chiudi</button></div>
     ${usable ? (inBag ? `<div class="hint">Equipaggialo per assegnarlo a ${keyName('y', 'Y')}.</div>` : mapButtons({ skill: it.skill })) : ''}
     ${old ? compareTips(old, it) : itemTip(it, inBag ? '' : 'Indossato')}`, data => {
     if (data.map) { toggleMap(data.map, { skill: it.skill }); renderPanel(); return itemSheet(it, inBag, slotName); }
     if (data.a === 'x') return;
     if (data.a === 'use') return toggleWear(it, inBag, slotName);
+    if (lastWeapon(it, p.world.stash)) return log('È la tua unica arma: non puoi gettarla.');
     if (inBag) p.inv.splice(p.inv.indexOf(it), 1); else delete p.equip[slotName];
     dropOnFloor({ type: 'item', item: it });
     refresh(); save(); renderPanel();
@@ -306,8 +310,8 @@ function renderStash() {
     updateHud(); save(); if (openPanel) renderPanel();
   };
   // what "Getta" does for the thing in a cell, whichever side it is on
-  // the chest weapons cannot be thrown away: they are given only once
-  const starter = el => (el.hasAttribute('data-box') && w.stash[el.getAttribute('data-box')]?.starter) || (el.hasAttribute('data-bag') && p.inv[el.getAttribute('data-bag')]?.starter);
+  // only your one and only weapon cannot be thrown away
+  const starter = el => lastWeapon(el.hasAttribute('data-box') ? w.stash[el.getAttribute('data-box')] : el.hasAttribute('data-bag') ? p.inv[el.getAttribute('data-bag')] : null, w.stash);
   const discard = el => starter(el) ? null : () => {
     if (NET.home && el.hasAttribute('data-box')) return netSend({ t: 'stashTake', uid: w.stash[el.getAttribute('data-box')].uid, then: 'drop' });
     if (NET.home && el.hasAttribute('data-box-sup')) return netSend({ t: 'stashTake', kind: el.getAttribute('data-box-sup'), then: 'drop' });
@@ -351,6 +355,19 @@ function renderBestiary() {
   });
 }
 
+// What Mirel asked for and how far along it is; taking and handing in still happen at her counter.
+function questCard(q, buttons) {
+  const def = questDef(q.i);
+  const note = q.state === 'offer' ? 'Parla con Mirel per accettarlo.' : q.state === 'done' ? 'Completato: torna da Mirel.' : '';
+  return `<div class="quest ${q.state}"><b>${def.title}</b><span>${def.text}</span>
+    ${q.state === 'active' ? `<span class="count">${q.n}/${def.n}</span>` : ''}<span class="prize">Premio: ${rewardText(q.reward)}</span>
+    ${buttons ? (q.state === 'offer' ? '<button id="acceptBtn">Accetta incarico</button>' : q.state === 'done' ? '<button id="deliverBtn">Consegna</button>' : '') : note ? `<span class="count">${note}</span>` : ''}</div>`;
+}
+function renderQuest() {
+  const q = G.p.quest;
+  panelShell('Incarichi', `${questCard(q, false)}<div class="hint">Incarichi consegnati: ${q.i}</div>`);
+}
+
 // Mirel's counter has three pages.
 const VENDOR_TABS = [['buy', 'Compra'], ['sell', 'Vendi'], ['quest', 'Incarichi']];
 let vendorTab = 'buy';
@@ -363,10 +380,7 @@ function renderVendor() {
     ['Oggetto misterioso: gioiello', 30 + L * 12, () => pick(['amulet', 'ring', 'belt']), 'Amuleto, anello o cintura: di rarità adatta alla tua profondità.'],
   ];
   const row = (attr, icon, name, price) => `<button class="row ${p.gold < price ? 'poor' : ''}" ${attr}><span>${icon} ${name}</span><b>${price} ${COIN}</b></button>`;
-  const q = p.quest, def = questDef(q.i);
-  const card = `<div class="quest ${q.state}"><b>${def.title}</b><span>${def.text}</span>
-    ${q.state === 'active' ? `<span class="count">${q.n}/${def.n}</span>` : ''}<span class="prize">Premio: ${rewardText(q.reward)}</span>
-    ${q.state === 'offer' ? '<button id="acceptBtn">Accetta incarico</button>' : q.state === 'done' ? '<button id="deliverBtn">Consegna</button>' : ''}</div>`;
+  const q = p.quest;
   const buying = () => `<div class="shop">
     ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
     ${offers.map((o, i) => row(`data-off="${i}"`, iconImg('mystery'), o[0], o[1])).join('')}</div>`;
@@ -377,7 +391,7 @@ function renderVendor() {
   $('panel').innerHTML = `<canvas class="portrait" width="90" height="195"></canvas><div class="counter">
     <div class="head"><h2>Bottega <span class="money">${p.gold} ${COIN}</span></h2><button id="closeBtn">Chiudi</button></div>
     <div class="tabs">${VENDOR_TABS.map(([id, label]) => `<button data-tab="${id}" class="${id === vendorTab ? 'on' : ''}">${label}${id === 'quest' ? mark : ''}</button>`).join('')}</div>
-    ${vendorTab === 'buy' ? buying() : vendorTab === 'sell' ? selling() : card}</div>`;
+    ${vendorTab === 'buy' ? buying() : vendorTab === 'sell' ? selling() : questCard(q, true)}</div>`;
   $('panel').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { vendorTab = b.dataset.tab; renderPanel(); });
   $('panel').querySelectorAll('[data-sell]').forEach(b => b.onclick = () => {
     const i = +b.dataset.sell, it = p.inv[i];
@@ -484,7 +498,7 @@ function confirmReset(r) {
 
 // The list of sections, on the right like in Pokémon. Each one opens alone, full screen.
 function showMenu() {
-  const items = [['inv', 'Inventario'], ['map', 'Mappa'], ['stats', 'Statistiche'], ['bestiary', 'Bestiario']];
+  const items = [['inv', 'Inventario'], ['quest', 'Incarichi'], ['map', 'Mappa'], ['stats', 'Statistiche'], ['bestiary', 'Bestiario']];
   screen(`<h2>Menu</h2><div class="menu">${items.map(([k, label]) => `<button data-go="${k}">${label}</button>`).join('')}
     <button id="options">Impostazioni</button><button id="toTitle">Menu principale</button><button id="resume">Chiudi</button></div>`, true);
   $('screen').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { unpause(); togglePanel(b.dataset.go); panelFromMenu = true; renderPanel(); });
@@ -549,7 +563,7 @@ function settingsPage() {
   if (settingsTab === 'audio') return Object.entries(VOLUME_LABELS).map(([k, label]) => settingRow(`data-vol="${k}"`, label, `◀ ${OPTIONS[k]} ▶`)).join('')
     + '<div class="hint">Destra e sinistra per regolare.</div>';
   if (settingsTab === 'game') return Object.entries(OPTION_LABELS).map(([k, label]) => settingRow(`data-opt="${k}"`, label, OPTIONS[k] ? 'sì' : 'no')).join('')
-    + settingRow('id="godBtn"', 'God Mode', G.god ? 'sì' : 'no');
+    + settingRow('id="nameBtn"', 'Il tuo nome', esc(OPTIONS.name || 'da impostare')) + settingRow('id="godBtn"', 'God Mode', G.god ? 'sì' : 'no');
   if (settingsTab === 'save') return '<button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>';
   const keys = onDesk() ? `<div class="keys">${KEY_ACTIONS.map(([action, what]) => settingRow(`data-key="${action}"`, what, rebinding && rebinding.action === action ? 'premi un tasto…' : keyBinds[action].label)).join('')}</div>
     <div class="hint">Scegli una voce, premi ${keyName('a', 'A')} e poi il nuovo tasto (Esc annulla).</div><button id="keyResetBtn">Tasti predefiniti</button>` : '';
@@ -567,6 +581,7 @@ function showOptions() {
   on('padBtn', () => { unpause(); startPadSetup(); });
   on('padResetBtn', () => { resetPad(); unpause(); });
   on('godBtn', () => { toggleGod(); showOptions(); });
+  on('nameBtn', () => { askName(); showOptions(); });
   on('exportBtn', () => showExport(showOptions));
   on('importBtn', () => askImport(showOptions));
   // A raises the volume and wraps around; left and right on the d-pad adjust it

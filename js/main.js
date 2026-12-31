@@ -4,7 +4,7 @@
 function startGame(cont) {
   const p = newPlayer();
   if (cont) Object.assign(p, loadSave());
-  else { p.tutorial = {}; p.supplies = {}; } // only a new game is taught, and it starts empty handed
+  else { p.tutorial = {}; p.supplies = {}; } // only a new game is taught, and it starts with the gem alone
   if (NET.peer) netStop();
   G.p = G.self = p;
   G.zone = null; // nothing from the previous game carries over
@@ -12,6 +12,9 @@ function startGame(cont) {
   if (cont && p.world && p.world.layout !== WORLD_LAYOUT) { Object.assign(p.world, { layout: WORLD_LAYOUT, dead: {}, chests: {}, prayed: {}, seen: {}, ground: {}, stairs: {}, doors: {}, portal: null }); p.atCamp = true; p.pos = null; p.zoneIdx = 0; }
   p.world = Object.assign(newWorld(), p.world);
   p.quest = p.quest || newQuestState(0);
+  giveGem(p);
+  // the first quest used to reward the gem
+  if (p.quest.i === 0 && p.quest.reward.supplies?.gem) p.quest.reward = rollReward(0);
   relicSkills([...Object.values(p.equip), ...p.inv, ...(p.world.stash || [])]);
   weaponSeconds([...Object.values(p.equip), ...p.inv, ...(p.world.stash || [])]);
   p.map = quickSlotFrom(p.map || {});
@@ -92,6 +95,11 @@ function giveSword(p) {
   if (spare >= 0) { p.equip.weapon = p.inv.splice(spare, 1)[0]; return; }
   p.equip.weapon = makeItem({ slot: 'sword', ilvl: 1, rarity: 'normal', baseIdx: 0 });
   p.equip.weapon.starter = true;
+}
+// Everyone carries the Portal Gem, unless it is waiting in storage or on the floor.
+function giveGem(p) {
+  const around = p.world.stashSupplies?.gem || Object.values(p.world.ground || {}).some(g => g.drops.some(d => d.kind === 'gem'));
+  if (!p.supplies.gem && !around) p.supplies.gem = 1;
 }
 function usePortal(o) {
   const p = G.p, z = G.zone;
@@ -201,7 +209,7 @@ function update(dt) {
   p.life = Math.min(st.maxLife, p.life + st.lifeRegen * dt);
   p.mana = Math.min(st.maxMana, p.mana + st.manaRegenPs * (weak === 'forge' ? .5 : 1) * dt);
   if (weak === 'swamp' && !G.god) p.life = Math.max(1, p.life - st.maxLife * .012 * dt);
-  if (p.hurtT <= 0) p.es = Math.min(st.maxEs, p.es + st.maxEs * .25 * dt);
+  if (p.hurtT <= 0) p.es = Math.min(st.maxEs, p.es + st.maxEs * .12 * dt);
 
   // movimento
   const [mx, my] = moveInput();

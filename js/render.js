@@ -344,13 +344,16 @@ function render() {
   }
   for (const d of z.drops) {
     if (!explored(z, d) || goldTaken(d)) continue;
-    const [sx, sy] = scr(d.x, d.y);
+    // just dropped: it flies in an arc from where it came, then bounces once
+    const k = clamp((G.t - d.born) / FALL_TIME, 0, 1), air = fallHeight(k);
+    const at = k < 1 && d.from ? { x: d.from.x + (d.x - d.from.x) * Math.min(1, k / .7), y: d.from.y + (d.y - d.from.y) * Math.min(1, k / .7) } : d;
+    const [sx, gy0] = scr(at.x, at.y), sy = gy0 - air;
     const name = d.type === 'supply' ? d.kind : d.type === 'gold' ? 'coins' : d.item.slot === 'ring' ? 'ring' : artKey(d.item);
-    if (d.type === 'item') { ctx.fillStyle = RARITY_COLOR[d.item.rarity]; ctx.globalAlpha = .3; groundEllipse(d.x, d.y, .45); ctx.fill(); ctx.globalAlpha = 1; }
+    if (d.type === 'item') { ctx.fillStyle = RARITY_COLOR[d.item.rarity]; ctx.globalAlpha = .3; groundEllipse(at.x, at.y, .45); ctx.fill(); ctx.globalAlpha = 1; }
     // drawn finer than the world around, so they keep their detail at about the same size
     const coins = name === 'coins';
-    if (coins) shadow(d.x, d.y, .34);
-    blit(icon(name), sx, sy + 12, { scale: .6, lift: coins ? 0 : Math.floor(G.t * 2 + d.x) % 2 ? -1 : 0 });
+    if (coins || air > 0) shadow(at.x, at.y, .34);
+    blit(icon(name), sx, sy + 12, { scale: .6, lift: coins || k < 1 ? 0 : Math.floor(G.t * 2 + d.x) % 2 ? -1 : 0 });
     const glint = (G.t * 1.6 + d.x * 7) % 3; // now and then the gold catches the light
     if (coins && glint < .5) { const gx = sx + (glint < .25 ? -8 : 9), gy = sy + 12 - 22; ctx.fillStyle = '#fff8d0'; ctx.fillRect(snap(gx), snap(gy - U), U / 2, U * 2.5); ctx.fillRect(snap(gx - U), snap(gy), U * 2.5, U / 2); }
   }
@@ -453,7 +456,7 @@ function stepDescent(dt) {
   if (!tr) return;
   tr.t += dt;
   G.p.inv_t = Math.max(G.p.inv_t, 1.5);
-  if (tr.from && !tr.done && (tr.gate.to === 'next' ? stepStairWalk(tr) : tr.gate.to === 'up' ? stepUpWalk(tr) : stepGateWalk(tr))) return;
+  if (tr.from && !tr.done && (tr.gate.to === 'next' ? stepStairWalk(tr) : tr.gate.to === 'up' ? (toCamp(G.zone, tr.gate) ? stepWagonWalk(tr) : stepUpWalk(tr)) : stepGateWalk(tr))) return;
   const t = tr.t - walkTime(tr);
   if (!tr.done && t >= DESCENT.close) {
     tr.done = true;
@@ -496,12 +499,14 @@ function drawDescent() {
 }
 
 const RARITY_COLOR = { normal: '#dcdcdc', magic: '#52e06a', rare: '#5aa0ff', epic: '#b97bff', legendary: '#ffd23f', unique: '#ff4b4b' };
+const FALL_TIME = .55; // seconds
+const fallHeight = k => k >= 1 ? 0 : k < .7 ? Math.sin(Math.PI * k / .7) * 34 + (1 - k / .7) * 14 : Math.sin(Math.PI * (k - .7) / .3) * 8;
 function drawLabels() {
   labels = [];
   octx.font = '12px sans-serif'; octx.textAlign = 'center';
   for (const d of G.zone.drops) {
     if (d.type !== 'item' && !d.dropped) continue;
-    if (!explored(G.zone, d)) continue;
+    if (!explored(G.zone, d) || G.t - d.born < FALL_TIME) continue; // the name shows once it has landed
     const [sx, sy] = scr(d.x, d.y);
     if (sx < 0 || sx > VW || sy < 0 || sy > VH) continue;
     const text = d.type === 'item' ? d.item.name : SUPPLIES[d.kind].name + (d.n > 1 ? ` ×${d.n}` : ''), color = d.type === 'item' ? RARITY_COLOR[d.item.rarity] : '#8fe0a8';
@@ -621,7 +626,7 @@ function drawMinimap(canvas = mm, big = false) {
   const heading = f => Math.atan2((Math.cos(f) + Math.sin(f)) / 2, Math.cos(f) - Math.sin(f));
   z.drops.forEach(d => { if (d.type === 'item' && tierOf(d.item.rarity) >= tierOf('rare')) mark(d, 'loot', RARITY_COLOR[d.item.rarity], .7); });
   z.mobs.forEach(m => { if (seen(m) && m.rank !== 'boss') mark(m, 'foe', m.rank === 'rare' ? '#f0de63' : '#ff5b4a', m.rank === 'rare' ? .8 : .55); });
-  for (const o of [z.up, z.out]) if (o && seen(o)) mark(o, 'upstairs', '#8fe08f');
+  for (const o of [z.up, z.out]) if (o && seen(o)) mark(o, toCamp(z, o) ? 'camp' : 'upstairs', '#8fe08f');
   if (z.town) mark(z.portal, 'door', '#6fd0ff');
   else if (foundStairs(z)) {
     if (z.portal) mark(z.portal, 'stairs', '#6fd0ff');

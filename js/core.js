@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '2.51';
+const VERSION = '2.52';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -15,7 +15,7 @@ const $ = id => document.getElementById(id);
 const G = { mode: 'menu', p: null, zone: null, t: 0, shake: 0, god: false, self: null, remote: false, trans: null };
 
 // ---------- Options (kept apart from the character save) ----------
-const OPTIONS = { volMaster: 8, volMusic: 5, volSfx: 8, volMenu: 6, shake: true, numbers: true, messages: true, minimap: true };
+const OPTIONS = { volMaster: 8, volMusic: 5, volSfx: 8, volMenu: 6, shake: true, numbers: true, messages: true, minimap: true, name: '' };
 const VOLUME_LABELS = { volMaster: 'Volume generale', volMusic: 'Musica', volSfx: 'Effetti', volMenu: 'Suoni del menu' };
 const OPTION_LABELS = { shake: 'Tremolio schermo', numbers: 'Numeri di danno', messages: 'Messaggi a schermo', minimap: 'Minimappa' };
 function loadOptions(stored) {
@@ -36,6 +36,12 @@ function setOption(k, v) {
   try { localStorage.setItem('ashenDepths.options', JSON.stringify(OPTIONS)); } catch (e) { /* not available */ }
 }
 const toggleOption = k => setOption(k, !OPTIONS[k]);
+// the name the others see when playing together
+const cleanName = v => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 12) : '';
+function askName() {
+  const typed = window.prompt('Il tuo nome (massimo 12 caratteri):', OPTIONS.name);
+  if (typed !== null) setOption('name', cleanName(typed));
+}
 applyOptions();
 
 // ---------- Personaggio ----------
@@ -92,8 +98,8 @@ function computeStats(p) {
   o.moveSpeed = g('moveSpeed');
   o.critChance = Math.min(.8, .05 * (1 + g('crit') / 100));
   o.critMult = 1.5 + g('critMulti') / 100;
-  o.lifeRegen = 1 + g('lifeRegen') + o.maxLife * .006;
-  o.manaRegenPs = (2 + o.maxMana * .035) * (1 + g('manaRegen') / 100);
+  o.lifeRegen = .5 + g('lifeRegen') + o.maxLife * .003;
+  o.manaRegenPs = (1 + o.maxMana * .018) * (1 + g('manaRegen') / 100);
   return o;
 }
 function refresh() {

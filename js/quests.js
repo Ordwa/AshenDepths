@@ -86,7 +86,7 @@ const REWARD_TIERS = [
 function rollReward(i) {
   const t = [...REWARD_TIERS].reverse().find(t => i >= t.from), up = UPGRADES[i];
   const coins = () => Math.round(rand(...t.coins) / 5) * 5;
-  if (i === 0) return { supplies: { gem: 1 } }; // the first one gives the gem, and nothing else
+  if (i === 0) return { coins: 30 };
   if (up) return i >= 12 ? { ...up, coins: coins() } : { ...up };
   const gear = () => t.rare && Math.random() < t.rare ? 'rare' : t.gear;
   if (Math.random() < t.both) return Math.random() < .5 ? { coins: coins(), gear: gear() } : { coins: coins(), supplies: { [pick(t.supplies)]: 1 } };

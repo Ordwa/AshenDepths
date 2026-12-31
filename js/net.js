@@ -22,7 +22,7 @@ const otherIn = z => matesIn(z).length > 0;
 const sendToMap = (z, msg) => { for (const l of liveLinks()) { const o = NET.mates.get(l.id); if (o && o.at === zoneKey(z)) l.conn.send(msg); } };
 // how many share a map, me included (monsters are tougher for a group)
 const playersOn = z => matesIn(z).filter(o => !G.p || o.id !== G.p.id).length + 1;
-const mateName = id => id === 0 ? 'Chi ospita' : `Ospite ${id}`;
+const mateName = id => NET.mates.get(id)?.name || NET.links.find(l => l.id === id)?.name || (id === 0 ? 'Chi ospita' : `Ospite ${id}`);
 // gold is everybody's own: each one picks up their share of a pile, which stays for the others
 const goldTaken = d => d.type === 'gold' && NET.myGold.has(d.uid);
 const ROOM_PREFIX = 'ashendepths-';
@@ -186,7 +186,7 @@ function hostWire(conn) {
   NET.links.push(link);
   NET.diag = '';
   watchIce(conn);
-  conn.on('open', () => { link.heard = Date.now(); conn.send({ t: 'hello', version: VERSION }); });
+  conn.on('open', () => { link.heard = Date.now(); conn.send({ t: 'hello', version: VERSION, name: OPTIONS.name }); });
   conn.on('data', msg => { if (NET.links.includes(link)) netReceive(msg, link); });
   const broke = () => dropLink(link, `${mateName(link.id)} si è scollegato.`);
   conn.on('close', broke);
@@ -217,7 +217,7 @@ function netWire(conn) {
   conn.on('open', () => {
     NET.heard = Date.now();
     NET.linked = true;
-    conn.send({ t: 'hello', version: VERSION });
+    conn.send({ t: 'hello', version: VERSION, name: OPTIONS.name });
   });
   conn.on('data', msg => { if (NET.conn === conn) netReceive(msg); });
   // before the link ever opened, a failure is only a failed attempt
@@ -243,6 +243,7 @@ function netReceive(m, link) {
       return link ? dropLink(link, text) : netStop(text);
     }
     netStatus('Collegati!');
+    if (link) link.name = cleanName(m.name);
     log(link ? `${mateName(link.id)} è arrivato nel tuo mondo.` : 'Sei nel mondo di un altro viandante.', 'up');
     sfx('portal');
     if (link) { NET.stashSent = ''; link.conn.send({ t: 'you', id: link.id }); link.conn.send({ t: 'world', seed: G.self.world.seed }); }
@@ -272,7 +273,7 @@ function receiveState(m, id) {
   const old = NET.mates.get(id), at = m.at === 'town' ? 'town' : Math.max(0, m.at | 0), same = old && old.at === at;
   const roll = m.roll && ['roll', 'blink', 'gust'].includes(m.roll.style) ? m.roll : null;
   const o = {
-    remote: true, id, at, down: !!m.down, r: .35, inv_t: 0, supplies: {}, chill: 0,
+    remote: true, id, name: cleanName(m.name), at, down: !!m.down, r: .35, inv_t: 0, supplies: {}, chill: 0,
     x: same ? old.x : m.x, y: same ? old.y : m.y, tx: m.x, ty: m.y, face: m.face, sitting: !!m.sitting,
     cls: CLASSES[m.cls] ? m.cls : 'none', stats: { rarity: 0, dex: BASE_STATS.dex },
     equip: { weapon: WPN.includes(m.weapon) ? { slot: m.weapon, baseIdx: [0, 1, 2].includes(m.wb) ? m.wb : 0 } : null },
@@ -398,7 +399,7 @@ const HOST_MESSAGES = {
   drop(m) {
     const z = guestZone(), d = m.drop;
     if (!z || !d || !['item', 'supply', 'gold'].includes(d.type) || (d.type === 'supply' && !SUPPLIES[d.kind])) return;
-    z.drops.push({ ...d, uid: newUid(), x: NET.other.tx + .8, y: NET.other.ty + .3, born: G.t, dropped: m.dropped !== false });
+    z.drops.push({ ...d, uid: newUid(), x: NET.other.tx + .8, y: NET.other.ty + .3, from: { x: NET.other.tx, y: NET.other.ty }, born: G.t, dropped: m.dropped !== false });
   },
   door(m) { doorFromNet(m); },
   chest() {
@@ -437,7 +438,7 @@ function sendZones() {
       if (signature !== link.sent) { link.sent = signature; msg.drops = drops; }
       if (!z.town) {
         msg.mobs = z.mobs.filter(m => m.hp > 0).map(m => [m.id, m.type, m.rank, +m.x.toFixed(2), +m.y.toFixed(2), Math.ceil(m.hp), Math.ceil(m.maxHp), +m.face.toFixed(2), +Math.max(0, m.wind).toFixed(2), m.freeze > 0 ? 1 : 0, m.flash > 0 ? 1 : 0, m.aggro ? 1 : 0]);
-        msg.portal = gate(z.portal); msg.camp = gate(z.campPortal); msg.doors = (z.doors || []).map(d => d.open);
+        msg.out = !!z.out; msg.portal = gate(z.portal); msg.camp = gate(z.campPortal); msg.doors = (z.doors || []).map(d => d.open);
         msg.chest = !!z.npcs.find(n => n.type === 'chest' && n.open);
         msg.statue = !!z.npcs.find(n => n.type === 'statue' && n.used);
       }
@@ -488,7 +489,12 @@ const GUEST_MESSAGES = {
     NET.hostPortal = m.hostPortal && Number.isFinite(m.hostPortal.x) ? m.hostPortal : null;
     p.world.cleansed = m.cleansed || {};
     if (!z || zoneKey(z) !== m.at) return;
-    if (m.drops) z.drops = m.drops.filter(d => !goldTaken(d)).map(d => ({ ...d, born: G.t - 1, asked: z.drops.find(o => o.uid === d.uid)?.asked }));
+    if (m.drops) {
+      // what was already there stays put; what is new falls, except on first sight of the map
+      const fresh = z.gotDrops ? G.t : G.t - 10;
+      z.drops = m.drops.filter(d => !goldTaken(d)).map(d => { const old = z.drops.find(o => o.uid === d.uid); return { ...d, born: old ? old.born : fresh, asked: old?.asked }; });
+      z.gotDrops = true;
+    }
     if (z.town) {
       z.campPortal = NET.hostPortal ? { x: 18.4, y: 12, to: 'return', label: `Portale di chi ospita (piano ${NET.hostPortal.idx + 1})` } : null;
       return;
@@ -507,6 +513,7 @@ const GUEST_MESSAGES = {
     z.mobs = z.mobs.filter(o => o.hp > 0);
     if (z.boss && !z.mobs.includes(z.boss)) z.boss = null;
     z.portal = m.portal || null; z.campPortal = m.camp || null;
+    if (m.out && !z.out) z.out = { x: z.exit.x - 2, y: z.exit.y + 2, to: 'up', camp: true };
     (m.doors || []).forEach((open, i) => open && setDoorOpen(z, i));
     const chest = z.npcs.find(n => n.type === 'chest'); if (chest) chest.open = !!m.chest;
     const statue = z.npcs.find(n => n.type === 'statue'); if (statue) statue.used = !!m.statue;
@@ -540,7 +547,7 @@ const GUEST_MESSAGES = {
 const myState = () => {
   const p = G.self, here = (G.mode === 'play' || G.mode === 'dead') && p && G.zone;
   return here ? {
-    t: 'state', x: p.x, y: p.y, face: p.face, at: zoneKey(G.zone), down: G.mode === 'dead', sitting: !!p.sitting,
+    t: 'state', name: OPTIONS.name, x: p.x, y: p.y, face: p.face, at: zoneKey(G.zone), down: G.mode === 'dead', sitting: !!p.sitting,
     cls: p.cls, weapon: p.equip.weapon ? p.equip.weapon.slot : null, wb: p.equip.weapon ? p.equip.weapon.baseIdx : 0, act: p.act ? p.act.t / p.act.max : 0,
     roll: p.roll ? { style: p.roll.style, k: 1 - p.roll.t / .28, spin: p.roll.spin, x: p.roll.from.x, y: p.roll.from.y } : null,
   } : { t: 'ping' };
@@ -602,11 +609,12 @@ function showTravel() {
   const linked = connected();
   const codeBox = `<p>Il tuo codice:</p><div class="roomcode">${NET.code}</div><button id="newcode">Nuovo codice</button>`;
   const n = liveLinks().length;
-  const body = NET.role === 'host' ? (linked ? `<p>${n} ${n === 1 ? 'viaggiatore' : 'viaggiatori'} su ${MAX_GUESTS} nel tuo mondo.</p>` : '') + codeBox + `<button id="stop">Chiudi il mondo</button>`
+  const body = NET.role === 'host' ? (linked ? `<p>${n} ${n === 1 ? 'viaggiatore' : 'viaggiatori'} su ${MAX_GUESTS} nel tuo mondo.</p>` : '') + codeBox + `<button id="stop">Chiudi</button>`
     : NET.role === 'guest' ? (linked ? `<p>Sei nel mondo di un altro.</p><button id="stop">Scollega</button>` : `<button id="stop">Annulla</button>`)
-      : `<button id="host">Apri il mio mondo</button><button id="join">Entra in un mondo</button>`;
-  screen(`<h2>Pietra del Viaggio</h2><div class="menu">${body}<div class="hint" id="travelStatus">${esc(NET.status)}</div>${NET.diag ? `<div class="diag">${esc(NET.diag)}</div>` : ''}<button id="resume">Chiudi</button></div>`);
+      : `<button id="host">Apri il mio mondo</button><button id="join">Entra in un mondo</button><button id="name">Nome: ${esc(OPTIONS.name || 'da impostare')}</button>`;
+  screen(`<h2>Pietra del Viaggio</h2><div class="menu">${body}<div class="hint" id="travelStatus">${esc(NET.status)}</div>${NET.diag ? `<div class="diag">${esc(NET.diag)}</div>` : ''}<button id="resume">Indietro</button></div>`);
   if ($('host')) $('host').onclick = () => hostGame();
+  if ($('name')) $('name').onclick = () => { askName(); showTravel(); };
   if ($('join')) $('join').onclick = () => {
     const code = window.prompt('Scrivi il codice di 6 caratteri:', readLocal('ashenDepths.lastRoom'));
     if (code) joinGame(code);

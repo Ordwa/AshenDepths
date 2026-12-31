@@ -95,7 +95,7 @@ function restoreGround(z) {
   const ground = G.p.world.ground;
   for (const k in ground) if (ground[k].until < Date.now()) delete ground[k];
   const kept = ground[zoneKey(z)];
-  if (kept) z.drops.push(...kept.drops.map(d => ({ ...d, born: G.t })));
+  if (kept) z.drops.push(...kept.drops.map(d => ({ ...d, born: G.t - 10 })));
 }
 
 // runs `fn` with Math.random replaced by a generator that depends only on the seed and `key`
@@ -209,7 +209,7 @@ function makeZone(idx) {
 
 // after a boss: two gates around the room center, far enough apart not to be confused
 function openBossGates(z) {
-  // the wood's guardian uncovers a flight that leads straight back to camp: no gem is needed yet
+  // after the wood's guardian a wagon waits to drive you back to camp: the gem still sleeps
   if (z.idx === TUT_FLOORS - 1) z.out = { x: z.exit.x - 2, y: z.exit.y + 2, to: 'up', camp: true };
   z.portal = { x: z.exit.x + 2, y: z.exit.y - 2, to: 'next', label: 'Scendi' };
 }

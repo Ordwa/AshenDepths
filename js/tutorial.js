@@ -52,15 +52,15 @@ const LATER = [
   { id: 'secondary', title: 'Attacco secondario', ready: () => !!secondary(), goal: 2, count: 'secondary',
     text: () => `${btn('x')}<br>Questa arma ha un attacco secondario: più forte, ma consuma molto <b class="mana">mana</b> (la barra blu). Usalo due volte.` },
   { id: 'leave', title: 'Il guardiano è caduto', ready: () => inDungeon() && !!G.p.bestiary.oldoak, done: () => !!G.zone.town,
-    text: () => `${btn('a')}<br>È comparsa una scalinata che sale: ti riporta all'accampamento.` },
+    text: () => `${btn('a')}<br>È arrivato un carretto: ti riporta all'accampamento.` },
   { id: 'quest', title: 'Il primo incarico', ready: () => camped() && G.p.quest.i === 0, done: () => G.p.quest.i > 0 || G.p.quest.state !== 'offer',
     text: () => openPanel === 'vendor' ? `${btn('a')}<br>Vai sulla scheda <b>Incarichi</b> e accettalo.` : `${btn('a')}<br>Parla con <b>Mirel</b>, in alto a sinistra: compra, vende e dà incarichi.` },
   { id: 'deliver', title: 'La ricompensa', ready: () => camped() && G.p.quest.i === 0 && G.p.quest.state === 'done', done: () => G.p.quest.i > 0,
     text: () => openPanel === 'vendor' ? `${btn('a')}<br>Premi <b>Consegna</b> nella scheda Incarichi.` : `${btn('a')}<br>Torna da Mirel e consegna l'incarico.` },
-  { id: 'gem', title: 'La Gemma del Portale', ready: () => camped() && !!G.p.supplies.gem, read: true, text: () => `${btn('select')}<br>Nel dungeon apre un portale verso il campo: poi torni dov'eri.` },
+  { id: 'gem', title: 'La Gemma del Portale', ready: () => camped() && !!G.p.supplies.gem, read: true, text: () => `${btn('select')}<br>Finito il tutorial, nel dungeon apre un portale verso il campo: poi torni dov'eri.` },
   { id: 'stash', title: 'Il deposito', ready: camped, done: () => openPanel === 'stash', text: () => `${btn('a')}<br>Apri il <b>deposito</b>, accanto a Mirel: ciò che lasci lì è al sicuro.` },
   { id: 'travel', title: 'La Pietra del Viaggio', ready: camped, read: true, text: () => 'La pietra in alto ti fa giocare nel mondo di un amico, o lui nel tuo.' },
-  { id: 'end', title: 'Tutorial finito!', ready: camped, read: true, text: () => 'Il portone porta giù: dal piano 4 i biomi cambiano e i guardiani lasciano oggetti unici. Morendo non perdi nulla.' },
+  { id: 'end', title: 'Tutorial finito!', ready: camped, read: true, text: () => 'Il portone porta giù: dal piano 4 i biomi cambiano; dal piano 12 i guardiani lasciano oggetti unici. Morendo non perdi nulla.' },
 ];
 // The flask comes before anything else, the guardian included.
 const flaskOnFloor = () => G.zone.drops.some(d => d.kind === 'life');

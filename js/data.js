@@ -41,7 +41,7 @@ const SUPPLIES = {
   elixir: { name: 'Elisir', icon: '🧪', desc: 'Vita e mana al massimo', life: 1, mana: 1, price: 90, weight: 4 },
   bell: { name: 'Campana del Risveglio', icon: '🔔', desc: "i mostri ricompaiono in tutto il dungeon. Si usa all'ingresso", gate: 'respawn', price: 120, weight: 0 },
   hourglass: { name: 'Clessidra del Caos', icon: '⏳', desc: "il dungeon viene rigenerato da zero. Si usa all'ingresso", gate: 'rebuild', price: 300, weight: 0 },
-  gem: { name: 'Gemma del Portale', icon: '💠', desc: "apre un portale per l'accampamento, si riusa sempre", portal: true, unique: true, weight: 10 },
+  gem: { name: 'Gemma del Portale', icon: '💠', desc: "apre un portale per l'accampamento, si riusa sempre. Si risveglia dopo il primo guardiano e la fine del tutorial", portal: true, unique: true, weight: 0 },
 };
 
 // bosses know their own id (bestiary, quests)
