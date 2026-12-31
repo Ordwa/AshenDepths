@@ -304,7 +304,7 @@ function render() {
     }
   }
 
-  if (!z.town) { drawFloorScenery(z, floors); drawStairs(z); }
+  if (!z.town) { explore(z, p); drawFloorScenery(z, floors); drawStairs(z); }
 
   // decalcomanie a terra: pericoli, onde, avvisi
   for (const h of z.hazards) {
@@ -327,6 +327,7 @@ function render() {
     }
   }
   for (const d of z.drops) {
+    if (!explored(z, d)) continue;
     const [sx, sy] = scr(d.x, d.y);
     const name = d.type === 'supply' ? d.kind : d.type === 'gold' ? 'coins' : d.item.slot === 'ring' ? 'ring' : d.item.slot;
     if (d.type === 'item') { ctx.fillStyle = RARITY_COLOR[d.item.rarity]; ctx.globalAlpha = .3; groundEllipse(d.x, d.y, .45); ctx.fill(); ctx.globalAlpha = 1; }
@@ -335,11 +336,11 @@ function render() {
 
   drawHighlight();
   if (z.town) { drawFireLight(z); z.decor.forEach(d => solids.push({ d: d.x + d.y, f: () => drawDecor(d) })); }
-  if (z.portal && z.portal.to === 'next') stairPosts(z, solids);
+  if (z.portal && z.portal.to === 'next') { if (explored(z, z.portal)) stairPosts(z, solids); }
   else if (z.portal) solids.push(z.portal.to === 'entrance' ? { d: GATE.x + GATE.y, f: () => drawGate(z.portal) } : { d: z.portal.x + z.portal.y, f: () => drawPortal(z.portal) });
-  if (z.campPortal) solids.push({ d: z.campPortal.x + z.campPortal.y, f: () => drawPortal(z.campPortal) });
-  z.npcs.forEach(n => solids.push({ d: n.x + n.y, f: () => drawNpc(n) }));
-  z.mobs.forEach(m => solids.push({ d: m.x + m.y, f: () => drawMob(m) }));
+  if (z.campPortal && explored(z, z.campPortal)) solids.push({ d: z.campPortal.x + z.campPortal.y, f: () => drawPortal(z.campPortal) });
+  z.npcs.forEach(n => explored(z, n) && solids.push({ d: n.x + n.y, f: () => drawNpc(n) }));
+  z.mobs.forEach(m => explored(z, m) && solids.push({ d: m.x + m.y, f: () => drawMob(m) }));
   if (G.mode !== 'dead') solids.push({ d: p.x + p.y, f: () => {
     const fade = G.trans && G.trans.fade !== undefined && !G.trans.done ? G.trans.fade : 1; // swallowed by the doorway
     if (fade <= 0) return;
@@ -400,6 +401,7 @@ function render() {
     ctx.strokeStyle = `rgba(200,20,20,${p.hurtT > 2.7 ? .5 : .3})`; ctx.lineWidth = 18; ctx.strokeRect(0, 0, VW, VH);
   }
 
+  drawFog(z, floors);
   drawLabels();
   drawPrompt();
   for (const t of z.texts) {
@@ -477,6 +479,7 @@ function drawLabels() {
   octx.font = '12px sans-serif'; octx.textAlign = 'center';
   for (const d of G.zone.drops) {
     if (d.type !== 'item' && !d.dropped) continue;
+    if (!explored(G.zone, d)) continue;
     const [sx, sy] = scr(d.x, d.y);
     if (sx < 0 || sx > VW || sy < 0 || sy > VH) continue;
     const text = d.type === 'item' ? d.item.name : SUPPLIES[d.kind].name + (d.n > 1 ? ` ×${d.n}` : ''), color = d.type === 'item' ? RARITY_COLOR[d.item.rarity] : '#8fe0a8';
@@ -519,14 +522,41 @@ function mapIcon(g, kind, color) {
   }
 }
 
+// ---------- Fog of war ----------
+// What you have been near stays explored (and saved); the rest of a dungeon floor is dark.
+function explore(z, p) {
+  const R = 11;
+  for (let y = Math.floor(p.y) - R; y <= p.y + R; y++) for (let x = Math.floor(p.x) - R; x <= p.x + R; x++)
+    if (x >= 0 && y >= 0 && x < z.w && y < z.h && (x - p.x) ** 2 + (y - p.y) ** 2 < R * R) z.seen[y * z.w + x] = 1;
+}
+const explored = (z, o) => z.town || !!z.seen[Math.floor(o.y) * z.w + Math.floor(o.x)];
+const fog = document.createElement('canvas'), FOG_CELL = 8;
+function drawFog(z, floors) {
+  if (z.town) return;
+  const w = Math.ceil(VW / FOG_CELL), h = Math.ceil(VH / FOG_CELL);
+  if (fog.width !== w || fog.height !== h) { fog.width = w; fog.height = h; }
+  const g = fog.getContext('2d');
+  g.globalCompositeOperation = 'source-over'; g.fillStyle = '#05040a'; g.fillRect(0, 0, w, h);
+  // cut out the explored floor, with what stands around and above it
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
+  g.beginPath();
+  for (const [tx, ty, sx, sy] of floors) {
+    if (!z.seen[ty * z.w + tx]) continue;
+    const a = TW * 1.05, b = TH * 1.05, up = 70;
+    [[-a, 0], [-a, -up], [0, -up - b], [a, -up], [a, 0], [0, b]].forEach(([dx, dy], i) => g[i ? 'lineTo' : 'moveTo']((sx + dx) / FOG_CELL, (sy + dy) / FOG_CELL));
+    g.closePath();
+  }
+  g.fill();
+  ctx.imageSmoothingEnabled = true; // the small canvas stretched gives the edge its softness
+  ctx.drawImage(fog, 0, 0, w * FOG_CELL, h * FOG_CELL);
+  ctx.imageSmoothingEnabled = false;
+}
+
 function drawMinimap(canvas = mm, big = false) {
   if (!canvas) return;
   const z = G.zone, p = G.p, W = canvas.width, H = canvas.height, unit = W / 220;
   const mctx = canvas.getContext('2d');
-  // explore around the player
-  const R = 11;
-  for (let y = Math.floor(p.y) - R; y <= p.y + R; y++) for (let x = Math.floor(p.x) - R; x <= p.x + R; x++)
-    if (x >= 0 && y >= 0 && x < z.w && y < z.h && (x - p.x) ** 2 + (y - p.y) ** 2 < R * R) z.seen[y * z.w + x] = 1;
+  explore(z, p);
   mctx.clearRect(0, 0, W, H);
   // small: follows the player; big: the whole floor
   const k = big ? Math.min(W / (z.w + z.h), 2 * H / (z.w + z.h)) * 1.25 : 3.4;
