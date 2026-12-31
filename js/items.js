@@ -98,14 +98,14 @@ function randomSupply() {
   return pool.find(k => (r -= SUPPLIES[k].weight) < 0) || 'bandage';
 }
 
-// A one-way trip to camp; leaving the camp brings you back to this spot.
+// Opens a lasting portal to camp here; it replaces the previous one.
 function openReturnPortal(kind) {
   const p = G.p, z = G.zone;
   if (z.town) { log('Sei già all\'accampamento.'); return false; }
-  if (z.campPortal) { log('C\'è già un portale per l\'accampamento.'); return false; }
   const spot = [[1.2, 0], [0, 1.2], [-1.2, 0], [0, -1.2], [0, 0]].map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy })).find(o => fits(o.x, o.y, .35)) || { x: p.x, y: p.y };
-  z.campPortal = { ...spot, to: 'town', label: 'Accampamento' };
-  p.world.portal = null; // only one portal at a time
+  z.campPortal = { ...spot, to: 'town', label: 'Accampamento', gem: true };
+  p.world.portal = { idx: z.idx, x: spot.x, y: spot.y }; // usable from camp straight away
+  if (NET.remote && NET.remote.campPortal && NET.remote.campPortal.gem) NET.remote.campPortal = null;
   ring(spot.x, spot.y, 1.5, '#ffb15c', .5);
   sfx('portal');
   save();

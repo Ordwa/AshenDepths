@@ -97,14 +97,13 @@ function usePortal(o) {
   if (o.to === 'return' && !p.equip.weapon) return log('Prima scegli un\'arma.');
   sfx('portal');
   if (o.to === 'town') {
-    // remember the spot; only the owner of the world keeps a portal there
-    if (!NET.home) { p.world.portal = { idx: z.idx, x: p.x, y: p.y }; z.campPortal = null; }
+    // the way back is this gate; only the owner of the world has a portal of their own
+    if (!NET.home) p.world.portal = { idx: z.idx, x: o.x, y: o.y };
     return enterTown(BY_PORTAL);
   }
   if (o.to === 'return') {
     const back = NET.home ? NET.hostPortal : p.world.portal;
     if (!back) return;
-    if (!NET.home) p.world.portal = null; // a guest leaves the host's portal where it is
     return enterFloor(back.idx, back);
   }
   // the main entrance always starts from floor 1
@@ -141,7 +140,7 @@ function die() {
   G.mode = 'dead';
   p.life = 0; p.deaths++;
   // nothing is lost, but the portal closes: the next run starts from the entrance
-  if (!NET.home) { p.zoneIdx = 0; p.atCamp = true; p.world.portal = null; }
+  if (!NET.home) { p.zoneIdx = 0; p.atCamp = true; } // the portal stays
   p.life = p.stats.maxLife * .25; p.mana = p.stats.maxMana * .25;
   if (openPanel) closePanel();
   sfx('die');

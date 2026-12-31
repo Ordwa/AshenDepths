@@ -190,6 +190,8 @@ function makeZone(idx) {
   const statue = z.npcs.find(n => n.type === 'statue');
   if (statue) { statue.used = !!w.prayed[idx]; z.mobs = z.mobs.filter(m => m.rank === 'boss' || dist(m, statue) > 5); }
   if (z.boss && !z.mobs.includes(z.boss)) { z.boss = null; openBossGates(z); }
+  // the player's own portal stands where it was opened, until another one replaces it
+  if (w.portal && w.portal.idx === idx) z.campPortal = { x: w.portal.x, y: w.portal.y, to: 'town', label: 'Accampamento', gem: true };
   return z;
 }
 

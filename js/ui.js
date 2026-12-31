@@ -114,16 +114,40 @@ function renderInventory() {
   for (let i = 0; i < Math.max(p.inv.length, bagSize(p) - supplies.length); i++) grid += cell(p.inv[i], `data-i="${i}"`);
   panelShell(`Inventario <span class="money">${p.gold} ${COIN}</span>`, `<div class="cols">
     <div><div class="equip">${equip}</div></div>
-    <div><div class="hint">Borsa ${bagUsed(p)}/${bagSize(p)}</div><div class="grid">${grid}</div></div>
+    <div><div class="hint">Borsa ${bagUsed(p)}/${bagSize(p)} · Z: usa o equipaggia · A: dettagli</div><div class="grid">${grid}</div></div>
   </div>`);
 
+  // A opens the card, Z acts at once: use a consumable, wear or take off an item
   const root = $('panel');
-  root.querySelectorAll('[data-sup]').forEach(el => el.onclick = () => supplySheet(el.dataset.sup));
+  root.querySelectorAll('[data-sup]').forEach(el => {
+    el.onclick = () => supplySheet(el.dataset.sup);
+    el.quick = () => quickUse(el.dataset.sup);
+  });
   root.querySelectorAll('[data-i], [data-eq]').forEach(el => {
     const inBag = el.dataset.i !== undefined;
     const it = inBag ? p.inv[+el.dataset.i] : p.equip[el.dataset.eq];
-    if (it) el.onclick = () => itemSheet(it, inBag, el.dataset.eq);
+    if (!it) return;
+    el.onclick = () => itemSheet(it, inBag, el.dataset.eq);
+    el.quick = () => toggleWear(it, inBag, el.dataset.eq);
   });
+}
+
+function quickUse(kind) {
+  if (useSupply(kind)) { updateHud(); updateGbc(); if (openPanel) renderPanel(); }
+}
+// from the bag it gets worn, what is worn goes back into the bag
+function toggleWear(it, inBag, slotName) {
+  const p = G.p;
+  if (inBag) {
+    const slot = equipSlotFor(it), worn = p.equip[slot];
+    p.inv.splice(p.inv.indexOf(it), 1);
+    if (worn) p.inv.push(worn);
+    p.equip[slot] = it;
+  } else {
+    if (bagFull(p)) return log('Borsa piena.');
+    p.inv.push(it); delete p.equip[slotName];
+  }
+  sfx('loot'); refresh(); save(); renderPanel();
 }
 
 // ---------- Mapping on the arrows ----------
@@ -152,7 +176,7 @@ function supplySheet(kind) {
     <div class="acts"><button data-a="use">Usa</button><button data-a="drop">Getta</button><button data-a="x">Chiudi</button></div>${mapButtons({ supply: kind })}`, data => {
     if (data.map) { toggleMap(data.map, { supply: kind }); return supplySheet(kind); }
     if (data.a === 'drop') { dropSupply(kind); updateGbc(); return renderPanel(); }
-    if (data.a === 'use' && useSupply(kind)) { updateHud(); updateGbc(); if (openPanel) renderPanel(); }
+    if (data.a === 'use') quickUse(kind);
   });
 }
 
@@ -166,20 +190,9 @@ function itemSheet(it, inBag, slotName) {
     ${itemTip(it)}${old ? itemTip(old, 'Indossato') : ''}`, data => {
     if (data.map) { toggleMap(data.map, { skill: it.skill }); return itemSheet(it, inBag, slotName); }
     if (data.a === 'x') return;
-    const bagAt = p.inv.indexOf(it);
-    if (data.a === 'drop') {
-      if (inBag) p.inv.splice(bagAt, 1); else delete p.equip[slotName];
-      dropOnFloor({ type: 'item', item: it });
-    } else if (inBag) {
-      const slot = equipSlotFor(it), worn = p.equip[slot];
-      p.inv.splice(bagAt, 1);
-      if (worn) p.inv.push(worn);
-      p.equip[slot] = it;
-      sfx('loot');
-    } else {
-      if (bagFull(p)) return log('Borsa piena.');
-      p.inv.push(it); delete p.equip[slotName];
-    }
+    if (data.a === 'use') return toggleWear(it, inBag, slotName);
+    if (inBag) p.inv.splice(p.inv.indexOf(it), 1); else delete p.equip[slotName];
+    dropOnFloor({ type: 'item', item: it });
     refresh(); save(); renderPanel();
   });
 }
