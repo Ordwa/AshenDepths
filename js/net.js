@@ -421,7 +421,7 @@ const GUEST_MESSAGES = {
     if (!z || zoneKey(z) !== m.at) return;
     if (m.drops) z.drops = m.drops.map(d => ({ ...d, born: G.t - 1, asked: z.drops.find(o => o.uid === d.uid)?.asked }));
     if (z.town) {
-      z.campPortal = NET.hostPortal ? { x: 17.4, y: 11.2, to: 'return', label: `Portale di chi ospita (piano ${NET.hostPortal.idx + 1})` } : null;
+      z.campPortal = NET.hostPortal ? { x: 18.4, y: 12, to: 'return', label: `Portale di chi ospita (piano ${NET.hostPortal.idx + 1})` } : null;
       return;
     }
     const byId = new Map(z.mobs.map(o => [o.id, o])), alive = new Set();

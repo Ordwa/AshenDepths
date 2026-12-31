@@ -207,13 +207,13 @@ function drawSanctuary(n, sx, sy) {
 function drawNpc(n) {
   const [sx, sy] = scr(n.x, n.y);
   if (n.type === 'fire' || n.type === 'travel') return;
-  if (n.type === 'stash') { const [hx, hy] = scr(14.3, 20.2); return say(n.name, hx, hy - 118, '#e8dcb8'); }
+  if (n.type === 'stash') { const [hx, hy] = scr(14.8, 20.8); return say(n.name, hx, hy - 118, '#e8dcb8'); }
   if (n.type === 'statue') { drawSanctuary(n, sx, sy); return say(n.used ? 'Santuario spento' : n.name, sx, sy - 112, '#ffe9a0'); }
   shadow(n.x, n.y, .45);
   if (n.type === 'vendor') blit(prop('merchant', Math.floor(G.t * 3) % 2), sx, sy, { lift: 4 });
   else if (n.type === 'weapon') blit(prop('stand', n.wpn), sx, sy, { lift: 4 });
   else blit(prop('chest', !!n.open), sx, sy, { lift: 3 });
-  if (!n.open) say(n.name, sx, sy - (n.type === 'vendor' ? 90 : n.type === 'weapon' ? 80 : 52), '#e8dcb8');
+  if (!n.open) say(n.name, sx, sy - (n.type === 'vendor' ? 90 : n.type === 'weapon' ? 62 : 52), '#e8dcb8');
 }
 
 function drawPortal(o) {
@@ -274,9 +274,9 @@ function render() {
     if (sx < -TW || sx > VW + TW || sy < -TH || sy > VH + 60) continue;
     const i = ty * z.w + tx;
     const shade = ((tx * 7 + ty * 13) % 5) < 2 ? 1 : 0;
-    if (z.map[i] === 1 || (z.town && Math.hypot(tx + .5 - 13, ty + .5 - 13.5) < 13)) {
+    if (z.map[i] === 1 || (z.town && Math.hypot(tx + .5 - 13, ty + .5 - 13.5) < 14.5)) {
       // outdoors the clearing fades into darker ground under the trees
-      const clearing = !z.town || Math.hypot(tx + .5 - 13, ty + .5 - 13.5) < 8;
+      const clearing = !z.town || Math.hypot(tx + .5 - 13, ty + .5 - 13.5) < 9.5;
       const base = (clearing ? z.theme.floor : z.theme.wild)[shade];
       blit(floorTile(themeKey(z), z.theme, base, Math.floor(noise(tx + 1, ty + 2) * 12)), sx, sy + TH / 2);
     } else if (!z.town) {

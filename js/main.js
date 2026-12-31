@@ -71,7 +71,7 @@ function enterFloor(idx, at) {
   save();
 }
 // next to your own portal when you come back through it, otherwise in the middle of the camp
-const BY_PORTAL = { x: 16.4, y: 12.1 };
+const BY_PORTAL = { x: 17.2, y: 12.8 };
 function enterTown(at) {
   enterZone(makeTown(), at);
   refresh();
