@@ -37,40 +37,40 @@ function pray(statue) {
 // ---------- Quests ----------
 // kind: kill (any), type (one monster), rare, boss, floor (reach), chest, pray
 const QUESTS = [
-  { title: 'Primi passi', text: 'Togli di mezzo sei creature là sotto. Se sei tornato vivo, ho una Gemma del Portale per te.', kind: 'kill', n: 6 },
-  { title: 'La via è aperta', text: 'Raggiungi il secondo piano.', kind: 'floor', n: 2 },
-  { title: 'Roba dimenticata', text: 'Qualcuno lascia forzieri lì sotto. Aprine uno.', kind: 'chest', n: 1 },
-  { title: 'Pulizie', text: 'Venticinque creature in meno e dormirò meglio.', kind: 'kill', n: 25 },
-  { title: 'Il padrone di casa', text: 'In fondo al terzo piano c\'è qualcuno di grosso. Abbattilo.', kind: 'boss', n: 1 },
-  { title: 'Più forti degli altri', text: 'Alcuni mostri brillano di giallo. Eliminane tre.', kind: 'rare', n: 3 },
-  { title: 'Sempre più giù', text: 'Arriva al quinto piano.', kind: 'floor', n: 5 },
-  { title: 'Sterminio', text: 'Sessanta creature. Non contare, conto io.', kind: 'kill', n: 60 },
-  { title: 'Due corone', text: 'Abbatti due guardiani.', kind: 'boss', n: 2 },
-  { title: 'Cercatesori', text: 'Apri tre forzieri.', kind: 'chest', n: 3 },
-  { title: 'Dove l\'aria pesa', text: 'Scendi fino al piano 7, dove il dungeon inizia a ribellarsi.', kind: 'floor', n: 7 },
-  { title: 'Una preghiera', text: 'Lì sotto restano dei santuari. Prega davanti a una statua.', kind: 'pray', n: 1 },
-  { title: 'Occhi gialli', text: 'Otto mostri rari, per il mio registro.', kind: 'rare', n: 8 },
-  { title: 'Il terzo trono', text: 'Abbatti tre guardiani.', kind: 'boss', n: 3 },
-  { title: 'Falciata', text: 'Centoventi creature.', kind: 'kill', n: 120 },
-  { title: 'Il decimo piano', text: 'Pochi ci arrivano. Raggiungi il piano 10.', kind: 'floor', n: 10 },
-  { title: 'Devozione', text: 'Prega in tre santuari.', kind: 'pray', n: 3 },
-  { title: 'Cacciatore di corone', text: 'Cinque guardiani.', kind: 'boss', n: 5 },
-  { title: 'Forzieri profondi', text: 'Apri otto forzieri.', kind: 'chest', n: 8 },
-  { title: 'Abisso', text: 'Raggiungi il piano 15.', kind: 'floor', n: 15 },
-  { title: 'Élite', text: 'Venti mostri rari.', kind: 'rare', n: 20 },
-  { title: 'La grande caccia', text: 'Trecento creature.', kind: 'kill', n: 300 },
-  { title: 'Otto volti', text: 'Otto guardiani.', kind: 'boss', n: 8 },
-  { title: 'Il piano venti', text: 'Nessuno mi ha mai raccontato cosa c\'è al piano 20.', kind: 'floor', n: 20 },
+  { title: 'Primi passi', text: 'Elimina 6 creature là sotto. Se sopravvivi, ho un regalino per te. Se non sopravvivi, me lo tengo io.', kind: 'kill', n: 6 },
+  { title: 'La via è aperta', text: 'Raggiungi il piano 2. Le scale sono in discesa: più facile di così!', kind: 'floor', n: 2 },
+  { title: 'Roba dimenticata', text: 'Qualcuno lascia forzieri lì sotto. Aprine 1. Se ti morde, non era un forziere.', kind: 'chest', n: 1 },
+  { title: 'Pulizie', text: 'Elimina 25 creature. Io intanto penso a te, comodamente seduto.', kind: 'kill', n: 25 },
+  { title: 'Il padrone di casa', text: 'In fondo al piano 3 abita un tipo grosso. Abbatti 1 guardiano. Pulisciti i piedi prima di entrare.', kind: 'boss', n: 1 },
+  { title: 'Occhi che brillano', text: 'Alcuni mostri brillano di giallo. Eliminane 3, e no, non puoi usarli come lanterne.', kind: 'rare', n: 3 },
+  { title: 'Sempre più giù', text: 'Arriva al piano 5. Se trovi i miei calzini, sono miei.', kind: 'floor', n: 5 },
+  { title: 'Sterminio', text: 'Elimina 60 creature. Tu non contare: conto io, e sbaglio sempre a mio favore.', kind: 'kill', n: 60 },
+  { title: '2 corone', text: 'Abbatti 2 guardiani. Con 1 sola corona non si fa bella figura.', kind: 'boss', n: 2 },
+  { title: 'Cercatesori', text: 'Apri 3 forzieri. Il contenuto è tuo, i complimenti sono miei.', kind: 'chest', n: 3 },
+  { title: 'Dove l\'aria pesa', text: 'Scendi fino al piano 7, dove il dungeon inizia a ribellarsi. Portagli i miei saluti.', kind: 'floor', n: 7 },
+  { title: 'Una preghiera', text: 'Lì sotto restano dei santuari. Prega davanti a 1 statua, e metti una buona parola per me.', kind: 'pray', n: 1 },
+  { title: 'Occhi gialli', text: 'Elimina 8 mostri rari. Sono rari, ma non abbastanza.', kind: 'rare', n: 8 },
+  { title: 'Il terzo trono', text: 'Abbatti 3 guardiani. I troni vuoti li rivendo io.', kind: 'boss', n: 3 },
+  { title: 'Falciata', text: 'Elimina 120 creature. Dopo la numero 100 ti offro da bere. Forse.', kind: 'kill', n: 120 },
+  { title: 'Il piano 10', text: 'Raggiungi il piano 10. Pochi ci arrivano, e ancora meno tornano a pagarmi.', kind: 'floor', n: 10 },
+  { title: 'Devozione', text: 'Prega in 3 santuari. A questo punto ti daranno del voi.', kind: 'pray', n: 3 },
+  { title: 'Cacciatore di corone', text: 'Abbatti 5 guardiani. Comincio a temerti, e la cosa non mi piace.', kind: 'boss', n: 5 },
+  { title: 'Forzieri profondi', text: 'Apri 8 forzieri. Poi mi spieghi dove metti tutta quella roba.', kind: 'chest', n: 8 },
+  { title: 'Abisso', text: 'Raggiungi il piano 15. Se vedi la luce in fondo, è lava.', kind: 'floor', n: 15 },
+  { title: 'Élite', text: 'Elimina 20 mostri rari. Gli altri rari ti ringraziano per la pubblicità.', kind: 'rare', n: 20 },
+  { title: 'La grande caccia', text: 'Elimina 300 creature. Sì, 300. Ho detto 300.', kind: 'kill', n: 300 },
+  { title: '8 volti', text: 'Abbatti 8 guardiani. A quel punto il guardiano sarai tu.', kind: 'boss', n: 8 },
+  { title: 'Il piano 20', text: 'Raggiungi il piano 20 e raccontami cosa c\'è. Se è un mercante migliore di me, non dirmelo.', kind: 'floor', n: 20 },
 ];
 // after the written ones, the merchant keeps asking for more, a bit more each time
 function questDef(i) {
   if (i < QUESTS.length) return QUESTS[i];
   const k = i - QUESTS.length, round = Math.floor(k / 4) + 1;
   return [
-    { title: `Ancora più giù ${round}`, text: 'Scendi ancora.', kind: 'floor', n: 20 + round * 5 },
-    { title: `Mietitura ${round}`, text: 'Sempre loro, sempre troppi.', kind: 'kill', n: 200 + round * 50 },
-    { title: `Taglie ${round}`, text: 'Mostri rari, pagati bene.', kind: 'rare', n: 10 + round * 3 },
-    { title: `Guardiani ${round}`, text: 'Tornano sempre.', kind: 'boss', n: 2 + round },
+    { title: `Ancora più giù ${round}`, text: `Raggiungi il piano ${20 + round * 5}. Il fondo non c'è, ma tu cercalo lo stesso.`, kind: 'floor', n: 20 + round * 5 },
+    { title: `Mietitura ${round}`, text: `Elimina ${200 + round * 50} creature. Sempre loro, sempre troppe.`, kind: 'kill', n: 200 + round * 50 },
+    { title: `Taglie ${round}`, text: `Elimina ${10 + round * 3} mostri rari. Pago bene, quasi volentieri.`, kind: 'rare', n: 10 + round * 3 },
+    { title: `Guardiani ${round}`, text: `Abbatti ${2 + round} guardiani. Tornano sempre, come i miei creditori.`, kind: 'boss', n: 2 + round },
   ][k % 4];
 }
 
@@ -86,18 +86,18 @@ const REWARD_TIERS = [
 function rollReward(i) {
   const t = [...REWARD_TIERS].reverse().find(t => i >= t.from), up = UPGRADES[i];
   const coins = () => Math.round(rand(...t.coins) / 5) * 5;
-  if (i === 0) return { coins: 20, supplies: { gem: 1 } };
+  if (i === 0) return { supplies: { gem: 1 } }; // the first one gives the gem, and nothing else
   if (up) return i >= 12 ? { ...up, coins: coins() } : { ...up };
   const gear = () => t.rare && Math.random() < t.rare ? 'rare' : t.gear;
   if (Math.random() < t.both) return Math.random() < .5 ? { coins: coins(), gear: gear() } : { coins: coins(), supplies: { [pick(t.supplies)]: 1 } };
   const what = pick(['coins', 'coins', 'gear', 'supplies']);
   return what === 'coins' ? { coins: coins() } : what === 'gear' ? { gear: gear() } : { supplies: { [pick(t.supplies)]: 1 } };
 }
-const GEAR_TEXT = { normal: 'un oggetto semplice', magic: 'un oggetto magico', rare: 'un oggetto raro' };
+const GEAR_TEXT = { normal: 'un oggetto comune', magic: 'un oggetto non comune', rare: 'un oggetto raro' };
 const rewardText = r => [r.bag ? `+${r.bag} posti nella borsa` : '', r.stash ? `+${r.stash} posti nel deposito` : '', r.coins ? `${r.coins} ${COIN}` : '', r.gear ? GEAR_TEXT[r.gear] : '',
-  ...Object.entries(r.supplies || {}).map(([k, n]) => `${n} × ${SUPPLIES[k].name}`)].filter(Boolean).join(' · ');
+  ...Object.entries(r.supplies || {}).map(([k, n]) => SUPPLIES[k].unique ? SUPPLIES[k].name : `${n} × ${SUPPLIES[k].name}`)].filter(Boolean).join(' · ');
 
-const REWARD_RULES = 3;
+const REWARD_RULES = 4;
 const newQuestState = i => ({ i, state: 'offer', n: 0, reward: rollReward(i), rules: REWARD_RULES });
 
 function questEvent(kind, arg) {
