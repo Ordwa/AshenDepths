@@ -3,11 +3,12 @@
 // sends for it. What each input does can be taught once with the guided setup, which also takes
 // care of a single Joy-Con held sideways: "up" is whatever the player pushes as up.
 
-const PAD_KEY = 'ashenDepths.pad';
+const PAD_KEY = 'ashenDepths.pad2'; // a new name asks everyone to run the setup again
 const PAD_STEPS = [
   ['up', 'Spingi la levetta in SU'], ['right', 'Spingi la levetta a DESTRA'], ['down', 'Spingi la levetta in GIÙ'], ['left', 'Spingi la levetta a SINISTRA'],
-  ['a', 'Premi la freccia di DESTRA (tasto A)'], ['b', 'Premi la freccia in BASSO (tasto B)'], ['x', 'Premi la freccia in ALTO (tasto X)'], ['y', 'Premi la freccia di SINISTRA (tasto Y)'],
-  ['menu', 'Premi il tasto MENO (Menu)'], ['select', 'Premi SL (Select)'], ['start', 'Premi SR (Start)'],
+  // by position in the hand, not by the arrow printed on the button
+  ['a', 'Dei 4 tondi, premi quello più a DESTRA (A)'], ['b', 'Dei 4 tondi, premi quello più in BASSO (B)'], ['x', 'Dei 4 tondi, premi quello più in ALTO (X)'], ['y', 'Dei 4 tondi, premi quello più a SINISTRA (Y)'],
+  ['menu', 'Premi il tasto MENO (Menu)'],
 ];
 const PAD_NAMES = { up: 'su', right: 'destra', down: 'giù', left: 'sinistra', a: 'A', b: 'B', x: 'X', y: 'Y', menu: 'Menu', select: 'Select', start: 'Start' };
 const DIR_VECTORS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -95,18 +96,25 @@ function startPadSetup() {
   stick.x = stick.y = 0;
   let box = $('padsetup');
   if (!box) { box = document.createElement('div'); box.id = 'padsetup'; document.body.appendChild(box); }
-  setup = { step: 0, map: {}, since: performance.now(), note: '', wait: new Set(inputs.keys()) };
+  setup = { step: 0, map: {}, since: performance.now(), note: '', wait: new Set(inputs.keys()), got: null, released: 0 };
   drawSetup();
 }
+// One press may arrive as more than one signal: they all belong to the same step,
+// which ends only when everything has been let go.
 function setupInput(signal) {
   if (setup.wait.has(signal)) return;
-  const taken = setup.map[signal];
-  if (taken) { setup.note = `Questo segnale è già usato per "${PAD_NAMES[taken]}": lo schermo non li distingue.`; return drawSetup(); }
-  setup.map[signal] = PAD_STEPS[setup.step][0];
-  nextStep();
+  const action = PAD_STEPS[setup.step][0], taken = setup.map[signal];
+  if (taken && taken !== action) {
+    if (!setup.got) { setup.note = `Questo segnale è già usato per "${PAD_NAMES[taken]}": lo schermo non li distingue.`; drawSetup(); }
+    return;
+  }
+  setup.map[signal] = action;
+  setup.got = setup.got || new Set();
+  setup.got.add(signal);
+  setup.released = 0;
 }
 function nextStep() {
-  setup.step++; setup.note = ''; setup.since = performance.now(); setup.wait = new Set(inputs.keys());
+  setup.step++; setup.note = ''; setup.since = performance.now(); setup.wait = new Set(inputs.keys()); setup.got = null; setup.released = 0;
   if (setup.step < PAD_STEPS.length) return drawSetup();
   const map = setup.map;
   setup = null; $('padsetup').remove(); inputs.clear();
@@ -117,6 +125,12 @@ function nextStep() {
 }
 function tickSetup() {
   for (const s of [...setup.wait]) if (!inputs.has(s)) setup.wait.delete(s);
+  if (setup.got) { // pressed: wait for the release, and a moment more for stragglers
+    if ([...setup.got].some(s => inputs.has(s))) return;
+    setup.released = setup.released || performance.now();
+    if (performance.now() - setup.released > 250) nextStep();
+    return;
+  }
   const left = 10 - Math.floor((performance.now() - setup.since) / 1000);
   if (left <= 0) return nextStep(); // nothing arrives for this one: skip it
   if (left !== setup.left) { setup.left = left; drawSetup(); }
