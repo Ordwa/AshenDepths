@@ -347,6 +347,10 @@ function renderBestiary() {
   });
 }
 
+// Mirel's counter has three pages.
+const VENDOR_TABS = [['buy', 'Compra'], ['sell', 'Vendi'], ['quest', 'Incarichi']];
+let vendorTab = 'buy';
+
 function renderVendor() {
   const p = G.p, L = p.zoneIdx + 1; // prices and item level follow the depth
   const offers = [
@@ -359,13 +363,18 @@ function renderVendor() {
   const card = `<div class="quest ${q.state}"><b>${def.title}</b><span>${def.text}</span>
     ${q.state === 'active' ? `<span class="count">${q.n}/${def.n}</span>` : ''}<span class="prize">Premio: ${rewardText(q.reward)}</span>
     ${q.state === 'offer' ? '<button id="acceptBtn">Accetta incarico</button>' : q.state === 'done' ? '<button id="deliverBtn">Consegna</button>' : ''}</div>`;
+  const buying = () => `<div class="shop">
+    ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
+    ${offers.map((o, i) => row(`data-off="${i}"`, '🎁', o[0], o[1])).join('')}</div>`;
+  const selling = () => `<div class="shop">${p.inv.map((it, i) => it.starter ? '' : `<button class="row" data-sell="${i}"><span>${itemIcon(it)} <span class="r-${it.rarity}">${esc(it.name)}</span></span><b>${sellPrice(it)} ${COIN}</b></button>`).join('') || '<div class="hint">Non hai oggetti da vendere.</div>'}</div>`;
+  // the quest tab calls for attention when there is something to take or to hand in
+  const mark = q.state === 'offer' || q.state === 'done' ? ' <i class="news">!</i>' : '';
   // Mirel on the left, the shop on the right
   $('panel').innerHTML = `<canvas class="portrait" width="90" height="195"></canvas><div class="counter">
-    <div class="head"><h2>Bottega <span class="money">${p.gold} ${COIN}</span></h2><button id="closeBtn">Chiudi</button></div>${card}<div class="shop">
-    ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
-    ${offers.map((o, i) => row(`data-off="${i}"`, '🎁', o[0], o[1])).join('')}
-    </div>
-    <h3>Vendi</h3><div class="shop">${p.inv.map((it, i) => it.starter ? '' : `<button class="row" data-sell="${i}"><span>${itemIcon(it)} <span class="r-${it.rarity}">${esc(it.name)}</span></span><b>${sellPrice(it)} ${COIN}</b></button>`).join('') || '<div class="hint">Non hai oggetti da vendere.</div>'}</div></div>`;
+    <div class="head"><h2>Bottega <span class="money">${p.gold} ${COIN}</span></h2><button id="closeBtn">Chiudi</button></div>
+    <div class="tabs">${VENDOR_TABS.map(([id, label]) => `<button data-tab="${id}" class="${id === vendorTab ? 'on' : ''}">${label}${id === 'quest' ? mark : ''}</button>`).join('')}</div>
+    ${vendorTab === 'buy' ? buying() : vendorTab === 'sell' ? selling() : card}</div>`;
+  $('panel').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { vendorTab = b.dataset.tab; renderPanel(); });
   $('panel').querySelectorAll('[data-sell]').forEach(b => b.onclick = () => {
     const i = +b.dataset.sell, it = p.inv[i];
     openSheet(`${itemTip(it)}<div class="acts"><button data-a="sell">Vendi · ${sellPrice(it)} ${COIN}</button><button data-a="x">Annulla</button></div>`, data => {

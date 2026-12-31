@@ -189,3 +189,9 @@ body.gbc .compare .tip { font-size: 10px; }
 #tip b { display: block; color: #ffd24a; font-size: 13px; margin-bottom: 2px; }
 #tip.low { top: auto; bottom: 6px; }
 #tip.hidden { display: none; }
+
+/* the merchant's tabs, on parchment */
+#panel.shopview .tabs { display: flex; gap: 3px; margin-bottom: 6px; max-width: none; }
+#panel.shopview .tabs button { flex: 1; min-width: 0; white-space: nowrap; padding: 6px 1px; border: 1px solid #8a6a3a; border-radius: 4px; }
+#panel.shopview .tabs button.on { background: #4a2e17; color: #fff3d6; }
+#panel.shopview .tabs .news { display: inline-block; min-width: 12px; border-radius: 6px; background: #c8362a; color: #fff; font-style: normal; font-weight: 800; }

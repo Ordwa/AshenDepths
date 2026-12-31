@@ -161,3 +161,4 @@ body.gbc.desk .menu.settings { max-width: 420px; gap: 4px; }
 body.gbc #tip:not(.low) { top: 42px; }
 body.gbc.in-dungeon #tip:not(.low) { top: 62px; }
 body.gbc.desk #tip { zoom: var(--ui); }
+body.gbc #panel.shopview .tabs button { font-size: 10px; }
