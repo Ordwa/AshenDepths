@@ -25,7 +25,7 @@ Per usarlo sull'iPhone i file vanno messi online. Per provarlo su PC: `index.htm
 - 3 classi: Guerriero, Mago, Arciere, con 5 abilità ciascuna
 - Oggetti normali / magici / rari / unici
 - Un dungeon procedurale senza fine, con un boss ogni 3 piani (8 boss, in ordine casuale)
-- Ogni tanto compare un portale per l'accampamento, dove c'è la mercante
+- Sconfitto il boss si aprono due portali: piano successivo e accampamento (dove c'è la mercante). Negli altri piani il portale per l'accampamento compare a caso
 - Salvataggio automatico nel browser
 
 ## Modificare il gioco

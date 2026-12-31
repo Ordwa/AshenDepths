@@ -54,8 +54,9 @@ function killMob(m) {
     log(`${m.name}: sconfitto!`, 'r-unique');
     sfx('level');
     p.lastBoss = p.boss; p.boss = null;
-    z.portal = { x: m.x, y: m.y + 1.5, to: 'next', label: 'Prosegui' };
-    if (!walkable(z.portal.x, z.portal.y)) z.portal.y = m.y;
+    // two gates around the room center, far enough apart not to be confused
+    z.portal = { x: z.exit.x + 2, y: z.exit.y - 2, to: 'next', label: 'Prosegui' };
+    z.campPortal = { x: z.exit.x - 2, y: z.exit.y + 2, to: 'town', label: 'Accampamento' };
     z.hazards = z.hazards.filter(h => !h.enemy);
     z.shots = z.shots.filter(s => !s.enemy);
     save();
