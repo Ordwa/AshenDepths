@@ -120,7 +120,7 @@ function renderInventory() {
   let grid = '';
   for (let i = 0; i < 40; i++) grid += cell(p.inv[i], `data-i="${i}"`);
   panelShell('Inventario', `<div class="gold">🪙 ${p.gold} · ❤ ${Math.ceil(p.life)}/${st.maxLife} · 💧 ${Math.floor(p.mana)}/${st.maxMana}</div>
-    <div class="shop supplies">${Object.entries(SUPPLIES).map(([k, s]) => `<button data-use="${k}" ${p.supplies[k] ? '' : 'disabled'}>${s.icon} ${s.name} ×${p.supplies[k] || 0} <span class="hint">${s.desc}</span></button>`).join('')}</div>
+    <div class="shop supplies">${Object.entries(SUPPLIES).map(([k, s]) => `<button data-use="${k}" ${p.supplies[k] ? '' : 'disabled'}>${s.icon} ${s.name}${s.unique && p.supplies[k] ? '' : ' ×' + (p.supplies[k] || 0)} <span class="hint">${s.desc}</span></button>`).join('')}</div>
     <div class="cols">
     <div><div class="equip">${equip}</div></div>
     <div><div class="grid">${grid}</div>
@@ -257,11 +257,11 @@ function showTitle() {
   G.mode = 'menu';
   $('hud').classList.add('hidden');
   const s = loadSave();
-  screen(`<h1>ASHEN DEPTHS</h1><div>Un action RPG: scendi, uccidi, saccheggia, scendi ancora.</div>
+  screen(`<h1>ASHEN DEPTHS</h1>
     ${s ? `<button id="contBtn" style="font-size:18px;padding:10px 26px">Continua</button>` : ''}
     <button id="newBtn" style="font-size:18px;padding:10px 26px">Nuova partita</button>
     <button id="importBtn">Importa salvataggio</button>
-    <div class="hint">${GBC ? 'Scegli con la croce, conferma con A.' : 'WASD muovi · mouse mira e attacca · Spazio schiva · H tutti i comandi'}</div>`);
+    <div class="hint">V ${VERSION}</div>`);
   $('importBtn').onclick = () => askImport(showTitle);
   const cont = $('contBtn');
   if (cont) cont.onclick = () => startGame(true);

@@ -27,7 +27,7 @@ Per usarlo sull'iPhone i file vanno messi online. Per provarlo su PC: `index.htm
 - Un dungeon procedurale senza fine, con un boss ogni 3 piani (8 boss, in ordine casuale); i 3 piani prendono il tema del loro boss
 - Stile extraction: se muori torni all'accampamento senza perdere nulla, e la discesa riparte dal piano 1
 - Sconfitto il boss si aprono due portali: piano successivo e accampamento (dove c'è la mercante). Negli altri piani il portale per l'accampamento compare a caso
-- La Pergamena del ritorno (si trova nel dungeon) apre un portale per l'accampamento; uscendo si torna dov'eri
+- La Gemma del Portale (si trova una volta nel dungeon) apre quando vuoi un portale per l'accampamento; uscendo si torna dov'eri
 - Salvataggio automatico nel browser, esportabile con un codice dalle impostazioni
 
 ## Modificare il gioco

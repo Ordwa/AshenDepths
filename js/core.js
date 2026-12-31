@@ -1,6 +1,8 @@
 'use strict';
 // Helpers, global state, character stats, saving.
 
+// Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
+const VERSION = '1.0';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -28,15 +30,31 @@ applyOptions();
 
 // ---------- Suoni ----------
 let actx = null;
-// iOS only lets audio start (or restart after backgrounding) from inside a touch or key event.
-// Sounds are played by the game loop, so the context is woken up on every gesture.
+// iOS only lets audio start (or restart) from inside a touch or key event, while sounds are
+// played by the game loop: so the context is woken up on every gesture.
 function unlockAudio() {
   try {
+    if (actx && actx.state === 'closed') actx = null;
+    const fresh = !actx;
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state !== 'running') actx.resume();
+    if (actx.state !== 'running') actx.resume().catch(() => {});
+    if (fresh) {
+      // a silent sample played inside the gesture finishes the unlock on older iOS
+      const s = actx.createBufferSource();
+      s.buffer = actx.createBuffer(1, 1, 22050);
+      s.connect(actx.destination); s.start(0);
+    }
   } catch (e) { /* audio not available */ }
 }
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) window.addEventListener(type, unlockAudio, true);
+// Back from another app iOS can leave the old context mute even though it says "running":
+// drop it, the next touch creates a new one.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !actx) return;
+  actx.close().catch(() => {});
+  actx = null;
+});
+
 function sfx(type) {
   if (!OPTIONS.sound) return;
   try {
@@ -164,6 +182,8 @@ function save() {
 function loadSave() {
   try {
     const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+    // the one-use return scroll became the reusable portal gem
+    if (d && d.supplies && d.supplies.scroll) { d.supplies.gem = 1; delete d.supplies.scroll; }
     // maces from older saves are swords now
     if (d) for (const it of [...Object.values(d.equip || {}), ...(d.inv || [])]) if (it && it.slot === 'mace') it.slot = 'sword';
     return d;

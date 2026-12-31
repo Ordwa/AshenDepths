@@ -71,8 +71,11 @@ const salvageValue = it => it.starter ? 0 : Math.round(({ normal: 2, magic: 6, r
 
 // ---------- Bottino a terra ----------
 function randomSupply() {
-  let r = Math.random() * Object.values(SUPPLIES).reduce((a, s) => a + s.weight, 0);
-  return Object.keys(SUPPLIES).find(k => (r -= SUPPLIES[k].weight) < 0) || 'bandage';
+  // a unique item never drops again once it is owned or lying on the floor
+  const taken = k => SUPPLIES[k].unique && ((G.p && G.p.supplies[k]) || (G.zone && G.zone.drops.some(d => d.kind === k)));
+  const pool = Object.keys(SUPPLIES).filter(k => !taken(k));
+  let r = Math.random() * pool.reduce((a, k) => a + SUPPLIES[k].weight, 0);
+  return pool.find(k => (r -= SUPPLIES[k].weight) < 0) || 'bandage';
 }
 
 // A one-way trip to camp; leaving the camp brings you back to this spot.
@@ -82,7 +85,6 @@ function openReturnPortal(kind) {
   if (z.campPortal) { log('C\'è già un portale per l\'accampamento.'); return false; }
   const spot = [[1.2, 0], [0, 1.2], [-1.2, 0], [0, -1.2], [0, 0]].map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy })).find(o => fits(o.x, o.y, .35)) || { x: p.x, y: p.y };
   z.campPortal = { ...spot, to: 'town', label: 'Accampamento' };
-  p.supplies[kind]--;
   ring(spot.x, spot.y, 1.5, '#ffb15c', .5);
   sfx('rare');
   save();
