@@ -523,9 +523,10 @@ function mapIcon(g, kind, color) {
 }
 
 // ---------- Fog of war ----------
-// What you have been near stays explored (and saved); the rest of a dungeon floor is dark.
+// What you have been near stays explored (and saved). The rest of a dungeon floor lies under a veil:
+// the place can still be made out, but not what moves or lies in it.
 function explore(z, p) {
-  const R = 11;
+  const R = 14; // about a whole room
   for (let y = Math.floor(p.y) - R; y <= p.y + R; y++) for (let x = Math.floor(p.x) - R; x <= p.x + R; x++)
     if (x >= 0 && y >= 0 && x < z.w && y < z.h && (x - p.x) ** 2 + (y - p.y) ** 2 < R * R) z.seen[y * z.w + x] = 1;
 }
@@ -536,13 +537,13 @@ function drawFog(z, floors) {
   const w = Math.ceil(VW / FOG_CELL), h = Math.ceil(VH / FOG_CELL);
   if (fog.width !== w || fog.height !== h) { fog.width = w; fog.height = h; }
   const g = fog.getContext('2d');
-  g.globalCompositeOperation = 'source-over'; g.fillStyle = '#05040a'; g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(5,4,10,.58)'; g.fillRect(0, 0, w, h);
   // cut out the explored floor, with what stands around and above it
   g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
   g.beginPath();
   for (const [tx, ty, sx, sy] of floors) {
     if (!z.seen[ty * z.w + tx]) continue;
-    const a = TW * 1.05, b = TH * 1.05, up = 70;
+    const a = TW * 1.6, b = TH * 1.6, up = 170; // generous: tall scenery around a room stays in the light
     [[-a, 0], [-a, -up], [0, -up - b], [a, -up], [a, 0], [0, b]].forEach(([dx, dy], i) => g[i ? 'lineTo' : 'moveTo']((sx + dx) / FOG_CELL, (sy + dy) / FOG_CELL));
     g.closePath();
   }
