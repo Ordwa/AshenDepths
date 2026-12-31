@@ -11,12 +11,17 @@ function burst(x, y, color, n = 8) {
 }
 
 // ---------- Danno ai mostri ----------
+const MASTERY_KILLS = 500, MASTERY_BONUS = .1;
+const mastered = kind => (G.self.bestiary[kind] || 0) >= MASTERY_KILLS;
+const masteryOf = m => mastered(m.rank === 'boss' ? m.def.id : m.type) ? 1 + MASTERY_BONUS : 1;
+
 function hitMob(m, info, scale = 1) {
   if (m.hp <= 0 || info.ghost) return;
   const p = G.p;
   // a guest reports the blow to the host, who decides what it does
   if (NET.home && !G.remote) {
     if (G.god) scale *= 2;
+    scale *= masteryOf(m);
     const d = info.dmg, total = (d.phys + d.fire + d.cold + d.light) * scale;
     netSend({ t: 'hit', id: m.id, dmg: d, crit: info.crit, critMult: info.critMult, stun: info.stun, freeze: info.freeze, scale: scale * (debuff() === 'bones' ? .8 : 1) });
     m.flash = .08;
@@ -26,7 +31,7 @@ function hitMob(m, info, scale = 1) {
     return;
   }
   const crit = Math.random() < info.crit;
-  let k = scale * (G.god && !G.remote ? 2 : 1) * (crit ? info.critMult : 1) * rand(.85, 1.15) * (m.shock > 0 ? 1.25 : 1) * (!G.remote && debuff() === 'bones' ? .8 : 1);
+  let k = scale * (G.god && !G.remote ? 2 : 1) * (crit ? info.critMult : 1) * rand(.85, 1.15) * (m.shock > 0 ? 1.25 : 1) * (!G.remote && debuff() === 'bones' ? .8 : 1) * (!G.remote ? masteryOf(m) : 1);
   if (hosting()) k /= 1 + .6 * (playersOn(G.zone) - 1); // several against one monster: it lasts longer
   if (m.mods.includes('armored')) k *= .65;
   const d = info.dmg;

@@ -7,7 +7,7 @@ Si gioca dal telefono, in verticale, come su una console portatile: https://ordw
 Gli oggetti lasciati a terra restano per 3 minuti dopo che lasci la mappa.
 
 ## In due
-Alla Pietra del Viaggio uno apre il suo mondo e legge il codice di 6 caratteri, l'altro entra con il proprio personaggio. Mostri, bottino, portali e deposito sono quelli di chi ospita; l'ospite non usa gemma, campana e clessidra. Il proprio nome si imposta dalla Pietra del Viaggio o da Impostazioni > Gioco. Su iPhone serve Safari. Usa la libreria [PeerJS](https://peerjs.com) (MIT, in `vendor/`).
+Alla Pietra del Viaggio uno apre il suo mondo e legge il codice di 6 caratteri, l'altro entra con il proprio personaggio. Mostri, bottino, portali e deposito sono quelli di chi ospita; l'ospite non usa gemma, campana e clessidra. Il nome del personaggio si sceglie quando crei il salvataggio e si cambia dalla Pietra del Viaggio o da Impostazioni > Gioco. Su iPhone serve Safari. Usa la libreria [PeerJS](https://peerjs.com) (MIT, in `vendor/`).
 
 ## Cimeli
 Dal piano 12 ogni guardiano può lasciare un suo oggetto unico (40%, garantito alla terza vittoria) con un potere che cambia il combattimento; vedi `js/relics.js`.
@@ -26,7 +26,7 @@ Levetta per muoverti e per scorrere i menu. **A** attacca / raccoglie / parla, *
 Il colore della console si sceglie da Impostazioni > Aspetto.
 
 ## Cosa c'è
-- Nessuna scelta iniziale: parti all'accampamento e prendi Spada (Guerriero), Bastone (Mago) o Arco (Arciere). L'arma in mano decide gli attacchi; le statistiche sono uguali per tutti e crescono solo con gli oggetti (la destrezza allunga la schivata). Ogni arma ha un attacco primario e uno secondario; gli oggetti indossati danno solo bonus passivi
+- Nessuna scelta iniziale: parti all'accampamento e prendi Spada (Guerriero), Bastone (Mago) o Arco (Arciere). L'arma in mano decide gli attacchi; le statistiche sono uguali per tutti e crescono solo con gli oggetti (la destrezza allunga la schivata). Ogni arma ha un attacco primario; quelle verdi o migliori anche il secondario; gli oggetti indossati danno solo bonus passivi
 - Niente livelli: si diventa più forti solo con oggetti trovati sempre più in profondità
 - Oggetti normali / magici / rari / unici
 - Un dungeon procedurale senza fine, con un boss ogni 3 piani (8 boss, in ordine casuale); i 3 piani prendono il tema del loro boss
@@ -38,9 +38,11 @@ Il colore della console si sceglie da Impostazioni > Aspetto.
 
 ## Dungeon e accampamento
 - I piani restano come li hai scoperti; i mostri uccisi non tornano. La mercante vende la Campana (li fa tornare) e la Clessidra (dungeon nuovo)
-- L'ingresso principale parte dal piano 1; il tuo portale ti riporta dov'eri
+- L'ingresso principale parte dal primo piano di un bioma già raggiunto (1, 4, 7…), a tua scelta; il tuo portale ti riporta dov'eri
+- Journal nel menu: creature, biomi esplorati e passive (500 uccisioni di un tipo: +10% di danni contro quel tipo)
+- Dalla mercante: X (Spazio al computer) vende subito, e gli ultimi 3 oggetti venduti si possono riacquistare
 - Borsa di 12 posti, deposito di 16 (ogni oggetto e ogni tipo di consumabile occupa un posto)
-- Deposito, falò per recuperare, incarichi di Mirel, bestiario nel menu
+- Deposito, falò per recuperare, incarichi di Mirel
 - Dal terzo guardiano: malus di bioma e santuari
 
 ## Modificare il gioco

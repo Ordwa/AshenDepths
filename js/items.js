@@ -13,8 +13,6 @@ const TIERS = [
   { id: 'unique', label: 'Unico', from: 25, chance: .004, mods: [0, 0], price: 60 },
 ];
 const tierOf = id => TIERS.findIndex(t => t.id === id);
-// how often a weapon of each rarity comes with its second attack
-const SECOND_CHANCE = { normal: 0, magic: .5, rare: .7, epic: .85, legendary: 1, unique: 1 };
 // no better than what the floor allows
 const capRarity = (id, ilvl) => TIERS[Math.min(tierOf(id), TIERS.filter(t => ilvl >= t.from).length - 1)].id;
 // the deeper past its first floor, the likelier a tier gets
@@ -65,7 +63,7 @@ function makeItem({ slot, ilvl = 1, rarity = 'normal', baseIdx }) {
     it.dmg = [Math.round(base.dmg[0] * w), Math.round(base.dmg[1] * w)];
     it.aps = base.aps;
   }
-  if (WPN.includes(slot)) it.sec = Math.random() < SECOND_CHANCE[rarity];
+  if (WPN.includes(slot)) it.sec = rarity !== 'normal'; // every coloured weapon has its second attack
   const n = randi(...TIERS[tierOf(rarity)].mods);
   for (let i = 0; i < n; i++) rollAffix(it);
   nameItem(it);
@@ -269,7 +267,7 @@ function takeDrop(d, given = false) {
   if (openPanel === 'inv') renderPanel();
 }
 
-// weapons from before: the coloured ones keep a second attack, white ones have none
+// weapons already owned follow the same rule: coloured ones have the second attack, white ones none
 function weaponSeconds(items) {
-  for (const it of items) if (it && WPN.includes(it.slot) && it.sec === undefined) it.sec = it.rarity !== 'normal';
+  for (const it of items) if (it && WPN.includes(it.slot)) it.sec = it.rarity !== 'normal';
 }

@@ -1,8 +1,9 @@
 'use strict';
 // Input, game loop, moving between zones.
 
-function startGame(cont) {
+function startGame(cont, name = '') {
   const p = newPlayer();
+  p.name = name;
   if (cont) Object.assign(p, loadSave());
   else { p.tutorial = {}; p.supplies = {}; } // only a new game is taught, and it starts with the gem alone
   if (NET.peer) netStop();
@@ -12,11 +13,14 @@ function startGame(cont) {
   if (cont && p.world && p.world.layout !== WORLD_LAYOUT) { Object.assign(p.world, { layout: WORLD_LAYOUT, dead: {}, chests: {}, prayed: {}, seen: {}, ground: {}, stairs: {}, doors: {}, portal: null }); p.atCamp = true; p.pos = null; p.zoneIdx = 0; }
   p.world = Object.assign(newWorld(), p.world);
   p.quest = p.quest || newQuestState(0);
+  remember(p);
   giveGem(p);
+  p.name = p.name || OPTIONS.name; // the name used to be one for the whole device
   // the first quest used to reward the gem
   if (p.quest.i === 0 && p.quest.reward.supplies?.gem) p.quest.reward = rollReward(0);
-  relicSkills([...Object.values(p.equip), ...p.inv, ...(p.world.stash || [])]);
-  weaponSeconds([...Object.values(p.equip), ...p.inv, ...(p.world.stash || [])]);
+  p.sold = p.sold || [];
+  relicSkills([...Object.values(p.equip), ...p.inv, ...p.sold, ...(p.world.stash || [])]);
+  weaponSeconds([...Object.values(p.equip), ...p.inv, ...p.sold, ...(p.world.stash || []), ...Object.values(p.world.ground || {}).flatMap(g => g.drops.map(d => d.item))]);
   p.map = quickSlotFrom(p.map || {});
   // quests saved under the old reward rules get a new, fairer reward
   if (p.quest.rules !== REWARD_RULES) Object.assign(p.quest, { reward: rollReward(p.quest.i), rules: REWARD_RULES });
@@ -65,10 +69,24 @@ function enterZone(z, at) {
   if (openPanel) closePanel();
 }
 // Goes to a floor of the dungeon, at its start or at a given point.
+// the biome goes in the journal, with the farthest of its three floors reached
+function sawBiome(p, key, zones) {
+  p.biomes = p.biomes || {};
+  p.biomes[key] = Math.max(p.biomes[key] || 0, zones);
+}
+// older saves: rebuild what was reached from the floors walked and the guardians beaten
+function remember(p) {
+  const walked = Object.keys(p.world.seen || {}).map(Number).filter(Number.isFinite);
+  p.world.deepest = Math.max(p.world.deepest || 0, p.zoneIdx || 0, ...walked);
+  for (const i of walked) sawBiome(p, zoneMeta(i).themeKey, i % BOSS_EVERY + 1);
+  for (const id in p.bestiary) if (BOSSES[id]) sawBiome(p, BOSSES[id].theme, BOSS_EVERY);
+}
 function enterFloor(idx, at) {
   const p = G.p;
   p.zoneIdx = idx;
   const zone = makeZone(idx);
+  if (!NET.home) p.world.deepest = Math.max(p.world.deepest || 0, idx);
+  sawBiome(p, zone.themeKey, idx % BOSS_EVERY + 1);
   // coming from below you appear beside the stairs that lead back down
   if (at === FROM_BELOW) { const down = zone.portal || zone.exit; at = { x: down.x, y: down.y + 1.7 }; }
   enterZone(zone, at);
@@ -149,10 +167,22 @@ function interact() {
   if (door) return openDoor(door);
   const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && dist(o, p) < 1.8);
   if (gate) {
-    return travelTogether(gate); // going down has its little scene; a group goes together
+    return enterGate(gate); // going down has its little scene; a group goes together
   }
   const d = z.drops.filter(d => dist(d, p) < 2.5 && (d.type === 'item' || d.dropped)).sort((a, b) => dist(a, p) - dist(b, p))[0];
   if (d) takeDrop(d);
+}
+
+// The gate leads to the first floor of any biome already reached: a biome is always done whole.
+function enterGate(gate) {
+  const deepest = G.p.world.deepest || 0;
+  const ahead = connected() && [...NET.mates.values()].some(o => o.at !== 'town' && !o.down); // then you join them
+  if (gate.to !== 'entrance' || !G.zone.town || !G.p.equip.weapon || ahead || deepest < BOSS_EVERY) return travelTogether(gate);
+  const starts = [];
+  for (let i = 0; i <= deepest; i += BOSS_EVERY) starts.unshift(i);
+  screen(`<h2>Da dove scendi?</h2><div class="menu">${starts.map(i => `<button data-floor="${i}">Piano ${i + 1} · ${zoneMeta(i).biome}</button>`).join('')}<button id="back">Annulla</button></div>`);
+  $('screen').querySelectorAll('[data-floor]').forEach(b => b.onclick = () => { unpause(); travelTogether({ ...gate, join: +b.dataset.floor }); });
+  $('back').onclick = unpause;
 }
 
 function die() {

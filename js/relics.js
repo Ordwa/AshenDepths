@@ -27,7 +27,7 @@ function makeRelic(id, ilvl) {
 // Is it already somewhere in the player's hands or in their world? (If not, it can drop again.)
 function ownsRelic(id) {
   const p = G.self;
-  return [...Object.values(p.equip), ...p.inv, ...(p.world.stash || []), ...(G.zone ? G.zone.drops.map(d => d.item) : [])].some(it => it && it.relic === id);
+  return [...Object.values(p.equip), ...p.inv, ...(p.world.stash || []), ...(p.sold || []), ...(G.zone ? G.zone.drops.map(d => d.item) : [])].some(it => it && it.relic === id);
 }
 // called when a guardian falls, in the host's world
 function dropRelic(m) {

@@ -186,7 +186,7 @@ function hostWire(conn) {
   NET.links.push(link);
   NET.diag = '';
   watchIce(conn);
-  conn.on('open', () => { link.heard = Date.now(); conn.send({ t: 'hello', version: VERSION, name: OPTIONS.name }); });
+  conn.on('open', () => { link.heard = Date.now(); conn.send({ t: 'hello', version: VERSION, name: myName() }); });
   conn.on('data', msg => { if (NET.links.includes(link)) netReceive(msg, link); });
   const broke = () => dropLink(link, `${mateName(link.id)} si è scollegato.`);
   conn.on('close', broke);
@@ -217,7 +217,7 @@ function netWire(conn) {
   conn.on('open', () => {
     NET.heard = Date.now();
     NET.linked = true;
-    conn.send({ t: 'hello', version: VERSION, name: OPTIONS.name });
+    conn.send({ t: 'hello', version: VERSION, name: myName() });
   });
   conn.on('data', msg => { if (NET.conn === conn) netReceive(msg); });
   // before the link ever opened, a failure is only a failed attempt
@@ -430,7 +430,7 @@ function sendZones() {
     const mate = NET.mates.get(link.id);
     if (!mate || lineBusy(link.conn)) continue;
     const z = hostZone(mate.at);
-    const msg = { t: 'zone', at: mate.at, hostPortal: w.portal, cleansed: w.cleansed };
+    const msg = { t: 'zone', at: mate.at, hostPortal: w.portal, cleansed: w.cleansed, deepest: w.deepest };
     if (z) {
       const drops = z.drops.map(({ born, asked, refused, ...d }) => d);
       // the list of things on the floor is heavier: only when it changes, and now and then
@@ -488,6 +488,7 @@ const GUEST_MESSAGES = {
     const z = G.zone, p = G.self;
     NET.hostPortal = m.hostPortal && Number.isFinite(m.hostPortal.x) ? m.hostPortal : null;
     p.world.cleansed = m.cleansed || {};
+    p.world.deepest = Math.max(0, m.deepest | 0);
     if (!z || zoneKey(z) !== m.at) return;
     if (m.drops) {
       // what was already there stays put; what is new falls, except on first sight of the map
@@ -547,7 +548,7 @@ const GUEST_MESSAGES = {
 const myState = () => {
   const p = G.self, here = (G.mode === 'play' || G.mode === 'dead') && p && G.zone;
   return here ? {
-    t: 'state', name: OPTIONS.name, x: p.x, y: p.y, face: p.face, at: zoneKey(G.zone), down: G.mode === 'dead', sitting: !!p.sitting,
+    t: 'state', name: myName(), x: p.x, y: p.y, face: p.face, at: zoneKey(G.zone), down: G.mode === 'dead', sitting: !!p.sitting,
     cls: p.cls, weapon: p.equip.weapon ? p.equip.weapon.slot : null, wb: p.equip.weapon ? p.equip.weapon.baseIdx : 0, act: p.act ? p.act.t / p.act.max : 0,
     roll: p.roll ? { style: p.roll.style, k: 1 - p.roll.t / .28, spin: p.roll.spin, x: p.roll.from.x, y: p.roll.from.y } : null,
   } : { t: 'ping' };
@@ -594,8 +595,8 @@ function travelTogether(gate) {
   }
   const mates = matesIn(G.zone).filter(o => !o.down), far = mates.filter(o => dist({ x: o.tx, y: o.ty }, gate) > GATHER).length;
   if (far) return log(`Si va tutti insieme: aspetta i compagni (${mates.length - far + 1} di ${mates.length + 1}).`, 'down');
-  const { to, x, y, camp } = gate;
-  netSend({ t: 'go', at: zoneKey(G.zone), gate: { to, x, y, camp } });
+  const { to, x, y, camp, join } = gate;
+  netSend({ t: 'go', at: zoneKey(G.zone), gate: { to, x, y, camp, join } });
   goThrough(gate);
 }
 function followGroup(m) {
@@ -609,10 +610,10 @@ function showTravel() {
   const linked = connected();
   const codeBox = `<p>Il tuo codice:</p><div class="roomcode">${NET.code}</div><button id="newcode">Nuovo codice</button>`;
   const n = liveLinks().length;
-  const body = NET.role === 'host' ? (linked ? `<p>${n} ${n === 1 ? 'viaggiatore' : 'viaggiatori'} su ${MAX_GUESTS} nel tuo mondo.</p>` : '') + codeBox + `<button id="stop">Chiudi</button>`
+  const body = NET.role === 'host' ? (linked ? `<p>${n} ${n === 1 ? 'viaggiatore' : 'viaggiatori'} su ${MAX_GUESTS} nel tuo mondo.</p>` : '') + codeBox + `<button id="stop">Chiudi il mondo</button>`
     : NET.role === 'guest' ? (linked ? `<p>Sei nel mondo di un altro.</p><button id="stop">Scollega</button>` : `<button id="stop">Annulla</button>`)
-      : `<button id="host">Apri il mio mondo</button><button id="join">Entra in un mondo</button><button id="name">Nome: ${esc(OPTIONS.name || 'da impostare')}</button>`;
-  screen(`<h2>Pietra del Viaggio</h2><div class="menu">${body}<div class="hint" id="travelStatus">${esc(NET.status)}</div>${NET.diag ? `<div class="diag">${esc(NET.diag)}</div>` : ''}<button id="resume">Indietro</button></div>`);
+      : `<button id="host">Apri il mio mondo</button><button id="join">Entra in un mondo</button><button id="name">Nome: ${esc(myName() || 'da impostare')}</button>`;
+  screen(`<h2>Pietra del Viaggio</h2><div class="menu">${body}<div class="hint" id="travelStatus">${esc(NET.status)}</div>${NET.diag ? `<div class="diag">${esc(NET.diag)}</div>` : ''}</div>`); // no button to leave: B does it
   if ($('host')) $('host').onclick = () => hostGame();
   if ($('name')) $('name').onclick = () => { askName(); showTravel(); };
   if ($('join')) $('join').onclick = () => {
@@ -621,7 +622,6 @@ function showTravel() {
   };
   if ($('newcode')) $('newcode').onclick = () => connected() ? confirmNewCode() : changeCode();
   if ($('stop')) $('stop').onclick = () => { netSend({ t: 'bye' }); netStop('Scollegato.'); };
-  $('resume').onclick = unpause;
 }
 
 // A new code with somebody inside sends them away: ask first.

@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '2.55';
+const VERSION = '2.56';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -48,11 +48,17 @@ function setOption(k, v) {
   try { localStorage.setItem('ashenDepths.options', JSON.stringify(OPTIONS)); } catch (e) { /* not available */ }
 }
 const toggleOption = k => setOption(k, !OPTIONS[k]);
-// the name the others see when playing together
+// the character's name: on the save slots, and over your head when playing together
 const cleanName = v => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 12) : '';
+// null if the player backs out
+function promptName(current = '') {
+  const typed = window.prompt('Nome del personaggio (massimo 12 caratteri):', current);
+  return typed === null ? null : cleanName(typed);
+}
+const myName = () => (G.self && G.self.name) || '';
 function askName() {
-  const typed = window.prompt('Il tuo nome (massimo 12 caratteri):', OPTIONS.name);
-  if (typed !== null) setOption('name', cleanName(typed));
+  const name = promptName(myName());
+  if (name !== null) { G.self.name = name; save(); }
 }
 applyOptions();
 
@@ -79,7 +85,7 @@ const classOf = p => p.equip.weapon ? classOfWeapon(p.equip.weapon.slot) : 'none
 
 function newPlayer() {
   return {
-    cls: 'none', gold: 0, zoneIdx: 0, deaths: 0, kills: 0, atCamp: false, world: null, quest: null, bestiary: {},
+    cls: 'none', gold: 0, zoneIdx: 0, deaths: 0, kills: 0, atCamp: false, world: null, quest: null, bestiary: {}, biomes: {}, sold: [],
     equip: {}, inv: [], tutorial: null,
     supplies: { life: 1 }, map: {}, relicMiss: {}, life: 1, mana: 1, es: 0,
     x: 0, y: 0, r: .35, face: 0, act: null, cds: {}, roll: null, rollCd: 0, buff: 0, hurtT: 0, stun: 0, chill: 0, inv_t: 0,
@@ -170,7 +176,7 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'quest', 'bestiary', 'relicMiss', 'tutorial', 'life', 'mana'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'sold', 'relicMiss', 'tutorial', 'life', 'mana'];
 function save() {
   const p = G.self;
   if (!p || G.remote) return;

@@ -129,24 +129,39 @@ const toCamp = (z, o) => !z.idx || !!o.camp;
 const ISO = { cx: 24, cy: 42, w: 82, h: 80 };
 const P = (u, v, h) => [ISO.cx + (u - v) * 12, ISO.cy + (u + v) * 6 - h];
 
-function wheel(g, u, v, r) {
-  const ring = k => Array.from({ length: 16 }, (_, i) => P(u + Math.cos(i * Math.PI / 8) * r * k / 12, v, r + Math.sin(i * Math.PI / 8) * r * k));
-  g.p('#3a2418', ring(1)); g.p('#b9854a', ring(.82)); g.p('#241610', ring(.6));
-  const rim = ring(.7);
-  for (let i = 0; i < 8; i++) g.l('#b9854a', [P(u, v, r), rim[i * 2]]);
-  const [x, y] = P(u, v, r);
-  g.e('#3a2418', Math.round(x), Math.round(y), 2); g.r('#e0b866', x, y);
+// A side wheel, pixel by pixel: a circle standing in the u-h plane, so it leans with the wagon's side.
+// Iron tyre, wooden rim, six spokes and a brass hub; `turn` rotates the spokes.
+function wheel(g, u, v, r, turn) {
+  const [cx, cy] = P(u, v, r).map(Math.round);
+  const disc = (ox, oy, paint) => {
+    for (let dx = -r; dx <= r; dx++) for (let dy = -r - 6; dy <= r + 6; dy++) {
+      const a = dx, b = dx * .5 - dy, d = Math.hypot(a, b);
+      if (d > r + .3) continue;
+      const col = paint(a, b, d);
+      if (col) g.r(col, cx + dx + ox, cy + dy + oy);
+    }
+  };
+  disc(2, -1, (a, b, d) => d > r - 2.6 ? '#2a1a10' : null); // the far edge gives it thickness
+  disc(0, 0, (a, b, d) => {
+    if (d <= 1.2) return '#ffe2a0';
+    if (d <= 2.7) return '#c8963c';
+    if (d > r - 1) return '#2b2a33';                                       // tyre
+    if (d > r - 2.8) return b > Math.abs(a) * .4 ? '#d9a864' : '#a8743c'; // rim, lit from above
+    const step = Math.PI / 3, off = ((Math.atan2(b, a) - turn) % step + step) % step;
+    return Math.sin(Math.min(off, step - off)) * d < .75 ? '#c8904e' : '#22150e';
+  });
 }
 
-function wagonSprite() {
-  return sprite('wagon', () => paint(ISO.w, ISO.h, g => {
-    const L = 2, W = 1.1, low = 7, rim = 15, N = 8;
-    wheel(g, .45, -.08, 8); wheel(g, 1.6, -.08, 7);
+function wagonSprite(frame = 0) {
+  const turn = Math.PI / 2 + frame * Math.PI / 9;
+  return sprite('wagon|' + frame, () => paint(ISO.w, ISO.h, g => {
+    const L = 2, W = 1.1, low = 10, rim = 20, N = 8;
+    wheel(g, .3, -.08, 9, turn); wheel(g, 1.85, -.08, 7, turn);
     // the bed: the long side and the front board
     g.p('#8a5a30', [P(0, W, low), P(L, W, low), P(L, W, rim), P(0, W, rim)]);
     g.p('#6b4422', [P(L, 0, low), P(L, W, low), P(L, W, rim), P(L, 0, rim)]);
     g.l('#b9854a', [P(0, W, rim), P(L, W, rim), P(L, 0, rim)]);
-    g.l('#3a2418', [P(0, W, 11), P(L, W, 11), P(L, 0, 11)]);
+    g.l('#3a2418', [P(0, W, 15), P(L, W, 15), P(L, 0, 15)]);
     for (const u of [.5, 1, 1.5]) g.l('#3a2418', [P(u, W, low), P(u, W, rim)]);
     // the canvas, strip by strip from the far side to the near one
     const arch = (u, i, k = 1) => { const a = Math.PI * i / N; return P(u, W / 2 - Math.cos(a) * W / 2 * k, rim + Math.sin(a) * 22 * k); };
@@ -157,7 +172,7 @@ function wagonSprite() {
     g.p('#e6dcc2', Array.from({ length: N + 1 }, (_, i) => arch(1.9, i)));
     g.p('#2a1c14', Array.from({ length: N + 1 }, (_, i) => arch(1.9, i, .72)));
     g.l('#fbf5e4', Array.from({ length: N + 1 }, (_, i) => arch(1.9, i)));
-    wheel(g, .45, W + .12, 8); wheel(g, 1.6, W + .12, 7);
+    wheel(g, .3, W + .12, 9, turn); wheel(g, 1.85, W + .12, 7, turn);
   }));
 }
 
@@ -197,7 +212,7 @@ function ghostSprite() {
 }
 function drawDriver(x, y, hx, hy, dir, flip) {
   const [sx, sy] = scr(x + dir.x * 1.05, y + dir.y * 1.05), float = Math.round(Math.sin(G.t * 3)) * U;
-  const seat = sy - 15 * U + float;
+  const seat = sy - 20 * U + float;
   blit(ghostSprite(), sx, seat, { flip, alpha: .92 });
   // the reins, from its hand to the horse's mouth
   const [mx, my] = scr(hx + dir.x * 1.15, hy + dir.y * 1.15);
@@ -235,7 +250,7 @@ function drawWagon(z, solids, o) {
       ctx.fillStyle = `rgba(190,165,125,${.35 * (1 - age) * (1 - k * k)})`;
       groundEllipse(x - dir.x * (1 + age * 1.6), y - dir.y * (1 + age * 1.6), .18 + age * .45); ctx.fill();
     }
-    blitIso(wagonSprite(), x - bump, y - bump, ISO.cx + 1 + (1 - .55) * 12, ISO.cy + 1 + 1.55 * 6, flip);
+    blitIso(wagonSprite(moving ? Math.floor(G.t * 14) % 3 : 0), x - bump, y - bump, ISO.cx + 1 + (1 - .55) * 12, ISO.cy + 1 + 1.55 * 6, flip);
   } });
   solids.push({ d: hx + hy, f: () => {
     shadow(hx, hy, .5);
@@ -243,7 +258,7 @@ function drawWagon(z, solids, o) {
     blitIso(horseSprite(moving ? 1 + Math.floor(G.t * 8) % 2 : 0), hx, hy, ISO.cx + 1 + (1.2 - .55) * 12, ISO.cy + 1 + 1.75 * 6, flip);
     drawDriver(x, y, hx, hy, dir, flip);
   } });
-  if (!moving && !(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say('Torna al campo', lx, ly - 112, '#ffe2a8', '13px Georgia') }); }
+  if (!moving && !(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say('Torna al campo', lx, ly - 124, '#ffe2a8', '13px Georgia') }); }
 }
 // the parked wagon and horse cannot be walked through
 function onWagon(z, o, x, y) {

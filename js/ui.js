@@ -340,12 +340,38 @@ function renderStash() {
 }
 
 // ---------- Bestiary ----------
-function renderBestiary() {
+const JOURNAL_TABS = [['mobs', 'Creature'], ['biomes', 'Biomi']];
+let journalTab = 'mobs';
+
+function journalCreatures() {
   const p = G.p;
   const entry = (id, name, note) => `<button class="beast ${p.bestiary[id] ? '' : 'unknown'}" data-beast="${id}"><canvas width="128" height="128"></canvas>
-    <span><b>${p.bestiary[id] ? name : '???'}</b><small>${p.bestiary[id] ? `${note} · sconfitti: ${p.bestiary[id]}` : 'non ancora incontrato'}</small></span></button>`;
-  panelShell('Bestiario', `<h3>Creature</h3><div class="beasts">${Object.entries(MONSTERS).map(([id, d]) => entry(id, d.name, MOB_NOTES[id])).join('')}</div>
-    <h3>Guardiani</h3><div class="beasts">${Object.entries(BOSSES).map(([id, d]) => entry(id, d.name, THEMES[d.theme].name)).join('')}</div>`);
+    <span><b>${p.bestiary[id] ? name : '???'}</b><small>${p.bestiary[id] ? `${note}` : 'non ancora incontrato'}</small></span></button>`;
+  const progress = id => !p.bestiary[id] ? '' : mastered(id) ? `<em class="up">+${MASTERY_BONUS * 100}% danni</em>` : `${p.bestiary[id]}/${MASTERY_KILLS}`;
+  const active = Object.keys(MONSTERS).filter(mastered);
+  return `<div class="passives"><b>Passive attive</b> ${active.length ? active.map(id => `<span class="up">+${MASTERY_BONUS * 100}% contro ${MONSTERS[id].name}</span>`).join(' · ') : `nessuna: sconfiggi ${MASTERY_KILLS} creature dello stesso tipo.`}</div>
+    <h3>Creature</h3><div class="beasts">${Object.entries(MONSTERS).map(([id, d]) => entry(id, d.name, `${MOB_NOTES[id]} · ${progress(id)}`)).join('')}</div>
+    <h3>Guardiani</h3><div class="beasts">${Object.entries(BOSSES).map(([id, d]) => entry(id, d.name, `${THEMES[d.theme].name} · sconfitti: ${p.bestiary[id]}`)).join('')}</div>`;
+}
+// every biome there is; what has not been walked yet stays a question mark
+function journalBiomes() {
+  const p = G.p, biomes = Object.entries(THEMES).filter(([, t]) => t.zones);
+  const known = biomes.filter(([k]) => p.biomes?.[k]).length;
+  const card = ([key, t]) => {
+    const seen = p.biomes?.[key] || 0, [bossId, boss] = Object.entries(BOSSES).find(([, b]) => b.theme === key) || [];
+    if (!seen) return '<button class="biome unknown"><b>???</b><span>non ancora esplorato</span></button>';
+    return `<button class="biome" style="border-left-color:${t.mark}"><b>${t.name}</b>
+      <span>Zone: ${t.zones.map((z, i) => i < seen ? z : '???').join(' · ')}</span>
+      <span>Creature: ${[...new Set(t.mobs)].map(id => p.bestiary[id] ? MONSTERS[id].name : '???').join(', ')}</span>
+      ${boss ? `<span>Guardiano: ${p.bestiary[bossId] ? boss.name : '???'}</span>` : ''}</button>`;
+  };
+  return `<h3>Biomi esplorati: ${known} di ${biomes.length}</h3>${biomes.map(card).join('')}`;
+}
+function renderBestiary() {
+  const p = G.p;
+  panelShell('Journal', `<div class="tabs">${JOURNAL_TABS.map(([id, label]) => `<button data-journal="${id}" class="${id === journalTab ? 'on' : ''}">${label}</button>`).join('')}</div>
+    ${journalTab === 'mobs' ? journalCreatures() : journalBiomes()}`);
+  $('panel').querySelectorAll('[data-journal]').forEach(b => b.onclick = () => { journalTab = b.dataset.journal; renderPanel(); });
   $('panel').querySelectorAll('[data-beast]').forEach(el => {
     const id = el.dataset.beast, boss = BOSSES[id], g = el.querySelector('canvas').getContext('2d');
     const img = boss ? bossSprite(boss.shape, 0) : mobSprite(id, 0);
@@ -384,7 +410,11 @@ function renderVendor() {
   const buying = () => `<div class="shop">
     ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
     ${offers.map((o, i) => row(`data-off="${i}"`, iconImg('mystery'), o[0], o[1])).join('')}</div>`;
-  const selling = () => `<div class="shop">${p.inv.map((it, i) => it.starter ? '' : `<button class="row" data-sell="${i}"><span>${itemIcon(it)} <span class="r-${it.rarity}">${esc(it.name)}</span></span><b>${sellPrice(it)} ${COIN}</b></button>`).join('') || '<div class="hint">Non hai oggetti da vendere.</div>'}</div>`;
+  const sold = p.sold || [];
+  const itemRow = (it, attr, poor) => `<button class="row ${poor ? 'poor' : ''}" ${attr}><span>${itemIcon(it)} <span class="r-${it.rarity}">${esc(it.name)}</span></span><b>${sellPrice(it)} ${COIN}</b></button>`;
+  const selling = () => `<div class="shop">${p.inv.map((it, i) => it.starter ? '' : itemRow(it, `data-sell="${i}"`)).join('') || '<div class="hint">Non hai oggetti da vendere.</div>'}
+    <div class="hint">${keyName('x', 'X')}: vendi subito</div>
+    ${sold.length ? `<h3>Riacquista (ultimi venduti)</h3>${sold.map((it, i) => itemRow(it, `data-back="${i}"`, p.gold < sellPrice(it))).join('')}` : ''}</div>`;
   // the quest tab calls for attention when there is something to take or to hand in
   const mark = q.state === 'offer' || q.state === 'done' ? ' <i class="news">!</i>' : '';
   // Mirel on the left, the shop on the right
@@ -393,12 +423,28 @@ function renderVendor() {
     <div class="tabs">${VENDOR_TABS.map(([id, label]) => `<button data-tab="${id}" class="${id === vendorTab ? 'on' : ''}">${label}${id === 'quest' ? mark : ''}</button>`).join('')}</div>
     ${vendorTab === 'buy' ? buying() : vendorTab === 'sell' ? selling() : questCard(q, true)}</div>`;
   $('panel').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { vendorTab = b.dataset.tab; renderPanel(); });
-  $('panel').querySelectorAll('[data-sell]').forEach(b => b.onclick = () => {
-    const i = +b.dataset.sell, it = p.inv[i];
-    openSheet(`${itemTip(it)}<div class="acts"><button data-a="sell">Vendi · ${sellPrice(it)} ${COIN}</button><button data-a="x">Annulla</button></div>`, data => {
-      if (data.a !== 'sell') return;
-      p.inv.splice(p.inv.indexOf(it), 1); p.gold += sellPrice(it); sfx('coin'); log(`Venduto: ${it.name}`); save(); renderPanel();
-    });
+  const sell = it => {
+    if (!p.inv.includes(it)) return;
+    p.inv.splice(p.inv.indexOf(it), 1); p.gold += sellPrice(it);
+    p.sold = [it, ...(p.sold || [])].slice(0, 3); // the last three can be bought back
+    sfx('coin'); log(`Venduto: ${it.name}`); save(); renderPanel();
+  };
+  const buyBack = it => {
+    if (!(p.sold || []).includes(it)) return;
+    if (p.gold < sellPrice(it)) return log('Non hai abbastanza monete.', 'down');
+    if (bagFull(p)) return log('Borsa piena.', 'down');
+    p.sold.splice(p.sold.indexOf(it), 1); p.gold -= sellPrice(it); p.inv.push(it);
+    sfx('coin'); log(`Riacquistato: ${it.name}`, 'up'); save(); renderPanel();
+  };
+  $('panel').querySelectorAll('[data-sell]').forEach(b => {
+    const it = p.inv[+b.dataset.sell];
+    b.quick = () => sell(it);
+    b.onclick = () => openSheet(`${itemTip(it)}<div class="acts"><button data-a="sell">Vendi · ${sellPrice(it)} ${COIN}</button><button data-a="x">Annulla</button></div>`, data => { if (data.a === 'sell') sell(it); });
+  });
+  $('panel').querySelectorAll('[data-back]').forEach(b => {
+    const it = p.sold[+b.dataset.back];
+    b.quick = () => buyBack(it);
+    b.onclick = () => openSheet(`${itemTip(it)}<div class="acts"><button data-a="buy">Riacquista · ${sellPrice(it)} ${COIN}</button><button data-a="x">Annulla</button></div>`, data => { if (data.a === 'buy') buyBack(it); });
   });
   $('closeBtn').onclick = closePanel;
   drawMerchantPortrait($('panel').querySelector('.portrait'));
@@ -455,38 +501,46 @@ function screen(html, side = false) {
   $('screen').innerHTML = html;
 }
 
+const saveIn = n => { saveSlot = n; return loadSave(); };
 function showTitle() {
   if (NET.peer) netStop();
   G.mode = 'menu';
   G.p = G.self = null; // so the autosave cannot write this character into another slot
   $('hud').classList.add('hidden');
+  const any = SAVE_SLOTS.some(saveIn);
   screen(`<h1>ASHEN DEPTHS</h1>
-    <div class="menu">${SAVE_SLOTS.map(n => { saveSlot = n; return `<button data-slot="${n}">${n} · ${slotSummary(loadSave())}</button>`; }).join('')}</div>
+    <div class="menu">${any ? '<button id="contBtn">Continua</button>' : ''}<button id="newBtn">Nuova partita</button>
+    <button id="importBtn">Importa salvataggio</button></div>
     <div class="hint">V ${VERSION}</div>`);
-  $('screen').querySelectorAll('[data-slot]').forEach(b => b.onclick = () => showSlot(+b.dataset.slot));
+  if (any) $('contBtn').onclick = () => pickSlot('Quale salvataggio?', SAVE_SLOTS.filter(saveIn), n => { saveSlot = n; startGame(true); });
+  $('newBtn').onclick = () => freeSlot('Quale vuoi sovrascrivere?', taken => taken ? showReset() : newGame());
+  $('importBtn').onclick = () => freeSlot('Quale vuoi sostituire?', () => askImport(showTitle));
 }
-// one line that tells the saves apart
+function pickSlot(title, slots, then) {
+  screen(`<h2>${title}</h2><div class="menu">${slots.map(n => `<button data-slot="${n}">${n} · ${slotSummary(saveIn(n))}</button>`).join('')}
+    <button id="back">Indietro</button></div>`);
+  $('screen').querySelectorAll('[data-slot]').forEach(b => b.onclick = () => then(+b.dataset.slot));
+  $('back').onclick = showTitle;
+}
+// the first empty slot; when all three are taken, the player says which one to give up
+function freeSlot(title, then) {
+  const free = SAVE_SLOTS.find(n => !saveIn(n));
+  if (free) { saveSlot = free; return then(false); }
+  pickSlot(title, SAVE_SLOTS, n => { saveSlot = n; then(true); });
+}
+// one line that tells the saves apart: who, and where they are
 function slotSummary(s) {
   if (!s) return 'Vuoto';
-  const weapon = s.equip && s.equip.weapon, cls = CLASSES[(weapon && classOfWeapon(weapon.slot)) || 'none'];
-  return `${cls.name} · ${s.atCamp ? 'al campo' : `piano ${(s.zoneIdx || 0) + 1}`} · ${s.gold || 0} monete`;
+  return `${esc(cleanName(s.name) || OPTIONS.name || 'Senza nome')} · ${s.atCamp ? 'Accampamento' : `Piano ${(s.zoneIdx || 0) + 1}`}`;
 }
-function showSlot(n) {
-  saveSlot = n;
-  const s = loadSave();
-  screen(`<h2>Salvataggio ${n}</h2><p>${slotSummary(s)}</p><div class="menu">
-    ${s ? '<button id="contBtn">Continua</button>' : ''}<button id="newBtn">Nuova partita</button>
-    <button id="importBtn">Importa salvataggio</button><button id="no">Indietro</button></div>`);
-  if (s) $('contBtn').onclick = () => startGame(true);
-  $('newBtn').onclick = () => s ? showReset() : startGame(false);
-  $('importBtn').onclick = () => askImport(() => showSlot(n));
-  $('no').onclick = showTitle;
+function newGame() {
+  const name = promptName();
+  if (name !== null) startGame(false, name);
 }
-
 // Character = gear, bag, coins and counters. World = how deep the dungeon run is and its bosses.
 const RESETS = {
   hero: { label: 'Resetta il personaggio', warn: 'Perdi equipaggiamento, inventario, monete, incarichi e bestiario. Dungeon e deposito restano.',
-    apply: s => ({ zoneIdx: s.zoneIdx, world: s.world, atCamp: true }) },
+    apply: s => ({ name: s.name, zoneIdx: s.zoneIdx, world: s.world, atCamp: true }) },
   world: { label: 'Resetta il mondo', warn: 'Dungeon nuovo di zecca e deposito svuotato. Il personaggio resta com\'è.',
     apply: s => ({ ...s, world: null, zoneIdx: 0, atCamp: true }) },
   both: { label: 'Nuova partita', warn: 'Si cancella tutto e ricominci da zero.' },
@@ -495,12 +549,12 @@ function showReset() {
   screen(`<h2>Nuova partita</h2><div class="menu">${Object.entries(RESETS).map(([k, r]) => `<button data-reset="${k}">${r.label}</button>`).join('')}
     <button id="no">Annulla</button></div>`);
   $('screen').querySelectorAll('[data-reset]').forEach(b => b.onclick = () => confirmReset(RESETS[b.dataset.reset]));
-  $('no').onclick = () => showSlot(saveSlot);
+  $('no').onclick = showTitle;
 }
 function confirmReset(r) {
   screen(`<h2>${r.label}?</h2><p>${r.warn}</p><button id="yes">Sì, procedi</button><button id="no">Annulla</button>`);
   $('yes').onclick = () => {
-    if (!r.apply) return startGame(false);
+    if (!r.apply) return newGame();
     G.p = null;
     try { localStorage.setItem(saveKey(), JSON.stringify(r.apply(loadSave()))); } catch (e) { /* not available */ }
     startGame(true);
@@ -510,7 +564,7 @@ function confirmReset(r) {
 
 // The list of sections, on the right like in Pokémon. Each one opens alone, full screen.
 function showMenu() {
-  const items = [['inv', 'Inventario'], ['quest', 'Incarichi'], ['map', 'Mappa'], ['stats', 'Statistiche'], ['bestiary', 'Bestiario']];
+  const items = [['inv', 'Inventario'], ['quest', 'Incarichi'], ['map', 'Mappa'], ['stats', 'Statistiche'], ['bestiary', 'Journal']];
   screen(`<h2>Menu</h2><div class="menu">${items.map(([k, label]) => `<button data-go="${k}">${label}</button>`).join('')}
     <button id="options">Impostazioni</button><button id="toTitle">Menu principale</button><button id="resume">Chiudi</button></div>`, true);
   $('screen').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { unpause(); togglePanel(b.dataset.go); panelFromMenu = true; renderPanel(); });
@@ -539,7 +593,7 @@ function askImport(goBack) {
     $('back').onclick = goBack;
     return;
   }
-  screen(`<h2>Importare?</h2><p>Il contenuto del salvataggio ${saveSlot} verrà sostituito.</p><button id="yes">Sì, importa</button><button id="no">Annulla</button>`);
+  screen(`<h2>Importare?</h2><p>${loadSave() ? `Il contenuto del salvataggio ${saveSlot} verrà sostituito.` : `Finirà nel salvataggio ${saveSlot}.`}</p><button id="yes">Sì, importa</button><button id="no">Annulla</button>`);
   $('yes').onclick = () => { if (importData(data)) showTitle(); };
   $('no').onclick = goBack;
 }
@@ -575,7 +629,7 @@ function settingsPage() {
   if (settingsTab === 'audio') return Object.entries(VOLUME_LABELS).map(([k, label]) => settingRow(`data-vol="${k}"`, label, `◀ ${OPTIONS[k]} ▶`)).join('')
     + '<div class="hint">Destra e sinistra per regolare.</div>';
   if (settingsTab === 'game') return Object.entries(OPTION_LABELS).map(([k, label]) => settingRow(`data-opt="${k}"`, label, OPTIONS[k] ? 'sì' : 'no')).join('')
-    + settingRow('id="nameBtn"', 'Il tuo nome', esc(OPTIONS.name || 'da impostare')) + settingRow('id="godBtn"', 'God Mode', G.god ? 'sì' : 'no');
+    + settingRow('id="nameBtn"', 'Il tuo nome', esc(myName() || 'da impostare')) + settingRow('id="godBtn"', 'God Mode', G.god ? 'sì' : 'no');
   if (settingsTab === 'look') return '<div class="hint">Colore della console</div><div class="shells">'
     + Object.entries(SHELLS).map(([k, [label, light, dark]]) => `<button data-shell="${k}" class="${k === OPTIONS.shell ? 'on' : ''}"><i style="background:linear-gradient(160deg,${light},${dark})"></i>${label}${k === OPTIONS.shell ? ' ✓' : ''}</button>`).join('') + '</div>';
   if (settingsTab === 'save') return '<button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>';
