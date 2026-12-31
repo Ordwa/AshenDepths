@@ -214,17 +214,27 @@ function setupGbc() {
   setupDpad();
 
   gbcA = con.querySelector('.btn.a');
+  // menus confirm when A is released: the clipboard and paste dialogs need a completed touch
+  let confirming = false;
   holdButton(gbcA, () => {
-    if (navLayer) return navConfirm();
+    if (navLayer) { confirming = true; return; }
     if (!playing()) return;
     if (interactTarget() || G.zone.town) return interact();
     btnHeld[0] = true;
-  }, () => btnHeld[0] = false);
+  }, () => {
+    btnHeld[0] = false;
+    if (confirming && navLayer) navConfirm();
+    confirming = false;
+  });
   holdButton(con.querySelector('.btn.b'), () => {
     if (navLayer) return navBack();
     if (playing()) keys[' '] = true;
   }, () => keys[' '] = false);
-  holdButton(con.querySelector('.btn.z'), () => {}); // funzione ancora da decidere
+  // Z opens and closes the inventory
+  holdButton(con.querySelector('.btn.z'), () => {
+    if (openPanel === 'inv') return closePanel();
+    if (playing()) { releaseAll(); togglePanel('inv'); }
+  });
   con.querySelectorAll('[data-slot]').forEach(el => {
     const i = +el.dataset.slot;
     gbcC[i] = el;

@@ -309,7 +309,7 @@ function interactTarget() {
   if (npc) return { o: npc, icon: npc.type === 'vendor' ? '💬' : '✋', lift: 72 };
   const gate = [z.portal, z.campPortal].find(o => o && dist(o, p) < 1.8);
   if (gate) return { o: gate, icon: '🌀', lift: 82 };
-  const drop = z.drops.find(d => d.type !== 'gold' && dist(d, p) < 2.5);
+  const drop = z.drops.find(d => d.type === 'item' && dist(d, p) < 2.5);
   return drop ? { o: drop, icon: '✋', lift: 44 } : null;
 }
 
@@ -381,6 +381,7 @@ function render() {
   }
   for (const d of z.drops) {
     const [sx, sy] = scr(d.x, d.y);
+    if (d.type === 'supply') { ctx.font = '14px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(SUPPLIES[d.kind].icon, sx, sy + 4); continue; }
     ctx.fillStyle = d.type === 'gold' ? '#f2c94c' : '#b9b0a0';
     diamond(sx, sy, 12, 8); ctx.fill();
   }
@@ -447,7 +448,7 @@ function drawLabels() {
   labels = [];
   ctx.font = '12px sans-serif';
   for (const d of G.zone.drops) {
-    if (d.type === 'gold') continue;
+    if (d.type !== 'item') continue;
     const [sx, sy] = scr(d.x, d.y);
     if (sx < 0 || sx > VW || sy < 0 || sy > VH) continue;
     const text = d.item.name, color = RARITY_COLOR[d.item.rarity];

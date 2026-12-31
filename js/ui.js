@@ -11,7 +11,7 @@ function log(msg, cls = '') {
 }
 
 // ---------- HUD ----------
-let hudSkills = [], hudFlasks = [];
+let hudSkills = [];
 function buildHud() {
   const c = CLASSES[G.p.cls];
   $('skillbar').innerHTML = c.skills.map((s, i) => `<div class="slot" data-skill="${s}"><span>${SKILLS[s].icon}</span><span class="key">${SKILL_KEYS[i]}</span><div class="cd"></div></div>`).join('');
@@ -20,10 +20,7 @@ function buildHud() {
     el.onmousemove = e => showTip(skillTip(el.dataset.skill), e);
     el.onmouseleave = hideTip;
   });
-  $('flasks').innerHTML = [['life', '1', '#a02424'], ['mana', '2', '#2450a8']].map(([k, key, col]) =>
-    `<div class="slot flask" data-flask="${k}" title="Ampolla di ${k === 'life' ? 'vita' : 'mana'} (${key}). Si ricarica uccidendo."><div class="level" style="background:${col}"></div><span class="key">${key}</span><span></span></div>`).join('');
-  hudFlasks = [...$('flasks').children];
-  hudFlasks.forEach(el => el.onclick = () => useFlask(el.dataset.flask));
+
 }
 
 function updateHud() {
@@ -44,11 +41,6 @@ function updateHud() {
     el.classList.toggle('locked', !owned);
     el.classList.toggle('nomana', owned && info.cost > p.mana);
     el.querySelector('.cd').style.height = (p.cds[s] > 0 && info.cd ? p.cds[s] / info.cd * 100 : 0) + '%';
-  });
-  hudFlasks.forEach(el => {
-    const n = p.flask[el.dataset.flask];
-    el.querySelector('.level').style.height = n / 30 * 100 + '%';
-    el.lastElementChild.textContent = Math.floor(n / 10);
   });
   const b = z.boss;
   const show = b && b.hp > 0 && b.aggro;
@@ -82,7 +74,7 @@ function itemTip(it, title = '') {
   for (const k in it.imp) h += `<div class="imp">${statLine(k, it.imp[k])}</div>`;
   if (modCount(it)) h += '<hr>';
   for (const k in it.mods) h += `<div class="mod">${statLine(k, it.mods[k])}</div>`;
-  if (it.flavor) h += `<div class="flavor">${it.flavor}</div>`;
+  if (it.flavor) h += `<div class="flavor">${esc(it.flavor)}</div>`;
   return h + '</div>';
 }
 function skillTip(id) {
@@ -132,7 +124,9 @@ function renderInventory() {
   const equip = Object.entries(SLOTS).map(([s, n]) => cell(p.equip[s], `data-eq="${s}"`, n)).join('');
   let grid = '';
   for (let i = 0; i < 40; i++) grid += cell(p.inv[i], `data-i="${i}"`);
-  panelShell('Inventario', `<div class="gold">🪙 ${p.gold}</div><div class="cols">
+  panelShell('Inventario', `<div class="gold">🪙 ${p.gold} · ❤ ${Math.ceil(p.life)}/${st.maxLife} · 💧 ${Math.floor(p.mana)}/${st.maxMana}</div>
+    <div class="shop supplies">${Object.entries(SUPPLIES).map(([k, s]) => `<button data-use="${k}" ${p.supplies[k] ? '' : 'disabled'}>${s.icon} ${s.name} ×${p.supplies[k] || 0} <span class="hint">${s.desc}</span></button>`).join('')}</div>
+    <div class="cols">
     <div><div class="equip">${equip}</div></div>
     <div><div class="grid">${grid}</div>
       <div class="hint">${GBC ? 'Croce: scegli · A: azioni sull\'oggetto · B: chiudi.' : 'Clic: equipaggia / togli · <b>Shift+clic</b>: frantuma in oro · <b>Ctrl+clic</b>: getta a terra.'}</div>
@@ -140,6 +134,7 @@ function renderInventory() {
   </div>`);
 
   const root = $('panel');
+  root.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { if (useSupply(b.dataset.use)) { updateHud(); updateGbc(); renderPanel(); } });
   $('junkBtn').onclick = () => {
     const junk = p.inv.filter(i => i.rarity === 'normal' || i.rarity === 'magic');
     const gold = junk.reduce((a, i) => a + salvageValue(i), 0);
@@ -227,9 +222,15 @@ function renderVendor() {
     ['Oggetto misterioso: gioiello', 30 + L * 12, () => pick(['amulet', 'ring', 'belt'])],
   ];
   panelShell('Mirel - Merchant', `<p class="hint">"L'oro non brucia. Quasi mai." — Hai 🪙 <b>${p.gold}</b></p><div class="shop">
+    ${Object.entries(SUPPLIES).map(([k, s]) => `<button data-buy="${k}" ${p.gold < s.price ? 'disabled' : ''}>${s.icon} ${s.name} — ${s.price} oro <span class="hint">hai ${p.supplies[k] || 0}</span></button>`).join('')}
     ${offers.map((o, i) => `<button data-off="${i}" ${p.gold < o[1] ? 'disabled' : ''}>🎁 ${o[0]} — ${o[1]} oro</button>`).join('')}
     </div>`);
   const root = $('panel');
+  root.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+    const s = SUPPLIES[b.dataset.buy];
+    if (p.gold < s.price) return;
+    p.gold -= s.price; p.supplies[b.dataset.buy] = (p.supplies[b.dataset.buy] || 0) + 1; sfx('loot'); save(); renderPanel();
+  });
   root.querySelectorAll('[data-off]').forEach(b => b.onclick = () => {
     const o = offers[+b.dataset.off];
     if (p.gold < o[1]) return;
@@ -245,7 +246,6 @@ const HELP = `<div class="help">
   <b>W A S D</b><span>muoviti</span><b>Mouse</b><span>mira</span>
   <b>Clic sx / dx, Q, E, R</b><span>skill (tieni premuto per ripetere)</span>
   <b>Spazio</b><span>schivata: ti rende invulnerabile per un attimo</span>
-  <b>1 / 2</b><span>ampolla di vita / mana</span>
   <b>F o clic sull'etichetta</b><span>raccogli, parla, apri, entra nel portale</span>
   <b>I / C</b><span>inventario / statistiche</span><b>Tab</b><span>mappa grande</span>
   <b>M</b><span>audio</span><b>Esc</b><span>chiudi / pausa</span></div>`;
@@ -261,7 +261,9 @@ function showTitle() {
   screen(`<h1>ASHEN DEPTHS</h1><div>Un action RPG: scendi, uccidi, saccheggia, scendi ancora.</div>
     ${s ? `<button id="contBtn" style="font-size:18px;padding:10px 26px">Continua</button>` : ''}
     <button id="newBtn" style="font-size:18px;padding:10px 26px">Nuova partita</button>
+    <button id="importBtn">Importa salvataggio</button>
     <div class="hint">${GBC ? 'Scegli con la croce, conferma con A.' : 'WASD muovi · mouse mira e attacca · Spazio schiva · H tutti i comandi'}</div>`);
+  $('importBtn').onclick = () => askImport(showTitle);
   const cont = $('contBtn');
   if (cont) cont.onclick = () => startGame(true);
   $('newBtn').onclick = () => {
@@ -287,9 +289,37 @@ function showGbcMenu() {
   $('options').onclick = showOptions;
   $('toTitle').onclick = () => { save(); G.paused = false; showTitle(); };
 }
+// Both run from a button release, which browsers require for the clipboard.
+function showExport(goBack) {
+  const code = exportCode();
+  const done = text => {
+    screen(`<h2>Salvataggio</h2><p>${text}</p><button id="back">Indietro</button>`);
+    $('back').onclick = goBack;
+  };
+  const manual = () => { window.prompt('Copia tutto questo codice:', code); done('Conserva il codice e importalo sull\'altro dispositivo.'); };
+  if (!navigator.clipboard) return manual();
+  navigator.clipboard.writeText(code).then(() => done('Codice copiato. Incollalo in una nota, poi importalo sull\'altro dispositivo.'), manual);
+}
+function askImport(goBack) {
+  const text = window.prompt('Incolla il codice del salvataggio:');
+  if (!text) return;
+  const data = readCode(text);
+  if (!data) {
+    screen(`<h2>Codice non valido</h2><p>Controlla di averlo copiato per intero.</p><button id="back">Indietro</button>`);
+    $('back').onclick = goBack;
+    return;
+  }
+  screen(`<h2>Importare?</h2><p>Il salvataggio su questo dispositivo verrà sostituito.</p><button id="yes">Sì, importa</button><button id="no">Annulla</button>`);
+  $('yes').onclick = () => { if (importData(data)) { G.paused = false; showTitle(); } };
+  $('no').onclick = goBack;
+}
+
 function showOptions() {
   screen(`<h2>Impostazioni</h2><div class="menu">${Object.entries(OPTION_LABELS).map(([k, label]) => `<button data-opt="${k}">${label}: ${OPTIONS[k] ? 'sì' : 'no'}</button>`).join('')}
+    <button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>
     <button id="back">Indietro</button></div>`);
+  $('exportBtn').onclick = () => showExport(showOptions);
+  $('importBtn').onclick = () => askImport(showOptions);
   $('screen').querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { toggleOption(b.dataset.opt); showOptions(); });
   $('back').onclick = showGbcMenu;
 }

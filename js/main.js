@@ -37,7 +37,6 @@ function enterZone(z, at) {
 function restartFloor() {
   const p = G.p;
   p.life = p.stats.maxLife; p.mana = p.stats.maxMana; p.es = p.stats.maxEs;
-  p.flask.life = p.flask.mana = 30;
   G.saved = null;
   enterZone(makeZone(p.zoneIdx));
   save();
@@ -46,7 +45,6 @@ function enterTown() {
   const p = G.p;
   const z = makeTown();
   p.life = p.stats.maxLife; p.mana = p.stats.maxMana; p.es = p.stats.maxEs;
-  p.flask.life = p.flask.mana = 30;
   enterZone(z);
   save();
 }
@@ -96,16 +94,8 @@ function interact() {
   }
   const gate = [z.portal, z.campPortal].find(o => o && dist(o, p) < 1.8);
   if (gate) return usePortal(gate);
-  const d = z.drops.filter(d => dist(d, p) < 2.5 && d.type !== 'gold').sort((a, b) => dist(a, p) - dist(b, p))[0];
+  const d = z.drops.filter(d => dist(d, p) < 2.5 && d.type === 'item').sort((a, b) => dist(a, p) - dist(b, p))[0];
   if (d) takeDrop(d);
-}
-
-function useFlask(kind) {
-  const p = G.p;
-  if (G.mode !== 'play' || G.paused || p.flask[kind] < 10 || p.regenFlask[kind] > 0) return;
-  p.flask[kind] -= 10;
-  p.regenFlask[kind] = 1.5;
-  sfx('cast');
 }
 
 function die() {
@@ -134,8 +124,6 @@ window.addEventListener('keydown', e => {
   if (e.repeat) return;
   if (k === 'i') togglePanel('inv');
   else if (k === 'h') togglePanel('help');
-  else if (k === '1') useFlask('life');
-  else if (k === '2') useFlask('mana');
   else if (k === 'f') interact();
   else if (k === 'm') { toggleOption('sound'); log(OPTIONS.sound ? 'Audio attivato' : 'Audio disattivato'); }
   else if (k === 'c') togglePanel('stats');
@@ -196,11 +184,6 @@ function update(dt) {
   p.life = Math.min(st.maxLife, p.life + st.lifeRegen * dt);
   p.mana = Math.min(st.maxMana, p.mana + st.manaRegenPs * dt);
   if (p.hurtT <= 0) p.es = Math.min(st.maxEs, p.es + st.maxEs * .25 * dt);
-  for (const k of ['life', 'mana']) if (p.regenFlask[k] > 0) {
-    p.regenFlask[k] -= dt;
-    const max = k === 'life' ? st.maxLife : st.maxMana;
-    p[k] = Math.min(max, p[k] + max * .55 / 1.5 * dt * (1 + (st.flaskPct || 0) / 100));
-  }
 
   // movimento
   const [mx, my] = moveInput();

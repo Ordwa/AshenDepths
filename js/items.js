@@ -80,6 +80,23 @@ function randomDrop(ilvl, bonus = 0) {
 const salvageValue = it => it.starter ? 0 : Math.round(({ normal: 2, magic: 6, rare: 18, unique: 60 })[it.rarity] * (1 + it.ilvl * .25));
 
 // ---------- Bottino a terra ----------
+function randomSupply() {
+  let r = Math.random() * Object.values(SUPPLIES).reduce((a, s) => a + s.weight, 0);
+  return Object.keys(SUPPLIES).find(k => (r -= SUPPLIES[k].weight) < 0) || 'bandage';
+}
+
+function useSupply(kind) {
+  const p = G.p, s = SUPPLIES[kind], st = p.stats;
+  if (!p.supplies[kind]) return false;
+  if (!(s.life && p.life < st.maxLife) && !(s.mana && p.mana < st.maxMana)) { log('Non ti serve adesso.'); return false; }
+  p.supplies[kind]--;
+  p.life = Math.min(st.maxLife, p.life + st.maxLife * (s.life || 0));
+  p.mana = Math.min(st.maxMana, p.mana + st.maxMana * (s.mana || 0));
+  sfx('cast');
+  save();
+  return true;
+}
+
 function dropLoot(x, y, ilvl, kind) {
   const z = G.zone, p = G.p;
   const put = o => {
@@ -88,6 +105,7 @@ function dropLoot(x, y, ilvl, kind) {
     z.drops.push({ x: nx, y: ny, born: G.t, ...o });
   };
   const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic';
+  for (let i = 0; i < (boss ? 3 : 1); i++) if (Math.random() < (boss ? 1 : rare ? .5 : magic ? .15 : .05)) put({ type: 'supply', kind: randomSupply() });
   if (boss || rare || Math.random() < .28) put({ type: 'gold', amount: Math.round(rand(3, 9) * (1 + ilvl * .3) * (boss ? 8 : rare ? 3 : 1)) });
   let n = boss ? 5 : rare ? randi(1, 3) : magic ? (Math.random() < .35 ? 1 : 0) : (Math.random() < .09 ? 1 : 0);
   for (let i = 0; i < n; i++) {
@@ -104,6 +122,10 @@ function takeDrop(d) {
     if (p.inv.length >= 40) { log('Inventario pieno! Frantuma qualcosa.'); return; }
     p.inv.push(d.item);
     log(`Raccolto: ${d.item.name}`, 'r-' + d.item.rarity);
+    sfx('loot');
+  } else if (d.type === 'supply') {
+    p.supplies[d.kind] = (p.supplies[d.kind] || 0) + 1;
+    log(`Raccolto: ${SUPPLIES[d.kind].name}`, 'up');
     sfx('loot');
   } else if (d.type === 'gold') p.gold += d.amount;
   z.drops.splice(z.drops.indexOf(d), 1);

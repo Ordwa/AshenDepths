@@ -44,9 +44,6 @@ function killMob(m) {
   m.hp = 0;
   p.kills++;
   burst(m.x, m.y, m.color, m.rank === 'boss' ? 60 : 10);
-  const ch = m.rank === 'boss' ? 30 : m.rank === 'rare' ? 8 : m.rank === 'magic' ? 2 : 1;
-  p.flask.life = Math.min(30, p.flask.life + ch);
-  p.flask.mana = Math.min(30, p.flask.mana + ch);
   p.life = Math.min(p.stats.maxLife, p.life + (p.stats.lifeOnKill || 0));
   dropLoot(m.x, m.y, z.level, m.rank);
   if (m.mods.includes('volatile')) z.hazards.push({ x: m.x, y: m.y, r: 1.8, delay: 1.1, t: 1.1, dmg: m.dmg * 1.6, elem: 'fire', enemy: true });

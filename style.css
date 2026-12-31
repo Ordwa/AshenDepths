@@ -5,6 +5,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #07070a; c
 .hidden { display: none !important; }
 #dmap { display: none; }
 .gold { font-size: 13px; color: #f2c94c; margin-bottom: 6px; }
+.supplies { margin: 0 0 8px; }
 body.no-messages #log { display: none; }
 button { font: inherit; color: #e8dfcc; background: #26212b; border: 1px solid #5b4d38; border-radius: 4px; padding: 5px 12px; cursor: pointer; }
 button:hover:not(:disabled) { background: #3a3040; border-color: #c9a45c; }
@@ -33,14 +34,11 @@ h1, h2, h3 { font-family: Georgia, serif; color: #e0b866; font-weight: normal; l
 .orb.mana .fill { background: linear-gradient(#2d63d6, #0b1c5c); }
 .orb .es { background: rgba(120,220,255,.38); box-shadow: 0 -2px 0 #9fe8ff; }
 .orb span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; white-space: pre-line; font-size: 13px; font-weight: 600; text-shadow: 0 1px 3px #000; }
-#flasks, #skillbar, #menubar { display: flex; gap: 5px; }
+#skillbar, #menubar { display: flex; gap: 5px; }
 .slot { position: relative; width: 52px; height: 52px; background: #17131a; border: 2px solid #5b4d38; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 24px; }
 .slot .key { position: absolute; top: 0; left: 3px; font-size: 10px; color: #cbb98e; }
 .slot .cd { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.72); }
 .slot.nomana { border-color: #2d63d6; filter: saturate(.3); }
-.flask { width: 36px; height: 52px; font-size: 11px; }
-.flask .level { position: absolute; left: 0; right: 0; bottom: 0; }
-.flask span { position: relative; }
 #menubar button { font-size: 12px; padding: 2px 9px; }
 #statusbar { min-width: min(300px, 40vw); padding: 0 10px; font-size: 11px; text-align: center; background: rgba(21,18,26,.85); border: 1px solid #5b4d38; }
 

@@ -70,8 +70,8 @@ function newPlayer() {
   return {
     cls: 'none', gold: 0, zoneIdx: 0, deaths: 0, kills: 0, boss: null, bossBag: [], atCamp: false,
     equip: {}, inv: [],
-    flask: { life: 30, mana: 30 }, life: 1, mana: 1, es: 0,
-    x: 0, y: 0, r: .35, face: 0, act: null, cds: {}, roll: null, rollCd: 0, buff: 0, regenFlask: { life: 0, mana: 0 }, hurtT: 0, stun: 0, chill: 0, inv_t: 0,
+    supplies: {}, life: 1, mana: 1, es: 0,
+    x: 0, y: 0, r: .35, face: 0, act: null, cds: {}, roll: null, rollCd: 0, buff: 0, hurtT: 0, stun: 0, chill: 0, inv_t: 0,
   };
 }
 
@@ -156,7 +156,7 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'boss', 'bossBag', 'atCamp', 'equip', 'inv', 'flask'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'boss', 'bossBag', 'atCamp', 'equip', 'inv', 'supplies'];
 function save() {
   if (!G.p) return;
   const d = {};
@@ -170,4 +170,31 @@ function loadSave() {
     if (d) for (const it of [...Object.values(d.equip || {}), ...(d.inv || [])]) if (it && it.slot === 'mace') it.slot = 'sword';
     return d;
   } catch (e) { return null; }
+}
+
+// ---------- Moving a save to another device ----------
+const CODE_PREFIX = 'AD1.';
+function exportCode() {
+  save();
+  const bytes = new TextEncoder().encode(JSON.stringify({ save: loadSave(), options: OPTIONS }));
+  return CODE_PREFIX + btoa(Array.from(bytes, b => String.fromCharCode(b)).join(''));
+}
+// Returns the decoded data, or null if the text is not a valid code.
+function readCode(text) {
+  try {
+    const t = String(text).replace(/\s+/g, '');
+    if (!t.startsWith(CODE_PREFIX)) return null;
+    const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.slice(CODE_PREFIX.length)), c => c.charCodeAt(0))));
+    return d && d.save && typeof d.save.equip === 'object' && Array.isArray(d.save.inv) ? d : null;
+  } catch (e) { return null; }
+}
+function importData(d) {
+  G.p = null; // so the autosave cannot overwrite what was just imported
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(d.save));
+    if (d.options) localStorage.setItem('ashenDepths.options', JSON.stringify(d.options));
+  } catch (e) { return false; }
+  Object.assign(OPTIONS, d.options);
+  applyOptions();
+  return true;
 }

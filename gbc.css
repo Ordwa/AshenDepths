@@ -56,7 +56,7 @@ body.gbc .focus { outline: 3px solid #7dff8a !important; outline-offset: 1px; fi
 body.gbc #panel *, body.gbc #screen * { scroll-margin-top: 48px; scroll-margin-bottom: 8px; }
 
 /* HUD ridotto dentro il piccolo schermo */
-body.gbc #skillbar, body.gbc #menubar, body.gbc #flasks { display: none; }
+body.gbc #skillbar, body.gbc #menubar { display: none; }
 /* life and mana: two upright bars on the left; the arrow mapping on the right */
 body.gbc #bottom { padding: 8px 10px; gap: 6px; justify-content: flex-start; align-items: flex-end; }
 body.gbc #center { display: none; }
