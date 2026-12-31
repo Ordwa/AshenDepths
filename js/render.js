@@ -255,6 +255,8 @@ function interactTarget() {
   if (z.mobs.some(m => m.hp > 0 && dist(m, p) < 6 && lineClear(p, m))) return null;
   const npc = nearNpc();
   if (npc) return { o: npc, talk: npc.type === 'vendor' };
+  const door = nearDoor();
+  if (door) return { o: door };
   const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && dist(o, p) < 1.8);
   if (gate) return { o: gate };
   const drop = z.drops.find(d => (d.type === 'item' || d.dropped) && dist(d, p) < 2.5);
@@ -265,7 +267,7 @@ const currentTarget = () => G.mode === 'play' && !openPanel && !G.p.sitting && !
 // Glow on the ground under an object that can be used (drawn before the objects).
 function drawHighlight() {
   const t = currentTarget();
-  if (!t || t.talk || t.o.to === 'next' || t.o.to === 'up') return;
+  if (!t || t.talk || t.o.tiles || t.o.to === 'next' || t.o.to === 'up') return;
   const pulse = .5 + .5 * Math.sin(G.t * 6);
   ctx.fillStyle = `rgba(255,214,110,${.22 + pulse * .18})`; groundEllipse(t.o.x, t.o.y, .62); ctx.fill();
   ctx.strokeStyle = `rgba(255,236,170,${.7 + pulse * .3})`; ctx.lineWidth = 2; groundEllipse(t.o.x, t.o.y, .62 + pulse * .08); ctx.stroke();
@@ -300,7 +302,7 @@ function render() {
     if (sx < -TW || sx > VW + TW || sy < -TH || sy > VH + 60) continue;
     const i = ty * z.w + tx;
     const shade = ((tx * 7 + ty * 13) % 5) < 2 ? 1 : 0;
-    if (z.map[i] === 1 || (z.town && Math.hypot(tx + .5 - 13, ty + .5 - 13.5) < 14.5)) {
+    if (z.map[i] > 0 || (z.town && Math.hypot(tx + .5 - 13, ty + .5 - 13.5) < 14.5)) {
       // outdoors the clearing fades into darker ground under the trees
       const clearing = !z.town || Math.hypot(tx + .5 - 13, ty + .5 - 13.5) < 9.5;
       const base = (clearing ? z.theme.floor : z.theme.wild)[shade];
@@ -311,7 +313,7 @@ function render() {
       let near = false;
       for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) {
         const nx = tx + dx, ny = ty + dy;
-        if (nx >= 0 && ny >= 0 && nx < z.w && ny < z.h && z.map[ny * z.w + nx] === 1) { near = true; break; }
+        if (nx >= 0 && ny >= 0 && nx < z.w && ny < z.h && z.map[ny * z.w + nx] > 0) { near = true; break; }
       }
       if (near) solids.push({ d: tx + ty + 1, f: () => drawWall(tx, ty, z) });
     }
@@ -354,6 +356,7 @@ function render() {
 
   drawHighlight();
   if (z.town) { drawFireLight(z); z.decor.forEach(d => solids.push({ d: d.x + d.y, f: () => drawDecor(d) })); }
+  if (!z.town) drawDoors(z, solids);
   for (const o of [z.up, z.out]) if (o && explored(z, o)) drawUpStairs(z, solids, o);
   if (z.portal && z.portal.to === 'next') { if (explored(z, z.portal)) stairPosts(z, solids); }
   else if (z.portal) solids.push(z.portal.to === 'entrance' ? { d: GATE.x + GATE.y, f: () => drawGate(z.portal) } : { d: z.portal.x + z.portal.y, f: () => drawPortal(z.portal) });
@@ -603,6 +606,10 @@ function drawMinimap(canvas = mm, big = false) {
   }
   mctx.fillStyle = 'rgba(205,190,150,.6)'; mctx.fill();
   const seen = o => z.seen[Math.floor(o.y) * z.w + Math.floor(o.x)];
+  // closed doors, as bars across the passage
+  mctx.beginPath();
+  for (const d of z.doors || []) for (const [tx, ty] of d.tiles) if (!d.open && z.seen[ty * z.w + tx]) { const [a, b] = pt(tx + .5, ty + .5); rhomb(a, b); }
+  mctx.fillStyle = '#c98a3c'; mctx.fill();
   const size = big ? W / 360 : 1; // icon scale
   const mark = (o, kind, color, scale = 1, angle = 0) => {
     const [a, b] = pt(o.x, o.y);

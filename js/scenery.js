@@ -129,7 +129,7 @@ Object.assign(KIT, {
 
 function groundBlob(sx, sy, rx, ry) { ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, 7); ctx.fill(); }
 const SCENE_H = 72;
-const floorAt = (z, x, y) => x >= 0 && y >= 0 && x < z.w && y < z.h && z.map[y * z.w + x] === 1;
+const floorAt = (z, x, y) => x >= 0 && y >= 0 && x < z.w && y < z.h && z.map[y * z.w + x] > 0;
 // what borders a room: low in front of it so the hero stays visible, high behind, spires in the corners
 function drawWall(tx, ty, z) {
   const kit = KIT[z.themeKey], [sx, sy] = scr(tx + .5, ty + .5), f = (dx, dy) => floorAt(z, tx + dx, ty + dy);

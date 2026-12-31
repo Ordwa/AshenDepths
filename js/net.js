@@ -342,6 +342,7 @@ const HOST_MESSAGES = {
     if (!z || !d || !['item', 'supply', 'gold'].includes(d.type) || (d.type === 'supply' && !SUPPLIES[d.kind])) return;
     z.drops.push({ ...d, uid: newUid(), x: NET.other.tx + .8, y: NET.other.ty + .3, born: G.t, dropped: m.dropped !== false });
   },
+  door(m) { doorFromNet(m); },
   chest() {
     const z = guestZone(), chest = z && z.npcs.find(n => n.type === 'chest');
     if (!chest || chest.open) return;
@@ -371,7 +372,7 @@ function sendZone() {
   if (signature !== NET.sent) { NET.sent = signature; msg.drops = drops; }
   if (!z.town) {
     msg.mobs = z.mobs.filter(m => m.hp > 0).map(m => [m.id, m.type, m.rank, +m.x.toFixed(2), +m.y.toFixed(2), Math.ceil(m.hp), Math.ceil(m.maxHp), +m.face.toFixed(2), +Math.max(0, m.wind).toFixed(2), m.freeze > 0 ? 1 : 0, m.flash > 0 ? 1 : 0, m.aggro ? 1 : 0]);
-    msg.portal = gate(z.portal); msg.camp = gate(z.campPortal);
+    msg.portal = gate(z.portal); msg.camp = gate(z.campPortal); msg.doors = (z.doors || []).map(d => d.open);
     msg.chest = !!z.npcs.find(n => n.type === 'chest' && n.open);
     msg.statue = !!z.npcs.find(n => n.type === 'statue' && n.used);
   }
@@ -438,10 +439,12 @@ const GUEST_MESSAGES = {
     z.mobs = z.mobs.filter(o => o.hp > 0);
     if (z.boss && !z.mobs.includes(z.boss)) z.boss = null;
     z.portal = m.portal || null; z.campPortal = m.camp || null;
+    (m.doors || []).forEach((open, i) => open && setDoorOpen(z, i));
     const chest = z.npcs.find(n => n.type === 'chest'); if (chest) chest.open = !!m.chest;
     const statue = z.npcs.find(n => n.type === 'statue'); if (statue) statue.used = !!m.statue;
   },
   hurt(m) { if (G.mode === 'play' && G.zone && !G.zone.town) hurtPlayer(+m.amount || 0, m.elem, !!m.isAttack); },
+  door(m) { doorFromNet(m); },
   shot(m) { if (G.zone && zoneKey(G.zone) === m.at) G.zone.shots.push({ ...m.shot, enemy: true }); },
   danger(m) { if (G.zone && zoneKey(G.zone) === m.at) G.zone.hazards.push({ ...m.area, enemy: true }); },
   loot(m) {

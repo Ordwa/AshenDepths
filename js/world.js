@@ -53,8 +53,8 @@ const BOSS_EVERY = 3, SUMMONED = 100000;
 // Floors are built from the world seed, so a floor seen once stays the same. The save only
 // keeps what changed: dead monsters, opened chests, prayers, the return portal and the stash.
 const newSeed = () => (Math.random() * 2147483647) | 0;
-const WORLD_LAYOUT = 2; // 2: the first three floors became the wood
-const newWorld = () => ({ layout: WORLD_LAYOUT, seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {}, ground: {}, seen: {} });
+const WORLD_LAYOUT = 3; // 3: doors, and rooms joined one after the other
+const newWorld = () => ({ layout: WORLD_LAYOUT, seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {}, ground: {}, seen: {}, doors: {} });
 
 // ---------- What lies on the floor ----------
 // Things left in a map stay for a while after you leave it, then they are gone.
@@ -144,7 +144,7 @@ function carve(map, W, x, y, w, h) {
 }
 
 function emptyZone(W) {
-  return { w: W, h: W, map: new Uint8Array(W * W), flow: new Int16Array(W * W), seen: new Uint8Array(W * W), mobs: [], shots: [], hazards: [], drops: [], fx: [], texts: [], npcs: [], portal: null, campPortal: null, boss: null };
+  return { w: W, h: W, map: new Uint8Array(W * W), flow: new Int16Array(W * W), seen: new Uint8Array(W * W), mobs: [], shots: [], hazards: [], drops: [], fx: [], texts: [], npcs: [], doors: [], portal: null, campPortal: null, boss: null };
 }
 
 // where things stand in camp
@@ -201,6 +201,8 @@ function makeZone(idx) {
   if (statue) { statue.used = !!w.prayed[idx]; z.mobs = z.mobs.filter(m => m.rank === 'boss' || dist(m, statue) > 5); }
   if (z.boss && !z.mobs.includes(z.boss)) { z.boss = null; openBossGates(z); }
   // the player's own portal stands where it was opened, until another one replaces it
+  if (!z.boss) z.doors.forEach((d, i) => d.kind === 'boss' && setDoorOpen(z, i)); // the guardian is gone
+  restoreDoors(z);
   if (w.portal && w.portal.idx === idx) z.campPortal = { x: w.portal.x, y: w.portal.y, to: 'town', label: 'Accampamento', gem: true };
   return z;
 }
@@ -216,20 +218,23 @@ function generateFloor(idx, meta) {
   const W = 72, z = emptyZone(W);
   Object.assign(z, { idx, name: meta.name, biome: meta.biome, level: meta.level, theme: meta.theme, themeKey: meta.themeKey });
   // stanze su una griglia 4x4, percorse con un cammino casuale
-  const cell = 17, used = new Map();
-  let cx = randi(0, 3), cy = 3;
-  const path = [[cx, cy]]; used.set(cx + ',' + cy, true);
-  let guard = 0;
-  while (path.length < 9 && guard++ < 200) {
-    const [dx, dy] = pick([[1, 0], [-1, 0], [0, -1], [0, -1], [0, 1]]);
-    const nx = cx + dx, ny = cy + dy;
-    if (nx < 0 || ny < 0 || nx > 3 || ny > 3) continue;
-    cx = nx; cy = ny;
-    if (!used.has(cx + ',' + cy)) { used.set(cx + ',' + cy, true); path.push([cx, cy]); }
+  const cell = 17;
+  let path = [];
+  for (let tries = 0; path.length < 9 && tries < 200; tries++) {
+    path = [[randi(0, 3), 3]];
+    while (path.length < 9) {
+      const [cx, cy] = path[path.length - 1];
+      const next = [[1, 0], [-1, 0], [0, -1], [0, -1], [0, 1]].map(([dx, dy]) => [cx + dx, cy + dy])
+        .filter(([x, y]) => x >= 0 && y >= 0 && x <= 3 && y <= 3 && !path.some(([a, b]) => a === x && b === y));
+      if (!next.length) break; // walked into a corner: start over
+      path.push(pick(next));
+    }
   }
   const rooms = path.map(([i, j], n) => {
     const last = n === path.length - 1;
-    const w = last && meta.boss ? 15 : randi(8, 13), h = last && meta.boss ? 15 : randi(8, 13);
+    // the guardian's hall is large, and so is the room where the very first lesson takes place
+    const big = (last && meta.boss) || (idx === 0 && n === 0);
+    const w = big ? 15 : randi(8, 13), h = big ? 15 : randi(8, 13);
     const x = clamp(2 + i * cell + Math.floor((cell - w) / 2), 1, W - w - 1);
     const y = clamp(2 + j * cell + Math.floor((cell - h) / 2), 1, W - h - 1);
     return { x, y, w, h, cx: Math.floor(x + w / 2), cy: Math.floor(y + h / 2) };
@@ -241,6 +246,9 @@ function generateFloor(idx, meta) {
   };
   // ogni stanza si collega alla precedente più vicina (così tutto è raggiungibile)
   for (let n = 1; n < rooms.length; n++) corridor(rooms[n - 1], rooms[n]);
+  // doors: one on the guardian's hall, one that closes the first room of the game
+  if (meta.boss) addDoor(z, rooms[rooms.length - 1], 'boss');
+  if (idx === 0) addDoor(z, rooms[0], 'wood');
   // pilastri
   rooms.forEach((r, n) => {
     if (n === 0) return;

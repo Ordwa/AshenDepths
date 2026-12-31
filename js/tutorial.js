@@ -37,6 +37,7 @@ const BASICS = [
   { id: 'secondary', title: 'Attacco secondario', goal: 2, count: 'secondary', text: () => `${btn('x')}<br>Il colpo secondario è più forte ma consuma <b class="mana">mana</b> (la barra blu), che si ricarica col tempo. Usalo due volte.` },
   { id: 'dodge', title: 'Rotolare', goal: 2, count: 'roll', text: () => `${btn('b')}<br>Rotola due volte: schivi i colpi e per un istante sei intoccabile.` },
   { id: 'run', title: 'Correre', goal: 1.5, count: 'run', text: () => `${btn('b')} <i>tieni premuto</i> + ${moveIcon()}<br>Dopo la rotolata non lasciare il tasto: corri. Correndo però subisci più danni.` },
+  { id: 'door', title: 'Le porte', done: () => (G.zone.doors || []).some(d => d.open) || G.zone.idx > 0, text: () => `${btn('a')}<br>Le porte separano le zone: finché è chiusa non passa nessuno, né tu né i nemici. Raggiungila e aprila.` },
   { id: 'kill', title: 'Combattere', goal: 1, count: 'kill', text: () => `${btn('a')} ${btn('x')}<br>Trova un nemico e sconfiggilo. Le monete si raccolgono camminandoci sopra.` },
 ];
 const LATER = [

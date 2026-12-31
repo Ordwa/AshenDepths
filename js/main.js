@@ -9,7 +9,7 @@ function startGame(cont) {
   G.p = G.self = p;
   G.zone = null; // nothing from the previous game carries over
   // the floors changed since this save was made: what was done on them starts over
-  if (cont && p.world && p.world.layout !== WORLD_LAYOUT) { Object.assign(p.world, { layout: WORLD_LAYOUT, dead: {}, chests: {}, prayed: {}, seen: {}, ground: {}, stairs: {}, portal: null }); p.atCamp = true; p.pos = null; p.zoneIdx = 0; }
+  if (cont && p.world && p.world.layout !== WORLD_LAYOUT) { Object.assign(p.world, { layout: WORLD_LAYOUT, dead: {}, chests: {}, prayed: {}, seen: {}, ground: {}, stairs: {}, doors: {}, portal: null }); p.atCamp = true; p.pos = null; p.zoneIdx = 0; }
   p.world = Object.assign(newWorld(), p.world);
   p.quest = p.quest || newQuestState(0);
   relicSkills([...Object.values(p.equip), ...p.inv, ...(p.world.stash || [])]);
@@ -136,6 +136,8 @@ function interact() {
     save();
     return sfx('rare');
   }
+  const door = nearDoor();
+  if (door) return openDoor(door);
   const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && dist(o, p) < 1.8);
   if (gate) {
     // going down (or back down) has its little scene; a locked entrance just says why
