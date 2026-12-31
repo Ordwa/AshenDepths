@@ -1,13 +1,14 @@
 'use strict';
-// Modalità console portatile (iPhone in verticale): levetta, croce, tasti A B Z, tasti C.
-// Lo schermo non si tocca: i menu si usano con la croce.
+// Modalità console portatile (iPhone in verticale): frecce, levetta, tasti A B Z.
+// Lo schermo non si tocca: i menu si usano con la levetta.
 // Si attiva sui dispositivi touch; su PC si può forzare aprendo index.html?gbc
 
 const btnHeld = [false, false, false, false, false];
 const stick = { x: 0, y: 0 };
 let dodgeHeld = false;
 const arrowHeld = {};
-const C_BUTTONS = [['left', '◀'], ['down', '▼'], ['right', '▶'], ['up', '▲']]; // in game: what the player mapped
+const C_BUTTONS = [['left', '◀'], ['up', '▲'], ['down', '▼'], ['right', '▶']]; // in game: what the player mapped
+const STEPS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 let gbcA = null, gbcZ = null, navEl = null, navLayer = null, navRepeat = 0;
 const navMemory = {};
 
@@ -78,7 +79,7 @@ function navSync() {
   // during play the menus sit on the right and the camera makes room for them
   document.body.classList.toggle('side-open', !!layer && G.mode === 'play');
   if (!layer) { setFocus(null); navLayer = null; return; }
-  if (!navLayer) sfx('open');
+  if (!navLayer) { sfx('open'); stick.x = stick.y = 0; } // stop walking when a menu opens
   releaseActions();
   const items = navItems(layer);
   const same = navLayer && navLayer.key === layer.key;
@@ -181,26 +182,18 @@ function holdButton(el, down, up) {
 const menuOpen = () => !!openPanel || !!$('screen').firstChild;
 const playing = () => G.mode === 'play' && !menuOpen();
 
-function setupDpad() {
-  const pad = $('dpad');
-  let dir = '';
-  const stop = () => { clearTimeout(navRepeat); dir = ''; pad.dataset.dir = ''; };
-  const step = () => navMove(...{ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir]);
-  const steer = e => {
-    const r = pad.getBoundingClientRect();
-    const dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
-    if (Math.hypot(dx, dy) < r.width * .05) return;
-    const next = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-    if (next === dir) return;
-    stop();
-    dir = pad.dataset.dir = next;
-    step();
-    // tenendo premuto continua a scorrere
-    const repeat = delay => navRepeat = setTimeout(() => { step(); repeat(130); }, delay);
-    repeat(360);
-  };
-  const pointer = holdButton(pad, steer, stop);
-  pad.addEventListener('pointermove', e => { if (e.pointerId === pointer()) steer(e); });
+// In menus the stick works like a d-pad: one step when pushed, repeating while held.
+let navDir = '';
+function navStop() { clearTimeout(navRepeat); navDir = ''; }
+function navPush(dx, dy, far) {
+  if (!far) return navStop();
+  const next = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  if (next === navDir) return;
+  navStop();
+  navDir = next;
+  navMove(...STEPS[next]);
+  const repeat = delay => navRepeat = setTimeout(() => { if (!navLayer) return navStop(); navMove(...STEPS[navDir]); repeat(140); }, delay);
+  repeat(380);
 }
 
 function setupGbc() {
@@ -210,7 +203,6 @@ function setupGbc() {
   con.innerHTML = `<div id="pad">
     <svg id="links" viewBox="0 0 100 90"><path d="M80 54 L65 71 L86 78 Z"/></svg>
     <div id="stick"><div class="knob"></div></div>
-    <div id="dpad"><i class="h"></i><i class="v"></i><span class="up">▲</span><span class="down-a">▼</span><span class="left">◀</span><span class="right">▶</span></div>
     <div class="round menu-btn" id="menuBtn"></div><label class="l-menu">MENU</label>
     <div class="btn z">Z<div class="cd"></div></div>
     <div class="btn b">B</div>
@@ -222,18 +214,18 @@ function setupGbc() {
   // levetta analogica: la manopola segue il dito, la direzione è libera a 360°
   const base = $('stick');
   const steer = e => {
-    if (G.mode !== 'play') return resetStick();
     const r = base.getBoundingClientRect();
     const dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
     const d = Math.hypot(dx, dy), max = r.width * .28, k = d > max ? max / d : 1;
     moveKnob(dx * k, dy * k);
-    const active = d > r.width * .09;
+    // with a menu open the stick moves the selection, otherwise it walks
+    if (navLayer) { stick.x = stick.y = 0; return navPush(dx, dy, d > r.width * .22); }
+    const active = d > r.width * .09 && G.mode === 'play';
     stick.x = active ? dx / d : 0;
     stick.y = active ? dy / d : 0;
   };
-  const stickPointer = holdButton(base, steer, resetStick);
+  const stickPointer = holdButton(base, steer, () => { navStop(); resetStick(); });
   base.addEventListener('pointermove', e => { if (e.pointerId === stickPointer()) steer(e); });
-  setupDpad();
 
   gbcA = con.querySelector('.btn.a');
   // menus confirm when A is released: the clipboard and paste dialogs need a completed touch
@@ -262,7 +254,7 @@ function setupGbc() {
   con.querySelectorAll('[data-arrow]').forEach(el => {
     const d = el.dataset.arrow;
     holdButton(el, () => {
-      if (navLayer) return navMove(...{ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[d]);
+      if (navLayer) return navMove(...STEPS[d]);
       if (!playing()) return;
       arrowHeld[d] = true;
       pressArrow(d);
@@ -283,7 +275,7 @@ function setupGbc() {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   releaseAll();
-  clearTimeout(navRepeat);
+  navStop();
   save();
   if (playing()) showGbcMenu();
 });

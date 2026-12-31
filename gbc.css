@@ -19,19 +19,8 @@ body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; top: calc(
 #pad > #links { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 #links path { fill: none; stroke: #c9b8ff; stroke-width: 1.2; opacity: .55; }
 
-#stick { --x: 22; --y: 67; --s: 31; border-radius: 50%; background: radial-gradient(circle, #6d6d78 55%, #2b2238 74%); box-shadow: inset 0 3px 8px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.2); }
+#stick { --x: 22; --y: 54; --s: 31; border-radius: 50%; background: radial-gradient(circle, #6d6d78 55%, #2b2238 74%); box-shadow: inset 0 3px 8px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.2); }
 #stick .knob { position: absolute; left: 19%; top: 19%; width: 62%; height: 62%; border-radius: 50%; pointer-events: none; background: repeating-radial-gradient(circle, rgba(0,0,0,.1) 0 2px, transparent 2px 7px), radial-gradient(circle at 40% 30%, #fff, #d4d4da 65%, #a2a2ac); border: 2px solid #8d8d97; box-shadow: 0 5px 8px rgba(0,0,0,.55); }
-
-/* d-pad and arrows on top, stick and A B Z below */
-#dpad { --x: 22; --y: 21; --s: 33; }
-/* the touch area reaches a bit past the drawing, thumbs rarely land dead on */
-#dpad::after { content: ''; position: absolute; inset: -13%; }
-#dpad i { position: absolute; background: #17151d; border-radius: 7px; box-shadow: 0 3px 0 #08070c; pointer-events: none; }
-#dpad i.h { left: 0; right: 0; top: 33%; height: 34%; }
-#dpad i.v { top: 0; bottom: 0; left: 33%; width: 34%; }
-#dpad span { position: absolute; transform: translate(-50%, -50%); font-size: calc(var(--u) * 3.6); color: #77728a; pointer-events: none; }
-#dpad .up { left: 50%; top: 14%; } #dpad .down-a { left: 50%; top: 86%; } #dpad .left { left: 14%; top: 50%; } #dpad .right { left: 86%; top: 50%; }
-#dpad[data-dir="up"] .up, #dpad[data-dir="down"] .down-a, #dpad[data-dir="left"] .left, #dpad[data-dir="right"] .right { color: #fff; }
 
 .round { border-radius: 50%; }
 .menu-btn { --x: 50; --y: 50; --s: 10; background: #ececf2; box-shadow: 0 3px 0 #8d8d97; }
@@ -43,11 +32,13 @@ body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; top: calc(
 .btn.b { --x: 65; --y: 71; --s: 17; background: #2a9c48; box-shadow: 0 4px 0 #11521f; }
 .btn.z { --x: 80; --y: 54; --s: 17; background: #7b35b8; box-shadow: 0 4px 0 #3c1261; }
 .btn.c { --s: 15.5; background: #17151d; box-shadow: 0 4px 0 #08070c; color: #9d97b3; font-size: calc(var(--u) * 5); }
-.btn.c-up { --x: 77; --y: 8; } .btn.c-left { --x: 64; --y: 21; } .btn.c-right { --x: 90; --y: 21; } .btn.c-down { --x: 77; --y: 34; }
+/* the four arrows in a row across the top */
+.btn.c { --s: 19; --y: 13; }
+.btn.c-left { --x: 14; } .btn.c-up { --x: 38; } .btn.c-down { --x: 62; } .btn.c-right { --x: 86; }
 .btn .cd { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0,0,0,.65); pointer-events: none; }
 .btn.nomana { filter: saturate(.2) brightness(.7); }
 #console .down { filter: brightness(1.6); transform: translateY(2px); }
-#console #stick.down, #console #dpad.down { filter: none; transform: none; }
+#console #stick.down { filter: none; transform: none; }
 
 /* voce selezionata con la croce */
 body.gbc .focus { outline: 3px solid #7dff8a !important; outline-offset: 1px; filter: brightness(1.35); }

@@ -371,7 +371,7 @@ function buySheet({ icon, name, desc, price, room, buy }) {
   const why = room < 1 ? 'Borsa piena.' : p.gold < price ? 'Non hai abbastanza monete.' : '';
   openSheet(`<div class="tip"><div class="name">${icon} ${name}</div><div class="sub">${desc}</div></div>
     ${max ? `<div class="qty"><button id="lessBtn">−</button><button id="qtyBtn"></button><button id="moreBtn">+</button></div>
-    <div class="hint">Massimo ${max} · ◀ ▶ per cambiare</div>` : `<div class="down">${why}</div>`}
+    <div class="hint">Massimo ${max} · ◀ ▶ o levetta per cambiare</div>` : `<div class="down">${why}</div>`}
     <div class="acts">${max ? '<button data-a="buy" id="buyBtn"></button>' : ''}<button data-a="x">Annulla</button></div>`, data => {
     if (data.a !== 'buy' || n < 1 || p.gold < n * price) return;
     p.gold -= n * price; buy(n); sfx('coin'); save(); renderPanel();
