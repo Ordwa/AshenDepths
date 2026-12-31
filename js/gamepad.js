@@ -3,7 +3,7 @@
 // sends for it. What each input does can be taught once with the guided setup, which also takes
 // care of a single Joy-Con held sideways: "up" is whatever the player pushes as up.
 
-const PAD_KEY = 'ashenDepths.pad2'; // a new name asks everyone to run the setup again
+const PAD_KEY = 'ashenDepths.pad3'; // a new name asks everyone to run the setup again
 const PAD_STEPS = [
   ['up', 'Spingi la levetta in SU'], ['right', 'Spingi la levetta a DESTRA'], ['down', 'Spingi la levetta in GIÙ'], ['left', 'Spingi la levetta a SINISTRA'],
   // by position in the hand, not by the arrow printed on the button
@@ -25,7 +25,8 @@ let setup = null, padSteering = false, menuSince = 0;
 const lastSignals = [];
 
 const gamepads = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected);
-const actionOf = signal => (padMap || PAD_DEFAULTS)[signal];
+// a key signal carries code, key and number: without a setup only the code is needed
+const actionOf = signal => padMap ? padMap[signal] : PAD_DEFAULTS[signal] || PAD_DEFAULTS[signal.split('|')[0]];
 
 // ---------- One entry point for every input ----------
 function inputDown(signal, strength = 1, unfamiliar = false) {
@@ -50,7 +51,8 @@ function inputUp(signal) {
 }
 
 // ---------- Keys (TV browsers turn a controller into these) ----------
-const keySignal = e => 'k:' + (e.code && e.code !== 'Unidentified' ? e.code : e.key && e.key !== 'Unidentified' ? e.key : e.keyCode);
+// everything the browser says about a key: two buttons may differ in just one of these
+const keySignal = e => 'k:' + [e.code, e.key, e.keyCode].join('|');
 window.addEventListener('keydown', e => {
   if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
   e.preventDefault();
@@ -97,44 +99,62 @@ function pollGamepad() {
 window.addEventListener('load', () => requestAnimationFrame(pollGamepad));
 
 // ---------- Guided setup ----------
+// Some browsers send several signals for one button, or the same signal for different buttons.
+// So each step collects all it receives; at the end only the signals that belong to one button
+// are kept, and the buttons left with none are listed as impossible to tell apart.
 function startPadSetup() {
   for (const s of [...inputs.keys()]) { const a = actionOf(s); if (a && ACTIONS[a]) ACTIONS[a][1](); }
   stick.x = stick.y = 0;
   let box = $('padsetup');
   if (!box) { box = document.createElement('div'); box.id = 'padsetup'; document.body.appendChild(box); }
-  setup = { step: 0, map: {}, since: performance.now(), note: '', wait: new Set(inputs.keys()), got: null, released: 0 };
+  setup = { step: 0, seen: PAD_STEPS.map(() => new Set()), since: performance.now(), wait: new Set(inputs.keys()), released: 0, result: null };
   drawSetup();
 }
-// One press may arrive as more than one signal: they all belong to the same step,
-// which ends only when everything has been let go.
 function setupInput(signal) {
   if (setup.wait.has(signal)) return;
-  const action = PAD_STEPS[setup.step][0], taken = setup.map[signal];
-  if (taken && taken !== action) {
-    if (!setup.got) { setup.note = `Questo segnale è già usato per "${PAD_NAMES[taken]}": lo schermo non li distingue.`; drawSetup(); }
-    return;
-  }
-  setup.map[signal] = action;
-  setup.got = setup.got || new Set();
-  setup.got.add(signal);
+  if (setup.result) return closeSetup();
+  setup.seen[setup.step].add(signal);
   setup.released = 0;
 }
 function nextStep() {
-  setup.step++; setup.note = ''; setup.since = performance.now(); setup.wait = new Set(inputs.keys()); setup.got = null; setup.released = 0;
+  setup.step++; setup.since = performance.now(); setup.wait = new Set(inputs.keys()); setup.released = 0;
   if (setup.step < PAD_STEPS.length) return drawSetup();
-  const map = setup.map;
+  finishSetup();
+}
+function finishSetup() {
+  const count = new Map();
+  setup.seen.forEach(set => set.forEach(s => count.set(s, (count.get(s) || 0) + 1)));
+  const map = {}, lost = [];
+  PAD_STEPS.forEach(([action], i) => {
+    const own = [...setup.seen[i]].filter(s => count.get(s) === 1);
+    own.forEach(s => map[s] = action);
+    if (setup.seen[i].size && !own.length) lost.push(i);
+  });
+  if (Object.keys(map).length) {
+    padMap = map;
+    try { localStorage.setItem(PAD_KEY, JSON.stringify(map)); } catch (e) { /* not available */ }
+  }
+  if (!lost.length) return closeSetup('Controller configurato.');
+  // keep the report on screen, with what arrived: a photo of it explains the problem
+  setup.result = { since: performance.now() };
+  setup.wait = new Set(inputs.keys());
+  $('padsetup').innerHTML = `<div><h2>Tasti non distinguibili</h2><p class="ask">${lost.map(i => PAD_NAMES[PAD_STEPS[i][0]]).join(', ')}</p>
+    <p class="note">Il browser manda lo stesso segnale per tasti diversi. Gli altri sono salvati.</p>
+    <p class="seen">${PAD_STEPS.map(([a], i) => `${PAD_NAMES[a]}: ${[...setup.seen[i]].join('  ') || '-'}`).join('<br>')}</p>
+    <p class="skip">Fai una foto, poi premi un tasto per chiudere.</p></div>`;
+}
+function closeSetup(message) {
   setup = null; $('padsetup').remove(); inputs.clear();
-  if (!Object.keys(map).length) return;
-  padMap = map;
-  try { localStorage.setItem(PAD_KEY, JSON.stringify(map)); } catch (e) { /* not available */ }
-  log('Controller configurato.', 'up');
+  if (message) log(message, 'up');
 }
 function tickSetup() {
+  if (setup.result) { if (performance.now() - setup.result.since > 60000) closeSetup(); return; }
   for (const s of [...setup.wait]) if (!inputs.has(s)) setup.wait.delete(s);
-  if (setup.got) { // pressed: wait for the release, and a moment more for stragglers
-    if ([...setup.got].some(s => inputs.has(s))) return;
+  const got = setup.seen[setup.step];
+  if (got.size) { // pressed: wait for the release, and a moment more for stragglers
+    if ([...got].some(s => inputs.has(s))) return;
     setup.released = setup.released || performance.now();
-    if (performance.now() - setup.released > 250) nextStep();
+    if (performance.now() - setup.released > 300) nextStep();
     return;
   }
   const left = 10 - Math.floor((performance.now() - setup.since) / 1000);
@@ -144,5 +164,5 @@ function tickSetup() {
 function drawSetup() {
   const [, text] = PAD_STEPS[setup.step];
   $('padsetup').innerHTML = `<div><h2>Configura il controller</h2><p class="count">${setup.step + 1} di ${PAD_STEPS.length}</p><p class="ask">${text}</p>
-    <p class="note">${setup.note}</p><p class="skip">Salta da solo tra ${10 - Math.floor((performance.now() - setup.since) / 1000)} s</p><p class="seen">Ricevuto: ${lastSignals.join('  ') || 'niente'}</p></div>`;
+    <p class="skip">Salta da solo tra ${10 - Math.floor((performance.now() - setup.since) / 1000)} s</p><p class="seen">Ricevuto: ${lastSignals.join('  ') || 'niente'}</p></div>`;
 }
