@@ -43,8 +43,6 @@ const LATER = [
     text: () => openPanel === 'inv' ? `${btn('a')} sull'oggetto, poi <b>Equipaggia</b><br>oppure ${btn('x')} per indossarlo subito.` : `${btn('start')}<br>Apri l'inventario.` },
   { id: 'upgrade', title: 'Un oggetto migliore', ready: () => !!better(), watch: better,
     text: () => openPanel === 'inv' ? `La <b class="up">freccia verde</b> segna un oggetto migliore.<br>${btn('a')} confronta, poi <b>Equipaggia</b>.` : `${btn('start')}<br>Raccogli l'oggetto e apri l'inventario: cerca la freccia verde.` },
-  { id: 'assign', title: "L'ampolla", ready: () => !!G.p.supplies.life && !G.p.map.y, done: () => !!G.p.map.y,
-    text: () => openPanel === 'inv' ? `${btn('a')} sull'ampolla, poi <b>Assegna a ${tutKeys() ? keyBinds.y.label : 'Y'}</b>.` : `${btn('start')}<br>Apri l'inventario per tenere l'ampolla a portata di mano.` },
   { id: 'quick', title: 'Curarsi', ready: () => G.p.map.y && G.p.map.y.supply === 'life' && !!G.p.supplies.life && G.p.life < G.p.stats.maxLife - 1, goal: 1, count: 'supply', text: () => `${btn('y')}<br>Bevi l'ampolla mentre combatti.` },
   { id: 'stairs', title: 'Scendere', ready: () => inDungeon() && G.zone.idx < TUT_FLOORS - 1, floor: true,
     text: () => `${btn('a')}<br>Trova la scalinata e scendi. La barra in alto mostra il piano; il teschio è un guardiano.` },
@@ -54,6 +52,22 @@ const LATER = [
   { id: 'stash', title: 'Il deposito', ready: camped, done: () => openPanel === 'stash', text: () => `${btn('a')}<br>Apri il <b>deposito</b>, accanto a Mirel: ciò che lasci lì è al sicuro.` },
   { id: 'travel', title: 'La Pietra del Viaggio', ready: camped, read: true, text: () => 'La pietra in alto ti fa giocare nel mondo di un amico, o lui nel tuo.' },
   { id: 'end', title: 'Tutorial finito!', ready: camped, read: true, text: () => 'Il portone porta giù: dal piano 4 i biomi cambiano e i guardiani lasciano oggetti unici. Morendo non perdi nulla.' },
+];
+// The flask comes before anything else, the guardian included.
+const flaskOnFloor = () => G.zone.drops.some(d => d.kind === 'life');
+const slotName = () => tutKeys() ? keyBinds.y.label : 'Y';
+const flaskOnSlot = () => !!G.p.map.y && G.p.map.y.supply === 'life';
+const FLASK_STEPS = [
+  { id: 'flask', title: "Un'ampolla di vita", ready: () => (flaskOnFloor() || !!G.p.supplies.life) && !flaskOnSlot(), done: flaskOnSlot,
+    text: () => {
+      if (!G.p.supplies.life) return `${moveIcon()}<br>L'ampolla serve per curarsi. Camminaci sopra per raccoglierla.`;
+      if (!openPanel) return `${btn('start')}<br>Puoi metterla a portata di mano: apri l'inventario.`;
+      if (openPanel !== 'inv') return `${btn('b')}<br>Chiudi, poi apri l'inventario con ${btn('start')}.`;
+      if (document.querySelector('.sheet')) return `${btn('a')}<br>Scegli <b>Assegna a ${slotName()}</b> e conferma.`;
+      return `${moveIcon()} ${btn('a')}<br>Vai sull'ampolla rossa nella borsa e aprila.`;
+    } },
+  { id: 'flaskClose', title: 'Nello slot rapido', ready: () => flaskOnSlot() && openPanel === 'inv', done: () => !openPanel,
+    text: () => `${btn('b')}<br>Fatto: ora è nello slot <b>${slotName()}</b>, in basso a destra. Chiudi l'inventario.` },
 ];
 const BOSS_STEP = { id: 'boss', title: 'Il guardiano', ready: () => G.zone.boss && G.zone.boss.aggro && G.zone.boss.hp > 0, done: () => !!G.p.bestiary.oldoak,
   text: () => `${btn('b')}<br>Rotola fuori dalle <b class="hurt">zone rosse</b> prima che colpiscano. ${btn('y')} cura.` };
@@ -69,6 +83,8 @@ function tutorialDid(what, amount = 1) {
 
 function tutorialNext() {
   const seen = G.p.tutorial;
+  const flask = FLASK_STEPS.find(s => !seen[s.id] && s.ready());
+  if (flask) return flask;
   if (BOSS_STEP.ready() && !seen.boss) return BOSS_STEP;
   if (!G.p.bestiary.oldoak) { const basic = BASICS.find(s => !seen[s.id]); if (basic) return basic; }
   return LATER.find(s => !seen[s.id] && s.ready());
@@ -93,6 +109,7 @@ let tutLast = null;
 function updateTutorial(dt) {
   if (!tutorialOn() || $('screen').firstChild || G.trans) { tutLast = null; return tutorialCard(null); }
   const p = G.p, seen = p.tutorial;
+  if (G.zone.boss && G.zone.boss.aggro && G.zone.boss.hp > 0) tutorialFlask({ x: p.x + 1, y: p.y });
   // walking and running are measured here
   if (tutLast && tutNow) {
     const gone = Math.hypot(p.x - tutLast.x, p.y - tutLast.y);
@@ -129,11 +146,19 @@ function updateTutorial(dt) {
   tutorialCard(tutNow);
 }
 
+// The last monster standing before the guardian leaves the flask. Who runs straight to the guardian
+// finds it at their feet as the fight starts.
+function tutorialFlask(at) {
+  if (!tutorialOn() || G.zone.idx !== TUT_FLOORS - 1 || G.p.tutorial.flaskGiven) return;
+  G.p.tutorial.flaskGiven = true;
+  G.zone.drops.push({ type: 'supply', kind: 'life', x: at.x, y: at.y, born: G.t, uid: newUid() });
+}
+
 // Monsters here only carry gold: the chests of the wood hold the things to learn with.
 function tutorialChest(put) {
   if (!tutorialOn()) return false;
   const seen = G.p.tutorial;
-  if (!seen.gift1) { seen.gift1 = true; put({ type: 'item', item: makeItem({ slot: 'helmet', ilvl: 1, rarity: 'normal', baseIdx: 0 }) }); put({ type: 'supply', kind: 'life' }); }
+  if (!seen.gift1) { seen.gift1 = true; put({ type: 'item', item: makeItem({ slot: 'helmet', ilvl: 1, rarity: 'normal', baseIdx: 0 }) }); }
   else if (!seen.gift2) { // the same white helmet, only a little sturdier: just enough to show the swap
     seen.gift2 = true;
     const it = makeItem({ slot: 'helmet', ilvl: 1, rarity: 'normal', baseIdx: 0 });
