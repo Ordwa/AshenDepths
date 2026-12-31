@@ -279,21 +279,39 @@ function renderStash() {
   const moveStack = (from, to, k, full) => { if (!to[k] && full()) return log('Non c\'è più spazio.'); to[k] = (to[k] || 0) + from[k]; delete from[k]; sfx('loot'); save(); renderPanel(); };
   // every full cell can be moved at once (Z) or opened to read it first (A)
   const root = $('panel');
-  const bind = (selector, card, transfer, label) => root.querySelectorAll(selector).forEach(el => {
+  // wear an item straight from either side: what was worn takes its place there
+  const equipFrom = (list, i) => {
+    const it = list[i], slot = equipSlotFor(it), old = p.equip[slot];
+    list.splice(i, 1);
+    if (old) list.push(old);
+    p.equip[slot] = it;
+    sfx('loot'); refresh(); save(); renderPanel();
+  };
+  // drink or apply a consumable, also one that is lying in storage
+  const useFrom = (supplies, kind) => {
+    if (supplies !== p.supplies) { supplies[kind]--; p.supplies[kind] = (p.supplies[kind] || 0) + 1; }
+    if (!useSupply(kind) && supplies !== p.supplies) { p.supplies[kind]--; supplies[kind]++; }
+    if (supplies[kind] <= 0) delete supplies[kind];
+    updateHud(); save(); if (openPanel) renderPanel();
+  };
+  const bind = (selector, card, transfer, label, action) => root.querySelectorAll(selector).forEach(el => {
     const html = card(el);
     if (!html) return;
     el.quick = () => transfer(el);
     el.onclick = e => {
       if (e.shiftKey) return transfer(el);
-      openSheet(`${html}<div class="acts"><button data-a="move">${label}</button><button data-a="x">Chiudi</button></div>`,
-        data => { if (data.a === 'move') transfer(el); });
+      const extra = action && action(el);
+      openSheet(`${html}<div class="acts"><button data-a="move">${label}</button>${extra ? `<button data-a="act">${extra[0]}</button>` : ''}<button data-a="x">Chiudi</button></div>`,
+        data => { if (data.a === 'move') transfer(el); else if (data.a === 'act') extra[1](); });
     };
   });
   const supplyCard = k => `<div class="tip"><div class="name">${SUPPLIES[k].icon} ${SUPPLIES[k].name}</div><div class="sub">${SUPPLIES[k].desc}</div></div>`;
-  bind('[data-box]', el => w.stash[el.dataset.box] && itemTip(w.stash[el.dataset.box]), el => move(w.stash, p.inv, +el.dataset.box, bagFull), 'Prendi');
-  bind('[data-bag]', el => p.inv[el.dataset.bag] && itemTip(p.inv[el.dataset.bag]), el => move(p.inv, w.stash, +el.dataset.bag, boxFull), 'Deposita');
-  bind('[data-box-sup]', el => supplyCard(el.getAttribute('data-box-sup')), el => moveStack(w.stashSupplies, p.supplies, el.getAttribute('data-box-sup'), bagFull), 'Prendi');
-  bind('[data-bag-sup]', el => supplyCard(el.getAttribute('data-bag-sup')), el => moveStack(p.supplies, w.stashSupplies, el.getAttribute('data-bag-sup'), boxFull), 'Deposita');
+  // portal and dungeon items only make sense elsewhere: no "use" for them here
+  const usable = (supplies, el, attr) => { const k = el.getAttribute(attr); return !SUPPLIES[k].portal && !SUPPLIES[k].gate && ['Usa', () => useFrom(supplies, k)]; };
+  bind('[data-box]', el => w.stash[el.dataset.box] && itemTip(w.stash[el.dataset.box]), el => move(w.stash, p.inv, +el.dataset.box, bagFull), 'Prendi', el => ['Equipaggia', () => equipFrom(w.stash, +el.dataset.box)]);
+  bind('[data-bag]', el => p.inv[el.dataset.bag] && itemTip(p.inv[el.dataset.bag]), el => move(p.inv, w.stash, +el.dataset.bag, boxFull), 'Deposita', el => ['Equipaggia', () => equipFrom(p.inv, +el.dataset.bag)]);
+  bind('[data-box-sup]', el => supplyCard(el.getAttribute('data-box-sup')), el => moveStack(w.stashSupplies, p.supplies, el.getAttribute('data-box-sup'), bagFull), 'Prendi', el => usable(w.stashSupplies, el, 'data-box-sup'));
+  bind('[data-bag-sup]', el => supplyCard(el.getAttribute('data-bag-sup')), el => moveStack(p.supplies, w.stashSupplies, el.getAttribute('data-bag-sup'), boxFull), 'Deposita', el => usable(p.supplies, el, 'data-bag-sup'));
 }
 
 // ---------- Bestiary ----------
