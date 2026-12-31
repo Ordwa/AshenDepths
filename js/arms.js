@@ -1,6 +1,7 @@
 'use strict';
-// Each of the nine weapons has its own picture, in the bag and in the hero's hand.
-const artKey = it => WPN.includes(it.slot) ? it.slot + (it.baseIdx || 0) : it.slot;
+// Every base has its own picture, in the bag and (weapons) in the hero's hand; uniques and
+// relics have one of their own (see itemart.js).
+const artKey = it => it.relic ? 'relic_' + it.relic : (it.rarity === 'unique' && UNIQUE_ART[it.name]) || slotKind(it.slot) + (it.baseIdx || 0);
 
 const OBSIDIAN = ['#150c22', '#3a2458', '#7a52b8'], HORN = ['#8a7a5a', '#d8c8a0', '#f7efd8'], RED = ['#7a1c14', '#c8352c', '#ff7a6a'];
 const star = (g, x, y, r, a, b) => { g.p(a, [[x, y - r], [x + r / 3, y - r / 3], [x + r, y], [x + r / 3, y + r / 3], [x, y + r], [x - r / 3, y + r / 3], [x - r, y], [x - r / 3, y - r / 3]]); g.r(b, x - 1, y - 1, 2, 2); };

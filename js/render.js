@@ -362,7 +362,7 @@ function render() {
     const k = clamp((G.t - d.born) / FALL_TIME, 0, 1), air = fallHeight(k);
     const at = k < 1 && d.from ? { x: d.from.x + (d.x - d.from.x) * Math.min(1, k / .7), y: d.from.y + (d.y - d.from.y) * Math.min(1, k / .7) } : d;
     const [sx, gy0] = scr(at.x, at.y), sy = gy0 - air;
-    const name = d.type === 'supply' ? d.kind : d.type === 'gold' ? 'coins' : d.item.slot === 'ring' ? 'ring' : artKey(d.item);
+    const name = d.type === 'supply' ? d.kind : d.type === 'gold' ? 'coins' : artKey(d.item);
     if (d.type === 'item') { ctx.fillStyle = RARITY_COLOR[d.item.rarity]; ctx.globalAlpha = .3; groundEllipse(at.x, at.y, .45); ctx.fill(); ctx.globalAlpha = 1; }
     // drawn finer than the world around, so they keep their detail at about the same size
     const coins = name === 'coins';
