@@ -26,7 +26,7 @@ function nameItem(it) {
 }
 
 function makeItem({ slot, ilvl = 1, rarity = 'normal', baseIdx }) {
-  if (baseIdx === undefined) baseIdx = randi(0, ['mace', 'staff', 'bow'].includes(slot) ? Math.min(2, Math.floor(ilvl / 4)) : BASES[slot].length - 1);
+  if (baseIdx === undefined) baseIdx = randi(0, WPN.includes(slot) ? Math.min(2, Math.floor(ilvl / 4)) : BASES[slot].length - 1);
   const base = BASES[slot][baseIdx];
   const it = { uid: newUid(), slot, baseIdx, ilvl, rarity, mods: {}, imp: {} };
   const k = 1 + (ilvl - 1) * .1;
@@ -45,14 +45,15 @@ function makeItem({ slot, ilvl = 1, rarity = 'normal', baseIdx }) {
 // Armour and jewellery can carry one of the class abilities.
 const SKILL_CHANCE = { normal: .08, magic: .25, rare: .5, unique: 1 };
 function grantSkill(it, cls, chance = SKILL_CHANCE[it.rarity]) {
-  if (!WPN.includes(it.slot) && !it.skill && Math.random() < chance) it.skill = pick(CLASSES[cls].skills.slice(1));
+  const pool = CLASSES[cls].skills.slice(1);
+  if (pool.length && !WPN.includes(it.slot) && !it.skill && Math.random() < chance) it.skill = pick(pool);
   return it;
 }
 // nobody should be left without any ability item for long
-const ownsSkillItem = p => [...Object.values(p.equip), ...p.inv, ...(G.zone ? G.zone.drops.map(d => d.item) : [])].some(it => it && it.skill);
+const ownsSkillItem = p => [...Object.values(p.equip), ...p.inv, ...(G.zone ? G.zone.drops.map(d => d.item) : [])].some(it => it && CLASSES[p.cls].skills.includes(it.skill));
 
 function makeUnique(ilvl, cls) {
-  const list = UNIQUES.filter(u => !WPN.includes(u.slot) || u.slot === CLASSES[cls].weapon);
+  const list = UNIQUES.filter(u => !WPN.includes(u.slot) || !CLASSES[cls].weapon || u.slot === CLASSES[cls].weapon);
   const u = pick(list);
   const it = makeItem({ slot: u.slot, ilvl, rarity: 'normal', baseIdx: u.base });
   it.rarity = 'unique';
@@ -69,12 +70,14 @@ function randomDrop(ilvl, bonus = 0) {
   const roll = Math.random();
   if (roll < .012 * rar) return makeUnique(ilvl, p.cls);
   const rarity = roll < .1 * rar ? 'rare' : roll < .45 * rar ? 'magic' : 'normal';
-  let slot = pick([CLASSES[p.cls].weapon, CLASSES[p.cls].weapon, 'helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring', 'belt']);
-  if (Math.random() < .05) slot = pick(WPN);
+  // mostly the weapon in hand, sometimes another one
+  const weapon = () => CLASSES[p.cls].weapon && Math.random() < .75 ? CLASSES[p.cls].weapon : pick(WPN);
+  let slot = pick(['weapon', 'weapon', 'helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring', 'belt']);
+  if (slot === 'weapon') slot = weapon();
   return grantSkill(makeItem({ slot, ilvl, rarity }), p.cls, ownsSkillItem(p) ? undefined : 1);
 }
 
-const salvageValue = it => Math.round(({ normal: 2, magic: 6, rare: 18, unique: 60 })[it.rarity] * (1 + it.ilvl * .25));
+const salvageValue = it => it.starter ? 0 : Math.round(({ normal: 2, magic: 6, rare: 18, unique: 60 })[it.rarity] * (1 + it.ilvl * .25));
 
 // ---------- Bottino a terra ----------
 function dropLoot(x, y, ilvl, kind) {

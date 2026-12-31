@@ -37,27 +37,24 @@ const power = depth => Math.pow(1.08, depth - 1);
 const gearDepth = p => Object.keys(SLOTS).reduce((a, s) => a + (p.equip[s] ? p.equip[s].ilvl : 1), 0) / Object.keys(SLOTS).length;
 // copies of a skill on equipped items: 0 = the skill is not available
 const skillCopies = (id, p = G.p) => Object.values(p.equip).filter(it => it && it.skill === id).length;
-// the first skill of a class comes with the weapon
-const hasSkill = (id, p = G.p) => id === CLASSES[p.cls].skills[0] || skillCopies(id, p) > 0;
+// the first skill of a class comes with the weapon, the others need an item (and the matching weapon)
+const hasSkill = (id, p = G.p) => id === CLASSES[p.cls].skills[0] || (CLASSES[p.cls].skills.includes(id) && skillCopies(id, p) > 0);
+const classOfWeapon = slot => Object.keys(CLASSES).find(k => CLASSES[k].weapon === slot);
+const classOf = p => p.equip.weapon ? classOfWeapon(p.equip.weapon.slot) : 'none';
 
-function newPlayer(cls) {
-  const c = CLASSES[cls];
-  const p = {
-    cls, gold: 0, zoneIdx: 0, deaths: 0, kills: 0, boss: null, bossBag: [], atCamp: false,
+function newPlayer() {
+  return {
+    cls: 'none', gold: 0, zoneIdx: 0, deaths: 0, kills: 0, boss: null, bossBag: [], atCamp: false,
     equip: {}, inv: [],
     flask: { life: 30, mana: 30 }, life: 1, mana: 1, es: 0,
     x: 0, y: 0, r: .35, face: 0, act: null, cds: {}, roll: null, rollCd: 0, buff: 0, regenFlask: { life: 0, mana: 0 }, hurtT: 0, stun: 0, chill: 0, inv_t: 0,
   };
-  p.equip.weapon = makeItem({ slot: c.weapon, ilvl: 1, rarity: 'normal', baseIdx: 0 });
-  p.equip.gloves = makeItem({ slot: 'gloves', ilvl: 1, rarity: 'normal' });
-  p.equip.gloves.skill = c.skills[1];
-  return p;
 }
 
 function computeStats(p) {
-  const c = CLASSES[p.cls], s = {};
+  const s = {};
   const add = o => { for (const k in o) s[k] = (s[k] || 0) + o[k]; };
-  add(c.base);
+  add(BASE_STATS);
   for (const slot in p.equip) {
     const it = p.equip[slot];
     if (it) { add(it.imp || {}); add(it.mods); }
@@ -83,7 +80,9 @@ function computeStats(p) {
   return o;
 }
 function refresh() {
-  const p = G.p;
+  const p = G.p, was = p.cls;
+  p.cls = classOf(p);
+  if (p.cls !== was) buildHud();
   p.stats = computeStats(p);
   p.life = Math.min(p.life, p.stats.maxLife);
   p.mana = Math.min(p.mana, p.stats.maxMana);
@@ -133,7 +132,7 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['cls', 'gold', 'zoneIdx', 'deaths', 'kills', 'boss', 'bossBag', 'atCamp', 'equip', 'inv', 'flask'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'boss', 'bossBag', 'atCamp', 'equip', 'inv', 'flask'];
 function save() {
   if (!G.p) return;
   const d = {};
@@ -141,5 +140,10 @@ function save() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { /* salvataggio non disponibile */ }
 }
 function loadSave() {
-  try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return null; }
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+    // maces from older saves are swords now
+    if (d) for (const it of [...Object.values(d.equip || {}), ...(d.inv || [])]) if (it && it.slot === 'mace') it.slot = 'sword';
+    return d;
+  } catch (e) { return null; }
 }

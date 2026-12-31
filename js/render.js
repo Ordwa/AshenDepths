@@ -118,18 +118,23 @@ function drawPlayer() {
   shadow(p.x, p.y, .4);
   if (p.buff > 0) { ctx.strokeStyle = '#ff7a3a'; ctx.lineWidth = 2; groundEllipse(p.x, p.y, .65); ctx.stroke(); }
   ctx.save();
-  if (p.roll) { ctx.translate(sx, sy - 10); ctx.rotate((.28 - p.roll.t) / .28 * Math.PI * 2); ctx.translate(-sx, -(sy - 10)); }
+  if (p.roll) { ctx.translate(sx, sy - 10); ctx.rotate(p.roll.spin * (.28 - p.roll.t) / .28 * Math.PI * 2); ctx.translate(-sx, -(sy - 10)); }
   figure(sx, sy, 20, p.roll ? 24 : 40, c.color, p.face);
   const fx = isoX(Math.cos(p.face), Math.sin(p.face)), fy = isoY(Math.cos(p.face), Math.sin(p.face)), l = Math.hypot(fx, fy);
   const swing = p.act ? Math.sin((1 - p.act.t / p.act.max) * Math.PI) * 10 : 0;
   const hx = sx + fx / l * (13 + swing), hy = sy - 18 + fy / l * (8 + swing * .5);
   ctx.strokeStyle = '#ddd2b8'; ctx.lineWidth = 3;
   ctx.beginPath();
-  if (p.cls === 'ranger') { const a = Math.atan2(fy, fx); ctx.arc(hx, hy, 10, a - 1.3, a + 1.3); ctx.stroke(); }
+  if (p.cls === 'none') { /* bare hands */ }
+  else if (p.cls === 'ranger') { const a = Math.atan2(fy, fx); ctx.arc(hx, hy, 10, a - 1.3, a + 1.3); ctx.stroke(); }
   else {
     ctx.moveTo(sx + fx / l * 6, sy - 16); ctx.lineTo(hx + fx / l * 8, hy - 10); ctx.stroke();
     ctx.fillStyle = p.cls === 'warrior' ? '#9aa0a8' : '#8fd8ff';
-    if (p.cls === 'warrior') ctx.fillRect(hx + fx / l * 8 - 6, hy - 16, 12, 9);
+    if (p.cls === 'warrior') {
+      // sword blade and crossguard past the hand
+      ctx.strokeStyle = '#d5dbe4'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(hx + fx / l * 6, hy - 8); ctx.lineTo(hx + fx / l * 17, hy - 24); ctx.stroke();
+      ctx.strokeStyle = '#c9a45c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(hx + fx / l * 6 - 5, hy - 11); ctx.lineTo(hx + fx / l * 6 + 5, hy - 5); ctx.stroke();
+    }
     else { ctx.beginPath(); ctx.arc(hx + fx / l * 8, hy - 12, 5, 0, 7); ctx.fill(); }
   }
   ctx.restore();
@@ -214,7 +219,10 @@ function drawNpc(n) {
   const [sx, sy] = scr(n.x, n.y);
   shadow(n.x, n.y, .45);
   if (n.type === 'vendor') figure(sx, sy, 22, 42, n.color, .8);
-  else {
+  else if (n.type === 'weapon') {
+    ctx.fillStyle = n.color; ctx.fillRect(sx - 13, sy - 10, 26, 10);
+    ctx.font = '22px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(SLOT_ICON[n.wpn], sx, sy - 16 + Math.sin(G.t * 3 + n.x) * 2);
+  } else {
     ctx.fillStyle = n.open ? '#4a3a22' : n.color; ctx.fillRect(sx - 15, sy - 18, 30, 18);
     ctx.fillStyle = n.open ? '#221a10' : '#e0b866'; ctx.fillRect(sx - 15, sy - (n.open ? 30 : 18), 30, 5);
   }

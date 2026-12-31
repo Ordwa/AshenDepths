@@ -52,7 +52,7 @@ const BOSS_EVERY = 3, CAMP_CHANCE = .3;
 // Floors come in groups of BOSS_EVERY: the group's boss is drawn on its first floor and sets the theme.
 function zoneMeta(idx) {
   const floor = idx + 1, theme = THEMES[BOSSES[nextBoss(G.p)].theme];
-  return { theme, name: `${theme.zones[idx % BOSS_EVERY]} · Piano ${floor}`, sub: theme.name, level: floor, boss: floor % BOSS_EVERY === 0 };
+  return { theme, name: theme.zones[idx % BOSS_EVERY], level: floor, boss: floor % BOSS_EVERY === 0 };
 }
 
 // Shuffled bag: no boss comes back until all of them have been met.
@@ -75,18 +75,20 @@ function emptyZone(W) {
 function makeTown() {
   const z = emptyZone(26);
   carve(z.map, 26, 5, 5, 16, 16);
-  z.town = true; z.name = 'L\'Ultimo Fuoco'; z.sub = 'Accampamento sicuro';
+  z.town = true; z.name = 'L\'Ultimo Fuoco';
   z.theme = THEMES.forge; z.level = 1;
   z.start = { x: 13, y: 15 };
-  z.npcs.push({ x: 9.5, y: 10.5, name: 'Mirel, la mercante', type: 'vendor', color: '#e0b866' });
-  z.portal = { x: 16.5, y: 9.5, to: 'zone', label: G.saved ? 'Torna nel dungeon' : 'Entra nel dungeon' };
+  z.npcs.push({ x: 11, y: 17, name: 'Mirel, la mercante', type: 'vendor', color: '#e0b866' });
+  // the three starting weapons: taking one decides how you fight
+  [['sword', 'Spada', 9.5, 14], ['staff', 'Bastone', 11.75, 11.75], ['bow', 'Arco', 14, 9.5]].forEach(([wpn, name, x, y]) => z.npcs.push({ x, y, name, wpn, type: 'weapon', color: '#8a7a5c' }));
+  z.portal = { x: 16.5, y: 12.5, to: 'zone', label: G.saved ? 'Torna nel dungeon' : 'Entra nel dungeon' };
   return z;
 }
 
 function makeZone(idx) {
   const meta = zoneMeta(idx);
   const W = 72, z = emptyZone(W);
-  Object.assign(z, { idx, name: meta.name, sub: meta.sub, level: meta.level, theme: meta.theme });
+  Object.assign(z, { idx, name: meta.name, level: meta.level, theme: meta.theme });
   // stanze su una griglia 4x4, percorse con un cammino casuale
   const cell = 17, used = new Map();
   let cx = randi(0, 3), cy = 3;

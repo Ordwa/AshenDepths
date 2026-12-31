@@ -4,8 +4,8 @@
 const keys = {};
 const mouse = { x: 0, y: 0, l: false, r: false, swallow: false };
 
-function startGame(cls, cont) {
-  const p = newPlayer(cls);
+function startGame(cont) {
+  const p = newPlayer();
   if (cont) Object.assign(p, loadSave());
   G.p = p;
   refresh();
@@ -15,11 +15,11 @@ function startGame(cls, cont) {
   $('hud').classList.remove('hidden');
   $('log').innerHTML = '';
   buildHud();
-  if (cont) p.atCamp ? enterTown() : restartFloor();
-  else {
-    enterZone(makeZone(0));
-    log(GBC ? 'Levetta per muoverti, A attacca, B schiva.' : 'WASD per muoverti, clic per attaccare, Spazio per schivare.', 'up');
-    log(GBC ? 'Trova il portale in fondo alla zona. MENU per il menu.' : 'Trova il portale in fondo alla zona. H per i comandi.');
+  if (cont && !p.atCamp && p.cls !== 'none') restartFloor();
+  else enterTown();
+  if (!cont) {
+    log(GBC ? 'Scegli un\'arma: avvicinati e premi A.' : 'Scegli un\'arma: avvicinati e premi F.', 'up');
+    log(GBC ? 'Levetta per muoverti, A attacca, B schiva. MENU per il menu.' : 'WASD per muoverti, clic per attaccare, Spazio per schivare.');
   }
   save();
 }
@@ -50,8 +50,25 @@ function enterTown() {
   enterZone(z);
   save();
 }
+// Swaps the weapon in hand for one from the camp rack.
+function takeWeapon(slot) {
+  const p = G.p, old = p.equip.weapon;
+  if (old && old.slot === slot) return log('La stai già impugnando.');
+  // rack weapons are not kept: only weapons found in the dungeon go to the bag
+  if (old && !old.starter) {
+    if (p.inv.length >= 40) return log('Inventario pieno.');
+    p.inv.push(old);
+  }
+  p.equip.weapon = makeItem({ slot, ilvl: 1, rarity: 'normal', baseIdx: 0 });
+  p.equip.weapon.starter = true;
+  refresh();
+  p.life = p.stats.maxLife; p.mana = p.stats.maxMana;
+  log(`Impugni: ${p.equip.weapon.name}.`, 'up');
+  sfx('loot'); save();
+}
 function usePortal(o) {
   const p = G.p;
+  if (o.to === 'zone' && !p.equip.weapon) return log('Prima scegli un\'arma.');
   if (o.to === 'town') {
     // one trip only: the portal is gone when you come back
     G.zone.campPortal = null;
@@ -62,7 +79,7 @@ function usePortal(o) {
     p.zoneIdx = G.zone.idx + 1;
     G.saved = null;
     enterZone(makeZone(p.zoneIdx));
-    log(G.zone.name, 'r-rare');
+    log(`Piano ${G.zone.level}: ${G.zone.name}`, 'r-rare');
   } else if (G.saved) { const s = G.saved; G.saved = null; enterZone(s.zone, s); }
   else enterZone(makeZone(p.zoneIdx));
   save();
@@ -71,6 +88,7 @@ function interact() {
   const p = G.p, z = G.zone;
   const npc = z.npcs.find(n => !n.open && dist(n, p) < 1.8);
   if (npc) {
+    if (npc.type === 'weapon') return takeWeapon(npc.wpn);
     if (npc.type === 'vendor') return togglePanel('vendor');
     npc.open = true;
     dropLoot(npc.x, npc.y, z.level, 'rare');
@@ -149,6 +167,12 @@ cv.addEventListener('mousedown', e => {
 });
 document.querySelectorAll('#menubar button').forEach(b => b.onclick = () => { togglePanel(b.dataset.panel); b.blur(); });
 
+// World step for a direction seen on screen. The isometric view squashes the vertical axis,
+// so world speed varies with the direction to keep the on-screen speed the same everywhere.
+function screenToStep(sx, sy) {
+  const l = Math.hypot(sx, sy), x = sx / l * TW / 2, y = sy / l * TW / 2;
+  return [(x / (TW / 2) + y / (TH / 2)) / 2, (y / (TH / 2) - x / (TW / 2)) / 2];
+}
 function moveInput() {
   let sx = 0, sy = 0;
   if (keys.w || keys.arrowup) sy--;
@@ -157,8 +181,7 @@ function moveInput() {
   if (keys.d || keys.arrowright) sx++;
   if (stick.x || stick.y) { sx = stick.x; sy = stick.y; }
   if (!sx && !sy) return [0, 0];
-  const wx = sx / (TW / 2) + sy / (TH / 2), wy = sy / (TH / 2) - sx / (TW / 2), l = Math.hypot(wx, wy);
-  return [wx / l, wy / l];
+  return screenToStep(sx, sy);
 }
 
 function update(dt) {
@@ -182,7 +205,7 @@ function update(dt) {
   const [mx, my] = moveInput();
   if (p.roll) {
     p.roll.t -= dt;
-    moveBody(p, p.roll.dx * 11 * dt, p.roll.dy * 11 * dt);
+    moveBody(p, p.roll.dx * p.roll.speed * dt, p.roll.dy * p.roll.speed * dt);
     if (p.roll.t <= 0) p.roll = null;
   } else {
     if (keys[' ']) dodgeRoll(mx, my);

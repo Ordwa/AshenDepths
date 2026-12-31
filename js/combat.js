@@ -112,7 +112,7 @@ function castSkill(info, target, scale) {
   const later = (c, delay, r, color, extra) => z.hazards.push({ x: c.x, y: c.y, r, delay, t: delay, info, scale, color, ...extra });
 
   switch (id) {
-    case 'cleave': {
+    case 'punch': case 'cleave': {
       z.fx.push({ type: 'arc', x: p.x, y: p.y, a: ang, r: info.radius, t: .18, max: .18, color: '#f2e8d0' });
       inRadius(p, info.radius).forEach(m => {
         let da = Math.atan2(m.y - p.y, m.x - p.x) - ang;
@@ -162,12 +162,18 @@ function castSkill(info, target, scale) {
   }
 }
 
+// Dexterity from items makes the roll longer and ready again sooner.
+const rollPower = () => 1 + clamp((G.p.stats.dex - BASE_STATS.dex) * .012, 0, .6);
+
 function dodgeRoll(dx, dy) {
   const p = G.p;
   if (p.roll || p.rollCd > 0) return;
-  if (!dx && !dy) { dx = Math.cos(p.face); dy = Math.sin(p.face); }
-  p.roll = { t: .28, dx, dy };
-  p.rollCd = .75; p.inv_t = Math.max(p.inv_t, .32); p.act = null;
+  // standing still: roll where the character is facing, at the same on-screen speed
+  if (!dx && !dy) [dx, dy] = screenToStep(isoX(Math.cos(p.face), Math.sin(p.face)), isoY(Math.cos(p.face), Math.sin(p.face)));
+  const power = rollPower();
+  // the tumble follows the on-screen direction: clockwise to the right, mirrored to the left
+  p.roll = { t: .28, dx, dy, speed: 11 * power, spin: isoX(dx, dy) < -1 ? -1 : 1 };
+  p.rollCd = .75 / power; p.inv_t = Math.max(p.inv_t, .32); p.act = null;
   p.face = Math.atan2(dy, dx);
   sfx('dodge');
 }

@@ -1,14 +1,19 @@
 'use strict';
 // Tutti i contenuti del gioco: modifica qui per bilanciare o aggiungere roba.
 
+// There are no classes to pick: the weapon in hand decides the attacks ('none' = bare hands).
+// Stats are the same for everyone and only items change them.
+const BASE_STATS = { life: 80, mana: 65, str: 12, dex: 10, int: 12 };
 const CLASSES = {
-  warrior: { name: 'Guerriero', icon: '🔨', color: '#d9653b', base: { life: 90, mana: 45, str: 20, dex: 8, int: 7 }, weapon: 'mace', skills: ['cleave', 'slam', 'charge', 'warcry', 'whirl'] },
-  sorcerer: { name: 'Mago', icon: '🔮', color: '#4f8fe8', base: { life: 62, mana: 90, str: 7, dex: 8, int: 22 }, weapon: 'staff', skills: ['spark', 'fireball', 'frostnova', 'chain', 'meteor'] },
-  ranger: { name: 'Arciere', icon: '🏹', color: '#5fbf5a', base: { life: 72, mana: 60, str: 8, dex: 22, int: 8 }, weapon: 'bow', skills: ['arrow', 'volley', 'explosive', 'rain', 'vault'] },
+  none: { name: 'Senza arma', icon: '👊', color: '#b9b0a0', weapon: null, skills: ['punch'] },
+  warrior: { name: 'Guerriero', icon: '🗡️', color: '#d9653b', weapon: 'sword', skills: ['cleave', 'slam', 'charge', 'warcry', 'whirl'] },
+  sorcerer: { name: 'Mago', icon: '🔮', color: '#4f8fe8', weapon: 'staff', skills: ['spark', 'fireball', 'frostnova', 'chain', 'meteor'] },
+  ranger: { name: 'Arciere', icon: '🏹', color: '#5fbf5a', weapon: 'bow', skills: ['arrow', 'volley', 'explosive', 'rain', 'vault'] },
 };
 
 // kind: attack (usa il danno dell'arma) | spell (danno proprio)
 const SKILLS = {
+  punch:    { name: 'Pugno', icon: '👊', kind: 'attack', mult: .6, cost: 0, cd: 0, time: .5, tags: ['melee', 'area'], radius: 1.4, desc: 'Un colpo a mani nude.' },
   cleave:   { name: 'Fendente', icon: '⚔️', kind: 'attack', mult: 1.15, cost: 0, cd: 0, time: .55, tags: ['melee', 'area'], radius: 2.1, desc: 'Colpo ad arco davanti a te. Non costa mana.' },
   slam:     { name: 'Schianto Sismico', icon: '💥', kind: 'attack', mult: 2.4, cost: 12, cd: 0, time: .85, tags: ['melee', 'area'], radius: 2.2, stun: 2.5, desc: 'Schianta il terreno: esplosione ritardata che stordisce.' },
   charge:   { name: 'Carica Furiosa', icon: '🐂', kind: 'attack', mult: 1.7, cost: 10, cd: 3, time: .3, tags: ['melee', 'area'], radius: 1.6, stun: 1.5, desc: 'Scatta verso il cursore travolgendo i nemici.' },
@@ -30,10 +35,10 @@ const SKILLS = {
 const SKILL_KEYS = ['LMB', 'RMB', 'Q', 'E', 'R'];
 
 const SLOTS = { weapon: 'Arma', helmet: 'Elmo', chest: 'Corazza', gloves: 'Guanti', boots: 'Stivali', amulet: 'Amuleto', ring1: 'Anello', ring2: 'Anello', belt: 'Cintura' };
-const SLOT_ICON = { mace: '🔨', staff: '🪄', bow: '🏹', helmet: '🪖', chest: '🦺', gloves: '🧤', boots: '🥾', amulet: '📿', ring: '💍', belt: '🎗️' };
+const SLOT_ICON = { sword: '🗡️', staff: '🪄', bow: '🏹', helmet: '🪖', chest: '🦺', gloves: '🧤', boots: '🥾', amulet: '📿', ring: '💍', belt: '🎗️' };
 
 const BASES = {
-  mace:  [{ n: 'Mazza di Legno', dmg: [5, 9], aps: 1.15 }, { n: 'Martello Ferrato', dmg: [8, 15], aps: 1.05 }, { n: 'Maglio del Forgiatore', dmg: [12, 20], aps: 1.1 }],
+  sword: [{ n: 'Spada Corta', dmg: [5, 9], aps: 1.15 }, { n: 'Spada Lunga', dmg: [8, 15], aps: 1.05 }, { n: 'Spadone', dmg: [12, 20], aps: 1.1 }],
   staff: [{ n: 'Bastone Nodoso', dmg: [3, 6], aps: 1.2, imp: { spellPct: 15 } }, { n: 'Verga di Ossidiana', dmg: [4, 8], aps: 1.2, imp: { spellPct: 24 } }, { n: 'Scettro Stellare', dmg: [6, 10], aps: 1.25, imp: { spellPct: 34 } }],
   bow:   [{ n: 'Arco Corto', dmg: [4, 8], aps: 1.35 }, { n: 'Arco Composito', dmg: [7, 12], aps: 1.3 }, { n: 'Arco di Corno', dmg: [10, 17], aps: 1.3 }],
   helmet:[{ n: 'Elmo di Ferro', imp: { armour: 14 } }, { n: 'Cappuccio di Cuoio', imp: { evasion: 14 } }, { n: 'Diadema Velato', imp: { es: 9 } }],
@@ -48,7 +53,7 @@ const BASES = {
 // scale: quanto cresce il valore per livello oggetto
 const ARM = ['helmet', 'chest', 'gloves', 'boots', 'belt'];
 const JEW = ['amulet', 'ring', 'belt'];
-const WPN = ['mace', 'staff', 'bow'];
+const WPN = ['sword', 'staff', 'bow'];
 const AFFIXES = [
   { s: 'life', min: 8, max: 22, scale: .12, on: [...ARM, ...JEW] },
   { s: 'mana', min: 8, max: 20, scale: .08, on: ['helmet', 'gloves', 'boots', ...JEW] },
@@ -64,13 +69,13 @@ const AFFIXES = [
   { s: 'lifeRegen', min: 1, max: 3, scale: .1, on: ['chest', 'helmet', ...JEW] },
   { s: 'manaRegen', min: 10, max: 25, scale: .03, on: ['helmet', ...JEW] },
   { s: 'moveSpeed', min: 8, max: 18, scale: .01, on: ['boots'] },
-  { s: 'atkSpeed', min: 5, max: 12, scale: .02, on: ['gloves', 'mace', 'bow'] },
+  { s: 'atkSpeed', min: 5, max: 12, scale: .02, on: ['gloves', 'sword', 'bow'] },
   { s: 'castSpeed', min: 6, max: 14, scale: .02, on: ['staff', 'amulet', 'ring'] },
   { s: 'crit', min: 12, max: 28, scale: .03, on: [...WPN, 'amulet', 'gloves'] },
   { s: 'critMulti', min: 10, max: 22, scale: .03, on: [...WPN, 'amulet'] },
-  { s: 'physPct', min: 20, max: 45, scale: .07, on: ['mace', 'bow'] },
+  { s: 'physPct', min: 20, max: 45, scale: .07, on: ['sword', 'bow'] },
   { s: 'spellPct', min: 18, max: 38, scale: .07, on: ['staff', 'amulet'] },
-  { s: 'addPhys', min: 2, max: 5, scale: .15, on: ['mace', 'bow', 'gloves', 'ring'] },
+  { s: 'addPhys', min: 2, max: 5, scale: .15, on: ['sword', 'bow', 'gloves', 'ring'] },
   { s: 'addFire', min: 2, max: 6, scale: .17, on: [...WPN, 'gloves', 'ring'] },
   { s: 'addCold', min: 2, max: 5, scale: .17, on: [...WPN, 'gloves', 'ring'] },
   { s: 'addLight', min: 1, max: 7, scale: .17, on: [...WPN, 'gloves', 'ring'] },
@@ -94,7 +99,7 @@ const STAT_TEXT = {
 };
 
 const UNIQUES = [
-  { n: 'Il Primo Colpo', slot: 'mace', base: 2, mods: { physPct: 90, addFire: 9, atkSpeed: -8, aoe: 20 }, flavor: '"Gorran non colpiva mai due volte."' },
+  { n: 'Il Primo Colpo', slot: 'sword', base: 2, mods: { physPct: 90, addFire: 9, atkSpeed: -8, aoe: 20 }, flavor: '"Gorran non colpiva mai due volte."' },
   { n: 'Lingua di Cenere', slot: 'staff', base: 1, mods: { firePct: 60, castSpeed: 14, addFire: 10, fireRes: 30 }, flavor: '"Parla, e il mondo si annerisce."' },
   { n: 'Vento Muto', slot: 'bow', base: 1, mods: { physPct: 55, atkSpeed: 18, projPct: 30, moveSpeed: 8 }, flavor: '"La freccia arriva prima del suono."' },
   { n: 'Passi del Fuggiasco', slot: 'boots', base: 1, mods: { moveSpeed: 30, evasionPct: 35, life: 25 }, flavor: '"Non guardarti indietro."' },

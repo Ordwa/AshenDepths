@@ -62,12 +62,12 @@ body.gbc .orb { width: 52px; height: 52px; border-width: 2px; }
 body.gbc .orb span { font-size: 10px; line-height: 1.15; }
 body.gbc #center { flex: 1; }
 body.gbc #statusbar { width: 100%; min-width: 0; font-size: 10px; }
-body.gbc #zoneInfo { top: 8px; left: 10px; right: 100px; }
-body.gbc #zoneName { font-size: 14px; }
-body.gbc #zoneSub { font-size: 10px; }
-body.gbc #minimap { width: 82px; height: 82px; top: 8px; right: 8px; border-radius: 8px; }
+body.gbc #zoneInfo { top: 4px; left: 10px; right: 10px; text-align: center; }
+body.gbc #zoneName { font-size: 11px; }
+/* the map only shows up when START is pressed */
+body.gbc #minimap:not(.big) { display: none; }
 body.gbc #minimap.big { width: 96%; height: auto; aspect-ratio: 1; top: 50%; right: 50%; }
-body.gbc #bossBar { top: 92px; width: 85%; }
+body.gbc #bossBar { top: 22px; width: 80%; }
 body.gbc #bossName { font-size: 13px; }
 body.gbc .bar { height: 9px; }
 body.gbc #log { left: 10px; bottom: 68px; font-size: 11px; max-width: 80%; }

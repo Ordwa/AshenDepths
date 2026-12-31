@@ -33,9 +33,8 @@ function updateHud() {
   $('lifeText').textContent = `${Math.ceil(Math.max(0, p.life))}/${st.maxLife}` + (st.maxEs ? `\n🛡 ${Math.ceil(p.es)}` : '');
   $('manaFill').style.height = clamp(p.mana / Math.max(1, st.maxMana) * 100, 0, 100) + '%';
   $('manaText').textContent = `${Math.floor(p.mana)}/${st.maxMana}`;
-  $('statusText').textContent = `${CLASSES[p.cls].name} · 🪙 ${p.gold}`;
-  $('zoneName').textContent = z.name;
-  $('zoneSub').textContent = z.town ? z.sub : `${z.sub} · nemici: ${z.mobs.length}`;
+  $('statusText').textContent = `🪙 ${p.gold}`;
+  $('zoneName').textContent = `Piano ${z.town ? 0 : z.level} · ${z.name}`;
   CLASSES[p.cls].skills.forEach((s, i) => {
     const el = hudSkills[i], info = skillInfo(s);
     const owned = hasSkill(s);
@@ -71,7 +70,11 @@ function itemTip(it, title = '') {
   let h = `<div class="tip">${title ? `<div class="sub">${title}</div>` : ''}<div class="name r-${it.rarity}">${esc(it.name)}</div>`;
   if (it.name !== it.base) h += `<div class="r-${it.rarity}">${esc(it.base)}</div>`;
   h += `<div class="sub">${SLOTS[it.slot === 'ring' ? 'ring1' : WPN.includes(it.slot) ? 'weapon' : it.slot]}</div><hr>`;
-  if (it.skill) h += `<div class="up">Abilità: ${SKILLS[it.skill].icon} ${SKILLS[it.skill].name}</div>`;
+  if (it.skill) {
+    const owner = Object.values(CLASSES).find(c => c.skills.includes(it.skill));
+    const ready = CLASSES[G.p.cls].skills.includes(it.skill);
+    h += `<div class="${ready ? 'up' : 'down'}">Abilità: ${SKILLS[it.skill].icon} ${SKILLS[it.skill].name}${ready ? '' : ` (serve ${{ sword: 'la spada', staff: 'il bastone', bow: 'l\'arco' }[owner.weapon]})`}</div>`;
+  }
   if (it.dmg) h += `<div>Danno ${it.dmg[0]}–${it.dmg[1]} · ${it.aps} att/s</div>`;
   for (const k in it.imp) h += `<div class="imp">${statLine(k, it.imp[k])}</div>`;
   if (modCount(it)) h += '<hr>';
@@ -112,7 +115,6 @@ function panelShell(title, body) {
 }
 
 const itemIcon = it => SLOT_ICON[it.slot];
-const canEquip = it => !WPN.includes(it.slot) || it.slot === CLASSES[G.p.cls].weapon;
 function equipSlotFor(it) {
   if (WPN.includes(it.slot)) return 'weapon';
   if (it.slot === 'ring') return !G.p.equip.ring1 ? 'ring1' : !G.p.equip.ring2 ? 'ring2' : 'ring1';
@@ -122,7 +124,7 @@ function equipSlotFor(it) {
 function renderInventory() {
   const p = G.p, st = p.stats;
   const cell = (it, attrs, label = '') => it
-    ? `<div class="cell ${it.rarity} ${canEquip(it) ? '' : 'locked'}" ${attrs}>${itemIcon(it)}${it.skill ? `<i class="gives">${SKILLS[it.skill].icon}</i>` : ''}</div>`
+    ? `<div class="cell ${it.rarity} ${''}" ${attrs}>${itemIcon(it)}${it.skill ? `<i class="gives">${SKILLS[it.skill].icon}</i>` : ''}</div>`
     : `<div class="cell" ${attrs}><small>${label}</small></div>`;
   const equip = Object.entries(SLOTS).map(([s, n]) => cell(p.equip[s], `data-eq="${s}"`, n)).join('');
   let grid = '';
@@ -147,12 +149,12 @@ function renderInventory() {
   };
   const tipFor = (it, e, inInv) => {
     let h = itemTip(it);
-    if (inInv && canEquip(it)) {
+    if (inInv) {
       const slot = equipSlotFor(it), old = p.equip[slot];
       // confronto: ricalcola le statistiche con l'oggetto indossato
       const keep = p.stats;
       p.equip[slot] = it; p.stats = computeStats(p);
-      const ns = p.stats, nd = skillInfo(CLASSES[p.cls].skills[0]).avg;
+      const ns = p.stats, nd = skillInfo(CLASSES[classOf(p)].skills[0]).avg;
       p.equip[slot] = old; if (!old) delete p.equip[slot];
       p.stats = keep;
       const od = skillInfo(CLASSES[p.cls].skills[0]).avg;
@@ -161,7 +163,7 @@ function renderInventory() {
         .filter(d => Math.round(d[1])).map(d => `<div class="${d[1] > 0 ? 'up' : 'down'}">${d[0]} ${d[1] > 0 ? '+' : ''}${Math.round(d[1])}</div>`).join('');
       h += old ? itemTip(old, 'Indossato') : '';
       if (diff) h += `<div class="tip"><div class="sub">Se lo equipaggi</div>${diff}</div>`;
-    } else if (!canEquip(it)) h += `<div class="tip down">La tua classe non può usarlo.</div>`;
+    }
     showTip(h, e);
   };
   root.querySelectorAll('[data-i], [data-eq]').forEach(el => {
@@ -176,7 +178,6 @@ function renderInventory() {
       if (inInv && e.shiftKey) { p.inv.splice(+el.dataset.i, 1); p.gold += salvageValue(it); }
       else if (inInv && e.ctrlKey) { p.inv.splice(+el.dataset.i, 1); G.zone.drops.push({ type: 'item', item: it, x: p.x, y: p.y, born: G.t }); }
       else if (inInv) {
-        if (!canEquip(it)) return log('La tua classe non può usare quest\'arma.');
         const slot = equipSlotFor(it), old = p.equip[slot];
         p.inv.splice(+el.dataset.i, 1);
         if (old) p.inv.push(old);
@@ -194,14 +195,14 @@ function renderInventory() {
 // Su touch: toccando un oggetto si apre la scheda con le azioni
 function itemSheet(it, inInv, el) {
   document.querySelector('.sheet')?.remove();
-  const p = G.p, old = inInv && canEquip(it) ? p.equip[equipSlotFor(it)] : null;
+  const p = G.p, old = inInv ? p.equip[equipSlotFor(it)] : null;
   const d = document.createElement('div');
   d.className = 'sheet';
   d.innerHTML = `<div class="acts">
       <button data-a="use">${inInv ? 'Equipaggia' : 'Togli'}</button>
       ${inInv ? `<button data-a="sell">Frantuma (+${salvageValue(it)} oro)</button><button data-a="drop">Getta</button>` : ''}
       <button data-a="x">Chiudi</button></div>
-    ${itemTip(it)}${old ? itemTip(old, 'Indossato') : ''}${canEquip(it) ? '' : '<div class="down">La tua classe non può usarlo.</div>'}`;
+    ${itemTip(it)}${old ? itemTip(old, 'Indossato') : ''}`;
   $('panel').appendChild(d);
   d.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
     const a = b.dataset.a;
@@ -213,7 +214,7 @@ function itemSheet(it, inInv, el) {
 function renderVendor() {
   const p = G.p, L = p.zoneIdx + 1; // prices and item level follow the depth
   const offers = [
-    ['Oggetto misterioso: arma', 30 + L * 12, () => CLASSES[p.cls].weapon],
+    ['Oggetto misterioso: arma', 30 + L * 12, () => CLASSES[p.cls].weapon || pick(WPN)],
     ['Oggetto misterioso: armatura', 25 + L * 10, () => pick(['helmet', 'chest', 'gloves', 'boots'])],
     ['Oggetto misterioso: gioiello', 30 + L * 12, () => pick(['amulet', 'ring', 'belt'])],
   ];
@@ -250,17 +251,17 @@ function showTitle() {
   $('hud').classList.add('hidden');
   const s = loadSave();
   screen(`<h1>ASHEN DEPTHS</h1><div>Un action RPG: scendi, uccidi, saccheggia, scendi ancora.</div>
-    ${s && CLASSES[s.cls] ? `<button id="contBtn" style="font-size:18px;padding:10px 26px">Continua — ${CLASSES[s.cls].name}, piano ${(s.zoneIdx || 0) + 1}</button>` : ''}
-    <div class="classes">${Object.entries(CLASSES).map(([k, c]) => `<div class="class" data-cls="${k}"><div class="ico">${c.icon}</div><h3>${c.name}</h3></div>`).join('')}</div>
+    ${s ? `<button id="contBtn" style="font-size:18px;padding:10px 26px">Continua — piano ${(s.zoneIdx || 0) + 1}</button>` : ''}
+    <button id="newBtn" style="font-size:18px;padding:10px 26px">Nuova partita</button>
     <div class="hint">${GBC ? 'Scegli con la croce, conferma con A.' : 'WASD muovi · mouse mira e attacca · Spazio schiva · H tutti i comandi'}</div>`);
   const cont = $('contBtn');
-  if (cont) cont.onclick = () => startGame(loadSave().cls, true);
-  document.querySelectorAll('[data-cls]').forEach(el => el.onclick = () => {
-    if (!loadSave()) return startGame(el.dataset.cls, false);
-    screen(`<h2>Nuovo personaggio?</h2><p>Quello salvato verrà cancellato.</p><button id="yes">Sì, ricomincia</button><button id="no">Annulla</button>`);
-    $('yes').onclick = () => startGame(el.dataset.cls, false);
+  if (cont) cont.onclick = () => startGame(true);
+  $('newBtn').onclick = () => {
+    if (!loadSave()) return startGame(false);
+    screen(`<h2>Nuova partita?</h2><p>Il salvataggio verrà cancellato.</p><button id="yes">Sì, ricomincia</button><button id="no">Annulla</button>`);
+    $('yes').onclick = () => startGame(false);
     $('no').onclick = showTitle;
-  });
+  };
 }
 function showPause() {
   G.paused = true;
