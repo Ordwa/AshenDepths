@@ -19,7 +19,7 @@ function startGame(cls, cont) {
   else {
     enterZone(makeZone(0));
     log(GBC ? 'Levetta per muoverti, A attacca, B schiva.' : 'WASD per muoverti, clic per attaccare, Spazio per schivare.', 'up');
-    log(GBC ? 'Trova il portale in fondo alla zona. START per il menu.' : 'Trova il portale in fondo alla zona. H per i comandi.');
+    log(GBC ? 'Trova il portale in fondo alla zona. MENU per il menu.' : 'Trova il portale in fondo alla zona. H per i comandi.');
   }
   save();
 }

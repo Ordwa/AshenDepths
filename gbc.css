@@ -4,29 +4,56 @@ body.gbc { position: fixed; inset: 0; background: linear-gradient(160deg, #7a4fc
 /* il transform fa sì che HUD e pannelli "fixed" restino dentro lo schermo */
 body.gbc #stage {
   position: absolute; transform: translateZ(0); overflow: hidden; background: #07070a;
-  top: calc(env(safe-area-inset-top) + 10px); left: 10px; right: 10px; height: 57%;
+  top: calc(env(safe-area-inset-top) + 8px); left: 8px; right: 8px; height: 50%;
   border: 8px solid #1d1b26; border-radius: 18px; isolation: isolate; box-shadow: 0 0 0 2px #2d1760, 0 6px 14px rgba(0,0,0,.4);
 }
-body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; top: calc(env(safe-area-inset-top) + 57% + 16px); padding-bottom: env(safe-area-inset-bottom); touch-action: none; }
+/* lo schermo non si tocca: si comanda tutto dalla console */
+body.gbc #stage, body.gbc #stage * { pointer-events: none !important; }
+body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; top: calc(env(safe-area-inset-top) + 50% + 12px); padding-bottom: env(safe-area-inset-bottom); display: flex; align-items: center; justify-content: center; touch-action: none; }
 #console div { touch-action: none; }
-/* levetta a sinistra e croce di tasti a destra, centrate sulla stessa altezza */
-#console { --cross: min(52vw, 29vh); --stick: min(35vw, 23vh); --base: calc(env(safe-area-inset-bottom) + 54px); }
-#stick { position: absolute; left: 5%; bottom: calc(var(--base) + (var(--cross) - var(--stick)) / 2); width: var(--stick); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #0c0b12 55%, #1d1b26 72%); box-shadow: inset 0 3px 8px #000, 0 2px 0 rgba(255,255,255,.15); }
-#stick .knob { position: absolute; left: 22%; top: 22%; width: 56%; height: 56%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 40% 30%, #3a3a40, #111114 60%, #000); border: 2px solid #000; box-shadow: 0 5px 8px rgba(0,0,0,.6); }
-#stick.down { transform: none !important; filter: none !important; }
 
-#buttons { position: absolute; right: 3%; bottom: var(--base); width: var(--cross); aspect-ratio: 1; }
-.btn { position: absolute; width: 36%; height: 36%; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 23px; background: #b0245c; border: 2px solid #d0487c; box-shadow: 0 4px 0 #5e0f30; }
-.btn.x { left: 32%; top: 0; } .btn.y { left: 0; top: 32%; } .btn.a { right: 0; top: 32%; } .btn.b { left: 32%; bottom: 0; }
-.btn small { position: absolute; bottom: 2px; font-size: 10px; font-weight: bold; color: #ffd4e4; }
-.btn .ico { position: relative; pointer-events: none; }
-.btn .cd { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.72); pointer-events: none; }
+/* la console è disegnata su una griglia di 100 x 90 unità */
+#pad { --u: min(1vw, calc((50vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px) / 90)); position: relative; width: calc(var(--u) * 100); height: calc(var(--u) * 90); }
+@supports (height: 1dvh) { #pad { --u: min(1vw, calc((50dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px) / 90)); } }
+#pad > * { position: absolute; left: calc((var(--x) - var(--s) / 2) * var(--u)); top: calc((var(--y) - var(--s) / 2) * var(--u)); width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); }
+#pad > #links { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+#links path { fill: none; stroke: #c9b8ff; stroke-width: 1.2; opacity: .55; }
+
+#stick { --x: 22; --y: 19; --s: 31; border-radius: 50%; background: radial-gradient(circle, #6d6d78 55%, #2b2238 74%); box-shadow: inset 0 3px 8px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.2); }
+#stick .knob { position: absolute; left: 19%; top: 19%; width: 62%; height: 62%; border-radius: 50%; pointer-events: none; background: repeating-radial-gradient(circle, rgba(0,0,0,.1) 0 2px, transparent 2px 7px), radial-gradient(circle at 40% 30%, #fff, #d4d4da 65%, #a2a2ac); border: 2px solid #8d8d97; box-shadow: 0 5px 8px rgba(0,0,0,.55); }
+
+#dpad { --x: 22; --y: 65; --s: 33; }
+#dpad i { position: absolute; background: #17151d; border-radius: 7px; box-shadow: 0 3px 0 #08070c; pointer-events: none; }
+#dpad i.h { left: 0; right: 0; top: 33%; height: 34%; }
+#dpad i.v { top: 0; bottom: 0; left: 33%; width: 34%; }
+#dpad span { position: absolute; transform: translate(-50%, -50%); font-size: calc(var(--u) * 3.6); color: #77728a; pointer-events: none; }
+#dpad .up { left: 50%; top: 14%; } #dpad .down-a { left: 50%; top: 86%; } #dpad .left { left: 14%; top: 50%; } #dpad .right { left: 86%; top: 50%; }
+#dpad[data-dir="up"] .up, #dpad[data-dir="down"] .down-a, #dpad[data-dir="left"] .left, #dpad[data-dir="right"] .right { color: #fff; }
+
+.round { border-radius: 50%; }
+.menu-btn { --x: 50; --y: 12; --s: 8; background: #ececf2; box-shadow: 0 3px 0 #8d8d97; }
+.start-btn { --x: 50; --y: 50; --s: 10; background: #e0333a; box-shadow: 0 3px 0 #7c1217; }
+#pad label { --x: 50; --s: 16; display: flex; justify-content: center; font-size: calc(var(--u) * 2.8); font-weight: bold; letter-spacing: 1px; color: #e3d8ff; pointer-events: none; }
+#pad > label.l-menu { top: calc(17.5 * var(--u)); height: auto; }
+#pad > label.l-start { top: calc(56.5 * var(--u)); height: auto; }
+
+.btn { border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font: bold calc(var(--u) * 6) system-ui, sans-serif; color: rgba(255,255,255,.9); }
+.btn.a { --x: 86; --y: 34; --s: 18; background: #2457c9; box-shadow: 0 4px 0 #10286a; }
+.btn.b { --x: 65; --y: 27; --s: 17; background: #2a9c48; box-shadow: 0 4px 0 #11521f; }
+.btn.z { --x: 80; --y: 10; --s: 17; background: #7b35b8; box-shadow: 0 4px 0 #3c1261; }
+.btn.a .ico { position: absolute; bottom: 4%; font-size: calc(var(--u) * 5); }
+.btn.c { --s: 15.5; background: #17151d; box-shadow: 0 4px 0 #08070c; color: #9d97b3; font-size: calc(var(--u) * 5); }
+.btn.c .ico { position: absolute; right: 8%; bottom: 8%; font-size: calc(var(--u) * 4.2); }
+.btn.c.up { --x: 77; --y: 54; } .btn.c.left { --x: 64; --y: 67; } .btn.c.right { --x: 90; --y: 67; } .btn.c.down { --x: 77; --y: 80; }
+.btn .cd { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0,0,0,.65); pointer-events: none; }
+.btn.c .cd { background: rgba(120,110,160,.5); }
 .btn.nomana { filter: saturate(.2) brightness(.7); }
 #console .down { filter: brightness(1.6); transform: translateY(2px); }
+#console #stick.down, #console #dpad.down { filter: none; transform: none; }
 
-#pills { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 4px); display: flex; justify-content: center; gap: 22px; }
-.pill { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 6px; font-size: 10px; font-weight: bold; color: #cbb8ff; letter-spacing: 1px; }
-.pill i { display: block; width: 46px; height: 13px; border-radius: 8px; background: #1d1b26; box-shadow: 0 2px 0 #0c0b12; transform: rotate(-22deg); }
+/* voce selezionata con la croce */
+body.gbc .focus { outline: 3px solid #7dff8a !important; outline-offset: 1px; filter: brightness(1.35); }
+body.gbc #panel *, body.gbc #screen * { scroll-margin-top: 48px; scroll-margin-bottom: 8px; }
 
 /* HUD ridotto dentro il piccolo schermo */
 body.gbc #skillbar, body.gbc #menubar, body.gbc #flasks { display: none; }
@@ -46,8 +73,7 @@ body.gbc #bossName { font-size: 13px; }
 body.gbc .bar { height: 9px; }
 body.gbc #log { left: 10px; bottom: 68px; font-size: 11px; max-width: 80%; }
 
-/* pannelli e schermate a tutto schermo, scorribili col dito */
-body.gbc #panel, body.gbc #screen { touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+/* pannelli e schermate dentro lo schermo */
 body.gbc #panel { inset: 0; transform: none; max-width: none; max-height: none; border: none; border-radius: 0; padding: 8px; }
 body.gbc #panel .head { position: sticky; top: -8px; background: #120f16; z-index: 2; padding: 6px 0; margin-bottom: 6px; gap: 8px; }
 body.gbc #panel h2 { font-size: 17px; }
@@ -62,20 +88,20 @@ body.gbc .skillrow { flex-wrap: wrap; width: auto; max-width: none; gap: 6px; }
 body.gbc .skillrow .info { min-width: 70%; font-size: 13px; }
 body.gbc .socket { flex: 1; width: auto; }
 body.gbc .pouch { width: auto; max-width: none; }
-body.gbc #treeCanvas { touch-action: none; margin: 0 auto; }
-body.gbc #screen { justify-content: flex-start; gap: 10px; padding: 14px 10px; }
+body.gbc #treeCanvas { margin: 0 auto; }
+body.gbc #screen { justify-content: flex-start; gap: 8px; padding: 10px; }
 body.gbc #screen > :first-child { margin-top: auto; }
 body.gbc #screen > :last-child { margin-bottom: auto; }
 body.gbc #screen > * { flex: none; }
-body.gbc #screen h1 { font-size: 28px; }
-body.gbc .classes { flex-direction: column; width: 100%; gap: 8px; }
-body.gbc .class { width: auto; padding: 8px 10px; display: grid; grid-template-columns: 44px 1fr; text-align: left; align-items: center; }
-body.gbc .class .ico { grid-row: span 2; font-size: 30px; }
+body.gbc #screen h1 { font-size: 24px; }
+body.gbc .classes { flex-direction: column; width: 100%; gap: 6px; }
+body.gbc .class { width: auto; padding: 6px 10px; display: grid; grid-template-columns: 40px 1fr; text-align: left; align-items: center; }
+body.gbc .class .ico { grid-row: span 2; font-size: 26px; }
 body.gbc .class p { font-size: 11px; }
 body.gbc .help { font-size: 12px; }
 
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 80%; overflow: auto; background: #0e0c12; border-top: 2px solid #c9a45c; padding: 8px; z-index: 4; display: flex; flex-direction: column; gap: 6px; align-items: center; touch-action: pan-y; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 80%; overflow: auto; background: #0e0c12; border-top: 2px solid #c9a45c; padding: 8px; z-index: 4; display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .sheet .tip { width: 100%; max-width: none; }
 .sheet .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 340px; }
-.menu button { padding: 11px 6px; }
+.menu button { padding: 9px 6px; }

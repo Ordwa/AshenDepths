@@ -138,7 +138,7 @@ function renderInventory() {
   panelShell('Inventario', `<div class="cols">
     <div><div class="equip">${equip}</div><div class="stats" style="margin-top:12px">${rows.map(r => `<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div></div>
     <div><div class="grid">${grid}</div><div class="currencies">${cur}</div>
-      <div class="hint">${GBC ? 'Tocca un oggetto per equipaggiarlo, frantumarlo o gettarlo.<br>Scheggia: toccala, poi tocca l\'oggetto.' : 'Clic: equipaggia / togli · <b>Shift+clic</b>: frantuma in oro · <b>Ctrl+clic</b>: getta a terra.<br>Scheggia: selezionala, poi clicca l\'oggetto.'}</div>
+      <div class="hint">${GBC ? 'Croce: scegli · A: azioni sull\'oggetto · B: chiudi.<br>Scheggia: selezionala, poi scegli l\'oggetto.' : 'Clic: equipaggia / togli · <b>Shift+clic</b>: frantuma in oro · <b>Ctrl+clic</b>: getta a terra.<br>Scheggia: selezionala, poi clicca l\'oggetto.'}</div>
       <div style="margin-top:8px"><button id="junkBtn">Frantuma tutti i normali e magici</button></div></div>
   </div>`);
 
@@ -255,8 +255,8 @@ function canRefund(id) {
 const refundCost = () => 10 * G.p.level;
 function renderTree() {
   const st = $('stage');
-  const W = GBC ? st.clientWidth - 18 : Math.min(900, innerWidth - 80), H = GBC ? st.clientHeight - 150 : Math.min(600, innerHeight - 190);
-  panelShell('Albero delle passive', `<canvas id="treeCanvas" width="${W}" height="${H}"></canvas>${GBC ? '<div class="acts" style="display:flex;gap:6px;margin-top:4px"><button id="zOut">−</button><button id="zIn">+</button><button id="nodeTake" disabled>Assegna</button><button id="nodeBack" disabled>Rimborsa</button></div><div id="nodeInfo" class="hint"></div>' : ''}<div class="hint" id="treeHint"></div>`);
+  const W = GBC ? st.clientWidth - 18 : Math.min(900, innerWidth - 80), H = GBC ? st.clientHeight - 130 : Math.min(600, innerHeight - 190);
+  panelShell('Albero delle passive', `<canvas id="treeCanvas" width="${W}" height="${H}"></canvas>${GBC ? '<div id="nodeInfo" class="hint"></div>' : ''}<div class="hint" id="treeHint"></div>`);
   const c = $('treeCanvas'), x = c.getContext('2d');
   const toS = n => [W / 2 + (n.x + treeView.x) * treeView.z, H / 2 + (n.y + treeView.y) * treeView.z];
   const radius = n => ({ small: 9, notable: 15, keystone: 19, start: 13 })[n.type] * treeView.z;
@@ -283,14 +283,9 @@ function renderTree() {
       x.fill(); x.stroke();
       if (n.type !== 'small' && treeView.z > .6) { x.fillStyle = '#cbbf9f'; x.font = '11px sans-serif'; x.textAlign = 'center'; x.fillText(n.name, sx, sy + r + 12); }
     }
-    $('treeHint').textContent = GBC ? `Punti: ${pts} · tocca un nodo, trascina per muoverti.`
+    $('treeHint').textContent = GBC ? `Punti: ${pts} · croce: scegli · A: assegna · ◀: rimborsa (${refundCost()} oro)`
       : `Punti disponibili: ${pts} · clic per assegnare · clic destro per rimborsare (${refundCost()} oro) · trascina per muoverti, rotella per lo zoom.`;
-    if (GBC) {
-      $('nodeTake').disabled = !(sel && canTake(sel));
-      $('nodeBack').disabled = !(sel && canRefund(sel.id) && p.gold >= refundCost());
-      $('nodeBack').textContent = `Rimborsa (${refundCost()} oro)`;
-      $('nodeInfo').textContent = sel ? `${sel.name}: ${sel.desc || Object.entries(sel.stats).map(([k, v]) => statLine(k, v)).join(', ')}` : '';
-    }
+    if (GBC) $('nodeInfo').textContent = sel ? `${sel.name}: ${sel.desc || Object.entries(sel.stats).map(([k, v]) => statLine(k, v)).join(', ')}` : '';
   };
   const nodeAt = (mx, my) => TREE.nodes.find(n => { const [sx, sy] = toS(n); return Math.hypot(mx - sx, my - sy) <= radius(n) + 3; });
   const canTake = n => !G.p.passives.includes(n.id) && treePoints(G.p) > 0 && n.links.some(l => G.p.passives.includes(l));
@@ -315,10 +310,21 @@ function renderTree() {
   };
   c.oncontextmenu = e => { e.preventDefault(); if (!GBC) refund(nodeAt(e.offsetX, e.offsetY)); };
   if (GBC) {
-    $('nodeTake').onclick = () => take(sel);
-    $('nodeBack').onclick = () => refund(sel);
-    $('zIn').onclick = () => { treeView.z = clamp(treeView.z * 1.25, .4, 1.8); draw(); };
-    $('zOut').onclick = () => { treeView.z = clamp(treeView.z * .8, .4, 1.8); draw(); };
+    const select = n => { sel = hover = n; treeView.x = -n.x; treeView.y = -n.y; draw(); };
+    treeNav = {
+      move(dx, dy) {
+        let best = null, score = Infinity;
+        for (const n of TREE.nodes) {
+          const ahead = (n.x - sel.x) * dx + (n.y - sel.y) * dy, side = Math.abs((n.x - sel.x) * dy) + Math.abs((n.y - sel.y) * dx);
+          if (ahead <= 0 || ahead + side * 2 >= score) continue;
+          score = ahead + side * 2; best = n;
+        }
+        if (best) select(best);
+      },
+      take: () => take(sel),
+      refund: () => refund(sel),
+    };
+    select(TREE.byId[CLASS_START[G.p.cls]]);
   }
   c.onpointermove = e => {
     if (drag) {
@@ -395,7 +401,7 @@ function showTitle() {
   screen(`<h1>ASHEN DEPTHS</h1><div>Un action RPG: scendi, uccidi, saccheggia, scendi ancora.</div>
     ${s && CLASSES[s.cls] ? `<button id="contBtn" style="font-size:18px;padding:10px 26px">Continua — ${CLASSES[s.cls].name} livello ${s.level}</button>` : ''}
     <div class="classes">${Object.entries(CLASSES).map(([k, c]) => `<div class="class" data-cls="${k}"><div class="ico">${c.icon}</div><h3>${c.name}</h3><p>${c.desc}</p></div>`).join('')}</div>
-    <div class="hint">${GBC ? 'Scegli il tuo personaggio. START apre il menu.' : 'WASD muovi · mouse mira e attacca · Spazio schiva · H tutti i comandi'}</div>`);
+    <div class="hint">${GBC ? 'Scegli con la croce, conferma con A.' : 'WASD muovi · mouse mira e attacca · Spazio schiva · H tutti i comandi'}</div>`);
   const cont = $('contBtn');
   if (cont) cont.onclick = () => startGame(loadSave().cls, true);
   document.querySelectorAll('[data-cls]').forEach(el => el.onclick = () => {
@@ -418,7 +424,7 @@ function showGbcMenu() {
     <button data-m="skills">Gemme</button><button data-m="tree">Passive${treePoints(G.p) > 0 ? ' +' + treePoints(G.p) : ''}</button>
     <button id="toTown" ${G.zone.town ? 'disabled' : ''}>Accampamento</button><button id="sound">Audio: ${muted ? 'no' : 'sì'}</button>
     <button id="filter">Oggetti bianchi: ${G.showAll ? 'sì' : 'no'}</button><button id="toTitle">Menu principale</button></div>
-    <div class="hint">Levetta: muovi ·A: attacca / raccogli / parla · B: schiva<br>X e Y: in arrivo · SELECT: mappa<br>La mira è automatica. Le aree rosse vanno schivate.</div>`);
+    <div class="hint">Levetta: muovi ·A: attacca / raccogli / parla · B: schiva<br>Frecce: abilità · START: mappa<br>Nei menu: croce, A conferma, B indietro</div>`);
   $('resume').onclick = unpause;
   $('screen').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { unpause(); togglePanel(b.dataset.m); });
   $('toTown').onclick = () => { unpause(); townPortal(); };
