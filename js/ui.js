@@ -35,10 +35,12 @@ function updateHud() {
   $('manaText').textContent = `${Math.floor(p.mana)}/${st.maxMana}`;
   $('statusText').textContent = `${CLASSES[p.cls].name} · 🪙 ${p.gold}`;
   $('zoneName').textContent = z.name;
-  $('zoneSub').textContent = z.town ? z.sub : `${z.sub} · livello area ${z.level} · nemici: ${z.mobs.length}`;
+  $('zoneSub').textContent = z.town ? z.sub : `${z.sub} · nemici: ${z.mobs.length}`;
   CLASSES[p.cls].skills.forEach((s, i) => {
     const el = hudSkills[i], info = skillInfo(s);
-    el.classList.toggle('nomana', info.cost > p.mana);
+    const owned = hasSkill(s);
+    el.classList.toggle('locked', !owned);
+    el.classList.toggle('nomana', owned && info.cost > p.mana);
     el.querySelector('.cd').style.height = (p.cds[s] > 0 && info.cd ? p.cds[s] / info.cd * 100 : 0) + '%';
   });
   hudFlasks.forEach(el => {
@@ -68,7 +70,8 @@ const statLine = (k, v) => (STAT_TEXT[k] || k + ' #').replace('+#', (v < 0 ? '' 
 function itemTip(it, title = '') {
   let h = `<div class="tip">${title ? `<div class="sub">${title}</div>` : ''}<div class="name r-${it.rarity}">${esc(it.name)}</div>`;
   if (it.name !== it.base) h += `<div class="r-${it.rarity}">${esc(it.base)}</div>`;
-  h += `<div class="sub">${SLOTS[it.slot === 'ring' ? 'ring1' : WPN.includes(it.slot) ? 'weapon' : it.slot]} · livello ${it.ilvl}</div><hr>`;
+  h += `<div class="sub">${SLOTS[it.slot === 'ring' ? 'ring1' : WPN.includes(it.slot) ? 'weapon' : it.slot]}</div><hr>`;
+  if (it.skill) h += `<div class="up">Abilità: ${SKILLS[it.skill].icon} ${SKILLS[it.skill].name}</div>`;
   if (it.dmg) h += `<div>Danno ${it.dmg[0]}–${it.dmg[1]} · ${it.aps} att/s</div>`;
   for (const k in it.imp) h += `<div class="imp">${statLine(k, it.imp[k])}</div>`;
   if (modCount(it)) h += '<hr>';
@@ -119,7 +122,7 @@ function equipSlotFor(it) {
 function renderInventory() {
   const p = G.p, st = p.stats;
   const cell = (it, attrs, label = '') => it
-    ? `<div class="cell ${it.rarity} ${canEquip(it) ? '' : 'locked'}" ${attrs}>${itemIcon(it)}</div>`
+    ? `<div class="cell ${it.rarity} ${canEquip(it) ? '' : 'locked'}" ${attrs}>${itemIcon(it)}${it.skill ? `<i class="gives">${SKILLS[it.skill].icon}</i>` : ''}</div>`
     : `<div class="cell" ${attrs}><small>${label}</small></div>`;
   const equip = Object.entries(SLOTS).map(([s, n]) => cell(p.equip[s], `data-eq="${s}"`, n)).join('');
   let grid = '';
@@ -278,6 +281,6 @@ function showGbcMenu() {
 }
 function unpause() { G.paused = false; screen(''); }
 function showDeath() {
-  screen(`<h1 style="color:#c33">SEI CADUTO</h1><p>Il piano si rigenera e riparti dal suo inizio.</p><button id="respawn">Riprova</button>`);
-  $('respawn').onclick = () => { screen(''); G.mode = 'play'; restartFloor(); };
+  screen(`<h1 style="color:#c33">SEI CADUTO</h1><p>Non perdi nulla, ma la discesa riparte dal primo piano.</p><button id="respawn">Torna all'accampamento</button>`);
+  $('respawn').onclick = () => { screen(''); G.mode = 'play'; enterTown(); };
 }

@@ -32,7 +32,7 @@ function makeItem({ slot, ilvl = 1, rarity = 'normal', baseIdx }) {
   const k = 1 + (ilvl - 1) * .1;
   for (const s in base.imp || {}) it.imp[s] = ['armour', 'evasion', 'es', 'life', 'addPhys'].includes(s) ? Math.round(base.imp[s] * k) : base.imp[s];
   if (base.dmg) {
-    const w = 1 + (ilvl - 1) * .11;
+    const w = power(ilvl);
     it.dmg = [Math.round(base.dmg[0] * w), Math.round(base.dmg[1] * w)];
     it.aps = base.aps;
   }
@@ -41,6 +41,15 @@ function makeItem({ slot, ilvl = 1, rarity = 'normal', baseIdx }) {
   nameItem(it);
   return it;
 }
+
+// Armour and jewellery can carry one of the class abilities.
+const SKILL_CHANCE = { normal: .08, magic: .25, rare: .5, unique: 1 };
+function grantSkill(it, cls, chance = SKILL_CHANCE[it.rarity]) {
+  if (!WPN.includes(it.slot) && !it.skill && Math.random() < chance) it.skill = pick(CLASSES[cls].skills.slice(1));
+  return it;
+}
+// nobody should be left without any ability item for long
+const ownsSkillItem = p => [...Object.values(p.equip), ...p.inv, ...(G.zone ? G.zone.drops.map(d => d.item) : [])].some(it => it && it.skill);
 
 function makeUnique(ilvl, cls) {
   const list = UNIQUES.filter(u => !WPN.includes(u.slot) || u.slot === CLASSES[cls].weapon);
@@ -51,7 +60,7 @@ function makeUnique(ilvl, cls) {
   it.flavor = u.flavor;
   const k = 1 + (ilvl - 1) * .05;
   for (const s in u.mods) it.mods[s] = ['life', 'es', 'armour', 'addFire', 'lifeRegen'].includes(s) ? Math.round(u.mods[s] * k) : u.mods[s];
-  return it;
+  return grantSkill(it, cls);
 }
 
 function randomDrop(ilvl, bonus = 0) {
@@ -62,7 +71,7 @@ function randomDrop(ilvl, bonus = 0) {
   const rarity = roll < .1 * rar ? 'rare' : roll < .45 * rar ? 'magic' : 'normal';
   let slot = pick([CLASSES[p.cls].weapon, CLASSES[p.cls].weapon, 'helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring', 'belt']);
   if (Math.random() < .05) slot = pick(WPN);
-  return makeItem({ slot, ilvl, rarity });
+  return grantSkill(makeItem({ slot, ilvl, rarity }), p.cls, ownsSkillItem(p) ? undefined : 1);
 }
 
 const salvageValue = it => Math.round(({ normal: 2, magic: 6, rare: 18, unique: 60 })[it.rarity] * (1 + it.ilvl * .25));
@@ -80,7 +89,7 @@ function dropLoot(x, y, ilvl, kind) {
   let n = boss ? 5 : rare ? randi(1, 3) : magic ? (Math.random() < .35 ? 1 : 0) : (Math.random() < .09 ? 1 : 0);
   for (let i = 0; i < n; i++) {
     let it = randomDrop(ilvl, boss ? 250 : rare ? 100 : magic ? 40 : 0);
-    if (boss && i === 0 && it.rarity !== 'unique') it = Math.random() < .25 ? makeUnique(ilvl, p.cls) : makeItem({ slot: it.slot, ilvl, rarity: 'rare' });
+    if (boss && i === 0 && it.rarity !== 'unique') it = Math.random() < .25 ? makeUnique(ilvl, p.cls) : grantSkill(makeItem({ slot: it.slot, ilvl, rarity: 'rare' }), p.cls, 1);
     put({ type: 'item', item: it });
     if (it.rarity === 'rare' || it.rarity === 'unique') sfx('rare');
   }

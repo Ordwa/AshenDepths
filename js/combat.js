@@ -89,7 +89,7 @@ function hurtPlayer(amount, elem = 'phys', isAttack = false, source = null) {
 function useSkill(slot, target) {
   const p = G.p, c = CLASSES[p.cls];
   const id = c.skills[slot];
-  if (!id || p.act || p.roll || (p.cds[id] || 0) > 0) return false;
+  if (!id || !hasSkill(id) || p.act || p.roll || (p.cds[id] || 0) > 0) return false;
   const info = skillInfo(id);
   if (info.cost > p.mana) return false;
   p.mana -= info.cost;

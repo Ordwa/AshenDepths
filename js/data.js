@@ -119,24 +119,35 @@ const RARE_MODS = {
   shocking: { n: 'Folgorante' }, regen: { n: 'Rigenerante' }, volatile: { n: 'Instabile' }, mighty: { n: 'Possente' },
 };
 
-// Floor looks and monster mixes; the dungeon cycles through them at random.
-const THEMES = [
-  { name: 'Catacombe di Cenere', zones: ['Cripta', 'Ossari', 'Fucina Sepolta'], mobs: ['raider', 'raider', 'skitter', 'archer', 'bloat'],
-    floor: ['#2b2622', '#302a25'], wall: ['#5a4c42', '#40362f', '#342c27'] },
-  { name: 'Palude Livida', zones: ['Rive Marce', 'Bosco Annegato', 'Nido'], mobs: ['skitter', 'skitter', 'hound', 'cultist', 'bloat', 'brute'],
-    floor: ['#1f2b23', '#243128'], wall: ['#3f5540', '#2d3f2f', '#243326'] },
-  { name: 'Guglia Spezzata', zones: ['Scale Infrante', 'Galleria del Vuoto', 'Sommità'], mobs: ['raider', 'archer', 'cultist', 'brute', 'hound'],
-    floor: ['#222233', '#28283b'], wall: ['#55527a', '#3b395a', '#302e4a'] },
-];
+// One theme per boss: the floors leading to a boss share its look and monsters.
+// bg = backdrop, deco = floor pattern, air = drifting particles.
+const THEMES = {
+  forge:  { name: 'Fucina Sepolta', zones: ['Cunicoli del Carbone', 'Sala delle Incudini', 'Forgia di Gorran'], mobs: ['raider', 'raider', 'brute', 'archer'],
+    bg: ['#1c0f08', '#070403'], floor: ['#33291f', '#3a2e22'], wall: ['#7a5638', '#4f3826', '#3f2c1e'], deco: 'bricks', mark: '#1d160f', air: { color: '#ff9a3c', dy: -18, n: 26 } },
+  swamp:  { name: 'Palude Livida', zones: ['Rive Marce', 'Bosco Annegato', 'Nido dei Vermi'], mobs: ['skitter', 'skitter', 'hound', 'bloat'],
+    bg: ['#10210f', '#040804'], floor: ['#20301f', '#263823'], wall: ['#4c6b3c', '#31482a', '#27391f'], deco: 'puddles', mark: '#4c6e22', air: { color: '#bfe36a', dy: -7, n: 22 } },
+  void:   { name: 'Guglia del Vuoto', zones: ['Scale Infrante', 'Galleria del Vuoto', 'Trono di Vaelith'], mobs: ['cultist', 'cultist', 'brute', 'hound'],
+    bg: ['#1a0d33', '#05030c'], floor: ['#241f3d', '#2b2447'], wall: ['#6a55a8', '#463878', '#382c62'], deco: 'runes', mark: '#8f6cff', air: { color: '#cbb6ff', dy: 0, n: 40 } },
+  bones:  { name: 'Ossario del Re', zones: ['Fosse Comuni', 'Cripta Reale', 'Sala del Trono'], mobs: ['archer', 'archer', 'raider', 'skitter'],
+    bg: ['#1d1a12', '#080704'], floor: ['#4a4436', '#524b3c'], wall: ['#b3a98c', '#7d745c', '#665e4a'], deco: 'bones', mark: '#d8d0b4', air: { color: '#cfc6a8', dy: 5, n: 18 } },
+  ice:    { name: 'Abisso di Ghiaccio', zones: ['Grotte Gelate', 'Lago Immobile', 'Tela di Brina'], mobs: ['hound', 'hound', 'archer', 'skitter'],
+    bg: ['#123248', '#050d16'], floor: ['#4d7289', '#57809a'], wall: ['#c4ecff', '#79b4d6', '#5c94b8'], deco: 'cracks', mark: '#d9f4ff', air: { color: '#ffffff', dy: 26, n: 60 } },
+  blood:  { name: 'Macello', zones: ['Gabbie', 'Ganci', 'Banco di Karg'], mobs: ['brute', 'raider', 'hound', 'bloat'],
+    bg: ['#2a0808', '#0a0202'], floor: ['#3b2224', '#432628'], wall: ['#8c3a34', '#5e2522', '#4a1c1a'], deco: 'stains', mark: '#7d1410', air: { color: '#d0453a', dy: 40, n: 14 } },
+  lava:   { name: 'Cuore del Vulcano', zones: ['Colate', 'Camera Magmatica', 'Fornace di Ignar'], mobs: ['bloat', 'cultist', 'brute', 'raider'],
+    bg: ['#3a1202', '#100300'], floor: ['#241512', '#2b1915'], wall: ['#5a2a1c', '#3a1a12', '#2c130d'], deco: 'lava', mark: '#ff6a14', air: { color: '#ffb12a', dy: -34, n: 40 } },
+  storm:  { name: 'Vetta della Tempesta', zones: ['Passerelle', 'Antenne Spezzate', 'Occhio del Ciclone'], mobs: ['cultist', 'archer', 'hound', 'skitter'],
+    bg: ['#1b2440', '#06080f'], floor: ['#333c55', '#3b4561'], wall: ['#8793b5', '#59648a', '#465073'], deco: 'bolts', mark: '#ffe95c', air: { color: '#a9c4ff', dy: 260, n: 70, rain: true } },
+};
 
 // `shape` picks the silhouette drawn in render.js, `elem` the damage of projectiles and areas.
 const BOSSES = {
-  gorran: { name: 'Gorran, il Fabbro Sepolto', shape: 'hammer', elem: 'fire', hp: 620, dmg: 17, spd: 2.1, r: 1, h: 74, color: '#c2602e', moves: ['slam', 'charge', 'ring'] },
-  wormmother: { name: 'La Madre dei Vermi', shape: 'worm', elem: 'chaos', hp: 780, dmg: 16, spd: 1.6, r: 1.15, h: 68, color: '#8fae3c', moves: ['pools', 'spawn', 'spiral'] },
-  vaelith: { name: 'Vaelith, Araldo del Vuoto', shape: 'halo', elem: 'chaos', hp: 700, dmg: 18, spd: 2.5, r: .9, h: 80, color: '#9a5cff', moves: ['meteors', 'blink', 'spiral'] },
-  ossan: { name: 'Ossan, il Re d\'Ossa', shape: 'crown', elem: 'phys', hp: 660, dmg: 16, spd: 2, r: .95, h: 82, color: '#ded6bd', moves: ['cross', 'volley', 'spawn'] },
-  brina: { name: 'Brina, la Vedova di Ghiaccio', shape: 'spikes', elem: 'cold', hp: 600, dmg: 16, spd: 2.3, r: .85, h: 72, color: '#8fdcff', moves: ['nova', 'volley', 'cross'] },
-  karg: { name: 'Karg, il Macellaio', shape: 'horns', elem: 'phys', hp: 760, dmg: 19, spd: 2.7, r: 1.1, h: 70, color: '#b33a3a', moves: ['leap', 'charge', 'slam'] },
-  ignar: { name: 'Ignar, il Cuore Ardente', shape: 'flame', elem: 'fire', hp: 640, dmg: 17, spd: 1.9, r: 1, h: 66, color: '#ff8a2a', moves: ['nova', 'meteors', 'ring'] },
-  stormeye: { name: 'L\'Occhio della Tempesta', shape: 'eye', elem: 'light', hp: 580, dmg: 16, spd: 2.6, r: .9, h: 64, color: '#ffe95c', moves: ['spiral', 'blink', 'volley'] },
+  gorran: { name: 'Gorran, il Fabbro Sepolto', theme: 'forge', shape: 'hammer', elem: 'fire', hp: 620, dmg: 17, spd: 2.1, r: 1, h: 74, color: '#c2602e', moves: ['slam', 'charge', 'ring'] },
+  wormmother: { name: 'La Madre dei Vermi', theme: 'swamp', shape: 'worm', elem: 'chaos', hp: 780, dmg: 16, spd: 1.6, r: 1.15, h: 68, color: '#8fae3c', moves: ['pools', 'spawn', 'spiral'] },
+  vaelith: { name: 'Vaelith, Araldo del Vuoto', theme: 'void', shape: 'halo', elem: 'chaos', hp: 700, dmg: 18, spd: 2.5, r: .9, h: 80, color: '#9a5cff', moves: ['meteors', 'blink', 'spiral'] },
+  ossan: { name: 'Ossan, il Re d\'Ossa', theme: 'bones', shape: 'crown', elem: 'phys', hp: 660, dmg: 16, spd: 2, r: .95, h: 82, color: '#ded6bd', moves: ['cross', 'volley', 'spawn'] },
+  brina: { name: 'Brina, la Vedova di Ghiaccio', theme: 'ice', shape: 'spikes', elem: 'cold', hp: 600, dmg: 16, spd: 2.3, r: .85, h: 72, color: '#8fdcff', moves: ['nova', 'volley', 'cross'] },
+  karg: { name: 'Karg, il Macellaio', theme: 'blood', shape: 'horns', elem: 'phys', hp: 760, dmg: 19, spd: 2.7, r: 1.1, h: 70, color: '#b33a3a', moves: ['leap', 'charge', 'slam'] },
+  ignar: { name: 'Ignar, il Cuore Ardente', theme: 'lava', shape: 'flame', elem: 'fire', hp: 640, dmg: 17, spd: 1.9, r: 1, h: 66, color: '#ff8a2a', moves: ['nova', 'meteors', 'ring'] },
+  stormeye: { name: 'L\'Occhio della Tempesta', theme: 'storm', shape: 'eye', elem: 'light', hp: 580, dmg: 16, spd: 2.6, r: .9, h: 64, color: '#ffe95c', moves: ['spiral', 'blink', 'volley'] },
 };

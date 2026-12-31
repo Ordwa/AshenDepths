@@ -15,7 +15,7 @@ function startGame(cls, cont) {
   $('hud').classList.remove('hidden');
   $('log').innerHTML = '';
   buildHud();
-  if (cont) restartFloor();
+  if (cont) p.atCamp ? enterTown() : restartFloor();
   else {
     enterZone(makeZone(0));
     log(GBC ? 'Levetta per muoverti, A attacca, B schiva.' : 'WASD per muoverti, clic per attaccare, Spazio per schivare.', 'up');
@@ -26,6 +26,7 @@ function startGame(cls, cont) {
 
 function enterZone(z, at) {
   const p = G.p;
+  p.atCamp = !!z.town;
   G.zone = z;
   p.x = (at || z.start).x; p.y = (at || z.start).y;
   p.act = null; p.roll = null; p.inv_t = 1.2;
@@ -93,6 +94,8 @@ function die() {
   const p = G.p;
   G.mode = 'dead';
   p.life = 0; p.deaths++;
+  // extraction style: the run is over, nothing is lost, the next one starts from floor 1
+  p.zoneIdx = 0; p.boss = p.lastBoss = null; p.bossBag = []; p.atCamp = true;
   G.saved = null;
   if (openPanel) closePanel();
   sfx('die');

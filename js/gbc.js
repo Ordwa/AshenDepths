@@ -34,9 +34,10 @@ function updateGbc() {
   const p = G.p;
   CLASSES[p.cls].skills.forEach((s, i) => {
     const el = i ? gbcC[i] : gbcA, info = skillInfo(s);
-    el.classList.toggle('nomana', info.cost > p.mana);
+    const owned = hasSkill(s);
+    el.classList.toggle('nomana', owned && info.cost > p.mana);
     el.querySelector('.cd').style.height = (p.cds[s] > 0 && info.cd ? p.cds[s] / info.cd * 100 : 0) + '%';
-    if (i) el.querySelector('.ico').textContent = SKILLS[s].icon;
+    if (i) el.querySelector('.ico').textContent = owned ? SKILLS[s].icon : '';
   });
   gbcA.querySelector('.ico').textContent = contextAction() || '';
 }

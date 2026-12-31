@@ -31,15 +31,26 @@ function sfx(type) {
 }
 
 // ---------- Personaggio ----------
+// Hidden progression: everything is measured in item depth, there are no character levels.
+// Items and monsters grow along the same curve, so upgrading gear keeps pace with the dungeon.
+const power = depth => Math.pow(1.08, depth - 1);
+const gearDepth = p => Object.keys(SLOTS).reduce((a, s) => a + (p.equip[s] ? p.equip[s].ilvl : 1), 0) / Object.keys(SLOTS).length;
+// copies of a skill on equipped items: 0 = the skill is not available
+const skillCopies = (id, p = G.p) => Object.values(p.equip).filter(it => it && it.skill === id).length;
+// the first skill of a class comes with the weapon
+const hasSkill = (id, p = G.p) => id === CLASSES[p.cls].skills[0] || skillCopies(id, p) > 0;
+
 function newPlayer(cls) {
   const c = CLASSES[cls];
   const p = {
-    cls, gold: 0, zoneIdx: 0, deaths: 0, kills: 0, boss: null, bossBag: [],
+    cls, gold: 0, zoneIdx: 0, deaths: 0, kills: 0, boss: null, bossBag: [], atCamp: false,
     equip: {}, inv: [],
     flask: { life: 30, mana: 30 }, life: 1, mana: 1, es: 0,
     x: 0, y: 0, r: .35, face: 0, act: null, cds: {}, roll: null, rollCd: 0, buff: 0, regenFlask: { life: 0, mana: 0 }, hurtT: 0, stun: 0, chill: 0, inv_t: 0,
   };
   p.equip.weapon = makeItem({ slot: c.weapon, ilvl: 1, rarity: 'normal', baseIdx: 0 });
+  p.equip.gloves = makeItem({ slot: 'gloves', ilvl: 1, rarity: 'normal' });
+  p.equip.gloves.skill = c.skills[1];
   return p;
 }
 
@@ -53,11 +64,12 @@ function computeStats(p) {
   }
   const g = k => s[k] || 0;
   const o = { ...s };
+  const k = power(gearDepth(p));
   o.str = g('str'); o.dex = g('dex'); o.int = g('int');
-  o.maxLife = Math.max(20, Math.round((g('life') + o.str * 1.2) * (1 + g('lifePct') / 100)));
+  o.maxLife = Math.max(20, Math.round((g('life') + o.str * 1.2) * (1 + g('lifePct') / 100) * k));
   o.maxMana = Math.round((g('mana') + o.int) * (1 + g('manaPct') / 100));
   o.maxEs = Math.round(g('es') * (1 + (g('esPct') + o.int / 2) / 100));
-  o.armour = Math.round(g('armour') * (1 + (g('armourPct') + (p.buff > 0 ? 60 : 0)) / 100));
+  o.armour = Math.round(g('armour') * k * (1 + (g('armourPct') + (p.buff > 0 ? 60 : 0)) / 100));
   o.evasion = Math.round((g('evasion') + 3) * (1 + (g('evasionPct') + o.dex / 2) / 100));
   o.physPct = g('physPct') + Math.floor(o.str / 3);
   o.spellPct = g('spellPct') + Math.floor(o.int / 3);
@@ -90,12 +102,12 @@ function skillInfo(id, p = G.p) {
     d.fire = v('addFire') * sk.mult; d.cold = v('addCold') * sk.mult; d.light = v('addLight') * sk.mult;
     if (sk.elem) { d[sk.elem] += d.phys; d.phys = 0; }
   } else {
-    d[sk.elem] = 9 * (1 + ((w ? w.ilvl : 1) - 1) * .22) * sk.mult;
+    d[sk.elem] = 9 * power(w ? w.ilvl : 1) * sk.mult;
     d.fire += v('addFire') * sk.mult; d.cold += v('addCold') * sk.mult; d.light += v('addLight') * sk.mult;
   }
   let inc = v('dmgPct') + (sk.kind === 'spell' ? v('spellPct') : 0);
   if (sk.tags.includes('proj')) inc += v('projPct');
-  const more = p.buff > 0 ? 1.35 : 1;
+  const more = (p.buff > 0 ? 1.35 : 1) * (1 + .25 * Math.max(0, skillCopies(id, p) - 1));
   for (const k in d) d[k] *= Math.max(.1, 1 + (inc + v(k + 'Pct')) / 100) * more;
   const spd = sk.kind === 'attack' ? (w ? w.aps : 1.2) / 1.2 * (1 + v('atkSpeed') / 100) : 1 + v('castSpeed') / 100;
   return {
@@ -121,7 +133,7 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['cls', 'gold', 'zoneIdx', 'deaths', 'kills', 'boss', 'bossBag', 'equip', 'inv', 'flask'];
+const SAVE_FIELDS = ['cls', 'gold', 'zoneIdx', 'deaths', 'kills', 'boss', 'bossBag', 'atCamp', 'equip', 'inv', 'flask'];
 function save() {
   if (!G.p) return;
   const d = {};

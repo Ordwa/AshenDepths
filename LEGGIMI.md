@@ -22,9 +22,11 @@ Per usarlo sull'iPhone i file vanno messi online. Per provarlo su PC: `index.htm
 | M, Esc | audio, pausa |
 
 ## Cosa c'è
-- 3 classi: Guerriero, Mago, Arciere, con 5 abilità ciascuna
+- 3 classi: Guerriero, Mago, Arciere. L'attacco base viene dall'arma; le altre 4 abilità si ottengono equipaggiando oggetti che le contengono (due copie: +25% danno)
+- Niente livelli: si diventa più forti solo con oggetti trovati sempre più in profondità
 - Oggetti normali / magici / rari / unici
-- Un dungeon procedurale senza fine, con un boss ogni 3 piani (8 boss, in ordine casuale)
+- Un dungeon procedurale senza fine, con un boss ogni 3 piani (8 boss, in ordine casuale); i 3 piani prendono il tema del loro boss
+- Stile extraction: se muori torni all'accampamento senza perdere nulla, e la discesa riparte dal piano 1
 - Sconfitto il boss si aprono due portali: piano successivo e accampamento (dove c'è la mercante). Negli altri piani il portale per l'accampamento compare a caso
 - Salvataggio automatico nel browser
 

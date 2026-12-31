@@ -35,6 +35,47 @@ function groundEllipse(x, y, r) {
   ctx.ellipse(sx, sy, r * TW / Math.SQRT2, r * TH / Math.SQRT2, 0, 0, Math.PI * 2);
 }
 
+function drawBackdrop(theme) {
+  const g = ctx.createLinearGradient(0, 0, 0, VH);
+  g.addColorStop(0, theme.bg[0]); g.addColorStop(1, theme.bg[1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+}
+
+// Floor details. The pattern depends only on the tile, so it stays put while moving.
+const noise = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+function drawDeco(theme, tx, ty, sx, sy) {
+  const n = noise(tx, ty), m = noise(ty + 7, tx + 3);
+  const x = sx + (m - .5) * 22, y = sy + (noise(tx + 5, ty) - .5) * 8;
+  ctx.strokeStyle = ctx.fillStyle = theme.mark; ctx.lineWidth = 1.5;
+  const line = (...pts) => { ctx.beginPath(); pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke(); };
+  const oval = (rx, ry, alpha) => { ctx.globalAlpha = alpha; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); };
+  switch (theme.deco) {
+    case 'bricks': line([sx - TW / 4, sy - TH / 4], [sx + TW / 4, sy + TH / 4]); if (n < .5) line([sx, sy], [sx + TW / 4, sy - TH / 4]); break;
+    case 'puddles': if (n < .16) oval(10 + m * 10, 5 + m * 4, .55); break;
+    case 'runes': if (n < .07) { ctx.globalAlpha = .45 + .35 * Math.sin(G.t * 2 + n * 90); line([x - 7, y], [x, y - 4], [x + 7, y], [x, y + 4], [x - 7, y]); line([x, y - 4], [x, y + 4]); } break;
+    case 'bones': if (n < .14) { line([x - 7, y - 2], [x + 7, y + 2]); for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(x + s * 7, y + s * 2, 2, 0, 7); ctx.fill(); } } break;
+    case 'cracks': if (n < .22) { ctx.globalAlpha = .7; line([x - 10, y - 2], [x - 2, y + 1], [x + 2, y - 3], [x + 11, y]); line([x + 2, y - 3], [x + 4, y - 7]); } break;
+    case 'stains': if (n < .15) { oval(7 + m * 9, 3 + m * 4, .8); ctx.beginPath(); ctx.arc(x + 14, y + 3, 2, 0, 7); ctx.fill(); } break;
+    case 'lava': if (n < .12) { ctx.globalAlpha = .65 + .35 * Math.sin(G.t * 3 + n * 70); ctx.lineWidth = 3; line([x - 14, y], [x - 4, y - 4], [x + 3, y + 3], [x + 13, y - 1]); } break;
+    case 'bolts': if (n < .06) { ctx.globalAlpha = .7; line([x - 8, y - 4], [x + 1, y - 1], [x - 2, y + 1], [x + 8, y + 4]); } break;
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Embers, snow, rain...: positions are derived from time, nothing to store.
+function drawAir(air) {
+  ctx.fillStyle = ctx.strokeStyle = air.color; ctx.lineWidth = 1;
+  ctx.globalAlpha = .6;
+  for (let i = 0; i < air.n; i++) {
+    const x = (noise(i, 1) * VW + Math.sin(G.t + i) * 10 + (air.rain ? -G.t * 60 : 0)) % VW;
+    const y = (noise(i, 2) * VH + G.t * air.dy * (.6 + noise(i, 3))) % VH;
+    const px = x < 0 ? x + VW : x, py = y < 0 ? y + VH : y;
+    if (air.rain) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 3, py + 12); ctx.stroke(); }
+    else ctx.fillRect(px, py, 2 + noise(i, 4) * 2, 2 + noise(i, 4) * 2);
+  }
+  ctx.globalAlpha = 1;
+}
+
 function drawWall(tx, ty, z) {
   const [sx, sy] = scr(tx + .5, ty + .5);
   const H = 30, c = z.theme.wall;
@@ -197,9 +238,9 @@ function drawPortal(o) {
 
 function render() {
   ctx.setTransform(DPR * ZOOM, 0, 0, DPR * ZOOM, 0, 0);
-  ctx.fillStyle = '#07070a'; ctx.fillRect(0, 0, VW, VH);
   const z = G.zone, p = G.p;
-  if (!z || !p) return;
+  if (!z || !p) { ctx.fillStyle = '#07070a'; ctx.fillRect(0, 0, VW, VH); return; }
+  drawBackdrop(z.theme);
   ctx.textAlign = 'center';
   camX = VW / 2 - isoX(p.x, p.y); camY = VH / 2 - 30 - isoY(p.x, p.y);
   if (G.shake > .2) { camX += rand(-G.shake, G.shake); camY += rand(-G.shake, G.shake); }
@@ -215,6 +256,7 @@ function render() {
     if (z.map[i] === 1) {
       ctx.fillStyle = z.theme.floor[((tx * 7 + ty * 13) % 5) < 2 ? 1 : 0];
       diamond(sx, sy, TW + 1, TH + 1); ctx.fill();
+      drawDeco(z.theme, tx, ty, sx, sy);
     } else {
       // disegna solo i muri che confinano con un pavimento
       let near = false;
@@ -285,6 +327,8 @@ function render() {
       ctx.lineTo(bx, by - 20); ctx.stroke();
     }
   }
+
+  drawAir(z.theme.air);
 
   // alone di luce
   const g = ctx.createRadialGradient(VW / 2, VH / 2, VH * .22, VW / 2, VH / 2, Math.max(VW, VH) * .65);

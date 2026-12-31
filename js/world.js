@@ -49,9 +49,10 @@ function flowDir(e) {
 // Endless dungeon: floor = idx + 1, a boss every BOSS_EVERY floors.
 const BOSS_EVERY = 3, CAMP_CHANCE = .3;
 
+// Floors come in groups of BOSS_EVERY: the group's boss is drawn on its first floor and sets the theme.
 function zoneMeta(idx) {
-  const floor = idx + 1, theme = pick(THEMES);
-  return { theme, name: `${pick(theme.zones)} · Piano ${floor}`, sub: theme.name, level: floor, boss: floor % BOSS_EVERY === 0 };
+  const floor = idx + 1, theme = THEMES[BOSSES[nextBoss(G.p)].theme];
+  return { theme, name: `${theme.zones[idx % BOSS_EVERY]} · Piano ${floor}`, sub: theme.name, level: floor, boss: floor % BOSS_EVERY === 0 };
 }
 
 // Shuffled bag: no boss comes back until all of them have been met.
@@ -75,10 +76,10 @@ function makeTown() {
   const z = emptyZone(26);
   carve(z.map, 26, 5, 5, 16, 16);
   z.town = true; z.name = 'L\'Ultimo Fuoco'; z.sub = 'Accampamento sicuro';
-  z.theme = THEMES[0]; z.level = 1;
+  z.theme = THEMES.forge; z.level = 1;
   z.start = { x: 13, y: 15 };
   z.npcs.push({ x: 9.5, y: 10.5, name: 'Mirel, la mercante', type: 'vendor', color: '#e0b866' });
-  z.portal = { x: 16.5, y: 9.5, to: 'zone', label: 'Torna nel dungeon' };
+  z.portal = { x: 16.5, y: 9.5, to: 'zone', label: G.saved ? 'Torna nel dungeon' : 'Entra nel dungeon' };
   return z;
 }
 
@@ -126,14 +127,15 @@ function makeZone(idx) {
 
   rooms.forEach((r, n) => {
     if (n === 0 || (meta.boss && n === rooms.length - 1)) return;
-    const packs = r.w * r.h > 100 ? 2 : 1;
+    // more monsters the deeper you go
+    const packs = (r.w * r.h > 100 ? 2 : 1) + (z.level >= 6 ? 1 : 0) + (z.level >= 14 ? 1 : 0);
     for (let k = 0; k < packs; k++) spawnPack(z, r);
   });
   // forziere in una stanza a caso
   const cr = rooms[randi(1, rooms.length - 2)];
   z.npcs.push({ x: cr.x + 1.5, y: cr.y + 1.5, name: 'Forziere', type: 'chest', color: '#b8893a' });
 
-  if (meta.boss) z.boss = spawnMob(z, 'boss', end.cx + .5, end.cy + .5, 'boss', BOSSES[nextBoss(G.p)]);
+  if (meta.boss) z.boss = spawnMob(z, 'boss', end.cx + .5, end.cy + .5, 'boss', BOSSES[G.p.boss]);
   else {
     z.portal = { x: z.exit.x, y: z.exit.y, to: 'next', label: 'Prosegui' };
     // sometimes a way back to camp shows up in one of the middle rooms
@@ -170,9 +172,9 @@ function spawnMob(z, type, x, y, rank, bossDef, mods = []) {
   // makeZone chiama spawnMob prima che G.zone sia aggiornata: si lavora su z
   const d = bossDef || MONSTERS[type];
   const L = z.level;
-  // gentler than before: the player now grows only through items
-  const hpK = 1 + (L - 1) * .17 + (L - 1) * (L - 1) * .004;
-  const dmgK = 1 + (L - 1) * .08;
+  // same curve as the items, plus a small edge so that old gear falls behind
+  const hpK = power(L) * (1 + (L - 1) * .02);
+  const dmgK = power(L) * (1 + (L - 1) * .015);
   const m = {
     type, def: d, rank, mods, x, y, r: d.r * (rank === 'rare' ? 1.3 : 1), h: d.h * (rank === 'rare' ? 1.3 : 1), color: d.color,
     maxHp: d.hp * hpK * (rank === 'rare' ? 4.5 : rank === 'magic' ? 2 : 1),
