@@ -154,12 +154,15 @@ function die() {
   showDeath();
 }
 
-// World step for a direction pushed on the stick. Speed is the same on the ground in every
-// direction: since the floor is seen at an angle, up and down cover half as many pixels as
-// left and right, and a diagonal push runs along the lines of the floor.
+// World step for a direction pushed on the stick. You go exactly where you push on screen.
+// Speed is a middle way: equal pixels in every direction makes up and down look rushed (the floor
+// is seen at an angle), equal ground makes them crawl. Up and down run at 3/4 of left and right.
+const SIDE_PACE = .88, DEPTH_PACE = .75;
 function screenToStep(sx, sy) {
-  const l = Math.hypot(sx, sy) * Math.SQRT2;
-  return [(sx + sy) / l, (sy - sx) / l];
+  const l = Math.hypot(sx, sy), c = sx / l, n = sy / l;
+  const pace = SIDE_PACE / Math.hypot(c, n / DEPTH_PACE); // an ellipse on screen
+  const across = c * pace * Math.SQRT2, depth = n * pace * Math.SQRT2;
+  return [across / 2 + depth, depth - across / 2];
 }
 // What Y does when pressed: items are used once, abilities are held like attacks.
 function pressSlot() {

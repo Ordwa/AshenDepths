@@ -7,15 +7,21 @@ const cv = $('game');
 let ctx = cv.getContext('2d');
 const ov = $('overlay'), octx = ov.getContext('2d');
 let VW = 0, VH = 0, DPR = 1, camX = 0, camY = 0;
-const ZOOM = .75; // screen pixels per game unit: one art pixel is two screen pixels
+// One art pixel is about two screen points: S device pixels, a whole number so pixels stay even.
+// The canvas has the full device resolution, so things can move by steps finer than an art pixel.
+let ZOOM = .75, S = 2;
+const step = () => U / S; // one device pixel, in game units
+const snap = v => Math.round(v / step()) * step();
 let labels = [];
 
 function resize() {
   DPR = window.devicePixelRatio || 1;
   const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
-  cv.width = Math.ceil(w / (ZOOM * U)); cv.height = Math.ceil(h / (ZOOM * U));
-  VW = cv.width * U; VH = cv.height * U;
-  ov.width = Math.round(w * DPR); ov.height = Math.round(h * DPR);
+  S = Math.max(1, Math.round(2 * DPR));
+  ZOOM = S / (U * DPR);
+  cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
+  VW = cv.width * U / S; VH = cv.height * U / S;
+  ov.width = cv.width; ov.height = cv.height;
 }
 // writes on the sharp layer, in game units
 function say(text, x, y, color, font = '12px Georgia') {
@@ -49,11 +55,11 @@ function groundEllipse(x, y, r) {
 
 function drawBackdrop(theme) {
   const mix = k => '#' + [1, 3, 5].map(i => Math.round(parseInt(theme.bg[0].slice(i, i + 2), 16) * (1 - k) + parseInt(theme.bg[1].slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
-  for (let i = 0; i < 6; i++) { ctx.fillStyle = mix(i / 5); ctx.fillRect(0, Math.floor(i * cv.height / 6) * U, VW, Math.ceil(cv.height / 6 + 1) * U); }
+  for (let i = 0; i < 6; i++) { ctx.fillStyle = mix(i / 5); ctx.fillRect(0, i * VH / 6, VW, VH / 6 + U); }
   if (!theme.night) return;
   for (let i = 0; i < 70; i++) {
     ctx.fillStyle = `rgba(235,240,255,${.35 + .35 * Math.sin(G.t * 1.5 + i * 7)})`;
-    ctx.fillRect(Math.floor(noise(i, 9) * cv.width) * U, Math.floor(noise(i, 11) * cv.height) * U, U, U);
+    ctx.fillRect(Math.floor(noise(i, 9) * VW / U) * U, Math.floor(noise(i, 11) * VH / U) * U, U, U);
   }
 }
 
@@ -263,7 +269,7 @@ function drawPrompt() {
 }
 
 function render() {
-  ctx.setTransform(1 / U, 0, 0, 1 / U, 0, 0);
+  ctx.setTransform(S / U, 0, 0, S / U, 0, 0);
   ctx.imageSmoothingEnabled = false;
   octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, ov.width, ov.height);
   octx.setTransform(DPR * ZOOM, 0, 0, DPR * ZOOM, 0, 0);
@@ -272,7 +278,7 @@ function render() {
   drawBackdrop(z.theme);
   camX = VW / 2 - isoX(p.x, p.y); camY = VH / 2 - 30 - isoY(p.x, p.y);
   if (OPTIONS.shake && G.shake > .2) { camX += rand(-G.shake, G.shake); camY += rand(-G.shake, G.shake); }
-  camX = Math.round(camX / U) * U; camY = Math.round(camY / U) * U; // whole art pixels, no shimmer
+  camX = snap(camX); camY = snap(camY); // whole device pixels: smooth, and no seams between tiles
 
   const R = Math.ceil(VW / TW + VH / TH) / 2 + 3;
   const x0 = Math.max(0, Math.floor(p.x - R)), x1 = Math.min(z.w - 1, Math.ceil(p.x + R));
@@ -426,7 +432,7 @@ function drawDescent() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#05040a';
   ctx.beginPath(); ctx.rect(0, 0, cv.width, cv.height);
-  if (k > 0) ctx.arc(sx / U, sy / U - 8, k * Math.hypot(cv.width, cv.height), 0, 7);
+  if (k > 0) ctx.arc(sx * S / U, sy * S / U - 8 * S, k * Math.hypot(cv.width, cv.height), 0, 7);
   ctx.fill('evenodd');
   octx.setTransform(1, 0, 0, 1, 0, 0);
   if (k < .85) octx.clearRect(0, 0, ov.width, ov.height);

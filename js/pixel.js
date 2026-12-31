@@ -93,7 +93,7 @@ function rotated(img, angle, px, py) {
 // Draws a sprite with its bottom centre on (sx, sy), given in game units on the current context.
 function blit(img, sx, sy, o = {}) {
   const w = img.width * U, h = img.height * U;
-  const x = Math.round((sx - w / 2) / U) * U, y = Math.round((sy - h) / U + (o.lift || 0)) * U;
+  const x = snap(sx - w / 2), y = snap(sy - h + (o.lift || 0) * U);
   ctx.imageSmoothingEnabled = false;
   if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
   if (o.flip) { ctx.save(); ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, w, h); ctx.restore(); }
