@@ -76,6 +76,7 @@ function takeWeapon(slot) {
 }
 function usePortal(o) {
   const p = G.p, z = G.zone;
+  if (isGuest() && (o.to === 'entrance' || o.to === 'return')) return log('Il dungeon insieme arriva col prossimo passo.');
   if (o.to === 'entrance' && !p.equip.weapon) return log('Prima scegli un\'arma.');
   sfx('portal');
   if (o.to === 'town') {
@@ -98,9 +99,11 @@ function interact() {
   if (npc) {
     if (npc.type === 'weapon') return takeWeapon(npc.wpn);
     if (npc.type === 'vendor') return togglePanel('vendor');
-    if (npc.type === 'stash') return togglePanel('stash');
+    // shared storage comes with the next step
+    if (npc.type === 'stash') return isGuest() ? log('Il deposito condiviso arriva col prossimo passo.') : togglePanel('stash');
     if (npc.type === 'fire') { p.sitting = true; sfx('ok'); return log('Ti siedi al falò.', 'up'); }
     if (npc.type === 'statue') return pray(npc);
+    if (npc.type === 'travel') { showTravel(); return sfx('ok'); }
     npc.open = true;
     p.world.chests[z.idx] = true;
     dropLoot(npc.x, npc.y, z.level, 'chest');

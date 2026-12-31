@@ -173,8 +173,8 @@ function drawGust(p, sx, sy, color) {
   ctx.lineCap = 'butt';
 }
 
-function drawPlayer() {
-  const p = G.p, c = CLASSES[p.cls];
+function drawPlayer(p = G.p) {
+  const c = CLASSES[p.cls];
   const [sx, sy] = scr(p.x, p.y);
   shadow(p.x, p.y, .4);
   if (p.buff > 0) { ctx.strokeStyle = '#ff7a3a'; ctx.lineWidth = 2; groundEllipse(p.x, p.y, .65); ctx.stroke(); }
@@ -327,7 +327,7 @@ function drawSanctuary(n, sx, sy) {
 
 function drawNpc(n) {
   const [sx, sy] = scr(n.x, n.y);
-  if (n.type === 'fire') return;
+  if (n.type === 'fire' || n.type === 'travel') return;
   if (n.type === 'stash') { ctx.fillStyle = '#e8dcb8'; ctx.font = '12px Georgia'; const [hx, hy] = scr(12.6, 20); ctx.fillText(n.name, hx, hy - 74); return; }
   if (n.type === 'statue') { drawSanctuary(n, sx, sy); ctx.fillStyle = '#ffe9a0'; ctx.font = '12px Georgia'; ctx.fillText(n.used ? 'Santuario spento' : n.name, sx, sy - 66); return; }
   shadow(n.x, n.y, .45);
@@ -464,7 +464,18 @@ function render() {
   if (z.campPortal) solids.push({ d: z.campPortal.x + z.campPortal.y, f: () => drawPortal(z.campPortal) });
   z.npcs.forEach(n => solids.push({ d: n.x + n.y, f: () => drawNpc(n) }));
   z.mobs.forEach(m => solids.push({ d: m.x + m.y, f: () => drawMob(m) }));
-  if (G.mode !== 'dead') solids.push({ d: p.x + p.y, f: drawPlayer });
+  if (G.mode !== 'dead') solids.push({ d: p.x + p.y, f: () => drawPlayer() });
+  // the other player, when both are in camp
+  const other = z.town && NET.other && NET.other.inTown ? NET.other : null;
+  if (other) {
+    other.x += (other.tx - other.x) * .3; other.y += (other.ty - other.y) * .3;
+    solids.push({ d: other.x + other.y, f: () => {
+      if (other.sitting) { const [ox, oy] = scr(other.x, other.y); ctx.save(); ctx.translate(0, 6); ctx.translate(ox, oy); ctx.scale(1, .78); ctx.translate(-ox, -oy); drawPlayer(other); ctx.restore(); }
+      else drawPlayer(other);
+      const [ox, oy] = scr(other.x, other.y);
+      ctx.fillStyle = '#9fe8ff'; ctx.font = '12px Georgia'; ctx.fillText(NET.role === 'host' ? 'Ospite' : 'Fratello', ox, oy - 50);
+    } });
+  }
   solids.sort((a, b) => a.d - b.d).forEach(s => s.f());
 
   for (const s of z.shots) {
@@ -567,5 +578,6 @@ function drawMinimap(canvas = mm, big = false) {
   else if (z.exit) dot(z.exit, '#ff7a3a', 5);
   if (z.campPortal && seen(z.campPortal)) dot(z.campPortal, '#ffb15c', 6);
   z.npcs.forEach(n => { if (!n.open && !n.used && n.type !== 'fire' && seen(n)) dot(n, n.type === 'statue' ? '#ffe9a0' : '#e0b866', n.type === 'statue' ? 5.5 : 4); });
+  if (z.town && NET.other && NET.other.inTown) dot(NET.other, '#9fe8ff', 4.5);
   dot(p, '#fff', 4.5);
 }

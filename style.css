@@ -120,3 +120,4 @@ h1, h2, h3 { font-family: Georgia, serif; color: #e0b866; font-weight: normal; l
 #panel.shopview h3 { font-size: 13px; margin: 10px 0 4px; color: #4a2e17; }
 #panel.shopview .r-magic { color: #2f3fa8; } #panel.shopview .r-rare { color: #7a5c00; } #panel.shopview .r-unique { color: #a34a10; } #panel.shopview .r-normal { color: #3a2410; }
 #panel.shopview .sheet .tip .mod { color: #2f3fa8; } #panel.shopview .sheet .tip .imp { color: #5a4020; } #panel.shopview .sheet .tip .flavor { color: #8a4a10; } #panel.shopview .sheet .tip hr { border-color: #b79c66; }
+.roomcode { font: bold 26px/1.2 monospace; letter-spacing: 3px; color: #9fe8ff; text-align: center; user-select: text; }

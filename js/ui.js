@@ -365,6 +365,7 @@ function screen(html) {
 }
 
 function showTitle() {
+  if (NET.peer) netStop();
   G.mode = 'menu';
   $('hud').classList.add('hidden');
   const s = loadSave();

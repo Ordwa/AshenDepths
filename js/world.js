@@ -142,6 +142,7 @@ function makeTown() {
   z.npcs.push({ x: 11, y: 17, name: 'Mirel - Merchant', type: 'vendor' });
   z.npcs.push({ x: 12.8, y: 19, name: 'Deposito', type: 'stash' });
   z.npcs.push({ x: 12.5, y: 13.5, name: '', type: 'fire' });
+  z.npcs.push({ x: 18.3, y: 15, name: '', type: 'travel' });
   // the three starting weapons: taking one decides how you fight
   [['sword', 'Spada', 9.2, 14.2], ['staff', 'Bastone', 10.4, 12], ['bow', 'Arco', 11.8, 9.8]].forEach(([wpn, name, x, y]) => z.npcs.push({ x, y, name, wpn, type: 'weapon', color: '#8a7a5c' }));
   // the dungeon gate stands on the upper right side of the clearing
