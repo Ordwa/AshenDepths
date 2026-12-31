@@ -107,6 +107,9 @@ function isUpgrade(it) {
 }
 const upgradeMark = it => isUpgrade(it) ? '<i class="better"></i>' : '';
 
+// the figure behind the worn equipment (150 x 312, the same box as the slots in the stylesheet)
+const DOLL = `<svg viewBox="0 0 150 312"><circle cx="75" cy="64" r="24"/><path d="M45 98Q75 86 105 98L118 186 104 190 96 136 96 194 102 304 82 304 75 222 68 304 48 304 54 194 54 136 46 190 32 186Z"/></svg>`;
+
 function renderInventory() {
   const p = G.p;
   const cell = (it, attrs, label = '') => it
@@ -118,7 +121,7 @@ function renderInventory() {
   let grid = supplies.map(([k, s]) => `<div class="cell supply" data-sup="${k}">${s.icon}${s.unique ? '' : `<b>${p.supplies[k]}</b>`}${sameAction(p.map.y, { supply: k }) ? '<i class="ymark">Y</i>' : ''}</div>`).join('');
   for (let i = 0; i < Math.max(p.inv.length, bagSize(p) - supplies.length); i++) grid += cell(p.inv[i], `data-i="${i}"`);
   panelShell(`Inventario <span class="money">${p.gold} ${COIN}</span>`, `<div class="cols">
-    <div><div class="equip">${equip}</div></div>
+    <div><div class="equip doll">${DOLL}${equip}</div></div>
     <div><div class="hint">Borsa ${bagUsed(p)}/${bagSize(p)} · X: usa o equipaggia · A: dettagli</div><div class="grid">${grid}</div></div>
   </div>`);
 
