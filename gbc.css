@@ -44,7 +44,7 @@ body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; top: calc(
 .btn.a .ico { position: absolute; bottom: 4%; font-size: calc(var(--u) * 5); }
 .btn.c { --s: 15.5; background: #17151d; box-shadow: 0 4px 0 #08070c; color: #9d97b3; font-size: calc(var(--u) * 5); }
 .btn.c .ico { position: absolute; right: 8%; bottom: 8%; font-size: calc(var(--u) * 4.2); }
-.btn.c.up { --x: 77; --y: 54; } .btn.c.left { --x: 64; --y: 67; } .btn.c.right { --x: 90; --y: 67; } .btn.c.down { --x: 77; --y: 80; }
+.btn.c-up { --x: 77; --y: 54; } .btn.c-left { --x: 64; --y: 67; } .btn.c-right { --x: 90; --y: 67; } .btn.c-down { --x: 77; --y: 80; }
 .btn .cd { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0,0,0,.65); pointer-events: none; }
 .btn.c .cd { background: rgba(120,110,160,.5); }
 .btn.nomana { filter: saturate(.2) brightness(.7); }

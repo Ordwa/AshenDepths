@@ -74,6 +74,7 @@ function navSync() {
   const items = navItems(layer);
   const same = navLayer && navLayer.key === layer.key;
   navLayer = layer;
+  if (layer.key === 'p:tree') return setFocus(null); // nell'albero la croce si muove tra i nodi
   if (same && items.includes(navEl)) return;
   if (layer.key === 'sheet' && !same) delete navMemory.sheet;
   let i = navMemory[layer.key];
@@ -197,7 +198,7 @@ function setupGbc() {
     <div class="btn z">Z</div>
     <div class="btn b">B</div>
     <div class="btn a">A<span class="ico"></span><div class="cd"></div></div>
-    ${C_BUTTONS.map(([d, arrow], k) => `<div class="btn c ${d}" data-slot="${k + 1}">${arrow}<span class="ico"></span><div class="cd"></div></div>`).join('')}
+    ${C_BUTTONS.map(([d, arrow], k) => `<div class="btn c c-${d}" data-slot="${k + 1}">${arrow}<span class="ico"></span><div class="cd"></div></div>`).join('')}
   </div>`;
   document.body.appendChild(con);
 
