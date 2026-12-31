@@ -547,6 +547,31 @@ function drawLabels() {
 }
 
 const mm = $('minimap');
+// ---------- Map icons, drawn by hand in a -10..10 box ----------
+function mapIcon(g, kind, color) {
+  const poly = (fill, pts) => { g.fillStyle = fill; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.stroke(); };
+  const disc = (fill, x, y, rx, ry = rx) => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); g.stroke(); };
+  const box = (fill, x, y, w, h) => { g.fillStyle = fill; g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h); };
+  const dark = '#15110b';
+  g.strokeStyle = dark; g.lineWidth = 1.6; g.lineJoin = 'round';
+  switch (kind) {
+    case 'hero': poly(color, [[10, 0], [-7, -8], [-3, 0], [-7, 8]]); break; // arrow: where you face
+    case 'boss': disc('#ff4a3a', 0, -1, 9, 8); box('#ff4a3a', -5, 5, 10, 5); disc(dark, -3.5, -1, 2.3); disc(dark, 3.5, -1, 2.3); break; // red skull
+    case 'foe': poly(color, [[0, 6], [-6, -5], [6, -5]]); break;
+    case 'door': // dungeon gate / way down: an arch
+      g.fillStyle = color; g.beginPath(); g.moveTo(-8, 9); g.lineTo(-8, -2); g.arc(0, -2, 8, Math.PI, 0); g.lineTo(8, 9); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = dark; g.beginPath(); g.moveTo(-3.5, 9); g.lineTo(-3.5, 0); g.arc(0, 0, 3.5, Math.PI, 0); g.lineTo(3.5, 9); g.closePath(); g.fill(); break;
+    case 'camp': poly('#ffb15c', [[0, -9], [10, 8], [-10, 8]]); poly(dark, [[0, 0], [3.5, 8], [-3.5, 8]]); break; // tent
+    case 'shop': disc('#f2c230', 0, 0, 9); g.fillStyle = '#8a5e08'; g.fillRect(-1.8, -5, 3.6, 10); break; // coin
+    case 'stash': case 'chest': box('#a26b36', -9, -3, 18, 11); box('#c4853f', -9, -8, 18, 5); box('#ffd76a', -2, -4, 4, 6); break;
+    case 'fire': poly('#ff7a1a', [[0, -10], [7, 1], [5, 8], [-5, 8], [-7, 1]]); poly('#ffe27a', [[0, -2], [3, 4], [0, 8], [-3, 4]]); break;
+    case 'weapon': poly('#dfe6ee', [[9, -9], [9, -4], [-2, 7], [-5, 4], [4, -7]]); box('#c9a45c', -8, 4, 7, 4); break; // sword
+    case 'travel': poly('#a98bff', [[0, -10], [7, 0], [0, 10], [-7, 0]]); break; // crystal
+    case 'statue': box('#e8e2d0', -3, -9, 6, 18); box('#e8e2d0', -8, -5, 16, 5); break; // shrine
+    case 'loot': poly(color, [[0, -8], [8, -2], [0, 9], [-8, -2]]); break; // gem
+  }
+}
+
 function drawMinimap(canvas = mm, big = false) {
   if (!canvas) return;
   const z = G.zone, p = G.p, W = canvas.width, H = canvas.height, unit = W / 220;
@@ -569,14 +594,24 @@ function drawMinimap(canvas = mm, big = false) {
     if (a > -k && a < W + k && b > -k && b < H + k) rhomb(a, b);
   }
   mctx.fillStyle = 'rgba(205,190,150,.6)'; mctx.fill();
-  const dot = (o, color, size) => { const [a, b] = pt(o.x, o.y); mctx.fillStyle = color; mctx.beginPath(); mctx.ellipse(a, b, size * unit, size * unit * .7, 0, 0, 7); mctx.fill(); };
   const seen = o => z.seen[Math.floor(o.y) * z.w + Math.floor(o.x)];
-  z.mobs.forEach(m => { if (seen(m)) dot(m, m.rank === 'rare' ? '#f0de63' : '#ff5b4a', m.rank === 'boss' ? 7 : 3); });
-  z.drops.forEach(d => { if (d.type === 'item' && (d.item.rarity === 'unique' || d.item.rarity === 'rare')) dot(d, RARITY_COLOR[d.item.rarity], 3.5); });
-  if (z.portal) dot(z.portal, '#6fd0ff', 6);
-  else if (z.exit) dot(z.exit, '#ff7a3a', 5);
-  if (z.campPortal && seen(z.campPortal)) dot(z.campPortal, '#ffb15c', 6);
-  z.npcs.forEach(n => { if (!n.open && !n.used && n.type !== 'fire' && seen(n)) dot(n, n.type === 'statue' ? '#ffe9a0' : '#e0b866', n.type === 'statue' ? 5.5 : 4); });
-  if (otherIn(z)) dot(NET.other, '#9fe8ff', 4.5);
-  dot(p, '#fff', 4.5);
+  const size = big ? W / 360 : 1; // icon scale
+  const mark = (o, kind, color, scale = 1, angle = 0) => {
+    const [a, b] = pt(o.x, o.y);
+    mctx.save(); mctx.translate(a, b); mctx.rotate(angle); mctx.scale(size * scale, size * scale);
+    mapIcon(mctx, kind, color);
+    mctx.restore();
+  };
+  // facing as seen on the map
+  const heading = f => Math.atan2((Math.cos(f) + Math.sin(f)) / 2, Math.cos(f) - Math.sin(f));
+  z.drops.forEach(d => { if (d.type === 'item' && (d.item.rarity === 'unique' || d.item.rarity === 'rare')) mark(d, 'loot', RARITY_COLOR[d.item.rarity], .7); });
+  z.mobs.forEach(m => { if (seen(m) && m.rank !== 'boss') mark(m, 'foe', m.rank === 'rare' ? '#f0de63' : '#ff5b4a', m.rank === 'rare' ? .8 : .55); });
+  if (z.portal) mark(z.portal, 'door', '#6fd0ff');
+  else if (z.exit) mark(z.exit, 'door', '#ff7a3a');
+  if (z.campPortal && seen(z.campPortal)) mark(z.campPortal, 'camp');
+  const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', weapon: 'weapon', travel: 'travel', statue: 'statue' };
+  z.npcs.forEach(n => { if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type], null, n.type === 'weapon' ? .8 : .9); });
+  z.mobs.forEach(m => { if (seen(m) && m.rank === 'boss') mark(m, 'boss', null, 1.25); });
+  if (otherIn(z)) mark(NET.other, 'hero', '#9fe8ff', .9, heading(NET.other.face));
+  mark(p, 'hero', '#fff', .9, heading(p.face));
 }
