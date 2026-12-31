@@ -190,15 +190,28 @@ function drawDecor(d) {
   const [sx, sy] = scr(d.x, d.y);
   if (d.type === 'tree') blitScenery(prop('tree', Math.floor(noise(d.x, d.y) * 3)), sx, sy, d.x + d.y, { lift: 3 });
   else if (d.type === 'tent') { shadow(d.x, d.y, .9); blitScenery(prop('tent', TENTS[d.color] || TENTS['#8a4b33']), sx, sy, d.x + d.y, { lift: 6 }); }
-  else if (d.type === 'hut') { shadow(d.x, d.y, 1.2); blitScenery(prop('hut'), sx, sy, d.x + d.y, { lift: 10, flip: true }); } // door to the right
+  else if (d.type === 'hut') { shadow(d.x, d.y, 1.2); blitScenery(prop('hut'), sx, sy, d.x + d.y, { lift: 23, flip: true }); } // door to the right
   else if (d.type === 'log') { shadow(d.x, d.y, .45); blit(prop('log'), sx, sy, { lift: 1 }); }
   else if (d.type === 'fire') blit(prop('fire', Math.floor(G.t * 8) % 4), sx, sy, { lift: 7 });
-  else if (d.type === 'waystone') {
-    ctx.strokeStyle = `rgba(150,120,255,${.45 + .25 * Math.sin(G.t * 2)})`; ctx.lineWidth = U; groundEllipse(d.x, d.y, 1.15); ctx.stroke(); groundEllipse(d.x, d.y, .85); ctx.stroke();
-    blitScenery(prop('menhirs'), sx, sy, d.x + d.y, { lift: 3 });
-    blit(prop('crystal'), sx, sy - 24 + Math.sin(G.t * 2.4) * 5);
-    say('Pietra del Viaggio', sx, sy - 90, '#d9ccff');
+  else if (d.type === 'waystone') drawWaystone(d, sx, sy);
+}
+
+// The travel stone sleeps until you open your world. A guest sees no gem there: in its place
+// stands the way back to their own world.
+function drawWaystone(d, sx, sy) {
+  const guest = !!NET.home, lit = !guest && NET.role === 'host';
+  const ringColor = guest ? '255,170,90' : lit ? '150,120,255' : '120,116,134';
+  ctx.strokeStyle = `rgba(${ringColor},${guest || lit ? .45 + .25 * Math.sin(G.t * 2) : .35})`; ctx.lineWidth = U;
+  groundEllipse(d.x, d.y, 1.15); ctx.stroke(); groundEllipse(d.x, d.y, .85); ctx.stroke();
+  blitScenery(prop('menhirs'), sx, sy, d.x + d.y, { lift: 3 });
+  if (guest) {
+    blit(prop('portal', [true, Math.floor(G.t * 9) % 12]), sx, sy - 6, { scale: .85 });
+    return say('Torna al tuo mondo', sx, sy - 100, '#ffdcae');
   }
+  const gem = prop('crystal');
+  if (lit) blit(gem, sx, sy - 24 + Math.sin(G.t * 2.4) * 5);
+  else blit(tinted(gem, '#34323f', .82), sx, sy - 18); // dull and still
+  say('Pietra del Viaggio', sx, sy - 90, lit ? '#d9ccff' : '#a29db0');
 }
 
 // warm light around the campfire, in three soft rings
@@ -220,7 +233,7 @@ function drawSanctuary(n, sx, sy) {
 function drawNpc(n) {
   const [sx, sy] = scr(n.x, n.y);
   if (n.type === 'fire' || n.type === 'travel') return;
-  if (n.type === 'stash') { const [hx, hy] = scr(CAMP.hut.x, CAMP.hut.y); return say(n.name, hx, hy - 118, '#e8dcb8'); }
+  if (n.type === 'stash') { const [hx, hy] = scr(CAMP.hut.x, CAMP.hut.y); return say(n.name, hx, hy - 84, '#e8dcb8'); }
   if (n.type === 'statue') { drawSanctuary(n, sx, sy); return say(n.used ? 'Santuario spento' : n.name, sx, sy - 112, '#ffe9a0'); }
   shadow(n.x, n.y, .45);
   if (n.type === 'vendor') blit(prop('merchant', Math.floor(G.t * 3) % 2), sx, sy, { lift: 4 });

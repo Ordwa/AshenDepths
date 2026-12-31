@@ -122,7 +122,10 @@ function interact() {
     if (npc.type === 'stash') return togglePanel('stash');
     if (npc.type === 'fire') { p.sitting = true; sfx('ok'); return log('Ti siedi al falò.', 'up'); }
     if (npc.type === 'statue') return pray(npc);
-    if (npc.type === 'travel') { showTravel(); return sfx('ok'); }
+    if (npc.type === 'travel') {
+      if (NET.home) return leaveWorld(); // the guest steps through the portal
+      showTravel(); return sfx('ok');
+    }
     npc.open = true;
     if (NET.home) netSend({ t: 'chest' }); // the host fills it
     else {

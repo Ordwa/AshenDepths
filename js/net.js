@@ -496,3 +496,11 @@ function showTravel() {
   if ($('stop')) $('stop').onclick = () => { if (connected()) NET.conn.send({ t: 'bye' }); netStop('Scollegato.'); };
   $('resume').onclick = unpause;
 }
+
+// Stepping through the guest's portal at the travel stone.
+function leaveWorld() {
+  if (connected()) NET.conn.send({ t: 'bye' });
+  sfx('portal');
+  netStop('Sei tornato nel tuo mondo.');
+  log('Sei tornato nel tuo mondo.', 'up');
+}
