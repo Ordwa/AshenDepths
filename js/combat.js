@@ -95,8 +95,10 @@ function useAbility(id, target) {
   const p = G.p;
   if (!id || !hasSkill(id) || p.act || p.roll || (p.cds[id] || 0) > 0) return false;
   const info = skillInfo(id);
-  if (info.cost > p.mana) return false;
-  p.mana -= info.cost;
+  if (!G.god) {
+    if (info.cost > p.mana) return false;
+    p.mana -= info.cost;
+  }
   if (info.cd) p.cds[id] = info.cd;
   p.face = Math.atan2(target.y - p.y, target.x - p.x);
   p.act = { t: info.time, max: info.time, mobile: info.sk.mobile };
