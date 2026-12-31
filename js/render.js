@@ -39,6 +39,11 @@ function drawBackdrop(theme) {
   const g = ctx.createLinearGradient(0, 0, 0, VH);
   g.addColorStop(0, theme.bg[0]); g.addColorStop(1, theme.bg[1]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  if (!theme.night) return;
+  for (let i = 0; i < 70; i++) {
+    ctx.fillStyle = `rgba(235,240,255,${.35 + .35 * Math.sin(G.t * 1.5 + i * 7)})`;
+    ctx.fillRect(noise(i, 9) * VW, noise(i, 11) * VH, 2, 2);
+  }
 }
 
 // Floor details. The pattern depends only on the tile, so it stays put while moving.
@@ -50,6 +55,7 @@ function drawDeco(theme, tx, ty, sx, sy) {
   const line = (...pts) => { ctx.beginPath(); pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke(); };
   const oval = (rx, ry, alpha) => { ctx.globalAlpha = alpha; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); };
   switch (theme.deco) {
+    case 'grass': if (n < .3) for (const k of [-4, 0, 4]) line([x + k, y + 2], [x + k * 1.6, y - 3 - n * 8]); break;
     case 'bricks': line([sx - TW / 4, sy - TH / 4], [sx + TW / 4, sy + TH / 4]); if (n < .5) line([sx, sy], [sx + TW / 4, sy - TH / 4]); break;
     case 'puddles': if (n < .16) oval(10 + m * 10, 5 + m * 4, .55); break;
     case 'runes': if (n < .07) { ctx.globalAlpha = .45 + .35 * Math.sin(G.t * 2 + n * 90); line([x - 7, y], [x, y - 4], [x + 7, y], [x, y + 4], [x - 7, y]); line([x, y - 4], [x, y + 4]); } break;
@@ -79,17 +85,12 @@ function drawAir(air) {
 function drawWall(tx, ty, z) {
   const [sx, sy] = scr(tx + .5, ty + .5);
   const H = 30, c = z.theme.wall;
-  const p = G.p;
-  // i muri davanti al giocatore diventano trasparenti
-  const front = tx + ty + 1 > p.x + p.y && Math.abs(isoX(tx + .5, ty + .5) - isoX(p.x, p.y)) < 90 && tx + ty - p.x - p.y < 6;
-  ctx.globalAlpha = front ? .35 : 1;
   ctx.fillStyle = c[1];
   ctx.beginPath(); ctx.moveTo(sx - TW / 2, sy); ctx.lineTo(sx, sy + TH / 2); ctx.lineTo(sx, sy + TH / 2 - H); ctx.lineTo(sx - TW / 2, sy - H); ctx.fill();
   ctx.fillStyle = c[2];
   ctx.beginPath(); ctx.moveTo(sx + TW / 2, sy); ctx.lineTo(sx, sy + TH / 2); ctx.lineTo(sx, sy + TH / 2 - H); ctx.lineTo(sx + TW / 2, sy - H); ctx.fill();
   ctx.fillStyle = c[0];
   diamond(sx, sy - H); ctx.fill();
-  ctx.globalAlpha = 1;
 }
 
 function shadow(x, y, r) { ctx.fillStyle = 'rgba(0,0,0,.4)'; groundEllipse(x, y, r); ctx.fill(); }
@@ -215,19 +216,79 @@ function drawBoss(sx, sy, w, m, col) {
   }
 }
 
+// ---------- Camp scenery ----------
+const shape = (color, pts) => { ctx.fillStyle = color; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); };
+const blob = (color, x, y, rx, ry = rx) => { ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); };
+
+function drawDecor(d) {
+  const [sx, sy] = scr(d.x, d.y);
+  if (d.type === 'tree') {
+    const s = d.size;
+    ctx.fillStyle = '#2a1c12'; ctx.fillRect(sx - 3, sy - 14 * s, 6, 14 * s);
+    for (let i = 0; i < 3; i++) shape(['#0f2418', '#143020', '#1a3a28'][i], [[sx - (26 - i * 6) * s, sy - (10 + i * 18) * s], [sx, sy - (44 + i * 18) * s], [sx + (26 - i * 6) * s, sy - (10 + i * 18) * s]]);
+  } else if (d.type === 'tent') {
+    shadow(d.x, d.y, .9);
+    shape(d.color, [[sx - 40, sy + 4], [sx - 4, sy - 46], [sx + 8, sy + 16]]);
+    shape('rgba(0,0,0,.35)', [[sx + 8, sy + 16], [sx - 4, sy - 46], [sx + 38, sy]]);
+    shape('#120c0a', [[sx - 22, sy + 8], [sx - 9, sy - 22], [sx - 2, sy + 13]]);
+  } else if (d.type === 'log') {
+    shadow(d.x, d.y, .45);
+    ctx.strokeStyle = '#5a3c24'; ctx.lineWidth = 11; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sx - 17, sy - 2); ctx.lineTo(sx + 15, sy - 9); ctx.stroke(); ctx.lineCap = 'butt';
+    blob('#c99a62', sx + 16, sy - 9, 4, 5);
+  } else if (d.type === 'fire') {
+    for (let i = 0; i < 8; i++) blob('#6d6a66', sx + Math.cos(i * .785) * 19, sy + Math.sin(i * .785) * 10, 5, 4);
+    ctx.strokeStyle = '#4a2f1c'; ctx.lineWidth = 6;
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx - 13 * s, sy + 4); ctx.lineTo(sx + 11 * s, sy - 4); ctx.stroke(); }
+    for (const [c, w, h, k] of [['#e0481a', 13, 34, 0], ['#ff9a22', 9, 25, 1.7], ['#ffe27a', 5, 15, 3.1]]) {
+      const f = Math.sin(G.t * 11 + k) * 3;
+      shape(c, [[sx - w, sy - 2], [sx - w * .4 + f, sy - h * .55], [sx + f, sy - h - f], [sx + w * .5 - f, sy - h * .5], [sx + w, sy - 2]]);
+    }
+  }
+}
+
+// warm light around the campfire
+function drawFireLight(z) {
+  const f = z.decor.find(d => d.type === 'fire'), [sx, sy] = scr(f.x, f.y), r = 190 + Math.sin(G.t * 9) * 8 + Math.sin(G.t * 23) * 4;
+  const g = ctx.createRadialGradient(sx, sy, 8, sx, sy, r);
+  g.addColorStop(0, 'rgba(255,150,50,.38)'); g.addColorStop(.5, 'rgba(255,110,30,.14)'); g.addColorStop(1, 'rgba(255,90,20,0)');
+  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over';
+}
+
+// Every merchant looks like this: hooded, big backpack, with a coin chest, sacks and a lantern beside.
+function drawMerchant(sx, sy) {
+  // lantern on a pole
+  ctx.strokeStyle = '#4a3420'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx - 30, sy); ctx.lineTo(sx - 30, sy - 50); ctx.lineTo(sx - 20, sy - 50); ctx.stroke();
+  blob('rgba(255,200,90,.3)', sx - 20, sy - 41, 11 + Math.sin(G.t * 6));
+  ctx.fillStyle = '#ffd76a'; ctx.fillRect(sx - 24, sy - 47, 8, 11);
+  // backpack with a bedroll
+  ctx.fillStyle = '#6b4a2b'; ctx.fillRect(sx - 17, sy - 36, 14, 24); blob('#a8754a', sx - 10, sy - 38, 11, 5);
+  // cloak and hood
+  shape('#5b3f8c', [[sx - 14, sy], [sx - 9, sy - 30], [sx + 9, sy - 30], [sx + 14, sy]]);
+  ctx.fillStyle = '#e0b866'; ctx.fillRect(sx - 11, sy - 14, 22, 3);
+  blob('#5b3f8c', sx, sy - 34, 10); blob('#e8c39a', sx + 2, sy - 32, 6); shape('#3f2b66', [[sx - 10, sy - 37], [sx, sy - 49], [sx + 9, sy - 39]]);
+  // open chest full of coins
+  ctx.fillStyle = '#7a4f26'; ctx.fillRect(sx + 17, sy - 10, 24, 14); ctx.fillStyle = '#52331a'; ctx.fillRect(sx + 17, sy - 22, 24, 6);
+  for (const [x, y] of [[23, -11], [29, -13], [35, -11], [27, -10], [32, -9]]) blob('#f2c94c', sx + x, sy + y, 3.2);
+  // coin sacks and potion bottles
+  blob('#b39566', sx + 20, sy + 10, 7, 8); blob('#b39566', sx + 32, sy + 12, 6, 6); ctx.fillStyle = '#5a4326'; ctx.fillRect(sx + 17, sy + 1, 6, 3);
+  for (const [x, c] of [[-22, '#d8453a'], [-15, '#3f7fe0']]) { blob(c, sx + x, sy + 8, 4.5); ctx.fillStyle = '#cfd6dd'; ctx.fillRect(sx + x - 1.5, sy, 3, 5); }
+}
+
 function drawNpc(n) {
   const [sx, sy] = scr(n.x, n.y);
   shadow(n.x, n.y, .45);
-  if (n.type === 'vendor') figure(sx, sy, 22, 42, n.color, .8);
+  if (n.type === 'vendor') drawMerchant(sx, sy);
   else if (n.type === 'weapon') {
-    ctx.fillStyle = n.color; ctx.fillRect(sx - 13, sy - 10, 26, 10);
+    // wooden weapon stand
+    ctx.fillStyle = '#5a3c24'; ctx.fillRect(sx - 13, sy - 7, 26, 7); ctx.fillRect(sx - 11, sy - 17, 3, 12); ctx.fillRect(sx + 8, sy - 17, 3, 12);
     ctx.font = '22px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(SLOT_ICON[n.wpn], sx, sy - 16 + Math.sin(G.t * 3 + n.x) * 2);
   } else {
     ctx.fillStyle = n.open ? '#4a3a22' : n.color; ctx.fillRect(sx - 15, sy - 18, 30, 18);
     ctx.fillStyle = n.open ? '#221a10' : '#e0b866'; ctx.fillRect(sx - 15, sy - (n.open ? 30 : 18), 30, 5);
   }
   ctx.fillStyle = '#e8dcb8'; ctx.font = '12px Georgia';
-  if (!n.open) ctx.fillText(n.name, sx, sy - 50);
+  if (!n.open) ctx.fillText(n.name, sx, sy - (n.type === 'vendor' ? 56 : 50));
 }
 
 function drawPortal(o) {
@@ -284,11 +345,14 @@ function render() {
     const [sx, sy] = scr(tx + .5, ty + .5);
     if (sx < -TW || sx > VW + TW || sy < -TH || sy > VH + 60) continue;
     const i = ty * z.w + tx;
-    if (z.map[i] === 1) {
-      ctx.fillStyle = z.theme.floor[((tx * 7 + ty * 13) % 5) < 2 ? 1 : 0];
+    const shade = ((tx * 7 + ty * 13) % 5) < 2 ? 1 : 0;
+    if (z.map[i] === 1 || (z.town && Math.hypot(tx + .5 - 13, ty + .5 - 13.5) < 11)) {
+      // outdoors the clearing fades into darker ground under the trees
+      const clearing = !z.town || Math.hypot(tx + .5 - 13, ty + .5 - 13.5) < 8;
+      ctx.fillStyle = (clearing ? z.theme.floor : z.theme.wild)[shade];
       diamond(sx, sy, TW + 1, TH + 1); ctx.fill();
       drawDeco(z.theme, tx, ty, sx, sy);
-    } else {
+    } else if (!z.town) {
       // disegna solo i muri che confinano con un pavimento
       let near = false;
       for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) {
@@ -325,6 +389,7 @@ function render() {
     diamond(sx, sy, 12, 8); ctx.fill();
   }
 
+  if (z.town) { drawFireLight(z); z.decor.forEach(d => solids.push({ d: d.x + d.y, f: () => drawDecor(d) })); }
   if (z.portal) solids.push({ d: z.portal.x + z.portal.y, f: () => drawPortal(z.portal) });
   if (z.campPortal) solids.push({ d: z.campPortal.x + z.campPortal.y, f: () => drawPortal(z.campPortal) });
   z.npcs.forEach(n => solids.push({ d: n.x + n.y, f: () => drawNpc(n) }));

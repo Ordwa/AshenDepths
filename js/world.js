@@ -74,11 +74,23 @@ function emptyZone(W) {
 
 function makeTown() {
   const z = emptyZone(26);
-  carve(z.map, 26, 5, 5, 16, 16);
+  // a round clearing in the woods, open to the night sky
+  for (let y = 0; y < 26; y++) for (let x = 0; x < 26; x++) if (Math.hypot(x + .5 - 13, y + .5 - 13.5) < 8) z.map[y * 26 + x] = 1;
   z.town = true; z.name = 'L\'Ultimo Fuoco';
-  z.theme = THEMES.forge; z.level = 1;
-  z.start = { x: 13, y: 15 };
-  z.npcs.push({ x: 11, y: 17, name: 'Mirel, la mercante', type: 'vendor', color: '#e0b866' });
+  z.theme = THEMES.camp; z.level = 1;
+  z.start = { x: 13.5, y: 15.5 };
+  // scenery; `solid` props block the tile they stand on
+  z.decor = [
+    { type: 'fire', x: 12.5, y: 13.5, solid: true },
+    { type: 'log', x: 10.8, y: 12.8 }, { type: 'log', x: 14.4, y: 14.4 },
+    { type: 'tent', x: 9.5, y: 10.5, solid: true, color: '#8a4b33' }, { type: 'tent', x: 17.5, y: 16.5, solid: true, color: '#3f5f78' },
+  ];
+  for (let i = 0; i < 46; i++) {
+    const a = i / 46 * Math.PI * 2, r = 8.7 + (i % 3) * .9;
+    z.decor.push({ type: 'tree', x: 13 + Math.cos(a) * r, y: 13.5 + Math.sin(a) * r, size: .85 + (i * 7 % 5) * .09 });
+  }
+  z.decor.forEach(d => { if (d.solid) z.map[Math.floor(d.y) * 26 + Math.floor(d.x)] = 0; });
+  z.npcs.push({ x: 11, y: 17, name: 'Mirel - Merchant', type: 'vendor' });
   // the three starting weapons: taking one decides how you fight
   [['sword', 'Spada', 9.5, 14], ['staff', 'Bastone', 11.75, 11.75], ['bow', 'Arco', 14, 9.5]].forEach(([wpn, name, x, y]) => z.npcs.push({ x, y, name, wpn, type: 'weapon', color: '#8a7a5c' }));
   z.portal = { x: 16.5, y: 12.5, to: 'zone', label: G.saved ? 'Torna nel dungeon' : 'Entra nel dungeon' };
