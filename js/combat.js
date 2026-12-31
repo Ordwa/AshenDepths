@@ -176,10 +176,13 @@ function dodgeRoll(dx, dy) {
   if (!dx && !dy) [dx, dy] = screenToStep(isoX(Math.cos(p.face), Math.sin(p.face)), isoY(Math.cos(p.face), Math.sin(p.face)));
   const power = rollPower();
   // the tumble follows the on-screen direction: clockwise to the right, mirrored to the left
-  p.roll = { t: .28, dx, dy, speed: 11 * power, spin: isoX(dx, dy) < -1 ? -1 : 1 };
+  // same movement for everyone, the look follows the weapon: tumble, teleport or gust
+  const style = p.equip.weapon ? { staff: 'blink', bow: 'gust' }[p.equip.weapon.slot] || 'roll' : 'roll';
+  p.roll = { t: .28, dx, dy, speed: 11 * power, spin: isoX(dx, dy) < -1 ? -1 : 1, style, from: { x: p.x, y: p.y } };
+  if (style === 'blink') { ring(p.x, p.y, 1, '#8fd8ff', .3); burst(p.x, p.y, '#bfeaff', 14); }
   p.rollCd = .75 / power * (debuff() === 'storm' ? 1.6 : 1); p.inv_t = Math.max(p.inv_t, .32); p.act = null;
   p.face = Math.atan2(dy, dx);
-  sfx('dodge');
+  sfx({ roll: 'dodge', blink: 'blink', gust: 'wind' }[style]);
 }
 
 // ---------- Proiettili e zone ----------

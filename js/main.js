@@ -222,7 +222,10 @@ function update(dt) {
   if (p.roll) {
     p.roll.t -= dt;
     moveBody(p, p.roll.dx * p.roll.speed * dt, p.roll.dy * p.roll.speed * dt);
-    if (p.roll.t <= 0) p.roll = null;
+    if (p.roll.t <= 0) {
+      if (p.roll.style === 'blink') { ring(p.x, p.y, 1.2, '#d8f4ff', .35); burst(p.x, p.y, '#bfeaff', 18); }
+      p.roll = null;
+    }
   } else {
     if (keys[' ']) dodgeRoll(mx, my);
     const spd = 4.3 * (1 + st.moveSpeed / 100) * (p.chill > 0 ? .7 : 1) * (weak === 'ice' ? .82 : 1) * (p.act && !p.act.mobile ? .3 : 1);

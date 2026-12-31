@@ -146,6 +146,33 @@ function drawWeapon(slot, x, y, angle, pull = 0) {
   ctx.restore();
 }
 
+// Mage: the body is gone, only a column of light where it left and sparks where it travels.
+function drawBlink(p, sx, sy) {
+  const k = clamp(p.roll.t / .28, 0, 1), [ox, oy] = scr(p.roll.from.x, p.roll.from.y);
+  ctx.fillStyle = `rgba(150,220,255,${.55 * k})`; ctx.fillRect(ox - 9 * k, oy - 58, 18 * k, 60);
+  ctx.fillStyle = `rgba(230,248,255,${.8 * k})`; ctx.fillRect(ox - 2 * k, oy - 66, 4 * k, 68);
+  for (let i = 0; i < 10; i++) {
+    const a = G.t * 14 + i * .63, r = 6 + (i % 3) * 6;
+    ctx.fillStyle = i % 2 ? '#e8f8ff' : '#7fc8ff';
+    ctx.fillRect(sx + Math.cos(a) * r - 1.5, sy - 20 + Math.sin(a * 1.3) * r - 1.5, 3, 3);
+  }
+}
+// Archer: fading copies left behind and streaks of wind.
+function drawGust(p, sx, sy, color) {
+  const [ox, oy] = scr(p.roll.from.x, p.roll.from.y), dx = ox - sx, dy = oy - sy, l = Math.hypot(dx, dy) || 1;
+  const keep = ctx.globalAlpha;
+  for (let i = 3; i >= 1; i--) { ctx.globalAlpha = .34 - i * .08; figure(sx + dx * i / 3.6, sy + dy * i / 3.6, 20, 40, color, p.face); }
+  ctx.globalAlpha = keep;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 7; i++) {
+    const side = (i - 3) * 7, x = sx + (-dy / l) * side * .6, y = sy - 20 + (dx / l) * side * .4 + (i % 2) * 5;
+    const start = 10 + (i * 13) % 17, len = Math.min(l, 24 + (i * 11) % 26);
+    ctx.strokeStyle = `rgba(225,255,235,${.75 - (i % 3) * .2})`; ctx.lineWidth = 2 - (i % 2);
+    ctx.beginPath(); ctx.moveTo(x + dx / l * start, y + dy / l * start); ctx.lineTo(x + dx / l * (start + len), y + dy / l * (start + len)); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+}
+
 function drawPlayer() {
   const p = G.p, c = CLASSES[p.cls];
   const [sx, sy] = scr(p.x, p.y);
@@ -153,7 +180,10 @@ function drawPlayer() {
   if (p.buff > 0) { ctx.strokeStyle = '#ff7a3a'; ctx.lineWidth = 2; groundEllipse(p.x, p.y, .65); ctx.stroke(); }
   ctx.save();
   if (p.sitting) { ctx.translate(0, 6); ctx.translate(sx, sy); ctx.scale(1, .78); ctx.translate(-sx, -sy); }
-  if (p.roll) { ctx.translate(sx, sy - 10); ctx.rotate(p.roll.spin * (.28 - p.roll.t) / .28 * Math.PI * 2); ctx.translate(-sx, -(sy - 10)); }
+  const style = p.roll && p.roll.style;
+  if (style === 'blink') { drawBlink(p, sx, sy); ctx.restore(); return; }
+  if (style === 'gust') drawGust(p, sx, sy, c.color);
+  if (style === 'roll') { ctx.translate(sx, sy - 10); ctx.rotate(p.roll.spin * (.28 - p.roll.t) / .28 * Math.PI * 2); ctx.translate(-sx, -(sy - 10)); }
   // facing as seen on screen; the hand is on the character's right side
   const a = Math.atan2(isoY(Math.cos(p.face), Math.sin(p.face)), isoX(Math.cos(p.face), Math.sin(p.face)));
   const hx = sx + Math.cos(a) * 9 - Math.sin(a) * 10, hy = sy - 16 + Math.sin(a) * 5 + Math.cos(a) * 3;
@@ -173,7 +203,7 @@ function drawPlayer() {
   };
   const behind = Math.sin(a) < -.2; // facing away: the weapon is on the far side of the body
   if (behind) hold();
-  figure(sx, sy, 20, p.roll ? 24 : 40, c.color, p.face);
+  figure(sx, sy, 20, style === 'roll' ? 24 : 40, c.color, p.face);
   if (!behind) hold();
   ctx.restore();
 }

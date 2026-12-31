@@ -82,6 +82,8 @@ const SOUNDS = {
   cast: d => { tone(d, { from: 340, to: 860, dur: .14, type: 'triangle', peak: .12 }); hiss(d, { dur: .1, peak: .08, filter: 'highpass', from: 3000 }); },
   boom: d => { hiss(d, { dur: .45, peak: .5, from: 900, to: 80 }); tone(d, { from: 110, to: 34, dur: .4, peak: .35 }); },
   dodge: d => hiss(d, { dur: .2, peak: .16, filter: 'bandpass', from: 500, to: 2200 }),
+  blink: d => { tone(d, { from: 1500, to: 240, dur: .16, peak: .14 }); tone(d, { from: 240, to: 1700, dur: .18, peak: .12, delay: .15 }); },
+  wind: d => { hiss(d, { dur: .34, peak: .28, filter: 'bandpass', from: 350, to: 3200 }); hiss(d, { dur: .22, peak: .1, filter: 'highpass', from: 2500, delay: .08 }); },
   // feedback
   thwack: d => { hiss(d, { dur: .07, peak: .3, from: 1400, to: 200 }); tone(d, { from: 190, to: 70, dur: .09, type: 'square', peak: .07 }); },
   crit: d => { hiss(d, { dur: .14, peak: .4, from: 3000, to: 300 }); tone(d, { from: 1250, to: 900, dur: .13, type: 'triangle', peak: .14 }); },
