@@ -202,6 +202,7 @@ function netReceive(m) {
   NET.heard = Date.now();
   if (m.t === 'full') return netStop('Quel mondo ha già un ospite.');
   if (m.t === 'bye') return netLost('L\'altro giocatore si è scollegato.');
+  if (m.t === 'newcode') return netStop('Chi ospita ha cambiato codice: chiedine uno nuovo per rientrare.');
   if (m.t === 'hello') {
     if (m.version !== VERSION) return netStop(`Versioni diverse (V ${VERSION} e V ${String(m.version).slice(0, 6)}): ricaricate entrambi il gioco.`);
     netStatus('Collegati!');
@@ -360,7 +361,11 @@ const HOST_MESSAGES = {
   },
 };
 
-// what the guest sees of their map, ten times a second
+const NET_HZ = 30;
+// pictures of the world are only useful if fresh: on a slow line one is skipped, not queued
+const lineBusy = () => (NET.conn && NET.conn.dataChannel ? NET.conn.dataChannel.bufferedAmount : 0) > 64 * 1024;
+
+// what the guest sees of their map
 function sendZone() {
   const z = guestZone();
   if (!z) return;
@@ -378,7 +383,8 @@ function sendZone() {
   }
   netSend(msg);
 }
-setInterval(() => { if (hosting() && G.self && G.mode !== 'menu') { sendZone(); sendStash(); } }, 100);
+setInterval(() => { if (hosting() && G.self && G.mode !== 'menu' && !lineBusy()) sendZone(); }, 1000 / NET_HZ);
+setInterval(() => { if (hosting() && G.self && G.mode !== 'menu') sendStash(); }, 100); // the storage changes rarely
 
 // ---------- Guest side ----------
 const GUEST_MESSAGES = {
@@ -413,7 +419,7 @@ const GUEST_MESSAGES = {
     p.world = { ...newWorld(), seed: m.seed | 0 };
     NET.hostPortal = null;
     G.mode = 'play'; screen(''); G.zone = null;
-    enterTown();
+    enterTown({ x: CAMP.stone.x + 1.2, y: CAMP.stone.y + 1.2 }); // beside the way home
   },
   zone(m) {
     const z = G.zone, p = G.self;
@@ -468,17 +474,18 @@ const GUEST_MESSAGES = {
   },
 };
 
-// my position and pose, about fifteen times a second
+// my position and pose
 setInterval(() => {
   if (!connected()) return;
   if (Date.now() - NET.heard > 8000) return netLost('L\'altro giocatore non risponde più.');
+  if (lineBusy()) return;
   const p = G.self, here = (G.mode === 'play' || G.mode === 'dead') && p && G.zone;
   netSend(here ? {
     t: 'state', x: p.x, y: p.y, face: p.face, at: zoneKey(G.zone), down: G.mode === 'dead', sitting: !!p.sitting,
     cls: p.cls, weapon: p.equip.weapon ? p.equip.weapon.slot : null, wb: p.equip.weapon ? p.equip.weapon.baseIdx : 0, act: p.act ? p.act.t / p.act.max : 0,
     roll: p.roll ? { style: p.roll.style, k: 1 - p.roll.t / .28, spin: p.roll.spin, x: p.roll.from.x, y: p.roll.from.y } : null,
   } : { t: 'ping' });
-}, 66);
+}, 1000 / NET_HZ);
 
 // Back to the title or closing the page ends the link cleanly.
 window.addEventListener('pagehide', () => { if (connected()) NET.conn.send({ t: 'bye' }); });
@@ -486,18 +493,33 @@ window.addEventListener('pagehide', () => { if (connected()) NET.conn.send({ t: 
 // ---------- The travel stone ----------
 function showTravel() {
   const linked = connected();
-  const body = linked ? `<p>${NET.role === 'host' ? 'Un viaggiatore è nel tuo mondo.' : 'Sei nel mondo di un altro.'}</p><button id="stop">Scollega</button>`
-    : NET.role === 'host' ? `<p>Il tuo codice:</p><div class="roomcode">${NET.code}</div><button id="stop">Chiudi il mondo</button>`
-      : NET.role === 'guest' ? `<button id="stop">Annulla</button>`
-        : `<button id="host">Apri il mio mondo</button><button id="join">Entra in un mondo</button>`;
+  const codeBox = `<p>Il tuo codice:</p><div class="roomcode">${NET.code}</div><button id="newcode">Nuovo codice</button>`;
+  const body = NET.role === 'host' ? (linked ? '<p>Un viaggiatore è nel tuo mondo.</p>' : '') + codeBox + `<button id="stop">Chiudi il mondo</button>`
+    : NET.role === 'guest' ? (linked ? `<p>Sei nel mondo di un altro.</p><button id="stop">Scollega</button>` : `<button id="stop">Annulla</button>`)
+      : `<button id="host">Apri il mio mondo</button><button id="join">Entra in un mondo</button>`;
   screen(`<h2>Pietra del Viaggio</h2><div class="menu">${body}<div class="hint" id="travelStatus">${esc(NET.status)}</div>${NET.diag ? `<div class="diag">${esc(NET.diag)}</div>` : ''}<button id="resume">Chiudi</button></div>`);
   if ($('host')) $('host').onclick = () => hostGame();
   if ($('join')) $('join').onclick = () => {
     const code = window.prompt('Scrivi il codice di 6 caratteri:', readLocal('ashenDepths.lastRoom'));
     if (code) joinGame(code);
   };
+  if ($('newcode')) $('newcode').onclick = () => connected() ? confirmNewCode() : changeCode();
   if ($('stop')) $('stop').onclick = () => { if (connected()) NET.conn.send({ t: 'bye' }); netStop('Scollegato.'); };
   $('resume').onclick = unpause;
+}
+
+// A new code with somebody inside sends them away: ask first.
+function confirmNewCode() {
+  screen(`<h2>Nuovo codice?</h2><p>Chi è nel tuo mondo verrà scollegato.</p><button id="yes">Sì, cambia</button><button id="no">Annulla</button>`);
+  $('yes').onclick = changeCode;
+  $('no').onclick = showTravel;
+}
+function changeCode() {
+  writeLocal('ashenDepths.room', makeCode());
+  if (!connected()) return hostGame();
+  NET.conn.send({ t: 'newcode' });
+  hostAlone();
+  setTimeout(() => hostGame(), 400); // let the message leave before the line is cut
 }
 
 // Stepping through the guest's portal at the travel stone.
