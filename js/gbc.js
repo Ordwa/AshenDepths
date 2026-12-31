@@ -165,7 +165,7 @@ function setupDpad() {
   const steer = e => {
     const r = pad.getBoundingClientRect();
     const dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
-    if (Math.hypot(dx, dy) < r.width * .08) return;
+    if (Math.hypot(dx, dy) < r.width * .05) return;
     const next = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
     if (next === dir) return;
     stop();
@@ -185,7 +185,7 @@ function setupGbc() {
   const con = document.createElement('div');
   con.id = 'console';
   con.innerHTML = `<div id="pad">
-    <svg id="links" viewBox="0 0 100 90"><path d="M80 10 L65 27 L86 34 Z"/></svg>
+    <svg id="links" viewBox="0 0 100 90"><path d="M80 54 L65 71 L86 78 Z"/></svg>
     <div id="stick"><div class="knob"></div></div>
     <div id="dpad"><i class="h"></i><i class="v"></i><span class="up">▲</span><span class="down-a">▼</span><span class="left">◀</span><span class="right">▶</span></div>
     <div class="round menu-btn" id="menuBtn"></div><label class="l-menu">MENU</label>

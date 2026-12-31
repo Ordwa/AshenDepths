@@ -19,10 +19,13 @@ body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; top: calc(
 #pad > #links { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 #links path { fill: none; stroke: #c9b8ff; stroke-width: 1.2; opacity: .55; }
 
-#stick { --x: 22; --y: 19; --s: 31; border-radius: 50%; background: radial-gradient(circle, #6d6d78 55%, #2b2238 74%); box-shadow: inset 0 3px 8px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.2); }
+#stick { --x: 22; --y: 67; --s: 31; border-radius: 50%; background: radial-gradient(circle, #6d6d78 55%, #2b2238 74%); box-shadow: inset 0 3px 8px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.2); }
 #stick .knob { position: absolute; left: 19%; top: 19%; width: 62%; height: 62%; border-radius: 50%; pointer-events: none; background: repeating-radial-gradient(circle, rgba(0,0,0,.1) 0 2px, transparent 2px 7px), radial-gradient(circle at 40% 30%, #fff, #d4d4da 65%, #a2a2ac); border: 2px solid #8d8d97; box-shadow: 0 5px 8px rgba(0,0,0,.55); }
 
-#dpad { --x: 22; --y: 65; --s: 33; }
+/* d-pad and arrows on top, stick and A B Z below */
+#dpad { --x: 22; --y: 21; --s: 33; }
+/* the touch area reaches a bit past the drawing, thumbs rarely land dead on */
+#dpad::after { content: ''; position: absolute; inset: -13%; }
 #dpad i { position: absolute; background: #17151d; border-radius: 7px; box-shadow: 0 3px 0 #08070c; pointer-events: none; }
 #dpad i.h { left: 0; right: 0; top: 33%; height: 34%; }
 #dpad i.v { top: 0; bottom: 0; left: 33%; width: 34%; }
@@ -38,13 +41,13 @@ body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; top: calc(
 #pad > label.l-start { top: calc(56.5 * var(--u)); height: auto; }
 
 .btn { border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font: bold calc(var(--u) * 6) system-ui, sans-serif; color: rgba(255,255,255,.9); }
-.btn.a { --x: 86; --y: 34; --s: 18; background: #2457c9; box-shadow: 0 4px 0 #10286a; }
-.btn.b { --x: 65; --y: 27; --s: 17; background: #2a9c48; box-shadow: 0 4px 0 #11521f; }
-.btn.z { --x: 80; --y: 10; --s: 17; background: #7b35b8; box-shadow: 0 4px 0 #3c1261; }
+.btn.a { --x: 86; --y: 78; --s: 18; background: #2457c9; box-shadow: 0 4px 0 #10286a; }
+.btn.b { --x: 65; --y: 71; --s: 17; background: #2a9c48; box-shadow: 0 4px 0 #11521f; }
+.btn.z { --x: 80; --y: 54; --s: 17; background: #7b35b8; box-shadow: 0 4px 0 #3c1261; }
 .btn.a .ico { position: absolute; bottom: 4%; font-size: calc(var(--u) * 5); }
 .btn.c { --s: 15.5; background: #17151d; box-shadow: 0 4px 0 #08070c; color: #9d97b3; font-size: calc(var(--u) * 5); }
 .btn.c .ico { position: absolute; right: 8%; bottom: 8%; font-size: calc(var(--u) * 4.2); }
-.btn.c-up { --x: 77; --y: 54; } .btn.c-left { --x: 64; --y: 67; } .btn.c-right { --x: 90; --y: 67; } .btn.c-down { --x: 77; --y: 80; }
+.btn.c-up { --x: 77; --y: 8; } .btn.c-left { --x: 64; --y: 21; } .btn.c-right { --x: 90; --y: 21; } .btn.c-down { --x: 77; --y: 34; }
 .btn .cd { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0,0,0,.65); pointer-events: none; }
 .btn.c .cd { background: rgba(120,110,160,.5); }
 .btn.nomana { filter: saturate(.2) brightness(.7); }
