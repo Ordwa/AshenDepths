@@ -13,6 +13,8 @@ Alla Pietra del Viaggio uno apre il suo mondo e legge il codice di 6 caratteri, 
 Ogni guardiano può lasciare un suo oggetto unico (40%, garantito alla terza vittoria) con un potere che cambia il combattimento; vedi `js/relics.js`.
 
 ## In orizzontale e col controller
+Con un controller sconosciuto (o un solo Joy-Con) parte una configurazione guidata; si ripete da Impostazioni o tenendo premuto Menu per 5 secondi.
+
 Ruotando il telefono il display va a tutto schermo e non ci sono tasti: si gioca con un controller (Joy-Con, ecc.): levetta o croce per muoversi, A B X Y come sul gioco, + inventario, − portale, L menu.
 
 ## Grafica
