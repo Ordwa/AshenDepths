@@ -32,13 +32,13 @@ const LESSONS = [
   { id: 'enter', when: () => G.zone.town && G.p.equip.weapon && !G.p.bestiary.oldoak, done: () => !G.zone.town, title: 'Il dungeon',
     text: () => `Il portone in alto a destra porta giù. Avvicinati e premi ${btn('a', 'A')}.` },
   { id: 'attack', when: () => inDungeon() && !G.p.kills, done: () => G.p.kills > 0, title: 'Combattere',
-    text: () => onDesk() ? 'Clic sinistro attacca, clic destro usa l\'attacco secondario (consuma mana). Miri col cursore.' : 'A attacca, X è l\'attacco secondario (consuma mana). La mira è automatica.' },
+    text: () => onDesk() ? 'Muoviti con WASD. Clic sinistro attacca, clic destro usa l\'attacco secondario (consuma mana). Miri col cursore.' : 'Muoviti con la levetta. A attacca, X è l\'attacco secondario (consuma mana). La mira è automatica.' },
   { id: 'dodge', when: () => inDungeon() && G.p.kills > 0, done: () => !!G.p.roll, title: 'Schivata e corsa',
     text: () => `${btn('b', 'B')} schiva. Tienilo premuto dopo la schivata per correre, ma correndo subisci più danni.` },
   { id: 'chest', when: () => G.zone.npcs.some(n => n.type === 'chest' && !n.open && nearby(n, 6)), title: 'Un forziere', text: () => `Avvicinati e premi ${btn('a', 'A')} per aprirlo.` },
   { id: 'stairs', when: () => G.zone.portal && G.zone.portal.to === 'next' && nearby(G.zone.portal, 7), title: 'La scalinata',
     text: () => `Porta al piano di sotto: premi ${btn('a', 'A')} sul bordo. La barra in alto mostra dove sei; il teschio è un guardiano.` },
-  { id: 'gem', when: () => inDungeon() && G.zone.idx >= 1, title: 'Tornare al campo',
+  { id: 'gem', when: () => inDungeon() && G.zone.idx >= 1 && G.p.supplies.gem, title: 'Tornare al campo',
     text: () => `${onDesk() ? 'Con ' + btn('select', 'T') : 'Con SELECT'} la Gemma del Portale apre un passaggio per l'accampamento. Da lì torni dove eri.` },
   { id: 'camp', when: () => G.zone.town && G.p.inv.some(wearable), title: 'Mercante e deposito',
     text: () => 'In alto a sinistra: Mirel compra ciò che non usi, vende pozioni e dà incarichi; il deposito tiene al sicuro gli oggetti.' },
@@ -81,10 +81,12 @@ function updateTutorial(dt) {
   tutorialCard(tutNow);
 }
 
-// The first floors make sure there is something to learn with: a helmet, then a better one.
-function tutorialDrops(m) {
-  if (!tutorialOn() || G.zone.idx >= TUT_FLOORS || m.rank === 'boss') return;
-  const seen = G.p.tutorial, put = (o, dx) => G.zone.drops.push({ x: m.x + dx, y: m.y, born: G.t, uid: newUid(), ...o });
-  if (!seen.gift1) { seen.gift1 = true; put({ type: 'item', item: makeItem({ slot: 'helmet', ilvl: 1, rarity: 'normal', baseIdx: 0 }) }, 0); }
-  else if (!seen.gift2 && seen.equip && G.p.kills >= 6) { seen.gift2 = true; put({ type: 'item', item: makeItem({ slot: 'helmet', ilvl: 6, rarity: 'magic' }) }, 0); put({ type: 'supply', kind: 'life' }, .4); }
+// Monsters here only carry gold: the chests of the wood hold the things to learn with.
+function tutorialChest(put) {
+  if (!tutorialOn()) return false;
+  const seen = G.p.tutorial;
+  if (!seen.gift1) { seen.gift1 = true; put({ type: 'item', item: makeItem({ slot: 'helmet', ilvl: 1, rarity: 'normal', baseIdx: 0 }) }); put({ type: 'supply', kind: 'life' }); }
+  else if (!seen.gift2) { seen.gift2 = true; put({ type: 'item', item: makeItem({ slot: 'helmet', ilvl: 6, rarity: 'magic' }) }); }
+  else return false;
+  return true;
 }

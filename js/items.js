@@ -159,6 +159,10 @@ function dropLoot(x, y, ilvl, kind) {
     z.drops.push({ x: nx, y: ny, born: G.t, uid: newUid(), ...o });
   };
   const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic', chest = kind === 'chest';
+  if (ilvl <= TUT_FLOORS) { // the wood: monsters carry gold and nothing else
+    if (!chest) return put({ type: 'gold', amount: Math.round(rand(3, 9) * (boss ? 8 : 1)) });
+    if (tutorialChest(put)) return;
+  }
   for (let i = 0; i < (boss ? 3 : 1); i++) if (Math.random() < (boss ? 1 : rare ? .5 : magic ? .15 : .05)) put({ type: 'supply', kind: randomSupply() });
   if (boss || rare || chest || Math.random() < .28) put({ type: 'gold', amount: Math.round(rand(3, 9) * (1 + ilvl * .3) * (boss ? 8 : rare || chest ? 3 : 1)) });
   const chance = p => Math.random() < p ? 1 : 0;

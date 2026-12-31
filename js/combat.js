@@ -16,6 +16,7 @@ function hitMob(m, info, scale = 1) {
   const p = G.p;
   // a guest reports the blow to the host, who decides what it does
   if (NET.home && !G.remote) {
+    if (G.god) scale *= 2;
     const d = info.dmg, total = (d.phys + d.fire + d.cold + d.light) * scale;
     netSend({ t: 'hit', id: m.id, dmg: d, crit: info.crit, critMult: info.critMult, stun: info.stun, freeze: info.freeze, scale: scale * (debuff() === 'bones' ? .8 : 1) });
     m.flash = .08;
@@ -25,7 +26,7 @@ function hitMob(m, info, scale = 1) {
     return;
   }
   const crit = Math.random() < info.crit;
-  let k = scale * (crit ? info.critMult : 1) * rand(.85, 1.15) * (m.shock > 0 ? 1.25 : 1) * (!G.remote && debuff() === 'bones' ? .8 : 1);
+  let k = scale * (G.god && !G.remote ? 2 : 1) * (crit ? info.critMult : 1) * rand(.85, 1.15) * (m.shock > 0 ? 1.25 : 1) * (!G.remote && debuff() === 'bones' ? .8 : 1);
   if (hosting() && otherIn(G.zone) && zoneKey(G.zone) === zoneKey(G.zone) && bothHere()) k /= 1.6; // two against one monster: it lasts longer
   if (m.mods.includes('armored')) k *= .65;
   const d = info.dmg;
@@ -72,7 +73,6 @@ function killMob(m) {
   if (m.rank !== 'boss') { sfx('kill'); ring(m.x, m.y, m.r + .5, m.color, .22); }
   burst(m.x, m.y, m.color, m.rank === 'boss' ? 60 : 10);
   dropLoot(m.x, m.y, z.level, m.rank);
-  if (mine) tutorialDrops(m);
   if (m.rank === 'boss') dropRelic(m);
   if (mine) relicsOnKill(m);
   if (m.mods.includes('volatile')) z.hazards.push({ x: m.x, y: m.y, r: 1.8, delay: 1.1, t: 1.1, dmg: m.dmg * 1.6, elem: 'fire', enemy: true });

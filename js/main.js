@@ -4,7 +4,7 @@
 function startGame(cont) {
   const p = newPlayer();
   if (cont) Object.assign(p, loadSave());
-  else p.tutorial = {}; // only a new game is taught
+  else { p.tutorial = {}; p.supplies = {}; } // only a new game is taught, and it starts empty handed
   if (NET.peer) netStop();
   G.p = G.self = p;
   G.zone = null; // nothing from the previous game carries over
@@ -14,6 +14,7 @@ function startGame(cont) {
   p.quest = p.quest || newQuestState(0);
   p.taken = chestMemory(p);
   relicSkills([...Object.values(p.equip), ...p.inv, ...(p.world.stash || [])]);
+  if (!cont) { takeWeapon('sword'); $('log').innerHTML = ''; } // ...but for a sword
   p.map = quickSlotFrom(p.map || {});
   // quests saved under the old reward rules get a new, fairer reward
   if (p.quest.rules !== REWARD_RULES) Object.assign(p.quest, { reward: rollReward(p.quest.i), rules: REWARD_RULES });
@@ -30,7 +31,8 @@ function startGame(cont) {
   if (p.god) p.godKey = true; // turned on before the key was remembered
   // continue exactly where you left, if the saved spot belongs to the map being loaded
   const spot = cont && p.pos;
-  if (cont && !p.atCamp && p.cls !== 'none') enterFloor(p.zoneIdx, spot && spot.zone === p.zoneIdx ? spot : undefined);
+  if (!cont) enterFloor(0);
+  else if (!p.atCamp && p.cls !== 'none') enterFloor(p.zoneIdx, spot && spot.zone === p.zoneIdx ? spot : undefined);
   else enterTown(spot && spot.zone === 'town' ? spot : undefined);
   if (cont) {
     if (!fits(p.x, p.y, .3)) { p.x = G.zone.start.x; p.y = G.zone.start.y; }
@@ -75,6 +77,9 @@ function enterFloor(idx, at) {
 const BY_PORTAL = { x: 17.2, y: 12.8 };
 function enterTown(at) {
   enterZone(makeTown(), at);
+  // the way home is handed over the first time the camp is reached
+  const p = G.p;
+  if (p.tutorial && !p.supplies.gem && !NET.home) { p.supplies.gem = 1; p.supplies.life = (p.supplies.life || 0) + 1; log('Ricevi la Gemma del Portale e un\'ampolla di vita.', 'up'); }
   refresh();
   save();
 }

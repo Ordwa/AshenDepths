@@ -36,7 +36,7 @@ const PAD_DEFAULTS = {
   'a:0-': 'left', 'a:0+': 'right', 'a:1-': 'up', 'a:1+': 'down', 'k:ArrowUp': 'up', 'k:ArrowDown': 'down', 'k:ArrowLeft': 'left', 'k:ArrowRight': 'right',
   // computer keyboard, by position of the key
   'k:KeyW': 'up', 'k:KeyS': 'down', 'k:KeyA': 'left', 'k:KeyD': 'right',
-  'k:KeyE': 'a', 'k:Enter': 'a', 'k:NumpadEnter': 'a', 'k:Space': 'b', 'k:ShiftLeft': 'b', 'k:ShiftRight': 'b', 'k:Backspace': 'b', 'k:KeyR': 'x', 'k:KeyQ': 'y',
+  'k:Enter': 'a', 'k:KeyE': 'a', 'k:NumpadEnter': 'a', 'k:Space': 'b', 'k:ShiftRight': 'back', 'k:Backspace': 'back', 'k:KeyR': 'x', 'k:ControlRight': 'y', 'k:KeyQ': 'y',
   'k:Escape': 'menu', 'k:Tab': 'menu', 'k:KeyI': 'start', 'k:KeyT': 'select',
 };
 
@@ -83,7 +83,9 @@ window.addEventListener('keydown', e => {
   if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
   const signal = keySignal(e);
   // browser shortcuts (reload, zoom, developer tools) stay with the browser
-  if (e.ctrlKey || e.metaKey || e.altKey || (!setup && !actionOf(signal) && /^F\d+$/.test(e.code))) return;
+  // right Ctrl is a game key: while it is held the other keys still play
+  const ownCtrl = e.code === 'ControlRight' || heldKeys.has('ControlRight');
+  if ((e.ctrlKey && !ownCtrl) || e.metaKey || e.altKey || (!setup && !actionOf(signal) && /^F\d+$/.test(e.code))) return;
   e.preventDefault();
   if (!e.repeat) { heldKeys.set(e.code || signal, signal); inputDown(signal); }
 });
@@ -248,3 +250,8 @@ window.addEventListener('contextmenu', e => {
   const item = navLayer && e.target.closest('button, .cell');
   if (item && item.quick) { setFocus(item); item.quick(); }
 });
+
+// The browser will not let a page stop Ctrl+W (right Ctrl + walking up): at least it asks first.
+window.addEventListener('beforeunload', e => { if (heldKeys.has('ControlRight')) { e.preventDefault(); e.returnValue = ''; } });
+// Back (menus only): leaves a screen like B, without ever dodging.
+ACTIONS.back = [() => { if (navLayer) navBack(); }, () => {}];

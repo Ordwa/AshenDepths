@@ -254,12 +254,13 @@ function generateFloor(idx, meta) {
 
   rooms.forEach((r, n) => {
     if (n === 0 || (meta.boss && n === rooms.length - 1)) return;
+    if (idx < TUT_FLOORS) { if (n % 2 && n <= 5) spawnPack(z, r, 2); return; } // three small groups
     // more monsters the deeper you go
     const packs = (r.w * r.h > 100 && z.level >= 3 ? 2 : 1) + (z.level >= 10 ? 1 : 0) + (playersOnFloor() - 1);
     for (let k = 0; k < packs; k++) spawnPack(z, r);
   });
-  // forziere in una stanza a caso
-  const cr = rooms[randi(1, rooms.length - 2)];
+  // forziere in una stanza a caso (nel bosco: nella seconda, per non mancarlo)
+  const any = rooms[randi(1, rooms.length - 2)], cr = idx < TUT_FLOORS ? rooms[1] : any;
   z.npcs.push({ x: cr.x + 1.5, y: cr.y + 1.5, name: 'Forziere', type: 'chest', color: '#b8893a' });
 
   if (meta.boss) z.boss = spawnMob(z, 'boss', end.cx + .5, end.cy + .5, 'boss', BOSSES[meta.bossId]);
@@ -278,15 +279,15 @@ function generateFloor(idx, meta) {
   return z;
 }
 
-function spawnPack(z, r) {
+function spawnPack(z, r, few) {
   const roll = Math.random();
   const deeper = Math.min(.15, (z.level - 1) * .006);
   // no rare packs on floor 1
-  const rare = z.level === 1 ? 0 : (.1 + deeper) * ramp(z.level, .2), magic = (.18) * ramp(z.level, .4);
+  const rare = z.level === 1 || few ? 0 : (.1 + deeper) * ramp(z.level, .2), magic = (.18) * ramp(z.level, .4);
   const rank = roll < rare ? 'rare' : roll < rare + magic ? 'magic' : 'normal';
   const type = pick(z.theme.mobs);
   const full = type === 'brute' ? randi(1, 2) : type === 'skitter' ? randi(5, 8) : randi(3, 5);
-  const count = Math.max(1, Math.round(full * ramp(z.level, .6)));
+  const count = few || Math.max(1, Math.round(full * ramp(z.level, .6)));
   const px = rand(r.x + 2, r.x + r.w - 2), py = rand(r.y + 2, r.y + r.h - 2);
   const mods = rank === 'normal' ? [] : [pick(Object.keys(RARE_MODS))];
   for (let i = 0; i < count; i++) {

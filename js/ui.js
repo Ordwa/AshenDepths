@@ -547,8 +547,8 @@ function settingsPage() {
   if (settingsTab === 'game') return Object.entries(OPTION_LABELS).map(([k, label]) => settingRow(`data-opt="${k}"`, label, OPTIONS[k] ? 'sì' : 'no')).join('')
     + settingRow('id="godBtn"', 'God Mode', G.god ? 'sì' : 'no');
   if (settingsTab === 'save') return '<button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>';
-  const keys = onDesk() ? [['Muoversi', 'WASD · frecce'], ['Attacco / parla', 'clic sinistro · E'], ['Attacco secondario', 'clic destro · R'], ['Schiva e corsa', 'Spazio · Shift'],
-    ['Quick slot', 'Q'], ['Inventario', 'I'], ['Portale', 'T'], ['Menu', 'Esc · Tab']] : [];
+  const keys = onDesk() ? [['Muoversi', 'WASD · frecce'], ['Attacco / parla', 'clic sinistro · Invio'], ['Attacco secondario', 'clic destro · R'], ['Schiva e corsa', 'Spazio'],
+    ['Quick slot', 'Ctrl destro'], ['Indietro', 'Shift destro'], ['Inventario', 'I'], ['Portale', 'T'], ['Menu', 'Esc · Tab']] : [];
   return `<div class="keys">${keys.map(([what, key]) => `<div class="keyline"><span>${what}</span><b>${key}</b></div>`).join('')}</div>
     <button id="padBtn">Configura controller</button><button id="padResetBtn">Controller predefinito</button>`;
 }
