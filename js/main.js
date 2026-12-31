@@ -32,8 +32,9 @@ function startGame(cont) {
     drawMinimap();
   }
   if (!cont) {
-    log('Scegli un\'arma: avvicinati e premi A.', 'up');
-    log('Levetta per muoverti, A attacca, X attacco secondario, B schiva. START per l\'inventario, MENU per il resto.');
+    log(`Scegli un'arma: avvicinati e premi ${keyName('a', 'A')}.`, 'up');
+    log(onDesk() ? `WASD per muoverti, clic sinistro attacca, clic destro attacco secondario, ${keyName('b', 'B')} schiva. ${keyName('start', 'I')} per l'inventario, ${keyName('menu', 'Esc')} per il resto.`
+      : 'Levetta per muoverti, A attacca, X attacco secondario, B schiva. START per l\'inventario, MENU per il resto.');
     log('Poi parla con Mirel: ha un incarico per te.');
   }
   save();

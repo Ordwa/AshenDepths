@@ -100,3 +100,24 @@ function blit(img, sx, sy, o = {}) {
   else ctx.drawImage(img, x, y, w, h);
   if (o.alpha !== undefined) ctx.globalAlpha = 1;
 }
+
+// ---------- Seeing through what covers the hero ----------
+// the painted part of a sprite (its canvas has a lot of empty room around)
+function paintedBox(img) {
+  if (img.box) return img.box;
+  const d = img.getContext('2d').getImageData(0, 0, img.width, img.height).data;
+  let x0 = img.width, y0 = img.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) if (d[(y * img.width + x) * 4 + 3] > 100) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
+  return img.box = { x0, y0, x1, y1 };
+}
+// Like blit, for scenery: if it stands in front of the hero (depth) and overlaps them, it turns see-through.
+function blitScenery(img, sx, sy, depth, o = {}) {
+  const p = G.p;
+  if (depth > p.x + p.y) {
+    const b = paintedBox(img), left = sx - img.width * U / 2, top = sy - img.height * U + (o.lift || 0) * U, [px, py] = scr(p.x, p.y);
+    // the hero's body: about 24 wide and 44 tall above the feet
+    const w = Math.min(left + b.x1 * U, px + 12) - Math.max(left + b.x0 * U, px - 12), h = Math.min(top + b.y1 * U, py - 2) - Math.max(top + b.y0 * U, py - 44);
+    if (w > 5 && h > 8) o = { ...o, alpha: .35 };
+  }
+  blit(img, sx, sy, o);
+}

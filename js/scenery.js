@@ -136,7 +136,7 @@ function drawWall(tx, ty, z) {
   const front = f(-1, 0) || f(0, -1) || f(-1, -1) || f(-2, -1) || f(-1, -2) || f(-2, -2);
   const corner = !f(1, 0) && !f(0, 1) && f(1, 1), scattered = (tx * 5 + ty * 3) % 11 === 0;
   const kind = front ? 'front' : corner || scattered ? 'tall' : 'back', v = Math.floor(sceneNoise(tx, ty) * 60);
-  blit(sprite(`scene|${z.themeKey}|${kind}|${v}`, () => paint(24, SCENE_H, g => { seedR = v; kit[kind](g, SCENE_H - 1, v); })), sx, sy + TH / 2 + U);
+  blitScenery(sprite(`scene|${z.themeKey}|${kind}|${v}`, () => paint(24, SCENE_H, g => { seedR = v; kit[kind](g, SCENE_H - 1, v); })), sx, sy + TH / 2 + U, tx + ty + 1);
 }
 function drawFloorScenery(z, tiles) {
   const kit = KIT[z.themeKey];

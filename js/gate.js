@@ -50,7 +50,7 @@ function gateSprite(open, flame) {
 // how far the doors are open (0..3) while the hero is going in
 function gateOpening() {
   const tr = G.trans;
-  return tr && tr.from && !tr.done ? Math.min(3, Math.floor(tr.t / ENTER.open * 4)) : 0;
+  return tr && tr.from && tr.gate.to === 'entrance' && !tr.done ? Math.min(3, Math.floor(tr.t / ENTER.open * 4)) : 0;
 }
 
 function drawGate(o) {
@@ -61,7 +61,7 @@ function drawGate(o) {
   for (const k of [1, .6]) { groundEllipse(GATE.door, GATE.y + .7, 2.2 * k); ctx.fill(); }
   ctx.globalCompositeOperation = 'source-over';
   // the sprite's face starts at pixel (6, 61) of the outlined image
-  blit(img, ax - 6 * U + img.width * U / 2, ay - 61 * U + img.height * U);
+  blitScenery(img, ax - 6 * U + img.width * U / 2, ay - 61 * U + img.height * U, GATE.x + GATE.y);
   // steps
   ctx.fillStyle = '#6f6a78';
   for (let i = 0; i < 2; i++) {

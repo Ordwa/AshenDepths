@@ -188,14 +188,14 @@ function drawMob(m) {
 const TENTS = { '#8a4b33': ['#b05c3a', '#7a3c28', '#d8805a'], '#3f5f78': ['#4a7496', '#2e4c68', '#6a98b8'] };
 function drawDecor(d) {
   const [sx, sy] = scr(d.x, d.y);
-  if (d.type === 'tree') blit(prop('tree', Math.floor(noise(d.x, d.y) * 3)), sx, sy, { lift: 3 });
-  else if (d.type === 'tent') { shadow(d.x, d.y, .9); blit(prop('tent', TENTS[d.color] || TENTS['#8a4b33']), sx, sy, { lift: 6 }); }
-  else if (d.type === 'hut') { shadow(d.x, d.y, 1.2); blit(prop('hut'), sx, sy, { lift: 10 }); }
+  if (d.type === 'tree') blitScenery(prop('tree', Math.floor(noise(d.x, d.y) * 3)), sx, sy, d.x + d.y, { lift: 3 });
+  else if (d.type === 'tent') { shadow(d.x, d.y, .9); blitScenery(prop('tent', TENTS[d.color] || TENTS['#8a4b33']), sx, sy, d.x + d.y, { lift: 6 }); }
+  else if (d.type === 'hut') { shadow(d.x, d.y, 1.2); blitScenery(prop('hut'), sx, sy, d.x + d.y, { lift: 10 }); }
   else if (d.type === 'log') { shadow(d.x, d.y, .45); blit(prop('log'), sx, sy, { lift: 1 }); }
   else if (d.type === 'fire') blit(prop('fire', Math.floor(G.t * 8) % 4), sx, sy, { lift: 7 });
   else if (d.type === 'waystone') {
     ctx.strokeStyle = `rgba(150,120,255,${.45 + .25 * Math.sin(G.t * 2)})`; ctx.lineWidth = U; groundEllipse(d.x, d.y, 1.15); ctx.stroke(); groundEllipse(d.x, d.y, .85); ctx.stroke();
-    blit(prop('menhirs'), sx, sy, { lift: 3 });
+    blitScenery(prop('menhirs'), sx, sy, d.x + d.y, { lift: 3 });
     blit(prop('crystal'), sx, sy - 24 + Math.sin(G.t * 2.4) * 5);
     say('Pietra del Viaggio', sx, sy - 90, '#d9ccff');
   }
@@ -252,7 +252,7 @@ const currentTarget = () => G.mode === 'play' && !openPanel && !G.p.sitting && !
 // Glow on the ground under an object that can be used (drawn before the objects).
 function drawHighlight() {
   const t = currentTarget();
-  if (!t || t.talk) return;
+  if (!t || t.talk || t.o.to === 'next') return;
   const pulse = .5 + .5 * Math.sin(G.t * 6);
   ctx.fillStyle = `rgba(255,214,110,${.22 + pulse * .18})`; groundEllipse(t.o.x, t.o.y, .62); ctx.fill();
   ctx.strokeStyle = `rgba(255,236,170,${.7 + pulse * .3})`; ctx.lineWidth = 2; groundEllipse(t.o.x, t.o.y, .62 + pulse * .08); ctx.stroke();
@@ -304,7 +304,7 @@ function render() {
     }
   }
 
-  if (!z.town) drawFloorScenery(z, floors);
+  if (!z.town) { drawFloorScenery(z, floors); drawStairs(z); }
 
   // decalcomanie a terra: pericoli, onde, avvisi
   for (const h of z.hazards) {
@@ -335,14 +335,21 @@ function render() {
 
   drawHighlight();
   if (z.town) { drawFireLight(z); z.decor.forEach(d => solids.push({ d: d.x + d.y, f: () => drawDecor(d) })); }
-  if (z.portal) solids.push(z.portal.to === 'entrance' ? { d: GATE.x + GATE.y, f: () => drawGate(z.portal) } : { d: z.portal.x + z.portal.y, f: () => drawPortal(z.portal) });
+  if (z.portal && z.portal.to === 'next') stairPosts(z, solids);
+  else if (z.portal) solids.push(z.portal.to === 'entrance' ? { d: GATE.x + GATE.y, f: () => drawGate(z.portal) } : { d: z.portal.x + z.portal.y, f: () => drawPortal(z.portal) });
   if (z.campPortal) solids.push({ d: z.campPortal.x + z.campPortal.y, f: () => drawPortal(z.campPortal) });
   z.npcs.forEach(n => solids.push({ d: n.x + n.y, f: () => drawNpc(n) }));
   z.mobs.forEach(m => solids.push({ d: m.x + m.y, f: () => drawMob(m) }));
   if (G.mode !== 'dead') solids.push({ d: p.x + p.y, f: () => {
     const fade = G.trans && G.trans.fade !== undefined && !G.trans.done ? G.trans.fade : 1; // swallowed by the doorway
     if (fade <= 0) return;
-    ctx.globalAlpha = fade; drawPlayer(); ctx.globalAlpha = 1;
+    const sink = G.trans && !G.trans.done && G.trans.sink;
+    ctx.save();
+    if (sink) { // going down the stairs: lower, and cut off where the floor was
+      const [, fy] = scr(p.x, p.y);
+      ctx.beginPath(); ctx.rect(0, 0, VW, fy + 4); ctx.clip(); ctx.translate(0, sink);
+    }
+    ctx.globalAlpha = fade; drawPlayer(); ctx.restore(); ctx.globalAlpha = 1;
   } });
   // the other player, when in the same map
   const other = otherIn(z) && !NET.other.down ? NET.other : null;
@@ -407,13 +414,14 @@ function render() {
 // ---------- Going down a floor ----------
 // The dark closes in a circle, a card names the floor you are reaching, then it opens again.
 const DESCENT = { close: .4, card: .85, open: .4 };
+const walkTime = tr => !tr.from ? 0 : tr.gate.to === 'next' ? STAIR_WALK : ENTER.walk;
 function startDescent(gate) {
   if (G.trans) return;
   if (window.NO_SCENES) return usePortal(gate); // tests walk through at once
   releaseActions(); stick.x = stick.y = 0;
   G.p.inv_t = 3; G.p.act = null;
   G.trans = { t: 0, gate, done: false };
-  if (gate.to === 'entrance') G.trans.from = { x: G.p.x, y: G.p.y };
+  if (gate.to === 'entrance' || gate.to === 'next') G.trans.from = { x: G.p.x, y: G.p.y };
   sfx('portal');
 }
 function stepDescent(dt) {
@@ -421,8 +429,8 @@ function stepDescent(dt) {
   if (!tr) return;
   tr.t += dt;
   G.p.inv_t = Math.max(G.p.inv_t, 1.5);
-  if (tr.from && !tr.done && stepGateWalk(tr)) return;
-  const t = tr.t - (tr.from ? ENTER.walk : 0);
+  if (tr.from && !tr.done && (tr.gate.to === 'next' ? stepStairWalk(tr) : stepGateWalk(tr))) return;
+  const t = tr.t - walkTime(tr);
   if (!tr.done && t >= DESCENT.close) {
     tr.done = true;
     usePortal(tr.gate);
@@ -435,7 +443,7 @@ function drawDescent() {
   $('log').style.visibility = tr ? 'hidden' : ''; // messages wait for the scene to end
   if (!tr) return;
   const { close, card, open } = DESCENT;
-  const t = tr.t - (tr.from ? ENTER.walk : 0);
+  const t = tr.t - walkTime(tr);
   if (t < 0) return;
   const k = t < close ? 1 - t / close : t < close + card ? 0 : (t - close - card) / open;
   const [sx, sy] = scr(G.p.x, G.p.y);

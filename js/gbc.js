@@ -34,6 +34,8 @@ function updateGbc() {
   });
   // the box in the display shows what Y does
   const m = p.map.y, cell = document.querySelector('#dmap .y');
+  const name = keyName('y', 'Y'), tag = document.querySelector('#dmap span');
+  if (tag.textContent !== name) tag.textContent = name;
   let icon = '', count = '', off = false;
   if (m && m.supply) {
     const s = SUPPLIES[m.supply], n = p.supplies[m.supply] || 0;

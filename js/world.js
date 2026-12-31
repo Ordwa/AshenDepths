@@ -11,8 +11,8 @@ function moveBody(e, dx, dy) {
   const r = Math.min(e.r, .45);
   const steps = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / .25) || 1;
   for (let i = 0; i < steps; i++) {
-    if (fits(e.x + dx / steps, e.y, r)) e.x += dx / steps;
-    if (fits(e.x, e.y + dy / steps, r)) e.y += dy / steps;
+    if (fits(e.x + dx / steps, e.y, r) && !intoStairs(e, e.x + dx / steps, e.y)) e.x += dx / steps;
+    if (fits(e.x, e.y + dy / steps, r) && !intoStairs(e, e.x, e.y + dy / steps)) e.y += dy / steps;
   }
 }
 function lineClear(a, b) {
@@ -201,7 +201,7 @@ function makeZone(idx) {
 
 // after a boss: two gates around the room center, far enough apart not to be confused
 function openBossGates(z) {
-  z.portal = { x: z.exit.x + 2, y: z.exit.y - 2, to: 'next', label: 'Prosegui' };
+  z.portal = { x: z.exit.x + 2, y: z.exit.y - 2, to: 'next', label: 'Scendi' };
   z.campPortal = { x: z.exit.x - 2, y: z.exit.y + 2, to: 'town', label: 'Accampamento' };
 }
 
@@ -258,7 +258,7 @@ function generateFloor(idx, meta) {
 
   if (meta.boss) z.boss = spawnMob(z, 'boss', end.cx + .5, end.cy + .5, 'boss', BOSSES[meta.bossId]);
   else {
-    z.portal = { x: z.exit.x, y: z.exit.y, to: 'next', label: 'Prosegui' };
+    z.portal = { x: z.exit.x, y: z.exit.y, to: 'next', label: 'Scendi' };
     // sometimes a way back to camp shows up in one of the middle rooms
     if (idx > 0 && Math.random() < CAMP_CHANCE) {
       const r = rooms[randi(1, rooms.length - 2)];
