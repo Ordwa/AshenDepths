@@ -19,6 +19,7 @@ function startGame(cont, name = '') {
   const owed = p.world && !p.world.stashBy5 && p.quest ? (p.quest.i > 8) + (p.quest.i > 17) : 0;
   p.world = Object.assign(newWorld(), p.world);
   if (owed) p.world.stashBonus = (p.world.stashBonus || 0) + owed;
+  if (p.world.stashBonus === 15) p.world.stashBonus = MADE.crateTo; // the reinforced crate used to stop at 45 places
   p.quest = p.quest || newQuestState(0);
   if (p.quest.reward?.stash === 4) p.quest.reward.stash = 5;
   remember(p);

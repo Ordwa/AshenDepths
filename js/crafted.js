@@ -12,7 +12,7 @@ const MADE = {
   turretTime: 20, turretWait: .7, turretRange: 7.5, turretPower: .22,
   heartTime: 3, heartLife: .3,
   threadTime: 60, cloakTime: 20, cloakRoll: .5, rest: 300, // seconds
-  crateFrom: 10, crateTo: 15,                        // places over the 30 of the storehouse
+  crateFrom: 10, crateTo: 30,                        // places over the 30 of the storehouse
 };
 
 // ---------- Effects that last for one floor ----------
@@ -170,7 +170,7 @@ Object.assign(SUPPLIES, {
   heart: made('Cuore di pietra', 'Nella borsa. Un colpo mortale ti pietrifica per 3s, poi ti rialzi con il 30% della vita', { single: true }),
   thread: made('Filo della tessitrice', `Per ${MADE.threadTime}s ti mostra la strada verso la discesa. Non si consuma · riposa 5 min`, { keep: true, single: true, cd: MADE.rest }),
   cloak: made('Mantello di piume', `Per ${MADE.cloakTime}s la schivata torna nella metà del tempo. Non si consuma · riposa 5 min`, { keep: true, single: true, cd: MADE.rest }),
-  crate: made('Cassa rinforzata', 'Porta il deposito da 40 a 45 posti. Prima servono i 40 degli incarichi di Miriel', { camp: true }),
+  crate: made('Cassa rinforzata', 'Porta il deposito da 40 a 60 posti. Prima servono i 40 degli incarichi di Miriel', { camp: true }),
 });
 Object.assign(ICONS, {
   bomb: g => { g.p('#3a2c0c', [[6, 7], [16, 7], [21, 12], [20, 19], [15, 23], [7, 23], [2, 18], [2, 12]]);
@@ -232,7 +232,7 @@ function whyNot(id) {
   if (s.frag) return p.campLook?.known[s.frag] ? 'Fatto' : (p.supplies[id] || 0) + (w.stashSupplies[id] || 0) > 0 ? 'Ne hai già uno' : null;
   return s.single && ((p.supplies[id] || 0) + (w.stashSupplies[id] || 0)) > 0 ? 'Ne hai già uno' : null;
 }
-function buildCrate() { G.p.world.stashBonus = MADE.crateTo; sfx('fanfare'); log('Il deposito ora ha 45 posti.', 'up'); }
+function buildCrate() { G.p.world.stashBonus = MADE.crateTo; sfx('fanfare'); log(`Il deposito ora ha ${stashSize()} posti.`, 'up'); }
 
 // ---------- Stone heart ----------
 function stoneHeart() {

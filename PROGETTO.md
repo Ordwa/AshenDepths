@@ -60,7 +60,7 @@ Al piano del guardiano, sempre, una stanza con un evento proprio del bioma. Ogni
 - Altare del Re: solo i tre oggetti sacrificati. Rituali: 1 risorsa rara.
 
 Da chiarire:
-- La borsa più grande oggi ha 40 posti (45 è il deposito con la Cassa rinforzata) e si ottiene con tutti gli 8 guardiani del profondo, quindi dopo il primo giro completo (piano 27). Il Conciatore resta nel Bosco: serve dal secondo giro in poi.
+- La borsa più grande oggi ha 40 posti (60 è il deposito con la Cassa rinforzata) e si ottiene con tutti gli 8 guardiani del profondo, quindi dopo il primo giro completo (piano 27). Il Conciatore resta nel Bosco: serve dal secondo giro in poi.
 - Le nove stanze: aspetto approvato, nel gioco.
 - **Multiplayer**: il nome degli altri giocatori ha il colore della loro arma (`tag` in CLASSES).
 - **Skrizzo in spedizione** (fatto, js/errand.js): parlandoci lo si manda in un bioma già raggiunto: 1 ora 5 risorse, 3 ore 12, 8 ore 25, in tempo reale e anche a gioco chiuso. Porta solo risorse di quel bioma che al momento della partenza sono già nel deposito, mai essenze; quella che si raccoglie lì esce tre volte più spesso di quelle delle creature. Una spedizione alla volta. Al ritorno mette tutto nel deposito; se è pieno tiene il resto e riprova. In due lo manda solo chi ospita.
@@ -79,7 +79,7 @@ js/rift.js: l'arco del bosco e il glitch, anche nella splash page. js/gates.js: 
 - **Slot dell'inventario**: l'equipaggiamento potrà avere nuovi slot.
 
 ## Approvato
-- **Deposito**: si parte da 30 posti; i due incarichi del mercante che lo ampliano danno +5 ciascuno (oggi +4), così si arriva a 40. Chi li ha già completati riceve i posti mancanti. Da 40 a 45 solo con la Cassa rinforzata.
+- **Deposito**: si parte da 30 posti; i due incarichi del mercante che lo ampliano danno +5 ciascuno (oggi +4), così si arriva a 40. Chi li ha già completati riceve i posti mancanti. Da 40 a 60 solo con la Cassa rinforzata.
 - **Cuore di pietra**: 1 Nucleo + 2 Schegge. Al colpo mortale si diventa di pietra per 3 secondi, poi ci si rialza con il 30% della vita. Si consuma, se ne porta uno alla volta.
 - Le ricette devono servire dal piano 16 in poi, quando si sblocca il Workbench.
 - La maggior parte degli oggetti creati è monouso, alcuni sono riutilizzabili.
@@ -127,7 +127,7 @@ Riutilizzabili
 - Mantello di piume: 10 Piume + 6 Pelli. Per 20 secondi la schivata si ricarica nella metà del tempo; si riusa dopo 5 minuti. (approvato)
 
 Permanente
-- Cassa rinforzata: 8 Cuoi spessi + 6 Rivetti + 2 Travi. Deposito da 40 a 45, una volta sola.
+- Cassa rinforzata: 8 Cuoi spessi + 6 Rivetti + 2 Travi. Deposito da 40 a 60, una volta sola.
 
 ## Come sono fatti nel codice
 - Disegni, risorse e note delle creature: `js/fantasy.js`. Oggetti creati, effetti e ricette: `js/crafted.js` (numeri in `MADE`).
