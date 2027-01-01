@@ -667,6 +667,7 @@ function foundStairs(z) {
 
 function drawMinimap(canvas = mm, big = false) {
   if (!canvas) return;
+  if (big) return drawBigMap(canvas); // the chart of the Menu, see mapview.js
   const z = G.zone, p = G.p, W = canvas.width, H = canvas.height, unit = W / 220;
   const mctx = canvas.getContext('2d');
   explore(z, p);

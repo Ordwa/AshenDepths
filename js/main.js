@@ -330,6 +330,7 @@ function frame(now) {
     if (saveT > 5) { saveT = 0; save(); }
   }
   render();
+  drawSplash();
   requestAnimationFrame(frame);
 }
 window.addEventListener('beforeunload', save);

@@ -252,7 +252,8 @@ function itemSheet(it, inBag, slotName) {
 
 // The whole floor as explored so far; it keeps updating while you walk.
 function renderMap() {
-  panelShell(`${G.zone.biome} · ${G.zone.name}`, '<canvas id="bigMap"></canvas>');
+  const z = G.zone;
+  panelShell(`${z.name} <small class="where">${z.town ? z.biome : `${z.biome} · piano ${z.idx + 1} · esplorato ${mapExplored(z)}%`}</small>`, '<canvas id="bigMap"></canvas>');
   const map = $('bigMap');
   map.width = map.clientWidth * 2; map.height = map.clientHeight * 2; // sharp on a phone
   drawMinimap(map, true);
@@ -353,21 +354,8 @@ function renderStash() {
   bind('[data-bag-sup]', el => supplyCard(el.getAttribute('data-bag-sup')), el => moveStack(p.supplies, w.stashSupplies, el.getAttribute('data-bag-sup'), boxFull), 'Deposita', el => usable(p.supplies, el, 'data-bag-sup'));
 }
 
-// ---------- Bestiary ----------
-const JOURNAL_TABS = [['mobs', 'Creature'], ['biomes', 'Biomi'], ['feats', 'Traguardi']];
-let journalTab = 'mobs';
-
-function journalCreatures() {
-  const p = G.p;
-  const entry = (id, name, note) => `<button class="beast ${p.bestiary[id] ? '' : 'unknown'}" data-beast="${id}"><canvas width="128" height="128"></canvas>
-    <span><b>${p.bestiary[id] ? name : '???'}</b><small>${p.bestiary[id] ? `${note}` : 'non ancora incontrato'}</small></span></button>`;
-  const progress = id => !p.bestiary[id] ? '' : mastered(id) ? `<em class="up">+${MASTERY_BONUS * 100}% danni</em>` : `${p.bestiary[id]}/${MASTERY_KILLS}`;
-  const active = Object.keys(MONSTERS).filter(mastered);
-  return `<div class="passives"><b>Passive attive</b> ${active.length ? active.map(id => `<span class="up">+${MASTERY_BONUS * 100}% contro ${MONSTERS[id].name}</span>`).join(' · ') : `nessuna: sconfiggi ${MASTERY_KILLS} creature dello stesso tipo.`}</div>
-    <h3>Creature</h3><div class="beasts">${Object.entries(MONSTERS).map(([id, d]) => entry(id, d.name, `${MOB_NOTES[id]} · ${progress(id)}`)).join('')}</div>
-    <h3>Guardiani</h3><div class="beasts">${Object.entries(BOSSES).map(([id, d]) => entry(id, d.name, `${THEMES[d.theme].name} · sconfitti: ${p.bestiary[id]}`)).join('')}</div>`;
-}
-// every biome there is; what has not been walked yet stays a question mark
+// ---------- Bestiary and diary (see journal.js) ----------
+// a few lines for every biome, for the diary
 const BIOME_LORE = {
   forest: 'Il bosco era qui prima del primo fuoco. Le radici del Vecchio Ceppo tengono insieme la terra, e chi taglia senza chiedere sente scricchiolare sotto i piedi.',
   forge: 'Gorran forgiava per un re che non tornò a ritirare le armi. I mantici soffiano ancora, da soli, e il carbone non finisce mai.',
@@ -380,26 +368,6 @@ const BIOME_LORE = {
   storm: 'La cima dove il cielo è più vicino del terreno. Le antenne raccolgono i fulmini per qualcuno che non ha mai detto chi è.',
 };
 const biomeBoss = key => Object.entries(BOSSES).find(([, b]) => b.theme === key);
-const biomePics = key => {
-  const [bossId] = biomeBoss(key);
-  return `<canvas class="pic boss" width="96" height="96" data-pic="${bossId}"></canvas><span class="mobs">${[...new Set(THEMES[key].mobs)].map(id => `<canvas class="pic" width="64" height="64" data-pic="${id}"></canvas>`).join('')}</span>`;
-};
-function journalBiomes() {
-  const p = G.p, known = BIOMES().filter(k => p.biomes?.[k]).length;
-  const card = key => p.biomes?.[key]
-    ? `<button class="biome" data-biome="${key}" style="border-top-color:${THEMES[key].mark}"><b>${THEMES[key].name}</b>${biomePics(key)}</button>`
-    : `<button class="biome unknown" data-biome="${key}"><b>???</b></button>`;
-  return `<h3>Biomi esplorati: ${known} di ${BIOMES().length}</h3><div class="biomes">${BIOMES().map(card).join('')}</div>`;
-}
-// a creature never beaten is only a black shape
-function drawPics(root) {
-  root.querySelectorAll('canvas[data-pic]').forEach(c => {
-    const id = c.dataset.pic, boss = BOSSES[id], g = c.getContext('2d'), img = boss ? bossSprite(boss.shape, 0) : mobSprite(id, 0);
-    const k = Math.min(c.width / img.width, c.height / img.height), w = img.width * k, h = img.height * k;
-    g.imageSmoothingEnabled = false;
-    g.drawImage(G.p.bestiary[id] ? img : tinted(img, '#0b0910'), (c.width - w) / 2, c.height - h, w, h);
-  });
-}
 // the "photograph" of a biome: its floor, what borders it, and who lives there
 function biomePhoto(c, key) {
   const t = THEMES[key], g = c.getContext('2d'), W = c.width, H = c.height;
@@ -421,34 +389,6 @@ function biomePhoto(c, key) {
   [...new Set(t.mobs)].slice(0, 2).forEach((id, n) => put(shape(id, mobSprite(id, 0)), n ? W - 20 : 20, H - 8));
   g.fillStyle = t.air.color; for (let i = 0; i < 18; i++) g.fillRect(Math.floor(noise(i, 3) * W), Math.floor(noise(3, i) * H), 1, 1);
 }
-function diaryPage(key) {
-  const p = G.p, t = THEMES[key];
-  if (!p.biomes?.[key]) return log('Non hai ancora esplorato questo bioma.');
-  const materials = NODES[key] ? [NODES[key].res] : [];
-  openSheet(`<div class="page"><h3>${t.name}</h3>
-    <div class="spread"><figure><canvas width="128" height="112"></canvas></figure><p>${BIOME_LORE[key]}</p></div>
-    <div class="materials"><b>Materiali</b> ${materials.length ? materials.map(k => `<span>${SUPPLIES[k].icon} ${SUPPLIES[k].name}</span>`).join('') : '<span>nessuno conosciuto</span>'}</div></div>
-    <div class="acts"><button data-a="x">Chiudi</button></div>`, () => {});
-  const sheet = $('panel').querySelector('.sheet');
-  sheet.classList.add('diary');
-  biomePhoto(sheet.querySelector('canvas'), key);
-}
-function renderBestiary() {
-  const p = G.p;
-  panelShell('Journal', `<div class="tabs">${JOURNAL_TABS.map(([id, label]) => `<button data-journal="${id}" class="${id === journalTab ? 'on' : ''}">${label}</button>`).join('')}</div>
-    ${journalTab === 'mobs' ? journalCreatures() : journalTab === 'biomes' ? journalBiomes() : journalAchievements()}`);
-  $('panel').querySelectorAll('[data-journal]').forEach(b => b.onclick = () => { journalTab = b.dataset.journal; renderPanel(); });
-  $('panel').querySelectorAll('[data-biome]').forEach(b => b.onclick = () => diaryPage(b.dataset.biome));
-  drawPics($('panel'));
-  $('panel').querySelectorAll('[data-beast]').forEach(el => {
-    const id = el.dataset.beast, boss = BOSSES[id], g = el.querySelector('canvas').getContext('2d');
-    const img = boss ? bossSprite(boss.shape, 0) : mobSprite(id, 0);
-    const k = Math.min(128 / img.width, 128 / img.height), w = img.width * k, h = img.height * k;
-    g.imageSmoothingEnabled = false;
-    g.drawImage(p.bestiary[id] ? img : tinted(img, '#0b0910'), (128 - w) / 2, 128 - h, w, h);
-  });
-}
-
 // What Mirel asked for and how far along it is; taking and handing in still happen at her counter.
 function questCard(q, buttons) {
   const def = questDef(q.i);
@@ -592,6 +532,8 @@ function buySheet({ icon, name, desc, price, room, buy }) {
 // ---------- Schermate ----------
 function screen(html, side = false) {
   $('screen').classList.toggle('side', side);
+  $('screen').classList.toggle('over', G.mode === 'menu'); // the first screens lie over the picture
+  $('screen').classList.remove('home');
   $('screen').innerHTML = html;
 }
 
@@ -602,13 +544,11 @@ function showTitle() {
   G.p = G.self = null; // so the autosave cannot write this character into another slot
   $('hud').classList.add('hidden');
   const any = SAVE_SLOTS.some(saveIn);
-  screen(`<h1>ASHEN DEPTHS</h1><canvas id="titleArt" width="64" height="30"></canvas>
+  screen(`<h1 class="logo"><span>ASHEN</span><span>DEPTHS</span></h1>
     <div class="menu">${any ? '<button id="contBtn">Continua</button>' : ''}<button id="newBtn">Nuova partita</button>
     <button id="importBtn">Importa salvataggio</button></div>
     <div class="hint">V ${VERSION}</div>`);
-  const art = $('titleArt').getContext('2d'), hero = heroSprite(['none', 'none'], false, 0), fire = prop('fire', 0);
-  art.imageSmoothingEnabled = false;
-  art.drawImage(hero, 14, 29 - hero.height); art.drawImage(fire, 32, 29 - fire.height);
+  $('screen').classList.add('home');
   if (any) $('contBtn').onclick = () => pickSlot('Quale salvataggio?', SAVE_SLOTS.filter(saveIn), n => { saveSlot = n; startGame(true); });
   $('newBtn').onclick = () => freeSlot('Quale vuoi sovrascrivere?', taken => taken ? showReset() : newGame());
   $('importBtn').onclick = () => freeSlot('Quale vuoi sostituire?', () => askImport(showTitle));

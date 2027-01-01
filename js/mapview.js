@@ -1,0 +1,95 @@
+'use strict';
+// The map of the Menu: a chart inked on parchment. It frames what has been explored, draws the
+// walls with a pen, leaves dotted the ways not yet walked, and explains its own signs.
+
+const MAP_SIGNS = { hero: 'Tu', boss: 'Guardiano', foe: 'Nemici', stairs: 'Discesa', upstairs: 'Salita', camp: 'Ritorno', door: 'Ingresso', chest: 'Forziere', node: 'Risorsa',
+  statue: 'Santuario', shop: 'Mercante', stash: 'Deposito', fire: 'Falò', travel: 'Pietra', loot: 'Bottino' };
+const INK = '#4a2e17';
+
+function drawSign(g, x, y, kind, color, size, angle = 0) {
+  g.save(); g.translate(x, y);
+  g.fillStyle = '#f7edd0'; g.strokeStyle = INK; g.lineWidth = size * .9;
+  if (kind !== 'foe') { g.beginPath(); g.arc(0, 0, size * 8.5, 0, 7); g.fill(); g.stroke(); }
+  g.rotate(angle); g.scale(size, size);
+  if (kind === 'node') { g.fillStyle = '#4f8a3a'; g.strokeStyle = '#1d3a14'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -6); g.lineTo(5, 0); g.lineTo(0, 6); g.lineTo(-5, 0); g.closePath(); g.fill(); g.stroke(); }
+  else mapIcon(g, kind, color || (kind === 'hero' ? '#c8362a' : undefined));
+  g.restore();
+}
+
+function drawBigMap(canvas) {
+  const z = G.zone, p = G.p, g = canvas.getContext('2d'), W = canvas.width, H = canvas.height, u = W / 1200;
+  if (!W || !H) return;
+  explore(z, p);
+  const at = (x, y) => x < 0 || y < 0 || x >= z.w || y >= z.h ? 0 : z.map[y * z.w + x];
+  const known = (x, y) => (at(x, y) === 1 || at(x, y) === 2) && (z.town || !!z.seen[y * z.w + x]);
+  // paper, its stains and a faint ruling
+  const paper = g.createRadialGradient(W / 2, H / 2, H * .15, W / 2, H / 2, W * .65);
+  paper.addColorStop(0, '#f1e4be'); paper.addColorStop(1, '#c9b07a');
+  g.fillStyle = paper; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(110,80,35,.10)'; g.lineWidth = u;
+  for (let x = 0; x < W; x += 60 * u) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let y = 0; y < H; y += 60 * u) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(110,80,35,${.05 + noise(i, 3) * .1})`; g.fillRect(noise(i, 1) * W, noise(1, i) * H, (1 + noise(i, 2) * 3) * u, (1 + noise(2, i) * 3) * u); }
+  // frame what is known: on screen a tile goes to ((x - y), (x + y) / 2)
+  const tiles = [];
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) if (known(x, y)) {
+    tiles.push([x, y]);
+    x0 = Math.min(x0, x - y - 1); x1 = Math.max(x1, x - y + 1); y0 = Math.min(y0, (x + y) / 2); y1 = Math.max(y1, (x + y) / 2 + 1);
+  }
+  if (!tiles.length) return;
+  const legend = 64 * u, k = Math.min((W - 120 * u) / (x1 - x0), (H - legend - 60 * u) / (y1 - y0), 30 * u);
+  const ox = W / 2 - (x0 + x1) / 2 * k, oy = (H - legend) / 2 - (y0 + y1) / 2 * k;
+  const pt = (x, y) => [ox + (x - y) * k, oy + (x + y) / 2 * k];
+  const path = pts => { pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); };
+  const diamondAt = (x, y) => { path([pt(x, y), pt(x + 1, y), pt(x + 1, y + 1), pt(x, y + 1)]); g.closePath(); };
+  // the shadow the rock casts round the rooms, then the floor washed with the colour of the biome
+  g.save(); g.translate(0, k * .55); g.beginPath(); tiles.forEach(([x, y]) => diamondAt(x, y)); g.fillStyle = 'rgba(74,46,23,.35)'; g.fill(); g.restore();
+  g.beginPath(); tiles.forEach(([x, y]) => diamondAt(x, y)); g.fillStyle = '#e3cd94'; g.fill();
+  g.globalAlpha = .18; g.fillStyle = z.theme.mark; g.fill(); g.globalAlpha = 1;
+  for (const [x, y] of tiles) if (noise(x * 5, y * 7) > .82) { const [a, b] = pt(x + .5, y + .5); g.fillStyle = 'rgba(74,46,23,.28)'; g.fillRect(a - k * .12, b, k * .24, Math.max(1, u * 2)); }
+  // walls in ink; a way not yet walked stays dotted
+  const walls = [], open = [];
+  for (const [x, y] of tiles) for (const [nx, ny, a, b] of [[x, y - 1, [x, y], [x + 1, y]], [x + 1, y, [x + 1, y], [x + 1, y + 1]], [x, y + 1, [x, y + 1], [x + 1, y + 1]], [x - 1, y, [x, y], [x, y + 1]]]) {
+    if (known(nx, ny)) continue;
+    (at(nx, ny) === 1 || at(nx, ny) === 2 ? open : walls).push([pt(...a), pt(...b)]);
+  }
+  g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = Math.max(2 * u, k * .22);
+  g.beginPath(); walls.forEach(path); g.stroke();
+  g.setLineDash([k * .2, k * .35]); g.strokeStyle = '#a8702a'; g.lineWidth = Math.max(2 * u, k * .18); g.beginPath(); open.forEach(path); g.stroke(); g.setLineDash([]);
+  g.beginPath(); for (const d of z.doors || []) for (const [x, y] of d.tiles) if (!d.open && known(x, y)) diamondAt(x, y); g.fillStyle = '#8a4a1c'; g.fill();
+  // signs
+  const seen = o => known(Math.floor(o.x), Math.floor(o.y)), used = new Set(), size = clamp(k / 14, 1.5, 2.6) * u * 1.15;
+  const mark = (o, kind, color, scale = 1, angle = 0) => { const [a, b] = pt(o.x, o.y); used.add(kind); drawSign(g, a, b, kind, color, size * scale, angle); };
+  for (const m of z.mobs) if (seen(m) && m.rank !== 'boss' && m.hp > 0) mark(m, 'foe', m.rank === 'rare' ? '#c99a14' : '#b8301c', m.rank === 'rare' ? 1 : .75);
+  for (const d of z.drops) if (d.type === 'item' && tierOf(d.item.rarity) >= tierOf('rare') && seen(d)) mark(d, 'loot', RARITY_COLOR[d.item.rarity], .8);
+  for (const t of standingNodes(z)) if (seen(t)) mark(t, 'node', null, .8);
+  const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', travel: 'travel', statue: 'statue', goblin: 'shop' };
+  for (const n of z.npcs) if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type]);
+  for (const o of [z.up, z.out]) if (o && seen(o)) mark(o, toCamp(z, o) ? 'camp' : 'upstairs', '#3a7a2a');
+  if (z.town) mark(z.portal, 'door', '#1d6fb4');
+  else if (foundStairs(z) && (z.portal || z.exit)) mark(z.portal || z.exit, 'stairs', z.portal ? '#1d6fb4' : '#c8501c');
+  if (z.campPortal && seen(z.campPortal)) mark(z.campPortal, 'camp');
+  for (const m of z.mobs) if (m.rank === 'boss' && seen(m)) mark(m, 'boss', null, 1.35);
+  const heading = f => Math.atan2((Math.cos(f) + Math.sin(f)) / 2, Math.cos(f) - Math.sin(f));
+  for (const o of matesIn(z)) mark(o, 'hero', '#1d6fb4', 1, heading(o.face));
+  mark(p, 'hero', '#c8362a', 1.15, heading(p.face));
+  // compass rose
+  const cx = W - 74 * u, cy = 74 * u, R = 44 * u;
+  g.strokeStyle = INK; g.lineWidth = 2 * u; g.beginPath(); g.arc(cx, cy, R * .62, 0, 7); g.stroke();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, long = i % 2 ? .55 : 1; g.fillStyle = i === 0 ? '#a82c20' : i % 2 ? '#8a6a3a' : INK; g.beginPath(); g.moveTo(cx + Math.cos(a) * R * long, cy + Math.sin(a) * R * long); g.lineTo(cx + Math.cos(a + .35) * R * .24, cy + Math.sin(a + .35) * R * .24); g.lineTo(cx + Math.cos(a - .35) * R * .24, cy + Math.sin(a - .35) * R * .24); g.fill(); }
+  g.fillStyle = INK; g.font = `700 ${18 * u}px Georgia`; g.textAlign = 'center'; g.fillText('N', cx, cy - R - 5 * u);
+  // what the signs mean, only those that are on the chart
+  g.fillStyle = 'rgba(247,237,208,.92)'; g.fillRect(0, H - legend, W, legend);
+  g.fillStyle = INK; g.fillRect(0, H - legend, W, 2 * u);
+  const list = Object.keys(MAP_SIGNS).filter(s => used.has(s)), cell = Math.min(170 * u, (W - 20 * u) / list.length);
+  g.font = `700 ${Math.min(21 * u, cell * .16)}px Georgia`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  list.forEach((s, i) => {
+    const x = (W - cell * list.length) / 2 + cell * i + 18 * u, y = H - legend / 2;
+    drawSign(g, x, y, s, { foe: '#b8301c', stairs: '#1d6fb4', upstairs: '#3a7a2a', door: '#1d6fb4', loot: '#c99a14' }[s], 1.6 * u, 0);
+    g.fillStyle = INK; g.fillText(MAP_SIGNS[s], x + 18 * u, y);
+  });
+  g.textBaseline = 'alphabetic';
+}
+// how much of this floor has been walked
+const mapExplored = z => { let all = 0, got = 0; for (let i = 0; i < z.map.length; i++) if (z.map[i] === 1) { all++; if (z.seen[i]) got++; } return z.town ? 100 : Math.round(got / all * 100); };
