@@ -188,7 +188,7 @@ function makeTown() {
   z.decor = [
     { type: 'fire', x: 12.5, y: 13.5, solid: true },
     { type: 'log', x: 10.6, y: 13.2 }, { type: 'log', x: 14.8, y: 14.6 },
-    { type: 'hut', x: CAMP.hut.x, y: CAMP.hut.y, solid: true }, { type: 'site', x: 18.6, y: 18.2, solid: true }, // something to come
+    { type: 'hut', x: CAMP.hut.x, y: CAMP.hut.y, solid: true }, 
     // for now only scenery: one day it will take you into another player's world
     { type: 'waystone', x: CAMP.stone.x, y: CAMP.stone.y, solid: true },
   ];

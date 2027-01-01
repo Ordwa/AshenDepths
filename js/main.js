@@ -156,7 +156,7 @@ function interact() {
     if (npc.type === 'vendor') return togglePanel('vendor');
     if (npc.type === 'stash') return togglePanel('stash');
     if (npc.type === 'craft') return togglePanel('craft');
-    if (npc.type === 'fire') { p.sitting = true; sfx('ok'); return log('Ti siedi al falò.', 'up'); }
+    if (npc.type === 'fire') { sitDown(); sfx('ok'); return log('Ti siedi al falò.', 'up'); }
     if (npc.type === 'statue') return pray(npc);
     if (npc.type === 'goblin') return talkGoblin(npc);
     if (npc.type === 'travel') {
@@ -257,6 +257,7 @@ function update(dt) {
 
   // movimento
   const [mx, my] = moveInput();
+  stepSit();
   if (p.sitting) {
     // resting at the campfire: much faster recovery until you move
     if (mx || my || dodgeHeld) p.sitting = false;

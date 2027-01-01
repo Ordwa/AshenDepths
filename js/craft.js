@@ -75,8 +75,10 @@ function deliverSideQuest() {
 const BENCH = { x: 18.6, y: 18.2 };
 function placeBench(z) {
   if (NET.home || !benchBuilt()) return;
-  const site = z.decor.find(d => d.type === 'site' || d.type === 'bench');
-  if (site) site.type = 'bench';
+  if (!z.decor.some(d => d.type === 'bench')) {
+    z.decor.push({ type: 'bench', x: BENCH.x, y: BENCH.y, solid: true });
+    z.map[Math.floor(BENCH.y) * z.w + Math.floor(BENCH.x)] = 0;
+  }
   if (!z.npcs.some(n => n.type === 'craft')) z.npcs.push({ ...BENCH, name: 'Workbench', type: 'craft' });
 }
 function benchSprite() {

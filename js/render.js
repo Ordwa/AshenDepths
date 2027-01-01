@@ -180,6 +180,7 @@ function drawPlayer(p = G.p) {
   }
   // a soft bob when walking, slow breathing when still
   const bob = walking ? (phase % 2 ? 0 : -1) : (Math.floor(G.t * 1.6) % 2 ? 0 : -1);
+  if (p.sitting && !p.roll) return drawSitting(p, sx, sy);
   const style = p.roll && p.roll.style;
   if (style === 'blink') return drawBlink(p, sx, sy);
   if (style === 'roll') {
@@ -230,7 +231,6 @@ function drawPlayer(p = G.p) {
   if (!under) weapon();
   // the fist closed round the grip (from behind, the body hides it; in an attack the hand moves with the blow)
   if (!back && (p.work || (w && t === null))) drawFist(fx + (bowAtRest ? hand * BOW_OUT : 0), fy);
-  if (p.sitting) { ctx.fillStyle = '#6a4228'; ctx.fillRect(sx - 7 * U, sy - 2 * U, 14 * U, 3 * U); }
 }
 
 function drawMob(m) {
@@ -261,7 +261,7 @@ function drawDecor(d) {
   else if (d.type === 'site') { shadow(d.x, d.y, 1); blitScenery(prop('site'), sx, sy, d.x + d.y, { lift: 9 }); }
   else if (d.type === 'bench') drawBench(d, sx, sy);
   else if (d.type === 'tent') { shadow(d.x, d.y, .9); blitScenery(prop('tent', TENTS[d.color] || TENTS['#8a4b33']), sx, sy, d.x + d.y, { lift: 6 }); }
-  else if (d.type === 'hut') { shadow(d.x, d.y, 1.2); blitScenery(prop('hut'), sx, sy, d.x + d.y, { lift: 23, flip: true }); } // door to the right
+  else if (d.type === 'hut') { shadow(d.x, d.y, 1.9); blitScenery(prop('hut'), sx, sy, d.x + d.y, { lift: 27 }); } // the storehouse, see campart.js
   else if (d.type === 'log') { shadow(d.x, d.y, .45); blit(prop('log'), sx, sy, { lift: 1 }); }
   else if (d.type === 'fire') blit(prop('fire', Math.floor(G.t * 8) % 4), sx, sy, { lift: 7 });
   else if (d.type === 'waystone') drawWaystone(d, sx, sy);
@@ -303,13 +303,13 @@ function drawNpc(n) {
   const [sx, sy] = scr(n.x, n.y);
   if (n.type === 'fire' || n.type === 'travel') return;
   if (n.type === 'craft') return say(n.name, sx, sy - 80, '#e8dcb8');
-  if (n.type === 'stash') { const [hx, hy] = scr(CAMP.hut.x, CAMP.hut.y); return say(n.name, hx, hy - 84, '#e8dcb8'); }
+  if (n.type === 'stash') { const [hx, hy] = scr(CAMP.hut.x, CAMP.hut.y); return say(n.name, hx, hy - 166, '#e8dcb8'); }
   if (n.type === 'statue') { drawSanctuary(n, sx, sy); return say(n.used ? 'Santuario spento' : n.name, sx, sy - 162, '#ffe9a0'); }
   shadow(n.x, n.y, .45);
-  if (n.type === 'vendor') blit(prop('merchant', Math.floor(G.t * 3) % 2), sx, sy, { lift: 4 });
+  if (n.type === 'vendor') blitScenery(prop('merchant', Math.floor(G.t * 3) % 2), sx, sy, n.x + n.y, { lift: 22 });
   else if (n.type === 'goblin') blit(prop('goblin', Math.floor(G.t * 3) % 2), sx, sy, { lift: 3 });
   else blit(prop('chest', !!n.open), sx, sy, { lift: 3 });
-  if (!n.open) say(n.name, sx, sy - ({ vendor: 90, goblin: 52 }[n.type] || 52), '#e8dcb8');
+  if (!n.open) say(n.name, sx, sy - ({ vendor: 188, goblin: 52 }[n.type] || 52), '#e8dcb8');
 }
 
 function drawPortal(o) {
