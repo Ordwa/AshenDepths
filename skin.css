@@ -237,3 +237,41 @@ body #panel[data-view="inv"] .filters button.on { background: var(--paper); colo
 body #panel[data-view="inv"] .filters button { flex: 1; min-width: 0; max-width: 40px; padding: 2px 0; display: flex; justify-content: center; }
 body #panel[data-view="inv"] .filters button img.px { width: 20px; height: 20px; max-width: 100%; }
 .inv2 .count { display: flex; justify-content: space-between; } .inv2 .count b { font-style: normal; }
+
+/* ---------- on a computer: a window for each page, sized for it, and a mouse that works ---------- */
+body.gbc.desk #stage #panel, body.gbc.desk #stage #panel *, body.gbc.desk #stage #screen, body.gbc.desk #stage #screen * { pointer-events: auto !important; }
+body.gbc.desk #panel button, body.gbc.desk #panel .cell, body.gbc.desk #screen button { cursor: pointer; }
+/* sizes are in interface units; the window never gets smaller than the page, which scrolls if it must */
+body.gbc.desk #panel[data-view] { --w: 700px; --h: 500px; width: min(var(--w), calc(100vw / var(--ui) - 30px)); height: min(var(--h), calc(100vh / var(--ui) - 24px)); max-width: none; max-height: none; }
+body.gbc.desk #panel[data-view="inv"] { --w: 700px; --h: 524px; --s: 41px; padding: 14px 18px; }
+body.gbc.desk #panel[data-view="journal"] { --w: 860px; --h: 520px; }
+body.gbc.desk #panel[data-view="map"] { --w: 900px; --h: 528px; }
+body.gbc.desk #panel[data-view="vendor"] { --w: 820px; }
+body.gbc.desk #panel[data-view="stash"] { --w: 760px; }
+body.gbc.desk #panel[data-view="craft"], body.gbc.desk #panel[data-view="quest"] { --w: 660px; }
+body.gbc.desk #panel[data-view="stats"] { --w: 680px; --h: 420px; }
+/* inventory: the two halves have room to breathe */
+body.gbc.desk .inv2 { grid-template-columns: 320px 1fr; gap: 14px; }
+body.gbc.desk .inv2 .store { align-self: stretch; }
+body.gbc.desk .wornbox { padding: 8px 12px; }
+body.gbc.desk .wornbox canvas { width: 112px; height: 112px; }
+body.gbc.desk .vitals { font-size: 11px; gap: 0 22px; }
+body.gbc.desk #panel[data-view="inv"] .head { margin-bottom: 6px; }
+body.gbc.desk #panel[data-view="inv"] .filters button { max-width: 44px; padding: 3px 0; }
+body.gbc.desk .bagrid { gap: 5px; }
+body.gbc.desk .inv2 .count { max-width: 225px; margin-left: auto; margin-right: auto; font-size: 12px; }
+body.gbc.desk #invDetail .peek { min-height: 70px; }
+/* the journal: a bigger book, bigger writing */
+body.gbc.desk .leaf { padding: 12px 22px 20px; } body.gbc.desk .leaf h4 { font-size: 17px; } body.gbc.desk .note { font-size: 13px; } body.gbc.desk .entry { font-size: 12px; }
+body.gbc.desk .stamps { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+body.gbc.desk .leaf .feat b { font-size: 12px; } body.gbc.desk .leaf .feat small { font-size: 10.5px; }
+/* questions and settings stay a narrow column in the middle */
+body.gbc.desk #screen:not(.side) .menu.settings.debug { max-width: 460px; }
+/* these pages are as tall as what they hold */
+body.gbc.desk #panel[data-view="inv"], body.gbc.desk #panel[data-view="stats"], body.gbc.desk #panel[data-view="quest"], body.gbc.desk #panel[data-view="craft"], body.gbc.desk #panel[data-view="stash"] { height: fit-content; max-height: calc(100vh / var(--ui) - 24px); }
+body.gbc.desk #panel[data-view="inv"] { --s: 43px; }
+body.gbc.desk .wornbox canvas { width: 128px; height: 128px; }
+body.gbc.desk .inv2 { grid-template-columns: 330px 1fr; }
+body.gbc.desk .inv2 .count { max-width: 235px; }
+body.gbc.desk #panel[data-view="vendor"] { --w: 680px; }
+body.gbc.desk #panel .portrait { width: auto; height: 100%; min-height: 0; aspect-ratio: 90 / 195; object-position: 50% 50%; }

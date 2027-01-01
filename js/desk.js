@@ -8,7 +8,7 @@ let deskUi = 1;
 function fitDesk() {
   const w = window.innerWidth, h = window.innerHeight;
   const desk = COMPUTER && w > h && w >= 900 && h >= 480;
-  deskUi = desk ? Math.max(1, Math.min(3.4, h / 400, w / 760)) : 1;
+  deskUi = desk ? Math.max(1, Math.min(2.4, h / 560, w / 980)) : 1;
   document.body.classList.toggle('desk', desk);
   document.documentElement.style.setProperty('--ui', deskUi);
   // the world keeps the same share of the window on any monitor: about 240 art pixels top to bottom
