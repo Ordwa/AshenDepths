@@ -76,7 +76,7 @@ function questDef(i) {
 
 // Rewards grow with the chain. Early quests give one modest thing; later ones give more and better.
 // Some milestones, after the guardians, enlarge the bag or the storage instead.
-const UPGRADES = { 4: { bag: 2 }, 8: { stash: 4 }, 13: { bag: 2 }, 17: { stash: 4 }, 22: { bag: 2 } };
+const UPGRADES = { 4: { pouch: true }, 8: { stash: 4 }, 17: { stash: 4 } };
 const REWARD_TIERS = [
   { from: 0, coins: [15, 25], gear: 'normal', supplies: ['bandage'], both: 0 },
   { from: 5, coins: [30, 50], gear: 'magic', supplies: ['bandage', 'life', 'mana'], both: 0 },
@@ -94,10 +94,10 @@ function rollReward(i) {
   return what === 'coins' ? { coins: coins() } : what === 'gear' ? { gear: gear() } : { supplies: { [pick(t.supplies)]: 1 } };
 }
 const GEAR_TEXT = { normal: '1 oggetto comune', magic: '1 oggetto non comune', rare: '1 oggetto raro' };
-const rewardText = r => [r.bag ? `+${r.bag} posti nella borsa` : '', r.stash ? `+${r.stash} posti nel deposito` : '', r.coins ? `${r.coins} ${COIN}` : '', r.gear ? GEAR_TEXT[r.gear] : '',
+const rewardText = r => [r.pouch ? 'Sacchetta (borsa da 17 posti)' : '', r.stash ? `+${r.stash} posti nel deposito` : '', r.coins ? `${r.coins} ${COIN}` : '', r.gear ? GEAR_TEXT[r.gear] : '',
   ...Object.entries(r.supplies || {}).map(([k, n]) => SUPPLIES[k].unique ? SUPPLIES[k].name : `${n} × ${SUPPLIES[k].name}`)].filter(Boolean).join(' · ');
 
-const REWARD_RULES = 4;
+const REWARD_RULES = 5;
 const newQuestState = i => ({ i, state: 'offer', n: 0, reward: rollReward(i), rules: REWARD_RULES });
 
 function questEvent(kind, arg) {
@@ -127,10 +127,10 @@ function acceptQuest() {
 function deliverQuest() {
   const p = G.p, q = p.quest, r = q.reward;
   if (q.state !== 'done') return;
-  const needed = (r.gear ? 1 : 0) + Object.keys(r.supplies || {}).filter(k => !p.supplies[k]).length;
+  const needed = (r.gear ? 1 : 0) + (r.pouch ? 1 : 0) + Object.keys(r.supplies || {}).filter(k => !p.supplies[k]).length;
   if (bagUsed(p) + needed > bagSize(p)) return log(`Borsa piena: servono ${needed} posti per il premio.`);
   if (r.coins) p.gold += r.coins;
-  if (r.bag) p.bagBonus = (p.bagBonus || 0) + r.bag;
+  if (r.pouch && bestBag(p) < 1) { p.inv.push(makeBag(1)); log('Equipaggia la sacchetta dall\'inventario.', 'up'); }
   if (r.stash) p.world.stashBonus = (p.world.stashBonus || 0) + r.stash;
   if (r.gear) {
     const slot = pick(['helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'belt']);

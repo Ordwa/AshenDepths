@@ -14,6 +14,7 @@ function startGame(cont, name = '') {
   p.world = Object.assign(newWorld(), p.world);
   p.quest = p.quest || newQuestState(0);
   remember(p);
+  migrateBag(p);
   giveGem(p);
   p.name = p.name || OPTIONS.name; // the name used to be one for the whole device
   // the first quest used to reward the gem

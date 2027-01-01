@@ -52,6 +52,7 @@ function updateFloors(z) {
 
 const statLine = (k, v) => (STAT_TEXT[k] || k + ' #').replace('+#', (v < 0 ? '' : '+') + v).replace('#', v);
 function itemTip(it, title = '') {
+  if (it.slot === 'bag') return bagCard(it);
   let h = `<div class="tip">${title ? `<div class="sub">${title}</div>` : ''}<div class="name r-${it.rarity}">${esc(it.name)}</div>`;
   if (it.name !== it.base) h += `<div class="r-${it.rarity}">${esc(it.base)}</div>`;
   h += `<div class="r-${it.rarity} tier">${TIERS[tierOf(it.rarity)].label}</div><div class="sub">${SLOTS[it.slot === 'ring' ? 'ring1' : WPN.includes(it.slot) ? 'weapon' : it.slot]}</div><hr>`;
@@ -128,6 +129,7 @@ function strength(equip) {
 // Green arrow: better than what is worn in its place (rings: better than one of the two).
 function isUpgrade(it) {
   const p = G.p, worn = p.equip.weapon;
+  if (it.slot === 'bag') return bagTier(it) > bagTier(p.equip.bag);
   if (WPN.includes(it.slot) && worn && worn.slot !== it.slot) return false; // another weapon is a change of style, not an upgrade
   const slots = WPN.includes(it.slot) ? ['weapon'] : it.slot === 'ring' ? ['ring1', 'ring2'] : [it.slot];
   const now = strength(p.equip);
@@ -143,6 +145,7 @@ function quickUse(kind) {
 // from the bag it gets worn, what is worn goes back into the bag
 function toggleWear(it, inBag, slotName) {
   const p = G.p;
+  if (it.slot === 'bag') return inBag ? wearBag(it, p.inv) : log('La borsa si cambia solo con una più grande.');
   if (inBag) {
     const slot = equipSlotFor(it), worn = p.equip[slot];
     p.inv.splice(p.inv.indexOf(it), 1);
@@ -196,6 +199,7 @@ const lastWeapon = (it, more = []) => !!it && !!it.starter && ![G.p.equip.weapon
 
 // Card of an item with its actions
 function itemSheet(it, inBag, slotName) {
+  if (it.slot === 'bag') return openSheet(`${bagCard(it)}<div class="acts">${inBag ? '<button data-a="use">Equipaggia</button>' : ''}<button data-a="x">Chiudi</button></div>`, data => { if (data.a === 'use') wearBag(it, G.p.inv); });
   const p = G.p, old = inBag ? p.equip[equipSlotFor(it)] : null;
   const usable = it.skill && (SKILLS[it.skill].relic || CLASSES[p.cls].skills.includes(it.skill));
   openSheet(`<div class="acts">
@@ -273,6 +277,7 @@ function renderStash() {
   const equipFrom = (list, i) => {
     if (NET.home && list === w.stash) return netSend({ t: 'stashTake', uid: list[i].uid, then: 'equip' });
     const it = list[i], slot = equipSlotFor(it), old = p.equip[slot];
+    if (it.slot === 'bag') return wearBag(it, list);
     list.splice(i, 1);
     if (old) list.push(old);
     p.equip[slot] = it;
@@ -289,7 +294,8 @@ function renderStash() {
   // what "Getta" does for the thing in a cell, whichever side it is on
   // only your one and only weapon cannot be thrown away
   const starter = el => lastWeapon(el.hasAttribute('data-box') ? w.stash[el.getAttribute('data-box')] : el.hasAttribute('data-bag') ? p.inv[el.getAttribute('data-bag')] : null, w.stash);
-  const discard = el => starter(el) ? null : () => {
+  const isBag = el => (el.hasAttribute('data-box') ? w.stash[el.getAttribute('data-box')] : el.hasAttribute('data-bag') ? p.inv[el.getAttribute('data-bag')] : null)?.slot === 'bag';
+  const discard = el => starter(el) || isBag(el) ? null : () => {
     if (NET.home && el.hasAttribute('data-box')) return netSend({ t: 'stashTake', uid: w.stash[el.getAttribute('data-box')].uid, then: 'drop' });
     if (NET.home && el.hasAttribute('data-box-sup')) return netSend({ t: 'stashTake', kind: el.getAttribute('data-box-sup'), then: 'drop' });
     for (const [attr, list] of [['data-box', w.stash], ['data-bag', p.inv]])
@@ -360,7 +366,7 @@ function questCard(q, buttons) {
 function renderQuest() {
   const q = G.p.quest;
   offerSideQuest();
-  panelShell('Incarichi', `${questCard(q, false)}${sideQuestCard(false)}${goblinCards()}<div class="hint">Incarichi consegnati: ${q.i}</div>`);
+  panelShell('Incarichi', `${questCard(q, false)}${sideQuestCard(false)}${bagQuestCard(false)}${goblinCards()}<div class="hint">Incarichi consegnati: ${q.i}</div>`);
 }
 
 // Mirel's counter has three pages.
@@ -377,7 +383,7 @@ function renderVendor() {
   const row = (attr, icon, name, price) => `<button class="row ${p.gold < price ? 'poor' : ''}" ${attr}><span>${icon} ${name}</span><b>${price} ${COIN}</b></button>`;
   const q = p.quest;
   offerSideQuest();
-  const side = p.craft && (p.craft.state === 'offer' || p.craft.state === 'done');
+  const side = (p.craft && (p.craft.state === 'offer' || p.craft.state === 'done')) || bagQuest()?.state === 'done';
   const buying = () => `<div class="shop">
     ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
     ${Object.entries(TOOLS).filter(([k]) => gatheringOpen() && !hasTool(k)).map(([k, t]) => row(`data-tool="${k}"`, toolIcon(k), t.name, t.price)).join('')}
@@ -394,7 +400,7 @@ function renderVendor() {
   $('panel').innerHTML = `<canvas class="portrait" width="90" height="195"></canvas><div class="counter">
     <div class="head"><h2>Bottega <span class="money">${p.gold} ${COIN}</span></h2><button id="closeBtn">Chiudi</button></div>
     <div class="tabs">${VENDOR_TABS.map(([id, label]) => `<button data-tab="${id}" class="${id === vendorTab ? 'on' : ''}">${label}${id === 'quest' ? mark : ''}</button>`).join('')}</div>
-    ${vendorTab === 'buy' ? buying() : vendorTab === 'sell' ? selling() : sideQuestCard(true) + questCard(q, true)}</div>`;
+    ${vendorTab === 'buy' ? buying() : vendorTab === 'sell' ? selling() : sideQuestCard(true) + bagQuestCard(true) + questCard(q, true)}</div>`;
   $('panel').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { vendorTab = b.dataset.tab; renderPanel(); });
   const sell = it => {
     if (!p.inv.includes(it)) return;
@@ -423,6 +429,7 @@ function renderVendor() {
   drawMerchantPortrait($('panel').querySelector('.portrait'));
   if ($('acceptBtn')) $('acceptBtn').onclick = () => { acceptQuest(); renderPanel(); };
   if ($('deliverBtn')) $('deliverBtn').onclick = () => { deliverQuest(); renderPanel(); };
+  if ($('bagDeliver')) $('bagDeliver').onclick = () => { deliverBagQuest(); renderPanel(); };
   if ($('sideAccept')) $('sideAccept').onclick = () => { acceptSideQuest(); renderPanel(); };
   if ($('sideDeliver')) $('sideDeliver').onclick = () => { deliverSideQuest(); renderPanel(); };
   const root = $('panel');

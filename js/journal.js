@@ -45,7 +45,7 @@ function creaturePage(id) {
   const resource = MOB_RESOURCE[id];
   const facts = boss ? [
     entry('Dimora', THEMES[boss.theme].name), entry('Sconfitto', n),
-    entry('Lascia', 'monete, 2 oggetti, 2 scorte; di rado il suo cimelio'),
+    entry('Lascia', 'monete, 2 oggetti, 2 consumabili; di rado il suo cimelio'),
   ] : [
     entry('Dove', homesOf(id).join(', ')),
     entry('Lascia', [...new Set(MONSTER_LOOT[id].map(s => SLOTS[s === 'ring' ? 'ring1' : WPN.includes(s) ? 'weapon' : s].toLowerCase()))].join(', ')),

@@ -3,15 +3,11 @@
 // below, the description of what is pointed at, and the bag as a grid of five by eight.
 
 const BAG_SHOWN = 40; // cells on the page; those not yet earned are locked
-const INV_FILTERS = [['all', 'Tutto'], ['arms', 'Armi'], ['wear', 'Vesti'], ['stock', 'Scorte'], ['res', 'Risorse']];
+// [id, name, the picture on its button]
+const INV_FILTERS = [['all', 'Tutto', 'm_inv'], ['arms', 'Armi', 'sword'], ['wear', 'Vesti', 'chest'], ['stock', 'Consumabili', 'life'], ['res', 'Risorse', 'wood']];
 let invFilter = 'all';
-// not in the game yet: the two bags that will one day hold resources and stock on their own
-const EXTRA_BAGS = [['bag_res', 'Sacca delle risorse'], ['bag_sup', 'Sacca delle scorte']];
-
 Object.assign(ICONS, {
   lock: g => { g.e('#8a8894', 12, 9, 6, 6); g.e('#1a120b', 12, 9, 3, 3); g.r('#1a120b', 5, 10, 14, 3); g.r('#8a6a3a', 5, 11, 14, 10); g.r('#c9a45c', 5, 11, 14, 2); g.r('#3a2410', 11, 14, 2, 4); },
-  bag_res: g => { ICONS.m_inv(g); g.p('#f3e8c9', [[8, 13], [12, 15], [16, 13], [15, 18], [17, 21], [12, 20], [7, 21], [9, 18]]); },
-  bag_sup: g => { ICONS.m_inv(g); g.r('#f3e8c9', 10, 12, 4, 3); g.e('#d8453a', 12, 18, 4, 4); g.r('#ff9a8a', 10, 16, 2, 2); },
 });
 
 // what a thing is, for the filters
@@ -58,15 +54,17 @@ function renderInventory() {
   // the bag: objects first, then the stock, then the resources
   const stacks = Object.keys(SUPPLIES).filter(k => p.supplies[k]).sort((a, b) => stockKind(a) === stockKind(b) ? 0 : stockKind(a) === 'stock' ? -1 : 1);
   const things = [
-    ...p.inv.map((it, i) => [invKind(it), cell(`${itemIcon(it)}${it.skill ? '<i class="gives">✦</i>' : ''}${upgradeMark(it)}`, it.rarity, `data-i="${i}"`, peekItem(it, p.equip[equipSlotFor(it)]))]),
+    ...p.inv.map((it, i) => [invKind(it), cell(`${itemIcon(it)}${it.skill ? '<i class="gives">✦</i>' : ''}${upgradeMark(it)}`, it.rarity, `data-i="${i}"`, it.slot === 'bag' ? peekSimple(itemIcon(it), it.name, `Borsa da ${BAGS[it.baseIdx].size} posti.`) : peekItem(it, p.equip[equipSlotFor(it)]))]),
     ...stacks.map(k => { const s = SUPPLIES[k]; return [stockKind(k), cell(`${s.icon}${s.unique ? '' : `<b>${p.supplies[k]}</b>`}${ymark({ supply: k })}`, 'supply', `data-sup="${k}"`, peekSimple(s.icon, s.name, `${s.desc}${s.unique ? '' : ` · ne hai ${p.supplies[k]}`}`))]; })];
   const shown = things.filter(([kind]) => invFilter === 'all' || invFilter === kind).map(x => x[1]);
   const size = bagSize(p), free = Math.max(0, size - things.length);
   const grid = shown.join('') + Array.from({ length: invFilter === 'all' ? free : Math.max(0, size - shown.length) }, () => cell('')).join('')
-    + Array.from({ length: Math.max(0, BAG_SHOWN - Math.max(size, things.length)) }, () => cell(iconImg('lock'), 'shut', '', peekSimple('', 'Posto chiuso', 'Si sblocca più avanti.'))).join('');
+    + Array.from({ length: Math.max(0, BAG_SHOWN - Math.max(size, things.length)) }, () => cell(iconImg('lock'), 'shut', '', peekSimple('', 'Posto chiuso', 'Si sblocca con una borsa più grande.'))).join('');
 
   const tools = Object.keys(TOOLS).map(k => cell(toolIcon(k), hasTool(k) ? '' : 'ghost', `data-slot-tool="${k}"`, peekSimple(toolIcon(k), TOOLS[k].name, `Attrezzo ${TOOLS[k].desc}.${hasTool(k) ? '' : ' Non ce l\'hai.'}`))).join('');
-  const bags = EXTRA_BAGS.map(([icon, name]) => cell(iconImg(icon), 'ghost', 'data-bag-slot', peekSimple('', name, 'Non ce l\'hai ancora.'))).join('');
+  const worn = p.equip.bag;
+  const bags = worn ? cell(itemIcon(worn), '', 'data-eq="bag"', peekSimple(itemIcon(worn), worn.name, `${BAGS[worn.baseIdx].desc} ${bagSize(p)} posti.`))
+    : cell(iconImg('bag1'), 'ghost', 'data-eq="bag"', peekSimple('', 'Borsa', `Nessuna: hai ${bagSize(p)} posti.`));
 
   panelShell(`<span class="money big">${COIN} ${p.gold}</span>`, `<div class="inv2">
     <div class="side"><div class="wornbox">
@@ -75,8 +73,8 @@ function renderInventory() {
         <div class="vitals"><span>Vita <b>${st.maxLife}</b></span><span>Danno <b>${Math.round(skillInfo(CLASSES[p.cls].skills[0]).avg)}</b></span><span>Mana <b>${st.maxMana}</b></span><span>Armatura <b>${st.armour}</b></span></div>
         <div class="gearrow">${tools}<i></i>${bags}</div>
       </div><div id="invDetail"><div class="peek"><div class="sub">Scegli un oggetto.</div></div></div></div>
-    <div class="store"><div class="filters">${INV_FILTERS.map(([id, label]) => `<button data-filter="${id}" class="${id === invFilter ? 'on' : ''}">${label}</button>`).join('')}</div>
-      <div class="count">${bagUsed(p)} / ${size}</div><div class="bagrid">${grid}</div></div></div>`);
+    <div class="store"><div class="filters">${INV_FILTERS.map(([id, label, art]) => `<button data-filter="${id}" class="${id === invFilter ? 'on' : ''}" title="${label}" aria-label="${label}">${iconImg(art)}</button>`).join('')}</div>
+      <div class="count"><b>${INV_FILTERS.find(f => f[0] === invFilter)[1]}</b><span>${bagUsed(p)} / ${size}</span></div><div class="bagrid">${grid}</div></div></div>`);
 
   const root = $('panel');
   // the hero as he is dressed now

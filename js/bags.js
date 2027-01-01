@@ -1,0 +1,82 @@
+'use strict';
+// The bag is a piece of equipment: one slot, and a bigger bag replaces the smaller one. Mirel
+// hands them out for milestones, the first as a reward of the ordinary quests.
+
+const BAGS = [
+  { n: 'Tasche', size: 15 },
+  { n: 'Sacchetta', size: 17, desc: 'Piccola, ma ci stanno due cose in più.' },
+  { n: 'Bisaccia', size: 20, desc: 'Cuoio cucito a tracolla.' },
+  { n: 'Zaino', size: 25, desc: 'Cinghie, tasche e un odore di strada.' },
+  { n: 'Zaino dell\'esploratore', size: 30, desc: 'Con la coperta arrotolata in cima.' },
+  { n: 'Borsa senza fondo', size: 40, desc: 'Nessuno ha mai toccato il fondo. Meglio non provarci.' },
+];
+BASES.bag = BAGS.map(b => ({ n: b.n }));
+
+const bagTier = it => it && it.slot === 'bag' ? it.baseIdx : 0;
+const bagSize = (p = G.p) => BAGS[bagTier(p.equip?.bag)].size;
+// `starter` keeps it off the merchant's buying list
+const makeBag = tier => ({ uid: newUid(), slot: 'bag', baseIdx: tier, ilvl: 1, rarity: 'normal', mods: {}, imp: {}, name: BAGS[tier].n, base: BAGS[tier].n, starter: true });
+const bestBag = (p = G.p) => Math.max(bagTier(p.equip.bag), ...p.inv.map(bagTier), ...(p.world.stash || []).map(bagTier));
+const bagCard = it => `<div class="tip"><div class="name">${itemIcon(it)} ${esc(it.name)}</div><div class="sub">${BAGS[it.baseIdx].desc} Borsa da ${BAGS[it.baseIdx].size} posti.</div></div>`;
+
+// the old one goes back to Mirel: nothing to carry around
+function wearBag(it, list) {
+  const p = G.p;
+  if (bagTier(it) <= bagTier(p.equip.bag)) return log('Ne indossi già una almeno grande uguale.');
+  list.splice(list.indexOf(it), 1);
+  p.equip.bag = it;
+  sfx('loot'); log(`${it.name}: ora hai ${BAGS[it.baseIdx].size} posti.`, 'up'); save(); renderPanel();
+}
+// saves from when extra places were only a number: they find the right bag already on
+function migrateBag(p) {
+  if (!(p.bagBonus > 0)) return;
+  const need = 15 + p.bagBonus, tier = BAGS.findIndex(b => b.size >= need);
+  if (bagTier(p.equip.bag) < (tier < 0 ? BAGS.length - 1 : tier)) p.equip.bag = makeBag(tier < 0 ? BAGS.length - 1 : tier);
+  p.bagBonus = 0;
+}
+
+// ---------- Mirel's line of quests for bigger bags ----------
+const beaten = p => Object.keys(BOSSES).filter(id => p.bestiary[id]).length;
+// one for each size, in order: [title, what she says, goal, how much, how far along]
+const BAG_QUESTS = {
+  1: ['La sacchetta', 'Hai le tasche che scoppiano. Fammi vedere che sai tornare intero e te ne cucio una.', 'Sconfiggi 1 guardiano', 1, beaten],
+  2: ['La bisaccia', '3 guardiani diversi. Poi prendo la pelle buona, quella che tengo sotto il banco.', 'Sconfiggi 3 guardiani diversi', 3, beaten],
+  3: ['Lo zaino', 'Chi gira molto porta molto. Visita 6 biomi e lo zaino è tuo.', 'Visita 6 biomi', 6, p => biomesSeen(p)],
+  4: ['Lo zaino dell\'esploratore', 'Scendi fino al piano 25. Quello zaino è stato laggiù: mi piacerebbe rivederlo.', 'Raggiungi il piano 25', 25, p => (p.world.deepest || 0) + 1],
+  5: ['La borsa senza fondo', 'Tutti gli 8 guardiani del profondo. Allora ti do una cosa che non dovrei avere.', 'Sconfiggi tutti gli 8 guardiani', 8, p => guardians(p)],
+};
+// the one being worked on; the little pouch belongs to the ordinary quests until they are past it
+function bagQuest(p = G.p) {
+  const tier = bestBag(p) + 1;
+  if (!BAG_QUESTS[tier] || (tier === 1 && p.quest.i <= 4)) return null;
+  const [title, text, goal, max, progress] = BAG_QUESTS[tier], n = Math.min(max, progress(p));
+  return { tier, title, text, goal, max, n, state: n >= max ? 'done' : 'active' };
+}
+function bagQuestCard(buttons) {
+  const q = bagQuest();
+  if (!q) return '';
+  const b = BAGS[q.tier];
+  return questBlock({ state: q.state, title: q.title, text: q.text, goal: q.goal, n: q.n, max: q.max, reward: `${b.n}: ${b.size} posti in borsa`, button: buttons && q.state === 'done' ? '<button id="bagDeliver">Ritira</button>' : buttons ? '' : undefined });
+}
+function deliverBagQuest() {
+  const q = bagQuest();
+  if (!q || q.state !== 'done') return;
+  if (bagFull()) return log('Borsa piena: serve un posto per la borsa nuova.');
+  G.p.inv.push(makeBag(q.tier));
+  sfx('fanfare'); log(`Ricevuto: ${BAGS[q.tier].n}. Equipaggiala dall'inventario.`, 'r-rare'); save();
+}
+
+const sack = (g, [dark, mid, light], w, h) => {
+  g.e(mid, 12, 22 - h / 2, w, h / 2); g.e(dark, 12 + w * .3, 23 - h / 2, w * .6, h / 2 - 1);
+  g.p(mid, [[12 - w * .6, 24 - h], [9, 20 - h], [12, 23 - h], [15, 20 - h], [12 + w * .6, 24 - h]]);
+  g.r('#e8b42c', 12 - w * .6, 23 - h, w * 1.2, 2); g.r(light, 12 - w * .6, 24 - h / 2, 2, 4);
+};
+const LEATHERS = ['#5a3a20', '#8a5a30', '#bd8752'];
+const pack = (g, colors) => { const [dark, mid, light] = colors; g.r(mid, 5, 6, 14, 16); g.r(dark, 13, 6, 6, 16); g.r(light, 6, 7, 2, 13); g.p(dark, [[5, 6], [8, 2], [16, 2], [19, 6]]); g.r(mid, 7, 13, 10, 7); g.r(dark, 7, 13, 10, 1); g.r('#e8b42c', 11, 15, 2, 2); g.r('#3a2410', 3, 9, 2, 10); g.r('#3a2410', 19, 9, 2, 10); };
+Object.assign(ICONS, {
+  bag1: g => sack(g, LEATHERS, 7, 13),
+  bag2: g => { g.l('#5a3a20', [[4, 12], [8, 3], [16, 3], [20, 12]], 2); g.r('#8a5a30', 3, 10, 18, 11); g.r('#5a3a20', 13, 10, 8, 11); g.p('#bd8752', [[3, 10], [21, 10], [19, 15], [5, 15]]); g.r('#e8b42c', 11, 14, 3, 3); g.r('#bd8752', 4, 16, 2, 4); },
+  bag3: g => pack(g, LEATHERS),
+  bag4: g => { pack(g, ['#2f4a22', '#4c6e34', '#7fa054']); g.r('#8a3f2c', 3, 1, 18, 4); g.r('#c8603a', 3, 1, 18, 1); g.r('#e8d8b0', 7, 1, 2, 4); g.r('#e8d8b0', 15, 1, 2, 4); },
+  bag5: g => { sack(g, ['#2a1850', '#5a36b0', '#9a6cf0'], 9, 17); for (const [x, y] of [[4, 5], [20, 8], [12, 14], [18, 2]]) { g.r('#fff2b0', x, y - 1, 1, 3); g.r('#fff2b0', x - 1, y, 3, 1); } },
+});
