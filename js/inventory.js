@@ -352,7 +352,7 @@ function renderStash() {
     const k = el.getAttribute(attr), s = SUPPLIES[k], mine = supplies === p.supplies;
     el.quick = () => transfer(k);
     // what works only in the dungeon or at its door has no use here
-    el.onclick = () => actions([['move', label], ...(s.material || s.gate || s.home ? [] : [['use', 'Usa']]), ['carry', 'Sposta'], ['drop', 'Getta']], '', data => {
+    el.onclick = () => actions([['move', label], ...(s.material || s.gate || s.home || s.frag ? [] : [['use', 'Usa']]), ['carry', 'Sposta'], ['drop', 'Getta']], '', data => {
       if (data.a === 'move') return transfer(k);
       if (data.a === 'carry') return pickUp('sup:' + k, !mine);
       if (data.a === 'use') return useFrom(supplies, k);

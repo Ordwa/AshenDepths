@@ -185,7 +185,7 @@ function openSheet(html, onAction) {
 const actions = (list, extra, onAction) => openSheet(`<div class="acts">${list.map(([a, label]) => `<button data-a="${a}">${label}</button>`).join('')}</div>${extra}`, onAction);
 const mapAction = action => ['map', sameAction(G.p.map.y, action) ? `Togli da ${keyName('y', 'Y')}` : `Assegna a ${keyName('y', 'Y')}`];
 function supplySheet(kind) {
-  const s = SUPPLIES[kind], usable = !s.material;
+  const s = SUPPLIES[kind], usable = !s.material && !s.frag;
   actions([...(usable ? [['use', 'Usa']] : []), ...(usable ? [mapAction({ supply: kind })] : []), ['carry', 'Sposta'], ['drop', 'Getta']],
     '', data => {
       if (data.a === 'carry') return pickUp('sup:' + kind);

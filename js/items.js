@@ -213,7 +213,7 @@ function useSupply(kind) {
   if (s.material) { log('Mettilo nel deposito: serve al banco da lavoro.'); return false; }
   if (s.gate && NET.home) { log('Nel mondo di un altro lo può usare solo chi ospita.'); return false; }
   if (s.home) return useAsh(kind);
-  if (s.frag) return useFragment(kind);
+  if (s.frag) { log('Gettalo stando vicino al falò.'); return false; }
   if (s.use) return useMade(kind);
   if (s.gate) return useAtEntrance(kind);
   if (!(s.life && p.life < st.maxLife) && !(s.mana && p.mana < st.maxMana)) { log('Non ti serve adesso.'); return false; }
@@ -267,6 +267,7 @@ function dropLoot(x, y, ilvl, kind, type) {
 
 // Put something on the floor: it stays while you are in that map, then it is gone.
 function dropOnFloor(drop) {
+  if (drop.type === 'supply' && SUPPLIES[drop.kind].frag && byFire()) return throwFragment(drop.kind, drop.n);
   const p = G.p, a = Math.atan2(Math.sin(p.face), Math.cos(p.face));
   const spot = [0, 1.6, -1.6, 3.14].map(k => ({ x: p.x + Math.cos(a + k) * 1.1, y: p.y + Math.sin(a + k) * 1.1 })).find(o => fits(o.x, o.y, .2)) || { x: p.x, y: p.y };
   if (NET.home) netSend({ t: 'drop', drop: { ...drop }, dropped: true }); // the host puts it on the floor for both

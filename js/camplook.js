@@ -30,41 +30,49 @@ for (const [biome, l] of Object.entries(CAMP_LOOKS)) {
     g.l(rim, [[14, 4], [11, 10], [15, 13], [9, 21]], 4); g.l(mid, [[14, 5], [11, 10], [15, 13], [10, 20]], 2); g.l(lit, [[12, 9], [14, 13], [11, 17]]); g.r(pale, 13, 11, 2, 2);
     g.r(lit, 19, 3, 2, 2); g.r(mid, 22, 6, 1, 1); g.r(mid, 1, 5, 1, 2);
   };
-  SUPPLIES[id] = made(`Frammento ${l.of}`, 'Gettalo nel falò: l\'accampamento prenderà l\'aspetto di quel luogo', { frag: biome, icon: iconImg(id) });
+  SUPPLIES[id] = made(`Frammento ${l.of}`, 'Gettalo stando vicino al falò: l\'accampamento prenderà l\'aspetto di quel luogo', { frag: biome, icon: iconImg(id) });
   RECIPES.push([id, { ['essence_' + guardianOf(biome)]: 1, ...l.cost }]);
 }
-const fragmentsHeld = () => NET.home ? [] : Object.keys(CAMP_LOOKS).filter(k => G.p.supplies['frag_' + k] > 0 || stored('frag_' + k) > 0);
-
 // ---------- At the fire ----------
-// with nothing to burn and nowhere to dream of, A only sits down, as always
+// A Fragment is dropped like anything else: close to the fire it goes into the flames instead.
+const FIRE_REACH = 4, THROW = .7, FLARE = .55;
+const byFire = () => { const fire = G.zone?.town && campFire(); return !!fire && !NET.home && dist(fire, G.p) < FIRE_REACH; };
+function throwFragment(kind, n = 1) {
+  const p = G.p, z = G.zone, fire = campFire(), biome = SUPPLIES[kind].frag, from = { x: p.x, y: p.y }, img = icon(kind), fireOf = look => look ? CAMP_LOOKS[look].fire : ['#d8401a', '#ff8a22', '#ffd24a', '#fff8d0'], c = fireOf(biome);
+  if (n > 1) p.supplies[kind] = n - 1;
+  // settled at once, so nothing is lost if the game closes in the meantime; the rest is for the eyes
+  looksOf(p).known[biome] = true; p.campLook.on = biome; save(); closePanel();
+  p.sitting = false; p.face = Math.atan2(fire.y - p.y, fire.x - p.x);
+  const at = q => { const [x, y] = scr(from.x + (fire.x - from.x) * q, from.y + (fire.y - from.y) * q); return [x, y - 20 - Math.sin(q * Math.PI) * 58 + q * 8]; };
+  fxAdd(THROW, {
+    step: () => { const k = 1 - (z.fx.find(f => f.kind === 'fragment')?.t || 0) / THROW; mote(from.x + (fire.x - from.x) * k, from.y + (fire.y - from.y) * k, 20 + Math.sin(k * Math.PI) * 50, pick(c), .6, 10, .5); }, kind: 'fragment',
+    air: q => { const [x, y] = at(q); shadow(from.x + (fire.x - from.x) * q, from.y + (fire.y - from.y) * q, .2); blit(img, x, y, { scale: .6, flip: Math.floor(q * 6) % 2 === 1 }); },
+    end: () => { // swallowed: the flame leaps up in its new colour, then lets the place out
+      if (G.zone !== z) return;
+      sfx('boom'); G.shake = 3;
+      fxAdd(FLARE, { at: fire.x + fire.y + .1, light: { x: fire.x, y: fire.y, r: 9, c: c[1], p: .6 },
+        step: () => { for (let i = 0; i < 4; i++) mote(fire.x + rand(-.25, .25), fire.y + rand(-.25, .25), rand(14, 40), pick(c), .5, 190, .7); },
+        solid: k => { const [x, y] = scr(fire.x, fire.y); blit(tinted(lookFire(biome, Math.floor(G.t * 14) % 4), c[3], .75 * (1 - k)), x, y, { lift: 8 }); },
+        end: () => { if (G.zone !== z) return; changeCamp(); log(`Miriel: «${CAMP_LOOKS[biome].word}»`, 'r-rare'); } });
+    } });
+  sfx('dodge');
+}
+// until a place has been won, A only sits down, as always; then the camp can be changed as well
+const looksKnown = () => NET.home ? [] : Object.keys(looksOf(G.p).known).filter(isLook);
 function useFire() {
-  const known = NET.home ? [] : Object.keys(looksOf(G.p).known).filter(isLook), held = fragmentsHeld();
   const sit = () => { sitDown(); sfx('ok'); log('Ti siedi al falò.', 'up'); };
-  if (!known.length && !held.length) return sit();
-  const now = campLook(), places = [[null, THEMES.forest.name], ...known.map(k => [k, THEMES[k].name])];
-  screen(`<h2>Falò</h2><div class="menu"><button id="sit">Siediti</button>
-    ${held.map(k => `<button data-burn="${k}">Getta: ${SUPPLIES['frag_' + k].name}</button>`).join('')}
-    ${known.length ? `<div class="hint">Aspetto dell'accampamento</div>${places.map(([k, name]) => `<button data-look="${k || ''}">${name}${k === now ? ' ✓' : ''}</button>`).join('')}` : ''}
-    <button id="back">Annulla</button></div>`);
+  if (!looksKnown().length) return sit();
+  screen(`<h2>Falò</h2><div class="menu"><button id="sit">Siediti</button><button id="change">Modifica accampamento</button><button id="back">Annulla</button></div>`);
   sfx('ok');
   $('sit').onclick = () => { unpause(); sit(); };
+  $('change').onclick = showCampLooks;
   $('back').onclick = unpause;
-  $('screen').querySelectorAll('[data-burn]').forEach(b => b.onclick = () => { unpause(); burnFragment(b.dataset.burn); });
+}
+function showCampLooks() {
+  const now = campLook(), places = [[null, THEMES.forest.name], ...looksKnown().map(k => [k, THEMES[k].name])];
+  screen(`<h2>Accampamento</h2><div class="menu">${places.map(([k, name]) => `<button data-look="${k || ''}">${name}${k === now ? ' ✓' : ''}</button>`).join('')}<button id="back">Indietro</button></div>`);
+  $('back').onclick = useFire;
   $('screen').querySelectorAll('[data-look]').forEach(b => b.onclick = () => { unpause(); wearLook(b.dataset.look || null); });
-}
-function burnFragment(biome) {
-  const p = G.p, id = 'frag_' + biome, box = p.supplies[id] > 0 ? p.supplies : p.world.stashSupplies;
-  if (NET.home || !isLook(biome) || !(box[id] > 0)) return false;
-  box[id]--; if (!box[id]) delete box[id];
-  looksOf(p).known[biome] = true; tidySlot(p);
-  wearLook(biome); log(`Miriel: «${CAMP_LOOKS[biome].word}»`, 'r-rare');
-  return true;
-}
-// from the bag it works too, standing by the fire
-function useFragment(kind) {
-  const fire = G.zone.town && campFire();
-  if (NET.home || !fire || dist(fire, G.p) > 4) { log('Gettalo nel falò del tuo accampamento.'); return false; }
-  closePanel(); return burnFragment(SUPPLIES[kind].frag);
 }
 function wearLook(biome) {
   const l = looksOf(G.p); if (l.on === biome) return;

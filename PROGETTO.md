@@ -109,6 +109,6 @@ Regola delle ricette: 1 Essenza del guardiano + 2 materiali di quel bioma (6 da 
 | del Vulcano | di Ignar | 6 Zolfo | 3 Corni |
 | della Tempesta | dell'Occhio | 6 Selci | 3 Piume |
 
-Gettato nel falò, il Frammento si consuma e cambia l'aspetto dell'accampamento (solo estetica, js/camplook.js). Il bioma resta scelto per sempre dal menu del falò. In due si vede l'accampamento di chi ospita.
+Si getta dall'inventario come qualsiasi oggetto: vicino al falò vola nel fuoco (`throwFragment`), lontano cade a terra. Il Frammento si consuma e cambia l'aspetto dell'accampamento (solo estetica, js/camplook.js). Il bioma resta disponibile per sempre: falò → «Modifica accampamento». In due si vede l'accampamento di chi ospita.
 
 Da decidere: un pericoloso azzurro lascia risorse meno spesso (35%) di uno comune (40%); proposta: 50%.
