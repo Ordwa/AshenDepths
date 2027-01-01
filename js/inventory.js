@@ -1,8 +1,10 @@
 'use strict';
 // The inventory: the hero in the middle of what he wears, his tools and (one day) his extra bags
-// below, the description of what is pointed at, and the bag as a grid of five by eight.
+// below, the description of what is pointed at, and the bag as a grid of five by nine.
 
-const BAG_SHOWN = 40; // cells on the page; those not yet earned are locked
+// cells on the page; those not yet earned are locked. The biggest bag so far holds 40: the last row
+// waits for one of 45, to be crafted in the endgame
+const BAG_SHOWN = 45;
 // [id, name, the picture on its button]
 const INV_FILTERS = [['all', 'Tutto', 'm_inv'], ['arms', 'Armi', 'sword'], ['wear', 'Vesti', 'chest'], ['stock', 'Consumabili', 'life'], ['res', 'Risorse', 'wood']];
 let invFilter = 'all';

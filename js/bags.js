@@ -8,7 +8,7 @@ const BAGS = [
   { n: 'Bisaccia', size: 20, desc: 'Cuoio cucito a tracolla.' },
   { n: 'Zaino', size: 25, desc: 'Cinghie, tasche e un odore di strada.' },
   { n: 'Zaino dell\'esploratore', size: 30, desc: 'Con la coperta arrotolata in cima.' },
-  { n: 'Borsa senza fondo', size: 40, desc: 'Nessuno ha mai toccato il fondo. Meglio non provarci.' },
+  { n: 'Borsa', size: 40, desc: 'Grande, robusta, senza fronzoli.' },
 ];
 BASES.bag = BAGS.map(b => ({ n: b.n }));
 
@@ -43,7 +43,7 @@ const BAG_QUESTS = {
   2: ['La bisaccia', '3 guardiani diversi. Poi prendo la pelle buona, quella che tengo sotto il banco.', 'Sconfiggi 3 guardiani diversi', 3, beaten],
   3: ['Lo zaino', 'Chi gira molto porta molto. Visita 6 biomi e lo zaino è tuo.', 'Visita 6 biomi', 6, p => biomesSeen(p)],
   4: ['Lo zaino dell\'esploratore', 'Scendi fino al piano 25. Quello zaino è stato laggiù: mi piacerebbe rivederlo.', 'Raggiungi il piano 25', 25, p => (p.world.deepest || 0) + 1],
-  5: ['La borsa senza fondo', 'Tutti gli 8 guardiani del profondo. Allora ti do una cosa che non dovrei avere.', 'Sconfiggi tutti gli 8 guardiani', 8, p => guardians(p)],
+  5: ['La borsa', 'Tutti gli 8 guardiani del profondo. Allora ti do una cosa che non dovrei avere.', 'Sconfiggi tutti gli 8 guardiani', 8, p => guardians(p)],
 };
 // the one being worked on; the little pouch belongs to the ordinary quests until they are past it
 function bagQuest(p = G.p) {

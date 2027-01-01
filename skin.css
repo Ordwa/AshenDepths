@@ -273,3 +273,7 @@ body.gbc.desk .inv2 { grid-template-columns: 330px 1fr; }
 body.gbc.desk .inv2 .count { max-width: 235px; }
 body.gbc.desk #panel[data-view="vendor"] { --w: 680px; }
 body.gbc.desk #panel .portrait { width: auto; height: 100%; min-height: 0; aspect-ratio: 90 / 195; object-position: 50% 50%; }
+
+/* nine rows of pockets: a touch smaller on a computer, so they all stay in the window */
+body.gbc.desk #panel[data-view="inv"] { --s: 39px; }
+body.gbc.desk .bagrid { gap: 4px; }
