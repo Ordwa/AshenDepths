@@ -306,9 +306,13 @@ function renderVendor() {
     ${offers.map((o, i) => row(`data-off="${i}"`, iconImg('mystery'), o[0], o[1])).join('')}</div>`;
   const sold = p.sold || [], stocks = Object.keys(p.supplies).filter(k => p.supplies[k] > 0 && !essenceOf(k) && !SUPPLIES[k].frag);
   const itemRow = (it, attr, poor) => `<button class="row ${poor ? 'poor' : ''}" ${attr}><span>${itemIcon(it)} <span class="r-${it.rarity}">${esc(it.name)}</span></span><b>${sellPrice(it)} ${COIN}</b></button>`;
-  const selling = () => `<div class="shop">${p.inv.map((it, i) => keepsIt(it) ? `<button class="row kept" data-kept="${i}"><span>${itemIcon(it)} ${esc(it.name)}</span><small>${keepsIt(it)}</small></button>` : itemRow(it, `data-sell="${i}"`)).join('') || (stocks.length ? '' : '<div class="hint">Nella borsa non c\'è niente da vendere.</div>')}
+  const selling = () => `<div class="shop">${p.inv.map((it, i) => keepsIt(it) ?
+          `<button class="row kept" data-kept="${i}"><span>${itemIcon(it)} ${esc(it.name)}</span><small>${keepsIt(it)}</small></button>` : itemRow(it, `data-sell="${i}"`)).join('') || (
+        stocks.length ? '' : '<div class="hint">Nella borsa non c\'è niente da vendere.</div>')}
     <div class="hint">${keyName('x', 'X')}: vendi subito</div>
-    ${[['Consumabili', k => !SUPPLIES[k].material], ['Risorse', k => SUPPLIES[k].material]].map(([title, is]) => { const list = stocks.filter(is); return list.length ? `<h3>${title}</h3>${list.map(k => `<button class="row" data-res="${k}"><span>${SUPPLIES[k].icon} <span class="r-${supplyRank(k)}">${SUPPLIES[k].name}</span> ×${p.supplies[k]}</span><b>${supplyPrice(k)} ${COIN}</b></button>`).join('')}` : ''; }).join('')}
+    ${[['Consumabili', k => !SUPPLIES[k].material], ['Risorse', k => SUPPLIES[k].material]].map(([title, is]) => { const list = stocks.filter(is);
+        return list.length ? `<h3>${title}</h3>${list.map(k => `<button class="row" data-res="${k}"><span>${SUPPLIES[k].icon} <span class="r-${supplyRank(k)}">${SUPPLIES[k].name}</span> ×${p.supplies[k]}</span><b>${supplyPrice(k)} ${COIN}</b></button>`).join('')}` :
+          ''; }).join('')}
     ${sold.length ? `<h3>Riacquista (ultimi venduti)</h3>${sold.map((it, i) => itemRow(it, `data-back="${i}"`, p.gold < sellPrice(it))).join('')}` : ''}</div>`;
   // the quest tab calls for attention when there is something to take or to hand in
   const mark = q.state === 'offer' || q.state === 'done' || side ? ' <i class="news">!</i>' : '';

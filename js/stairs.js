@@ -80,7 +80,9 @@ function drawStairs(z) {
 }
 function stairPosts(z, solids) {
   const o = z.portal, [x, y] = stairOrigin(o), S = STAIR.side, t = Math.floor(G.t * 4) % 2;
-  for (const [px, py] of holeHere(z) ? [] : [[x + S + .25, y - .1], [x - .1, y + S + .25]]) solids.push({ d: px + py, f: () => { const [sx, sy] = scr(px, py); glow(px, py, 62, 2.4 * flicker(px), BIOME_GLOW[z.themeKey] || '#ffb04a', .24); blitScenery(postSprite(z.themeKey, z.theme, t), sx, sy + 6, px + py); } });
+  for (const [px, py] of holeHere(z) ? [] : [[x + S + .25, y - .1], [x - .1, y + S + .25]]) solids.push({ d: px + py,
+        f: () => { const [sx, sy] = scr(px, py); glow(px, py, 62, 2.4 * flicker(px), BIOME_GLOW[z.themeKey] || '#ffb04a', .24);
+          blitScenery(postSprite(z.themeKey, z.theme, t), sx, sy + 6, px + py); } });
   if (!(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say(o.label, lx, ly - 80, '#ffe2a8', '13px Georgia') }); }
 }
 

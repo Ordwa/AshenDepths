@@ -74,7 +74,9 @@ function drawDoors(z, solids) {
         const cx = flip ? sx - img.width * U / 2 + U : sx + img.width * U / 2 - U, foot = sy + (img.height - img.foot) * U;
         blitScenery(img, cx, foot, tx + ty + 1, { flip });
         const t = d.open ? G.t - (d.openedAt || -99) : 99, q = t / DOOR_TIME; // it sinks into the floor, shaking
-        if (q < 1) { const shut = piece(false), h = Math.max(1, Math.round(shut.height * (1 - q * q))); ctx.imageSmoothingEnabled = false; const x = snap(cx - shut.width * U / 2 + Math.round(Math.sin(G.t * 50)) * U / 2), y = snap(foot - h * U); ctx.save(); if (flip) { ctx.translate(2 * x + shut.width * U, 0); ctx.scale(-1, 1); } ctx.drawImage(shut, 0, 0, shut.width, h, x, y, shut.width * U, h * U); ctx.restore(); }
+        if (q < 1) { const shut = piece(false), h = Math.max(1, Math.round(shut.height * (1 - q * q))); ctx.imageSmoothingEnabled = false;
+            const x = snap(cx - shut.width * U / 2 + Math.round(Math.sin(G.t * 50)) * U / 2), y = snap(foot - h * U); ctx.save();
+            if (flip) { ctx.translate(2 * x + shut.width * U, 0); ctx.scale(-1, 1); } ctx.drawImage(shut, 0, 0, shut.width, h, x, y, shut.width * U, h * U); ctx.restore(); }
       } });
     });
   }

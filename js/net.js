@@ -44,7 +44,8 @@ function diagnose(reason) {
   const ua = navigator.userAgent;
   const device = (/iPhone|iPad/.test(ua) ? 'IOS' : /Android/.test(ua) ? 'AND' : 'ALTRO') + (/CriOS|Chrome/.test(ua) ? '-CH' : /Safari/.test(ua) ? '-SF' : '') + (matchMedia('(display-mode: standalone)').matches || navigator.standalone ? '-APP' : '');
   const routes = Object.entries(NET.found).map(([k, n]) => k + n).join(',') || '-';
-  return [`V${VERSION}`, NET.role === 'host' ? 'H' : NET.role === 'guest' ? 'G' : '?', `S${NET.server ? 1 : 0}`, reason, `ICE:${NET.ice.join('>') || '-'}`, `R:${routes}`, device, navigator.onLine ? 'ON' : 'OFF', `OS${(/(?:OS|Android) (\d+[._]?\d*)/.exec(ua) || [])[1] || '?'}`, `RTC:${webrtcCheck()}`].join(' ');
+  return [`V${VERSION}`, NET.role === 'host' ? 'H' : NET.role === 'guest' ? 'G' : '?', `S${NET.server ? 1 : 0}`, reason, `ICE:${NET.ice.join('>') || '-'}`, `R:${routes}`, device,
+        navigator.onLine ? 'ON' : 'OFF', `OS${(/(?:OS|Android) (\d+[._]?\d*)/.exec(ua) || [])[1] || '?'}`, `RTC:${webrtcCheck()}`].join(' ');
 }
 const errorText = e => e ? `${e.type || e.name || 'err'}${e.message ? '(' + String(e.message).slice(0, 60) + ')' : ''}` : 'err';
 // A direct link between two phones does not always come up at the first go: a guest

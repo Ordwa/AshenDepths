@@ -114,7 +114,9 @@ function debugRows() {
       return [(MONSTERS[id] || BOSSES[id]).name, arrows(state[creatureState(id)]), () => change(1), change];
     };
     return [
-      action('Sblocca tutto', () => { p.dug = Object.fromEntries(Object.values(NODES).map(n => [n.res, true])); Object.keys(MONSTERS).forEach(id => { [...MONSTER_LOOT[id].map(slotKind).flatMap(k => k === 'weapon' ? WPN : [k]), ...(MOB_RESOURCE[id] ? ['res'] : [])].forEach(w => sawLoot(id, w)); }); Object.keys(RELICS).forEach(id => sawLoot(id, 'relic')); creatureIds().forEach(id => setCreature(id, Math.max(1, creatureState(id)))); BIOMES().forEach(k => setBiome(k, true)); }),
+      action('Sblocca tutto', () => { p.dug = Object.fromEntries(Object.values(NODES).map(n => [n.res, true]));
+            Object.keys(MONSTERS).forEach(id => { [...MONSTER_LOOT[id].map(slotKind).flatMap(k => k === 'weapon' ? WPN : [k]), ...(MOB_RESOURCE[id] ? ['res'] : [])].forEach(w => sawLoot(id, w)); });
+            Object.keys(RELICS).forEach(id => sawLoot(id, 'relic')); creatureIds().forEach(id => setCreature(id, Math.max(1, creatureState(id)))); BIOMES().forEach(k => setBiome(k, true)); }),
       action('Blocca tutto', () => { p.dug = {}; p.seenLoot = {}; p.met = {}; toCampFirst(); BIOMES().forEach(k => setBiome(k, false)); creatureIds().forEach(id => setCreature(id, 0)); }),
       'Biomi', ...BIOMES().map(k => toggle(THEMES[k].name, !!p.biomes[k], on => setBiome(k, on))),
       'Creature', ...Object.keys(MONSTERS).map(creature),

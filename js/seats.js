@@ -7,13 +7,18 @@ const SEATS = {
   // blocks of ice with a pelt thrown over
   ice(g, { quad, line, box, at }, v) {
     for (const [a, b, h] of [[-1, -.32, 8], [-.3, .36, 9], [.38, 1, 8]]) { box(-.38, a, .38, b, 0, h, '#d4f2fa', '#7cbcd4', '#4c8cb0'); line('#ffffff', [-.38, a, h], [-.38, b, h]); line('#b4e4f2', [-.1, b, 1], [.1, b, h - 2]); line('#a0d8ea', [.38, a + .2, 2], [.38, a + .35, h - 1]); }
-    const s = v ? .1 : -.45; quad('#4a3628', [[-.44, s - .36, 9], [.44, s - .36, 9], [.44, s + .5, 9], [-.44, s + .5, 9]]); quad('#8a6a4c', [[-.4, s - .3, 10], [.4, s - .3, 10], [.4, s + .4, 10], [-.4, s + .4, 10]]); quad('#6e5038', [[.42, s - .3, 10], [.42, s + .4, 10], [.42, s + .3, 3], [.42, s + .05, 5], [.42, s - .15, 2]]); for (let i = 0; i < 9; i++) { const [x, y] = at(-.3 + (i % 3) * .28, s - .2 + Math.floor(i / 3) * .24, 10); g.r('#b8987a', x, y, 2, 1); }
+    const s = v ? .1 : -.45; quad('#4a3628', [[-.44, s - .36, 9], [.44, s - .36, 9], [.44, s + .5, 9], [-.44, s + .5, 9]]);
+      quad('#8a6a4c', [[-.4, s - .3, 10], [.4, s - .3, 10], [.4, s + .4, 10], [-.4, s + .4, 10]]);
+      quad('#6e5038', [[.42, s - .3, 10], [.42, s + .4, 10], [.42, s + .3, 3], [.42, s + .05, 5], [.42, s - .15, 2]]);
+      for (let i = 0; i < 9; i++) { const [x, y] = at(-.3 + (i % 3) * .28, s - .2 + Math.floor(i / 3) * .24, 10); g.r('#b8987a', x, y, 2, 1); }
   },
   // three fat mushrooms in a row, flat enough to sit on
   swamp(g, { at }, v) {
     for (const [t, w, h] of v ? [[-.72, 8, 8], [0, 10, 9], [.74, 8, 7]] : [[-.74, 9, 8], [.02, 8, 7], [.72, 10, 9]]) { const [x, y] = at(0, t);
       g.p('#8a8060', [[x - 4, y - h + 2], [x + 4, y - h + 2], [x + 5, y + 2], [x - 5, y + 2]]); g.p('#d4caa4', [[x - 3, y - h + 2], [x + 1, y - h + 2], [x + 1, y + 1], [x - 4, y + 1]]);
-      g.p('#4e2450', [[x - w, y - h + 1], [x - w + 3, y - h - 3], [x + w - 3, y - h - 3], [x + w, y - h + 1], [x + w - 4, y - h + 4], [x - w + 4, y - h + 4]]); g.p('#8c4892', [[x - w + 1, y - h], [x - w + 4, y - h - 3], [x + w - 4, y - h - 3], [x + w - 1, y - h], [x + w - 5, y - h + 2], [x - w + 5, y - h + 2]]); g.p('#b463c6', [[x - w + 3, y - h - 1], [x - w + 5, y - h - 3], [x + 2, y - h - 3], [x, y - h]]); g.r('#f0c8f4', x - 4, y - h - 2, 2, 1); g.r('#f0c8f4', x + 3, y - h - 1, 2, 1); }
+      g.p('#4e2450', [[x - w, y - h + 1], [x - w + 3, y - h - 3], [x + w - 3, y - h - 3], [x + w, y - h + 1], [x + w - 4, y - h + 4], [x - w + 4, y - h + 4]]);
+        g.p('#8c4892', [[x - w + 1, y - h], [x - w + 4, y - h - 3], [x + w - 4, y - h - 3], [x + w - 1, y - h], [x + w - 5, y - h + 2], [x - w + 5, y - h + 2]]);
+        g.p('#b463c6', [[x - w + 3, y - h - 1], [x - w + 5, y - h - 3], [x + 2, y - h - 3], [x, y - h]]); g.r('#f0c8f4', x - 4, y - h - 2, 2, 1); g.r('#f0c8f4', x + 3, y - h - 1, 2, 1); }
     for (let i = 0; i < 8; i++) { const [x, y] = at(.3 - (i % 2) * .7, -1 + i * .28); g.r('#5c7a2c', x, y - 3, 1, 4); g.r('#94b048', x + 1, y - 1, 1, 2); }
   },
   // a slab that does not touch the ground (drawn hovering, see drawSeat)
@@ -44,7 +49,8 @@ const SEATS = {
   // cooled lava, still burning in the cracks
   lava(g, { box, line, at }, v) {
     for (const [a, b, h, w] of [[-1, -.4, 8, .36], [-.42, .3, 9, .4], [.28, 1, 8, .37]]) { box(-w, a, w, b, 0, h, '#5e444a', '#3c2a2e', '#281a1e'); line('#86646a', [-w, a, h], [-w, b, h]); }
-    for (const pts of [[[-.1, -.95, 8], [.1, -.6, 8], [-.05, -.35, 9], [.15, .0, 9]], [[.15, .0, 9], [.4, .1, 9], [.4, .15, 2]], [[.0, .45, 9], [-.15, .7, 9], [.05, 1, 8], [.05, 1, 1]]]) for (let i = 1; i < pts.length; i++) { line('#a8381c', pts[i - 1], pts[i], 2); line('#ffb444', pts[i - 1], pts[i]); }
+    for (const pts of [[[-.1, -.95, 8], [.1, -.6, 8], [-.05, -.35, 9], [.15, .0, 9]], [[.15, .0, 9], [.4, .1, 9], [.4, .15, 2]],
+        [[.0, .45, 9], [-.15, .7, 9], [.05, 1, 8], [.05, 1, 1]]]) for (let i = 1; i < pts.length; i++) { line('#a8381c', pts[i - 1], pts[i], 2); line('#ffb444', pts[i - 1], pts[i]); }
   },
   // a fallen column, its copper bands still on
   storm(g, { box, line, at }, v) {

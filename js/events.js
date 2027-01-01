@@ -17,7 +17,9 @@ const ENCHANT = { magic: { shard: 2 }, rare: { shard: 4 }, epic: { shard: 6, cor
 const WARD = { time: 600, cost: { forge: ['sulfur', 'la Calura'], swamp: ['bile', 'il Miasma'], void: ['shard', 'il Vuoto'], bones: ['bone', 'la Maledizione'], ice: ['frost', 'il Gelo'], blood: ['scrap', 'l\'Emorragia'], lava: ['horn', 'l\'Arsura'], storm: ['feather', 'l\'Elettricità statica'] } };
 // the rare thing each ritual wants, and who carries it: only in its own biome
 const RITE_DROP = .05, RITE_DROPS = { orc: { kind: 'ember', theme: 'lava' }, brute: { kind: 'tear', theme: 'ice' }, golem: { kind: 'seed', theme: 'storm' } };
-const RITES = { fire: { kind: 'ember', ask: 'La lava aspetta una lama, un arco o un bastone. I colpi bruceranno il nemico.' }, ice: { kind: 'tear', ask: 'Il ghiaccio ha già la forma di un\'arma. I colpi rallenteranno il nemico.' }, bolt: { kind: 'seed', ask: 'Alza l\'arma al cielo. A ogni colpo la scarica salterà da un nemico all\'altro.' } };
+const RITES = { fire: { kind: 'ember', ask: 'La lava aspetta una lama, un arco o un bastone. I colpi bruceranno il nemico.' },
+  ice: { kind: 'tear', ask: 'Il ghiaccio ha già la forma di un\'arma. I colpi rallenteranno il nemico.' },
+  bolt: { kind: 'seed', ask: 'Alza l\'arma al cielo. A ogni colpo la scarica salterà da un nemico all\'altro.' } };
 const INFUSED = { fire: 'Infusa di fuoco: i colpi bruciano', ice: 'Infusa di ghiaccio: i colpi rallentano', bolt: 'Infusa di fulmine: la scarica rimbalza tra i nemici' };
 
 Object.assign(SUPPLIES, {
@@ -25,11 +27,18 @@ Object.assign(SUPPLIES, {
   tear: { ...raw('Lacrima di gelo', 'Non si scioglie nemmeno in un pugno chiuso. Il pugno, invece, si arrende.'), rarity: 'epic', sell: 12 },
   seed: { ...raw('Seme di folgore', 'Chi lo ha piantato non è rimasto a vedere cosa cresceva.'), rarity: 'epic', sell: 12 },
 });
-const wardColors = { forge: ['#7a2c10', '#e86a24', '#ffd08a'], swamp: ['#2c4010', '#7ca828', '#dcf08a'], void: ['#2a1850', '#7a4ad8', '#d8c0ff'], bones: ['#4a4030', '#b8a880', '#fff6dc'], ice: ['#1c4a70', '#5cb4e0', '#e0f8ff'], blood: ['#5c0f18', '#c02c38', '#ff9a9a'], lava: ['#6a1408', '#d83c14', '#ffb43c'], storm: ['#5a4a10', '#e0b820', '#fff6b0'] };
+const wardColors = { forge: ['#7a2c10', '#e86a24', '#ffd08a'], swamp: ['#2c4010', '#7ca828', '#dcf08a'], void: ['#2a1850', '#7a4ad8', '#d8c0ff'], bones: ['#4a4030', '#b8a880', '#fff6dc'],
+  ice: ['#1c4a70', '#5cb4e0', '#e0f8ff'], blood: ['#5c0f18', '#c02c38', '#ff9a9a'], lava: ['#6a1408', '#d83c14', '#ffb43c'], storm: ['#5a4a10', '#e0b820', '#fff6b0'] };
 Object.assign(ICONS, {
-  ember: g => { g.p('#1c0c0c', [[12, 0], [20, 6], [23, 14], [17, 23], [7, 23], [1, 15], [4, 6]]); g.p('#4a2420', [[12, 2], [18, 7], [21, 14], [16, 21], [8, 21], [3, 14], [6, 7]]); g.p('#c83c14', [[12, 5], [17, 12], [14, 19], [9, 19], [6, 12]]); g.p('#ff9a2e', [[12, 8], [15, 13], [12, 17], [9, 13]]); g.r('#fff0b0', 11, 11, 2, 4); g.l('#ff7a1e', [[4, 15], [8, 12]]); g.l('#ff7a1e', [[16, 16], [20, 14]]); },
-  tear: g => { g.p('#123450', [[12, 0], [20, 13], [18, 20], [12, 23], [6, 20], [4, 13]]); g.p('#4ca4d4', [[12, 3], [18, 13], [16, 19], [12, 21], [8, 19], [6, 13]]); g.p('#a8e4f8', [[12, 4], [12, 20], [8, 18], [7, 13]]); g.r('#ffffff', 9, 11, 2, 5); g.r('#ffffff', 12, 7, 1, 2); g.r('#dff8ff', 14, 15, 2, 2); g.r('#a8e4f8', 2, 4, 2, 2); g.r('#a8e4f8', 20, 3, 2, 2); },
-  seed: g => { g.p('#3a2c08', [[12, 4], [19, 9], [19, 17], [12, 23], [5, 17], [5, 9]]); g.p('#8a6a10', [[12, 6], [17, 10], [17, 16], [12, 21], [7, 16], [7, 10]]); g.p('#ffe95c', [[14, 7], [9, 14], [12, 14], [10, 20], [16, 12], [13, 12]]); g.r('#ffffff', 12, 11, 1, 3); g.l('#ffe95c', [[12, 4], [10, 2], [13, 0]]); g.l('#fff2a0', [[20, 7], [22, 5], [21, 3]]); g.l('#fff2a0', [[3, 8], [1, 6]]); },
+  ember: g => { g.p('#1c0c0c', [[12, 0], [20, 6], [23, 14], [17, 23], [7, 23], [1, 15], [4, 6]]); g.p('#4a2420', [[12, 2], [18, 7], [21, 14], [16, 21], [8, 21], [3, 14], [6, 7]]);
+    g.p('#c83c14', [[12, 5], [17, 12], [14, 19], [9, 19], [6, 12]]); g.p('#ff9a2e', [[12, 8], [15, 13], [12, 17], [9, 13]]); g.r('#fff0b0', 11, 11, 2, 4); g.l('#ff7a1e', [[4, 15], [8, 12]]);
+    g.l('#ff7a1e', [[16, 16], [20, 14]]); },
+  tear: g => { g.p('#123450', [[12, 0], [20, 13], [18, 20], [12, 23], [6, 20], [4, 13]]); g.p('#4ca4d4', [[12, 3], [18, 13], [16, 19], [12, 21], [8, 19], [6, 13]]);
+        g.p('#a8e4f8', [[12, 4], [12, 20], [8, 18], [7, 13]]); g.r('#ffffff', 9, 11, 2, 5); g.r('#ffffff', 12, 7, 1, 2); g.r('#dff8ff', 14, 15, 2, 2); g.r('#a8e4f8', 2, 4, 2, 2);
+        g.r('#a8e4f8', 20, 3, 2, 2); },
+  seed: g => { g.p('#3a2c08', [[12, 4], [19, 9], [19, 17], [12, 23], [5, 17], [5, 9]]); g.p('#8a6a10', [[12, 6], [17, 10], [17, 16], [12, 21], [7, 16], [7, 10]]);
+        g.p('#ffe95c', [[14, 7], [9, 14], [12, 14], [10, 20], [16, 12], [13, 12]]); g.r('#ffffff', 12, 11, 1, 3); g.l('#ffe95c', [[12, 4], [10, 2], [13, 0]]);
+        g.l('#fff2a0', [[20, 7], [22, 5], [21, 3]]); g.l('#fff2a0', [[3, 8], [1, 6]]); },
 });
 for (const k of ['ember', 'tear', 'seed']) SUPPLIES[k].icon = iconImg(k);
 for (const [k, [, name]] of Object.entries(WARD.cost)) {
@@ -59,7 +68,9 @@ const costText = cost => Object.entries(cost).map(([k, n]) => `<span class="${ow
 
 // ---------- The menus ----------
 function eventMenu(title, hint, buttons, back) {
-  screen(`<h2>${title}</h2><div class="menu event">${hint ? `<p class="hint">${hint}</p>` : ''}${buttons.map((b, i) => `<button class="two" data-do="${i}"${b.off ? ' disabled' : ''}><span>${b.text}</span>${b.small ? `<small>${b.small}</small>` : ''}</button>`).join('')}${back ? '' : '<button id="back">Esci</button>'}</div>`, { back: back || unpause });
+  screen(`<h2>${title}</h2><div class="menu event">${hint ? `<p class="hint">${hint}</p>` :
+        ''}${buttons.map((b, i) => `<button class="two" data-do="${i}"${b.off ? ' disabled' : ''}><span>${b.text}</span>${b.small ? `<small>${b.small}</small>` : ''}</button>`).join('')}${back ? '' :
+        '<button id="back">Esci</button>'}</div>`, { back: back || unpause });
   if (!back) $('back').onclick = unpause;
   $('screen').querySelectorAll('[data-do]').forEach(b => b.onclick = () => buttons[+b.dataset.do].go());
 }
@@ -72,7 +83,8 @@ const STATION_MENU = {
     const bag = G.p.equip.bag, tier = bagTier(bag);
     if (tier >= TAN.to) return eventMenu(n.name, 'La tua borsa ha già 50 posti: più di così non si porta.', []);
     if (tier < TAN.from) return eventMenu(n.name, `Qui si allarga la borsa da ${BAGS[TAN.from].size} posti fino a ${BAGS[TAN.to].size}. Torna quando la indosserai.`, []);
-    eventMenu(n.name, costText(TAN.cost), [{ text: 'Allarga la borsa', small: `da ${BAGS[TAN.from].size} a ${BAGS[TAN.to].size} posti`, off: !canPay(TAN.cost), go() { if (!pay(TAN.cost)) return; G.p.equip.bag = makeBag(TAN.to); unpause(); eventDone(n, `${BAGS[TAN.to].n}: ora hai ${BAGS[TAN.to].size} posti.`, '#c08a58'); } }]);
+    eventMenu(n.name, costText(TAN.cost), [{ text: 'Allarga la borsa', small: `da ${BAGS[TAN.from].size} a ${BAGS[TAN.to].size} posti`, off: !canPay(TAN.cost),
+            go() { if (!pay(TAN.cost)) return; G.p.equip.bag = makeBag(TAN.to); unpause(); eventDone(n, `${BAGS[TAN.to].n}: ora hai ${BAGS[TAN.to].size} posti.`, '#c08a58'); } }]);
   },
   cauldron(n) {
     eventMenu(n.name, 'Ogni pozione annulla per 10 minuti il malus di un bioma.', Object.entries(WARD.cost).map(([k, [what, name]]) => {
@@ -108,7 +120,8 @@ const useStation = n => { if (!G.p.rite) STATION_MENU[n.station](n); };
 
 // ---------- Forge ----------
 // always worked out from what the thing was before its first blow of the hammer
-const forged = (it, plus) => { const r = it.raw || { dmg: it.dmg, imp: it.imp }, k = 1 + FORGE.step * plus, up = (v, n) => Math.max(v + n, Math.round(v * k)); return { dmg: r.dmg && [Math.round(r.dmg[0] * k), up(r.dmg[1], plus)], imp: Object.fromEntries(Object.entries(r.imp || {}).map(([s, v]) => [s, FORGE.grows.includes(s) ? up(v, plus) : v])) }; };
+const forged = (it, plus) => { const r = it.raw || { dmg: it.dmg, imp: it.imp }, k = 1 + FORGE.step * plus, up = (v, n) => Math.max(v + n, Math.round(v * k));
+  return { dmg: r.dmg && [Math.round(r.dmg[0] * k), up(r.dmg[1], plus)], imp: Object.fromEntries(Object.entries(r.imp || {}).map(([s, v]) => [s, FORGE.grows.includes(s) ? up(v, plus) : v])) }; };
 const FORGE_WORDS = { armour: 'Armatura', evasion: 'Evasione', es: 'Scudo' };
 function forgeText(it) { const a = forged(it, (it.plus || 0) + 1); return it.dmg ? `Danno ${it.dmg.join('–')}, poi ${a.dmg.join('–')}` : FORGE.grows.filter(s => it.imp[s]).map(s => `${FORGE_WORDS[s]} ${it.imp[s]}, poi ${a.imp[s]}`).join(' · '); }
 function forgeOne(n, it) {
@@ -137,7 +150,9 @@ function sacrifice(n, three) {
   if (three.length !== 3 || three.some(it => !p.inv.includes(it))) return;
   const ilvl = Math.round(three.reduce((a, it) => a + it.ilvl, 0) / 3), to = nextRarity(three[0]);
   let it = to === 'unique' ? makeUnique(ilvl, p.cls) : null;
-  if (!it) { let slot = pick(['weapon', 'weapon', 'helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring', 'belt']); if (slot === 'weapon') slot = CLASSES[p.cls].weapon && Math.random() < RULES.loot.ownWeapon ? CLASSES[p.cls].weapon : pick(WPN); it = makeItem({ slot, ilvl, rarity: to === 'unique' ? 'legendary' : to }); }
+  if (!it) { let slot = pick(['weapon', 'weapon', 'helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring', 'belt']);
+      if (slot === 'weapon') slot = CLASSES[p.cls].weapon && Math.random() < RULES.loot.ownWeapon ? CLASSES[p.cls].weapon : pick(WPN);
+      it = makeItem({ slot, ilvl, rarity: to === 'unique' ? 'legendary' : to }); }
   p.inv = p.inv.filter(o => !three.includes(o)); p.inv.push(it);
   eventDone(n, `Il Re accetta. Ricevuto: ${it.name}.`, '#8ae0d0');
   screen(`<h2>Il Re accetta</h2><div class="menu">${itemTip(it)}<button id="back">Prendi</button></div>`, { back: unpause }); $('back').onclick = unpause;

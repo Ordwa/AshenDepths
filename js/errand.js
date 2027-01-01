@@ -53,7 +53,9 @@ function talkErrand(n, again) {
 }
 function pickPlace(n) {
   const places = errandPlaces();
-  screen(`<h2>Dove?</h2><div class="menu">${places.length ? '' : '<p class="hint">Non so cosa cercare. Mettimi prima qualche risorsa nel deposito, così la riconosco.</p>'}${places.map(k => `<button class="two" data-place="${k}">${THEMES[k].name}<small>${errandYield(k).map(r => SUPPLIES[r].name).join(', ')}</small></button>`).join('')}</div>`, { back: () => talkErrand(n, true) });
+  screen(`<h2>Dove?</h2><div class="menu">${places.length ?
+        '' : '<p class="hint">Non so cosa cercare. Mettimi prima qualche risorsa nel deposito, così la riconosco.</p>'}${places.map(k => `<button class="two" data-place="${k}">${THEMES[k].name}<small>${errandYield(k).map(r => SUPPLIES[r].name).join(', ')}</small></button>`).join('')}</div>`,
+      { back: () => talkErrand(n, true) });
   $('screen').querySelectorAll('[data-place]').forEach(b => b.onclick = () => pickTrip(n, b.dataset.place));
 }
 function pickTrip(n, place) {

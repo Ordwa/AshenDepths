@@ -104,7 +104,8 @@ const lookAt = d => { const z = G.zone; return z.wave && Math.hypot(d.x - CAMP.f
     for (let i = 0; i < 160; i++) { const a = i / 160 * Math.PI * 2, r = reach + (WILD.rnd(i >> 1, 5) - .5) * .9, [x, y] = scr(CAMP.fire.x + Math.cos(a) * r, CAMP.fire.y + Math.sin(a) * r); ctx[i ? 'lineTo' : 'moveTo'](snap(x), snap(y)); }
     ctx.closePath(); ctx.clip(); bare(z); ctx.restore();
     const c = z.look ? CAMP_LOOKS[z.look].fire : ['#d8401a', '#ff8a22', '#ffd24a', '#fff8d0'];
-    for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2, r = reach + (WILD.rnd(i, Math.floor(G.t * 12)) - .5) * 1.6, [x, y] = scr(CAMP.fire.x + Math.cos(a) * r, CAMP.fire.y + Math.sin(a) * r); ctx.fillStyle = c[1 + i % 3]; ctx.fillRect(snap(x), snap(y - WILD.rnd(i, 8) * 14), U * (1 + i % 2), U * 2); }
+    for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2, r = reach + (WILD.rnd(i, Math.floor(G.t * 12)) - .5) * 1.6,
+          [x, y] = scr(CAMP.fire.x + Math.cos(a) * r, CAMP.fire.y + Math.sin(a) * r); ctx.fillStyle = c[1 + i % 3]; ctx.fillRect(snap(x), snap(y - WILD.rnd(i, 8) * 14), U * (1 + i % 2), U * 2); }
     return true;
   };
 }

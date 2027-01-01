@@ -35,7 +35,9 @@ function cracks(x, y, r, color = '#1c120c') {
       for (const a of arms) { const L = r * 44 * a.d * g, c = Math.cos(a.a), s = Math.sin(a.a) / 2; stroke2([[sx, sy], [sx + c * L * .4 - s * 8, sy + s * L * .4 + c * 4], [sx + c * L * .7 + s * 8, sy + s * L * .7 - c * 4], [sx + c * L, sy + s * L]], color, U * 1.4); }
       ell(sx, sy, r * 46 * g, '#e8b070', U); ctx.globalAlpha = 1;
     },
-    air: k => { const [sx, sy] = scr(x, y); ctx.globalAlpha = fade(k); for (const a of arms) { const d = r * 34 * a.d * Math.min(1, k * 2); const up = Math.sin(Math.min(1, k * 1.4) * 3.14) * (20 + 24 * a.s); dotAt(sx + Math.cos(a.a) * d, sy + Math.sin(a.a) * d / 2 - up, a.s > .5 ? '#8a7a68' : '#5a4a3a', a.s > .5 ? 3 : 2); } ctx.globalAlpha = 1; },
+    air: k => { const [sx, sy] = scr(x, y); ctx.globalAlpha = fade(k); for (const a of arms) { const d = r * 34 * a.d * Math.min(1, k * 2);
+            const up = Math.sin(Math.min(1, k * 1.4) * 3.14) * (20 + 24 * a.s); dotAt(sx + Math.cos(a.a) * d, sy + Math.sin(a.a) * d / 2 - up, a.s > .5 ? '#8a7a68' : '#5a4a3a', a.s > .5 ? 3 : 2); }
+          ctx.globalAlpha = 1; },
   });
 }
 function iceSpikes(x, y, r, n = 14, time = .65) {
@@ -104,7 +106,9 @@ function skillFx(info, from, target) {
         for (const o of [-10, 0, 10]) stroke2([[ax + (bx - ax) * k * .6, ay + (by - ay) * k * .6 + o - 14], [bx, by + o - 14]], o ? '#ffb060' : '#ffffff', o ? U : U * 2);
         for (const b of bits) dotAt(ax + (bx - ax) * b.d + Math.cos(b.a) * 16 * (1 + k), ay + (by - ay) * b.d + Math.sin(b.a) * 6 - k * 12, '#c9b08a', 3);
         ctx.globalAlpha = 1; },
-      air: k => { const [sx, sy] = scr(to.x, to.y), R = 14 + k * 46; ctx.globalAlpha = fade(k, .2); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; stroke2([[sx + Math.cos(a) * R * .4, sy - 16 + Math.sin(a) * R * .3], [sx + Math.cos(a) * R, sy - 16 + Math.sin(a) * R * .65]], i % 2 ? '#ffd24a' : '#ffffff', U * 1.4); } ctx.globalAlpha = 1; },
+      air: k => { const [sx, sy] = scr(to.x, to.y), R = 14 + k * 46; ctx.globalAlpha = fade(k, .2);
+            for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; stroke2([[sx + Math.cos(a) * R * .4, sy - 16 + Math.sin(a) * R * .3], [sx + Math.cos(a) * R, sy - 16 + Math.sin(a) * R * .65]],
+              i % 2 ? '#ffd24a' : '#ffffff', U * 1.4); } ctx.globalAlpha = 1; },
     });
   } else if (id === 'whirl') {
     fxAdd(.26, { air: k => {
@@ -128,7 +132,9 @@ function skillFx(info, from, target) {
     iceSpikes(from.x, from.y, r * .85, 18, 1.2);
     fxAdd(.5, { ground: k => { const [sx, sy] = scr(from.x, from.y); ctx.globalAlpha = 1 - k; ell(sx, sy, r * 44 * k, '#eefaff', U * 3); ell(sx, sy, r * 34 * k, '#79c8ee', U * 2); ctx.globalAlpha = 1; } });
   }
-  else if (id === 'warcry') fxAdd(.55, { ground: k => { const [sx, sy] = scr(to.x, to.y); for (let i = 0; i < 3; i++) { const q = clamp(k * 1.6 - i * .2, 0, 1); if (q <= 0 || q >= 1) continue; ctx.globalAlpha = 1 - q; ell(sx, sy, q * r * 44, i % 2 ? '#ffd24a' : '#ff6a3a', U * 2.5); } ctx.globalAlpha = 1; },
+  else if (id === 'warcry') fxAdd(.55, { ground: k => { const [sx, sy] = scr(to.x, to.y);
+          for (let i = 0; i < 3; i++) { const q = clamp(k * 1.6 - i * .2, 0, 1); if (q <= 0 || q >= 1) continue; ctx.globalAlpha = 1 - q;
+          ell(sx, sy, q * r * 44, i % 2 ? '#ffd24a' : '#ff6a3a', U * 2.5); } ctx.globalAlpha = 1; },
     air: k => { const [sx, sy] = scr(p.x, p.y); ctx.globalAlpha = fade(k); for (let i = 0; i < 6; i++) { const x = sx - 20 + i * 8, h = 20 + (i % 3) * 8; stroke2([[x, sy - 30 - k * 26], [x, sy - 30 - k * 26 - h * .4]], '#ff8a4a', U); } ctx.globalAlpha = 1; } });
   else if (id === 'meteor' || id === 'relic_ignar') meteorFall(at(11).x, at(11).y, r, .9);
   else if (id === 'relic_gorran') {
@@ -138,7 +144,9 @@ function skillFx(info, from, target) {
   } else if (id === 'relic_wormmother') {
     const bubbles = seeds(22);
     fxAdd(1.1, { ground: k => { const [sx, sy] = scr(to.x, to.y); ctx.globalAlpha = fade(k) * .55; const w = Math.min(1, k * 2.5); ell(sx, sy, r * 42 * w, '#3f8a2a'); ell(sx, sy, r * 42 * w, '#c9e86a', U * 2); ctx.globalAlpha = 1; },
-      air: k => { const [sx, sy] = scr(to.x, to.y); for (const b of bubbles) { const q = (k * 2 + b.s) % 1; ctx.globalAlpha = (1 - q) * fade(k); ctx.fillStyle = b.s > .5 ? '#c9e86a' : '#77c24a'; pixelRound(sx + Math.cos(b.a) * r * 36 * b.d, sy + Math.sin(b.a) * r * 18 * b.d - q * 34, 2 + b.s * 4, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; } });
+      air: k => { const [sx, sy] = scr(to.x, to.y); for (const b of bubbles) { const q = (k * 2 + b.s) % 1; ctx.globalAlpha = (1 - q) * fade(k);
+              ctx.fillStyle = b.s > .5 ? '#c9e86a' : '#77c24a'; pixelRound(sx + Math.cos(b.a) * r * 36 * b.d, sy + Math.sin(b.a) * r * 18 * b.d - q * 34, 2 + b.s * 4, 0, 7); ctx.fill(); }
+            ctx.globalAlpha = 1; } });
   } else if (id === 'relic_vaelith') {
     const vortex = (c, delay) => fxAdd(.45 + delay, { air: k => { const q = clamp((k * (.45 + delay) - delay) / .45, 0, 1); if (!q) return; const [sx, sy] = scr(c.x, c.y); ctx.globalAlpha = fade(q);
       ctx.fillStyle = '#140a2a'; pixelOval(sx, sy - 20, 20 * (1 - q * .5), 30 * (1 - q * .5), 0, 0, 7); ctx.fill();
@@ -147,10 +155,13 @@ function skillFx(info, from, target) {
   } else if (id === 'relic_karg') {
     const hooked = G.zone.mobs.filter(m => m.hp > 0 && dist(from, m) < r + 1).map(m => ({ x: m.x, y: m.y, m }));
     fxAdd(.45, { air: k => { const [ax, ay] = scr(from.x, from.y); ctx.globalAlpha = fade(k);
-      for (const h of hooked) { const [bx, by] = scr(h.m.x, h.m.y), q = Math.min(1, k * 4), ex = ax + (bx - ax) * q, ey = ay + (by - ay) * q; const n = 10; for (let i = 0; i <= n; i++) dotAt(ax + (ex - ax) * i / n, ay - 18 + (ey - ay) * i / n + Math.sin(i * 3 + G.t * 30) * 2, i % 2 ? '#a9b7d1' : '#5f6b86', 2.5); stroke2([[ex, ey - 22], [ex + 9, ey - 14], [ex + 2, ey - 8]], '#eef4ff', U * 1.6); }
+      for (const h of hooked) { const [bx, by] = scr(h.m.x, h.m.y), q = Math.min(1, k * 4), ex = ax + (bx - ax) * q, ey = ay + (by - ay) * q; const n = 10;
+          for (let i = 0; i <= n; i++) dotAt(ax + (ex - ax) * i / n, ay - 18 + (ey - ay) * i / n + Math.sin(i * 3 + G.t * 30) * 2, i % 2 ? '#a9b7d1' : '#5f6b86', 2.5);
+          stroke2([[ex, ey - 22], [ex + 9, ey - 14], [ex + 2, ey - 8]], '#eef4ff', U * 1.6); }
       ell(ax, ay, 20 + k * 40, '#c8453a', U * 2); ctx.globalAlpha = 1; } });
   } else if (id === 'relic_stormeye') {
-    fxAdd(.5, { air: k => { const [sx, sy] = scr(from.x, from.y), y = sy - 74; ctx.globalAlpha = fade(k); ctx.fillStyle = '#fff7c0'; pixelOval(sx, y, 26, 13 * Math.min(1, k * 5), 0, 0, 7); ctx.fill(); ctx.fillStyle = '#2f86bd'; pixelRound(sx, y, 9 * Math.min(1, k * 5), 0, 7); ctx.fill(); dotAt(sx, y, '#140a2a', 4); ctx.globalAlpha = 1; } });
+    fxAdd(.5, { air: k => { const [sx, sy] = scr(from.x, from.y), y = sy - 74; ctx.globalAlpha = fade(k); ctx.fillStyle = '#fff7c0'; pixelOval(sx, y, 26, 13 * Math.min(1, k * 5), 0, 0, 7);
+            ctx.fill(); ctx.fillStyle = '#2f86bd'; pixelRound(sx, y, 9 * Math.min(1, k * 5), 0, 7); ctx.fill(); dotAt(sx, y, '#140a2a', 4); ctx.globalAlpha = 1; } });
     for (const m of G.zone.mobs.filter(m => m.hp > -1e9 && dist(from, m) < 10).slice(0, 6)) lightning(m.x, m.y, true);
   } else if (id === 'chain') lightning(from.x, from.y, false);
   else if (id === 'rain') fallingArrows(at(10).x, at(10).y, r);

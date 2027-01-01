@@ -27,12 +27,16 @@ const RIFT = (() => {
   const round = (x, v) => { const q = v / GH; return q < .58 ? Math.abs(x) / GW : Math.hypot(x / GW, (q - .58) / .42); };
   // how wide and how high the stones still stand, course by course
   const ruin = (u, v) => { const x = Math.abs(u - C), row = Math.floor(v / 6), side = u < C ? 1 : 2; return x < 25 - rnd(row, side, 34) * 5 && v < 56 - rnd(Math.floor(u / 5), 5, 33) * 9 - (u > 36 ? 7 : 0) && v >= 0; };
-  const stone = (u, v) => { const row = Math.floor(v / 6), bx = Math.floor((u + (row % 2) * 4) / 9), ix = (u + (row % 2) * 4) % 9, iy = v % 6, n = rnd(bx, row, 35); let c = n > .66 ? '#3a4a4c' : n > .3 ? '#2c3a3f' : '#22302f'; if (ix < 1 || iy < 1) c = '#131e22'; else if (iy > 4 || ix < 2) c = '#56686a'; else if (N(u * 2, v * 2, 8) > .66) c = '#1f2c2f'; return c; };
+  const stone = (u, v) => { const row = Math.floor(v / 6), bx = Math.floor((u + (row % 2) * 4) / 9), ix = (u + (row % 2) * 4) % 9, iy = v % 6, n = rnd(bx, row, 35);
+        let c = n > .66 ? '#3a4a4c' : n > .3 ? '#2c3a3f' : '#22302f'; if (ix < 1 || iy < 1) c = '#131e22'; else if (iy > 4 || ix < 2) c = '#56686a'; else if (N(u * 2, v * 2, 8) > .66) c = '#1f2c2f';
+        return c; };
   const mossy = (u, v, a, stands) => { let c = stone(u + 20, v); const x = u - C;
     if (a < 1.3) c = a < 1.09 ? '#e07a34' : Math.floor(Math.atan2(v - GH * .5, x) * 5 + 20) % 2 ? '#4a5654' : '#3c484a';
     if (a < 1.5 && a > 1.09 && rnd(u, v, 36) > .5 + (a - 1.09) * 1.1) c = '#8e4a30';
     const m = N(u * 1.3, v * 1.6, 12); return m > .66 || !stands(u, v + 1) || !stands(u, v + 2) ? m > .78 ? '#7aa44c' : m > .5 ? '#4f7c3a' : '#37602e' : c; };
-  const WOOD = { arch: round, stands: ruin, face: mossy, side: (w, v, top) => top ? (N(v * 2, w * 2, 3) > .45 ? '#4f7c3a' : '#56686a') : v % 6 < 1 || (w + Math.floor(v / 6) % 2 * 3) % 7 < 1 ? '#0c1519' : N(w * 2, v * 2, 5) > .55 ? '#1a282c' : '#142024', fire: WOOD_FIRE, split: SPLIT, step: ['#3a201c', '#8e3e24', '#d8682a', '#ffbc50'], under: ['#5a241a', '#2c1a1a', '#1c1216', '#6a2a1c'], rubble: ['#131e22', '#22302f', '#3a4a4c', '#56686a', '#37602e'],
+  const WOOD = { arch: round, stands: ruin, face: mossy, side: (w, v, top) => top ? (N(v * 2, w * 2, 3) > .45 ? '#4f7c3a' : '#56686a') : v % 6 < 1 || (w + Math.floor(v / 6) % 2 * 3) % 7 < 1 ?
+          '#0c1519' : N(w * 2, v * 2, 5) > .55 ? '#1a282c' : '#142024', fire: WOOD_FIRE, split: SPLIT, step: ['#3a201c', '#8e3e24', '#d8682a', '#ffbc50'],
+      under: ['#5a241a', '#2c1a1a', '#1c1216', '#6a2a1c'], rubble: ['#131e22', '#22302f', '#3a4a4c', '#56686a', '#37602e'],
     more(put) { for (let i = 0; i < 9; i++) { const u = 1 + Math.floor(rnd(i, 1, 71) * 46), n = 6 + rnd(i, 2, 71) * 15; let v = 57; while (v > 0 && !ruin(u, v)) v--; for (let k = 0; k < n; k++) if (round(u - C, v - k) > 1.08) put(u, v - k, 0, k % 3 ? '#2f5a34' : '#6a9444'); } } };
   const gate = (f, look) => sprite(`rift:gate:${look || 'wood'}:${f}`, () => {
     const S = look ? GATES[look] : WOOD, { arch, stands } = S, FIRE = S.fire, [CYAN, PINK] = S.split;
@@ -41,14 +45,18 @@ const RIFT = (() => {
     for (let w = DEEP; w > 0; w--) for (let u = -6; u < 55; u++) for (let v = 0; v < 84; v++) if (stands(u, v) && arch(u - C, v) >= 1) { const c = S.side(w, v, !stands(u, v + 1), u); for (const k of [2, 1, 0]) if (k < 2 || stands(u, v - 2)) put(u, v - k, w, c); }
     for (let u = -6; u < 55; u++) for (let v = 0; v < 84; v++) { const x = u - C, a = arch(x, v); if (a < 1) put(u, v, 0, colour(x / GW, v / GH, f, u, v, FIRE, S.split)); else if (stands(u, v)) put(u, v, 0, S.face(u, v, a, stands)); }
     // on a jolt whole slices slip out past the stones
-    if (jolt(f) === 1) for (let v = 2; v < GH; v++) { const s = slip(v / GH, f); if (Math.abs(s) < .25) continue; const d = s < 0 ? 1 : -1, n = 2 + Math.abs(s) * 9; for (let k = 1; k < n; k++) { const u = Math.round(C + d * (GW * (v / GH < .58 ? 1 : Math.sqrt(Math.max(0, 1 - ((v / GH - .58) / .42) ** 2))) + k)); if (rnd(k, v, f) > k / n * .7) put(u, v, 0, k > n * .6 ? (d > 0 ? CYAN : PINK) : tone(FIRE, .55, u, v)); } }
+    if (jolt(f) === 1) for (let v = 2; v < GH; v++) { const s = slip(v / GH, f); if (Math.abs(s) < .25) continue; const d = s < 0 ? 1 : -1, n = 2 + Math.abs(s) * 9;
+        for (let k = 1; k < n; k++) { const u = Math.round(C + d * (GW * (v / GH < .58 ? 1 : Math.sqrt(Math.max(0, 1 - ((v / GH - .58) / .42) ** 2))) + k));
+          if (rnd(k, v, f) > k / n * .7) put(u, v, 0, k > n * .6 ? (d > 0 ? CYAN : PINK) : tone(FIRE, .55, u, v)); } }
     S.more?.(put, P, f);
     // the steps: three, short, each wider than the one above, lit by what burns over them
     for (let i = 2; i >= 0; i--) { const half = GW + 3 + i * 3, high = UP - i * 2, from = i * 4, to = from + 4; for (let u = Math.round(C - half); u <= C + half; u++) { const near = 1 - Math.abs(u - C) / (half + 9);
       for (let q = from; q < to; q++) for (const k of [1, 0]) P.set(OX + u - q, OY + Math.floor(u / 2) + Math.floor(q / 2) - high + k, tone(S.step, near * (1 - i * .2) + (N(u * 2, q * 3, i) - .5) * .35, u - q, (u + q) >> 1)); // twice: the slant would leave holes
       const X = OX + u - to + 1, Y = OY + Math.floor(u / 2) + Math.floor((to - 1) / 2) - high; P.set(X, Y, near > .45 ? [FIRE[4], FIRE[3], FIRE[2]][i] : S.under[3]); for (let k = 1; k <= 2; k++) P.set(X, Y + k, k > 1 ? S.under[2] : near > .4 ? S.under[0] : S.under[1]); } }
     // what fell from the arch
-    for (const [x, y, r, s] of [[14, 101, 6, 1], [9, 97, 4, 4], [80, 128, 6, 2], [90, 120, 5, 3]]) P.area(Array.from({ length: 7 }, (_, i) => [x + Math.cos(i * .9) * r * (.8 + rnd(i, s) * .4), y - r * .3 + Math.sin(i * .9) * r * .7]), (X, Y) => tone(S.rubble, .55 - (Y - y + r * .3) / r * .4 + (N(X * 2, Y * 2, s) - .5) * .6, X, Y), 1, s);
+    for (const [x, y, r, s] of [[14, 101, 6, 1], [9, 97, 4, 4], [80, 128, 6, 2],
+        [90, 120, 5, 3]]) P.area(Array.from({ length: 7 }, (_, i) => [x + Math.cos(i * .9) * r * (.8 + rnd(i, s) * .4), y - r * .3 + Math.sin(i * .9) * r * .7]),
+        (X, Y) => tone(S.rubble, .55 - (Y - y + r * .3) / r * .4 + (N(X * 2, Y * 2, s) - .5) * .6, X, Y), 1, s);
     return P.done();
   });
   const draw = o => {
@@ -69,7 +77,11 @@ const RIFT = (() => {
       const c = makeCanvas(art.width, art.height), k = c.getContext('2d'), im = k.createImageData(c.width, c.height), px = new Uint32Array(im.data.buffer), ink = s => (255 << 24 | parseInt(s.slice(5, 7), 16) << 16 | parseInt(s.slice(3, 5), 16) << 8 | parseInt(s.slice(1, 3), 16)) >>> 0;
       for (const [x, y, a, q] of art.hole) px[y * c.width + x] = ink(colour(a, q, f, x, y));
       k.putImageData(im, 0, 0);
-      if (jolt(f) === 1) { const [cx, fy, r] = art.fire, u = r / 46, base = fy + 16 * u; for (let y = 2; y < 46 * u; y++) { const q = y / 46 / u, s = slip(q, f); if (Math.abs(s) < .25) continue; const d = s < 0 ? 1 : -1, n = (2 + Math.abs(s) * 10) * u, edge = 20 * u * (q < .58 ? 1 : Math.sqrt(Math.max(0, 1 - ((q - .58) / .42) ** 2))); if (q < .3) continue; for (let i = 1; i < n; i++) if (rnd(i, y, f) > i / n * .7) { k.fillStyle = i > n * .6 ? (d > 0 ? CYAN : PINK) : tone(WOOD_FIRE, .55, i, y); k.fillRect(Math.round(cx + d * (edge + i)), Math.round(base - y), 1, 1); } } }
+      if (jolt(f) === 1) { const [cx, fy, r] = art.fire, u = r / 46, base = fy + 16 * u;
+          for (let y = 2; y < 46 * u; y++) { const q = y / 46 / u, s = slip(q, f); if (Math.abs(s) < .25) continue;
+            const d = s < 0 ? 1 : -1, n = (2 + Math.abs(s) * 10) * u, edge = 20 * u * (q < .58 ? 1 : Math.sqrt(Math.max(0, 1 - ((q - .58) / .42) ** 2))); if (q < .3) continue;
+            for (let i = 1; i < n; i++) if (rnd(i, y, f) > i / n * .7) { k.fillStyle = i > n * .6 ? (d > 0 ? CYAN : PINK) : tone(WOOD_FIRE, .55, i, y);
+              k.fillRect(Math.round(cx + d * (edge + i)), Math.round(base - y), 1, 1); } } }
       all[f] = c;
     }
     g.drawImage(all[f], 0, 0);

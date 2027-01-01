@@ -35,7 +35,9 @@ Object.assign(SUPPLIES, {
   flint: raw('Selce', 'Il fulmine l\'ha colpita tante volte che ormai fa scintille da sola.'),
 });
 // a lump: three stones of one material
-const lumps = (g, [dark, mid, light]) => { for (const [x, y, r] of [[8, 16, 6], [17, 17, 5], [13, 9, 6]]) { g.p(mid, [[x - r, y + 2], [x - r / 2, y - r], [x + r / 2, y - r + 1], [x + r, y + 1], [x, y + r - 1]]); g.p(dark, [[x + r / 2, y - r + 1], [x + r, y + 1], [x, y + r - 1]]); g.p(light, [[x - r / 2, y - r], [x + 1, y - r + 2], [x - r + 2, y]]); } };
+const lumps = (g, [dark, mid, light]) => { for (const [x, y, r] of [[8, 16, 6], [17, 17, 5], [13, 9, 6]]) {
+    g.p(mid, [[x - r, y + 2], [x - r / 2, y - r], [x + r / 2, y - r + 1], [x + r, y + 1], [x, y + r - 1]]); g.p(dark, [[x + r / 2, y - r + 1], [x + r, y + 1], [x, y + r - 1]]);
+    g.p(light, [[x - r / 2, y - r], [x + 1, y - r + 2], [x - r + 2, y]]); } };
 Object.assign(ICONS, {
   bone: g => { // one thigh bone across the square: two knuckles at each end, lit from above on the left, a crack and a few pits
     const S = [6.6, 17.4], E = [17.4, 6.6], knuckles = [[4.2, 16.4, 3.3], [7.6, 19.8, 3.3], [16.4, 4.2, 3.3], [19.8, 7.6, 3.3]], L = Math.hypot(E[0] - S[0], E[1] - S[1]);

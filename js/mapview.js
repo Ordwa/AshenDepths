@@ -89,7 +89,9 @@ function drawBigMap(canvas) {
   // compass rose
   const cx = W - 74 * u, cy = 74 * u, R = 44 * u;
   g.strokeStyle = INK; g.lineWidth = 2 * u; g.beginPath(); g.arc(cx, cy, R * .62, 0, 7); g.stroke();
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, long = i % 2 ? .55 : 1; g.fillStyle = i === 0 ? '#a82c20' : i % 2 ? '#8a6a3a' : INK; g.beginPath(); g.moveTo(cx + Math.cos(a) * R * long, cy + Math.sin(a) * R * long); g.lineTo(cx + Math.cos(a + .35) * R * .24, cy + Math.sin(a + .35) * R * .24); g.lineTo(cx + Math.cos(a - .35) * R * .24, cy + Math.sin(a - .35) * R * .24); g.fill(); }
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, long = i % 2 ? .55 : 1; g.fillStyle = i === 0 ? '#a82c20' : i % 2 ? '#8a6a3a' : INK; g.beginPath();
+      g.moveTo(cx + Math.cos(a) * R * long, cy + Math.sin(a) * R * long); g.lineTo(cx + Math.cos(a + .35) * R * .24, cy + Math.sin(a + .35) * R * .24);
+      g.lineTo(cx + Math.cos(a - .35) * R * .24, cy + Math.sin(a - .35) * R * .24); g.fill(); }
   g.fillStyle = INK; g.font = `700 ${18 * u}px Georgia`; g.textAlign = 'center'; g.fillText('N', cx, cy - R - 5 * u);
   // what the signs mean, only those that are on the chart
   g.fillStyle = 'rgba(247,237,208,.92)'; g.fillRect(0, H - legend, W, legend);

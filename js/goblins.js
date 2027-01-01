@@ -18,9 +18,12 @@
   const trader = f => clay(42, 34, g => {
     const b = f, X = 24, hx = X + 2, hy = 14 + b;
     g.blob(M.leather, X - 11, 19 + b, 9, 11, { rag: .15 }); g.slab(M.leather, [[X - 15, 7 + b], [X - 8, 6 + b], [X - 6, 10 + b], [X - 16, 11 + b]], { v: .1 }); g.px('#1c120e', X - 15, 9 + b, 9, 1); g.px('#d8b070', X - 14, 10 + b, 8, 1);
-    g.slab(M.red, [[X - 17, 19 + b], [X - 12, 18 + b], [X - 11, 23 + b], [X - 16, 24 + b]], { v: .1 }); for (const i of [0, 2, 4]) g.px('#ecd078', X - 17 + i, 18 + b); for (const [x, y] of [[-10, 5], [-13, 4], [-12, 5]]) g.px('#ecd078', X + x, y + b, 2, 1); g.line('#7c8698', [[X - 8, 6 + b], [X - 6, 2 + b]], 1);
+    g.slab(M.red, [[X - 17, 19 + b], [X - 12, 18 + b], [X - 11, 23 + b], [X - 16, 24 + b]], { v: .1 }); for (const i of [0, 2, 4]) g.px('#ecd078', X - 17 + i, 18 + b);
+      for (const [x, y] of [[-10, 5], [-13, 4], [-12, 5]]) g.px('#ecd078', X + x, y + b, 2, 1); g.line('#7c8698', [[X - 8, 6 + b], [X - 6, 2 + b]], 1);
     for (const [x, v] of [[X - 2, -.15], [X + 4, .05]]) { g.limb(M.rag, [[x, 24], [x, 28]], 2.2, 1.7, { v }); g.px(GOB.p[v > 0 ? 3 : 2], x - 1, 30, 5, 2); }
-    g.slab(M.linen, [[X - 4, 17 + b], [X + 5, 16 + b], [X + 7, 25], [X - 5, 26]], { v: -.05 }); g.slab(M.red, [[X - 5, 17 + b], [X, 17 + b], [X + 1, 26], [X - 6, 27]], { rag: .1 }); g.slab(M.red, [[X + 4, 16 + b], [X + 6, 17 + b], [X + 8, 26], [X + 4, 26]], { v: -.1 }); g.px('#3a2418', X - 5, 24, 13, 2); g.px('#ecd078', X + 1, 24, 2, 2); for (const y of [19, 22]) g.px('#ecd078', X, y + (y < 20 ? b : 0));
+    g.slab(M.linen, [[X - 4, 17 + b], [X + 5, 16 + b], [X + 7, 25], [X - 5, 26]], { v: -.05 }); g.slab(M.red, [[X - 5, 17 + b], [X, 17 + b], [X + 1, 26], [X - 6, 27]], { rag: .1 });
+      g.slab(M.red, [[X + 4, 16 + b], [X + 6, 17 + b], [X + 8, 26], [X + 4, 26]], { v: -.1 }); g.px('#3a2418', X - 5, 24, 13, 2); g.px('#ecd078', X + 1, 24, 2, 2);
+      for (const y of [19, 22]) g.px('#ecd078', X, y + (y < 20 ? b : 0));
     g.line('#3a2418', [[X - 5, 18 + b], [X + 5, 23]], 1);
     head(g, GOB, hx, hy, { ears: 1.05, flap: b, smile: 1 });
     g.slab(M.red, [[hx - 4, hy - 2], [hx - 3, hy - 5], [hx + 2, hy - 6], [hx + 5, hy - 3]], { rag: 0, v: .1 }); g.px('#ecd078', hx - 4, hy - 2, 9, 1); g.slab(M.red, [[hx - 3, hy - 5], [hx - 8, hy - 7 + b], [hx - 6, hy - 4]], { v: -.1 }); g.px('#ecd078', hx - 8, hy - 7 + b, 2, 2);
