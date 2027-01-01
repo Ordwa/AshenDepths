@@ -306,7 +306,7 @@ function drawNpc(n) {
   if (n.type === 'stash') { const [hx, hy] = scr(CAMP.hut.x, CAMP.hut.y); return say(n.name, hx, hy - 166, '#e8dcb8'); }
   if (n.type === 'statue') { drawSanctuary(n, sx, sy); return say(n.used ? 'Santuario spento' : n.name, sx, sy - 162, '#ffe9a0'); }
   shadow(n.x, n.y, .45);
-  if (n.type === 'vendor') blitScenery(prop('merchant', Math.floor(G.t * 3) % 2), sx, sy, n.x + n.y, { lift: 22 });
+  if (n.type === 'vendor') blitScenery(prop('merchant', Math.floor(G.t * 3) % 2), sx, sy, n.x + n.y, { lift: 22, flip: true }); // the counter faces the fire
   else if (n.type === 'goblin') blit(prop('goblin', Math.floor(G.t * 3) % 2), sx, sy, { lift: 3 });
   else blit(prop('chest', !!n.open), sx, sy, { lift: 3 });
   if (!n.open) say(n.name, sx, sy - ({ vendor: 188, goblin: 52 }[n.type] || 52), '#e8dcb8');
@@ -668,6 +668,8 @@ function foundStairs(z) {
 function drawMinimap(canvas = mm, big = false) {
   if (!canvas) return;
   if (big) return drawBigMap(canvas); // the chart of the Menu, see mapview.js
+  canvas.classList.toggle('hidden', !!G.zone.town); // the camp is small: no need of it
+  if (G.zone.town) return;
   const z = G.zone, p = G.p, W = canvas.width, H = canvas.height, unit = W / 220;
   const mctx = canvas.getContext('2d');
   explore(z, p);
