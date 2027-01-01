@@ -94,7 +94,7 @@ let debugFloor = 0;
 function debugRows() {
   const p = G.p, w = p.world;
   const toggle = (label, on, set) => [label, on ? 'sì' : 'no', () => set(!on)];
-  const number = (label, value, change) => [label, `◀ ${value} ▶`, () => change(1), change];
+  const number = (label, value, change) => [label, arrows(value), () => change(1), change];
   const action = (label, run) => [label, '›', run];
   const god = toggle('God Mode', G.god, () => toggleGod());
   if (NET.home) return [god, 'Nel mondo di un altro il resto è disattivato.'];
@@ -111,7 +111,7 @@ function debugRows() {
     const state = ['bloccato', 'sbloccato', 'maestria'];
     const creature = id => {
       const change = s => { toCampFirst(); setCreature(id, (creatureState(id) + s + 3) % 3); };
-      return [(MONSTERS[id] || BOSSES[id]).name, `◀ ${state[creatureState(id)]} ▶`, () => change(1), change];
+      return [(MONSTERS[id] || BOSSES[id]).name, arrows(state[creatureState(id)]), () => change(1), change];
     };
     return [
       action('Sblocca tutto', () => { p.dug = Object.fromEntries(Object.values(NODES).map(n => [n.res, true])); Object.keys(MONSTERS).forEach(id => { [...MONSTER_LOOT[id].map(slotKind).flatMap(k => k === 'weapon' ? WPN : [k]), ...(MOB_RESOURCE[id] ? ['res'] : [])].forEach(w => sawLoot(id, w)); }); Object.keys(RELICS).forEach(id => sawLoot(id, 'relic')); creatureIds().forEach(id => setCreature(id, Math.max(1, creatureState(id)))); BIOMES().forEach(k => setBiome(k, true)); }),

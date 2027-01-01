@@ -408,7 +408,7 @@ function buySheet({ icon, name, desc, price, room, buy }) {
     p.gold -= n * price; buy(n); sfx('coin'); save(); renderPanel();
   });
   if (!max) return;
-  const show = () => { $('qtyBtn').innerHTML = `◀ ${n} ▶`; $('buyBtn').innerHTML = `Compra · ${n * price} ${COIN}`; };
+  const show = () => { $('qtyBtn').innerHTML = arrows(n); $('buyBtn').innerHTML = `Compra · ${n * price} ${COIN}`; };
   const change = step => { n = (n - 1 + step + max) % max + 1; sfx('move'); show(); };
   $('qtyBtn').adjust = change;
   $('qtyBtn').onclick = $('moreBtn').onclick = () => change(1);
@@ -594,10 +594,12 @@ window.addEventListener('keydown', e => {
 // Settings are split into pages, chosen from the row of tabs on top.
 const SETTING_TABS = [['audio', 'Audio'], ['game', 'Gioco'], ['controls', 'Comandi'], ['save', 'Salvataggi'], ['look', 'Aspetto']];
 let settingsTab = 'audio';
+// an entry changed with left and right shows its value between two arrows, and says what a step does with `adjust`
+const arrows = value => `◀ ${value} ▶`;
 const settingRow = (attr, label, value) => `<button class="set" ${attr}><span>${label}</span><b>${value}</b></button>`;
 
 function settingsPage() {
-  if (settingsTab === 'audio') return Object.entries(VOLUME_LABELS).map(([k, label]) => settingRow(`data-vol="${k}"`, label, `◀ ${OPTIONS[k]} ▶`)).join('')
+  if (settingsTab === 'audio') return Object.entries(VOLUME_LABELS).map(([k, label]) => settingRow(`data-vol="${k}"`, label, arrows(OPTIONS[k]))).join('')
     + `<button class="set radio ${radio.on ? 'on' : ''}" data-song="1">${iconImg(radio.on ? 'pause' : 'play')}<span>Radio<small>${SONGS[radio.song].name}</small></span><b>◀ ▶</b></button>`
     + settingRow('data-opt="background"', 'Radio in background', OPTIONS.background ? 'sì' : 'no')
     + `<div class="hint">${radio.trouble || `Radio: ${keyName('a', 'A')} avvia e mette in pausa, destra e sinistra cambiano brano.`}</div>`;
@@ -626,8 +628,8 @@ function showOptions() {
   on('nameBtn', () => { askName(); showOptions(); });
   onSlots(n => slotPage(n, showOptions));
   // A raises the volume and wraps around; left and right on the d-pad adjust it
-  $('screen').querySelectorAll('[data-vol]').forEach(b => b.onclick = () => changeVolume(b.dataset.vol, 1, true));
-  $('screen').querySelectorAll('[data-song]').forEach(b => b.onclick = () => toggleRadio());
+  $('screen').querySelectorAll('[data-vol]').forEach(b => { b.adjust = step => changeVolume(b.dataset.vol, step); b.onclick = () => changeVolume(b.dataset.vol, 1, true); });
+  $('screen').querySelectorAll('[data-song]').forEach(b => { b.adjust = nextSong; b.onclick = () => toggleRadio(); });
   $('screen').querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { toggleOption(b.dataset.opt); showOptions(); });
   $('screen').querySelectorAll('[data-shell]').forEach(b => b.onclick = () => { setOption('shell', b.dataset.shell); showOptions(); });
 }
