@@ -185,7 +185,7 @@ function applyGate(kind) {
 function useSupply(kind) {
   const p = G.p, s = SUPPLIES[kind], st = p.stats;
   if (!p.supplies[kind]) return false;
-  if (s.material) { log('Portalo nel deposito: serve al tavolo da costruzione.'); return false; }
+  if (s.material) { log('Portalo nel deposito: serve al Workbench.'); return false; }
   if ((s.portal || s.gate) && NET.home) { log('Nel mondo di un altro lo può usare solo chi ospita.'); return false; }
   if (s.portal && !portalAwake(p)) { log('La gemma si risveglia dopo il primo guardiano e la fine del tutorial.'); return false; }
   if (s.portal) return openReturnPortal(kind);

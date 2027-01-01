@@ -56,16 +56,16 @@ const questGoal = def => ({
 function sideQuestCard(buttons) {
   const c = G.p.craft;
   if (!c) return '';
-  if (c.state === 'over') return buttons ? '' : '<div class="hint">Il tavolo da costruzione è all\'accampamento.</div>';
+  if (c.state === 'over') return buttons ? '' : '<div class="hint">Il Workbench è all\'accampamento.</div>';
   const button = !buttons ? undefined : c.state === 'offer' ? '<button id="sideAccept">Accetta incarico</button>' : c.state === 'done' ? '<button id="sideDeliver">Consegna</button>' : '';
-  return questBlock({ state: c.state, title: SIDE_QUEST.title, text: SIDE_QUEST.text, goal: `Abbatti ${SIDE_QUEST.n} alberi`, n: c.n, max: SIDE_QUEST.n, reward: 'Tavolo da costruzione nell\'accampamento', button });
+  return questBlock({ state: c.state, title: SIDE_QUEST.title, text: SIDE_QUEST.text, goal: `Abbatti ${SIDE_QUEST.n} alberi`, n: c.n, max: SIDE_QUEST.n, reward: 'Il Workbench nell\'accampamento', button });
 }
 function acceptSideQuest() { G.p.craft.state = 'active'; sfx('ok'); log(hasTool('axe') ? 'Vai nel Bosco Antico e abbatti gli alberi.' : 'Ti serve l\'accetta: la vendo io.', 'up'); save(); }
 function deliverSideQuest() {
   if (!G.p.craft || G.p.craft.state !== 'done') return;
   G.p.craft.state = 'over';
   if (G.zone.town) placeBench(G.zone);
-  sfx('fanfare'); log('Il tavolo da costruzione è montato all\'accampamento.', 'r-rare'); save();
+  sfx('fanfare'); log('Il Workbench è montato all\'accampamento.', 'r-rare'); save();
 }
 
 // ---------- The bench in the camp ----------
@@ -74,7 +74,7 @@ function placeBench(z) {
   if (NET.home || !benchBuilt()) return;
   const site = z.decor.find(d => d.type === 'site' || d.type === 'bench');
   if (site) site.type = 'bench';
-  if (!z.npcs.some(n => n.type === 'craft')) z.npcs.push({ ...BENCH, name: 'Tavolo da costruzione', type: 'craft' });
+  if (!z.npcs.some(n => n.type === 'craft')) z.npcs.push({ ...BENCH, name: 'Workbench', type: 'craft' });
 }
 function benchSprite() {
   return sprite('bench', () => paint(52, 44, g => {
@@ -115,15 +115,25 @@ function craft(id) {
   box[id] = (box[id] || 0) + 1;
   sfx('loot'); log(`Creato: 1 ${SUPPLIES[id].name} (nel deposito).`, 'up'); save(); renderPanel();
 }
+// The bench is split by what comes out of it. Objects and building are still to come: one day
+// the camp will be made one's own from the last tab.
+const BENCH_TABS = [['materials', 'Materiali'], ['objects', 'Oggetti'], ['build', 'Costruzione']];
+const BENCH_SOON = {
+  objects: 'Qui si costruiranno oggetti da portare con te. Nessun progetto, per ora.',
+  build: 'Da qui arrederai il tuo accampamento. Nessun progetto, per ora.',
+};
+let benchTab = 'materials';
 function renderCraft() {
   const card = ([id, cost]) => `<div class="recipe ${canCraft(cost) ? '' : 'poor'}">
     <div class="made">${SUPPLIES[id].icon}</div>
     <div class="what"><b>${SUPPLIES[id].name}</b><small>nel deposito: ${stored(id)}</small>
       <span>${Object.entries(cost).map(([k, n]) => `<em class="${stored(k) >= n ? '' : 'miss'}">${SUPPLIES[k].icon} ${stored(k)}/${n}</em>`).join('')}</span></div>
     <button data-craft="${id}">Crea</button></div>`;
-  $('panel').innerHTML = `<div class="head"><h2>Tavolo da costruzione</h2><button id="closeBtn">Chiudi</button></div>
-    <div class="hint">Usa i materiali del deposito. Quello che crei finisce lì.</div>${RECIPES.map(card).join('')}`;
+  $('panel').innerHTML = `<div class="head"><h2>Workbench</h2><button id="closeBtn">Chiudi</button></div>
+    <div class="tabs">${BENCH_TABS.map(([id, label]) => `<button data-bench="${id}" class="${id === benchTab ? 'on' : ''}">${label}</button>`).join('')}</div>
+    ${benchTab === 'materials' ? `<div class="hint">Usa le risorse del deposito. Quello che crei finisce lì.</div>${RECIPES.map(card).join('')}` : `<div class="soon">${BENCH_SOON[benchTab]}</div>`}`;
   $('closeBtn').onclick = closePanel;
+  $('panel').querySelectorAll('[data-bench]').forEach(b => b.onclick = () => { benchTab = b.dataset.bench; renderPanel(); });
   $('panel').querySelectorAll('[data-craft]').forEach(b => { b.quick = () => craft(b.dataset.craft); b.onclick = () => craft(b.dataset.craft); });
 }
 

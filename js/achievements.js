@@ -17,7 +17,7 @@ const ACHIEVEMENTS = [
   ['floor10', 'Nelle viscere', 'Raggiungi il piano 10', 10, p => (p.world.deepest || 0) + 1, 50],
   ['floor25', 'Dove non arriva il giorno', 'Raggiungi il piano 25', 25, p => (p.world.deepest || 0) + 1, 250],
   ['gather', 'Mani sporche', 'Raccogli la tua prima risorsa', 1, p => p.gathered || 0, 30],
-  ['bench', 'Mastro artigiano', 'Monta il tavolo da costruzione', 1, p => benchBuilt(p) ? 1 : 0, 100],
+  ['bench', 'Mastro artigiano', 'Monta il Workbench', 1, p => benchBuilt(p) ? 1 : 0, 100],
   ['rich', 'Tasche pesanti', 'Metti da parte 1000 monete', 1000, p => p.gold, 100],
 ];
 // true once earned; `false` means taken away from the debug menu, and it stays away

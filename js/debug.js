@@ -48,7 +48,7 @@ function setDeepest(idx) {
 }
 
 const CRAFT_STATES = [null, 'offer', 'active', 'done', 'over'];
-const CRAFT_LABELS = ['bloccato', 'offerto', 'accettato', 'completato', 'tavolo montato'];
+const CRAFT_LABELS = ['bloccato', 'offerto', 'accettato', 'completato', 'workbench montato'];
 const craftStep = () => Math.max(0, CRAFT_STATES.indexOf(G.p.craft ? G.p.craft.state : null));
 function setCraft(n) {
   G.p.craft = n ? { state: CRAFT_STATES[n], n: n >= 3 ? SIDE_QUEST.n : 0 } : null;
