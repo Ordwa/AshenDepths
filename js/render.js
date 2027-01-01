@@ -12,6 +12,7 @@ let VW = 0, VH = 0, DPR = 1, camX = 0, camY = 0;
 let ZOOM = .75, S = 2;
 const step = () => U / S; // one device pixel, in game units
 const snap = v => Math.round(v / step()) * step();
+const HERO_MID = 9 * U; // half of his eighteen art pixels
 let labels = [];
 
 function resize() {
@@ -28,7 +29,9 @@ function resize() {
 function say(text, x, y, color, font = '12px Georgia') {
   font = font.replace(/Georgia|sans-serif/, PIXEL);
   // names are part of the interface: on a computer they grow a bit more than the world
-  octx.font = deskUi > 1 ? font.replace(/(\d+)px/, (m, n) => Math.round(n * Math.min(1.4, deskUi * .55)) + 'px') : font; octx.textAlign = 'center';
+  octx.font = deskUi > 1 ? font.replace(/(\d+)px/, (m, n) => Math.round(n * Math.min(1.4, deskUi * .55)) + 'px')
+    : ZOOM < .75 ? font.replace(/(\d+)px/, (m, n) => Math.round(n * .75 / ZOOM) + 'px') : font; // seen from further away, names stay as large
+  octx.textAlign = 'center';
   octx.lineWidth = 3; octx.lineJoin = 'round'; octx.strokeStyle = 'rgba(18,10,16,.85)'; octx.strokeText(text, x, y + .5);
   octx.fillStyle = color; octx.fillText(text, x, y);
 }
@@ -429,7 +432,7 @@ function render() {
   const z = G.zone, p = G.p;
   if (!z || !p) { ctx.fillStyle = '#07070a'; ctx.fillRect(0, 0, VW, VH); return; }
   drawBackdrop(z.theme);
-  camX = VW / 2 - isoX(p.x, p.y); camY = VH / 2 - 30 - isoY(p.x, p.y);
+  camX = VW / 2 - isoX(p.x, p.y); camY = VH / 2 + HERO_MID - isoY(p.x, p.y); // his middle, not his feet, in the middle of the screen
   if (OPTIONS.shake && G.shake > .2) { camX += rand(-G.shake, G.shake); camY += rand(-G.shake, G.shake); }
   camX = snap(camX); camY = snap(camY); // whole device pixels: smooth, and no seams between tiles
 

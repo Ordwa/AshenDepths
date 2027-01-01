@@ -11,8 +11,9 @@ function fitDesk() {
   deskUi = desk ? Math.max(.6, Math.min(2.4, h / (h < 480 ? 500 : 560), w / 980)) : 1;
   document.body.classList.toggle('desk', desk);
   document.documentElement.style.setProperty('--ui', deskUi);
-  // the world keeps the same share of the window on any monitor: about 240 art pixels top to bottom
-  return desk ? Math.max(1, h / 480) : 1;
+  // the world keeps the same share of the window on any monitor: about 240 art pixels top to bottom.
+  // A phone held upright sees it from a little further away
+  return desk ? Math.max(.8, h / 480) : .85;
 }
 
 // On a computer the screen names the keys, not the console buttons.
