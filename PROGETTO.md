@@ -34,8 +34,8 @@ Al piano del guardiano, 1 volta su 3, una stanza con un evento proprio del bioma
 | Bosco Antico | Capanna del conciatore | porta la borsa dal massimo di oggi fino a 50 posti | deciso |
 | Palude Livida | Calderone della strega | pozioni temporanee di resistenza agli effetti del dungeon | deciso |
 | Fucina Sepolta | La Forgia | potenzia arma o armatura: +1, +2, +3 | proposta |
-| Guglia del Vuoto | Tavolo degli incantamenti | cambia un bonus di un oggetto | proposta |
-| Ossario del Re | Altare del Re | 3 oggetti ne danno 1 di rarità superiore | proposta |
+| Guglia del Vuoto | Tavolo degli incantamenti | alza di un grado la rarità di un oggetto, che resta lo stesso (non comune, raro, epico…) | deciso |
+| Ossario del Re | Altare del Re | 3 oggetti della stessa rarità ne danno 1 nuovo, a caso, di rarità superiore | deciso |
 | Abisso di Ghiaccio | Cripta congelata | sposta un'abilità da un oggetto a un altro | proposta |
 | Gabbie | Prigioniero in cella | un alleato fino alla fine del piano | proposta |
 | Cuore del Vulcano | Patto del Diavoletto | più danni, meno vita, per 3 piani | proposta |
