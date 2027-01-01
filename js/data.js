@@ -57,10 +57,10 @@ const BASES = {
   sword: [{ n: 'Spada Corta', sec: 'charge', dmg: [5, 9], aps: 1.15 }, { n: 'Spada Lunga', sec: 'whirl', dmg: [8, 15], aps: 1.05 }, { n: 'Spadone', sec: 'slam', dmg: [12, 20], aps: 1.1 }],
   staff: [{ n: 'Bastone Nodoso', sec: 'fireball', elem: 'fire', dmg: [3, 6], aps: 1.2, imp: { spellPct: 15 } }, { n: 'Verga di Ossidiana', sec: 'frostnova', elem: 'cold', dmg: [4, 8], aps: 1.2, imp: { spellPct: 28 } }, { n: 'Scettro Stellare', sec: 'chain', elem: 'light', dmg: [6, 10], aps: 1.25, imp: { spellPct: 45 } }],
   bow:   [{ n: 'Arco Corto', sec: 'volley', dmg: [4, 8], aps: 1.35 }, { n: 'Arco Composito', sec: 'explosive', dmg: [7, 12], aps: 1.3 }, { n: 'Arco di Corno', sec: 'rain', dmg: [10, 17], aps: 1.3 }],
-  helmet:[{ n: 'Elmo di Ferro', imp: { armour: 14, life: 3, physPct: 10 } }, { n: 'Cappuccio di Cuoio', imp: { evasion: 14, atkSpeed: 4, projPct: 32 } }, { n: 'Diadema Velato', imp: { es: 9, spellPct: 31 } }],
-  chest: [{ n: 'Corazza a Piastre', imp: { armour: 32, life: 5, physPct: 20 } }, { n: 'Giubba da Cacciatore', imp: { evasion: 32, atkSpeed: 5, projPct: 54 } }, { n: 'Veste Rituale', imp: { es: 20, spellPct: 56 } }],
-  gloves:[{ n: 'Guanti Ferrati', imp: { armour: 9, life: 2, physPct: 8 } }, { n: 'Guanti di Pelle', imp: { evasion: 9, atkSpeed: 3, projPct: 25 } }, { n: 'Guanti di Seta', imp: { es: 6, spellPct: 23 } }],
-  boots: [{ n: 'Schinieri', imp: { armour: 9, life: 2, physPct: 8 } }, { n: 'Stivali da Viaggio', imp: { evasion: 9, atkSpeed: 3, projPct: 25 } }, { n: 'Calzari Incantati', imp: { es: 6, spellPct: 23 } }],
+  helmet:[{ n: 'Elmo di Ferro', imp: { armour: 14, life: 3, swordLife: 7, swordPct: 25 } }, { n: 'Cappuccio di Cuoio', imp: { evasion: 14, atkSpeed: 4, bowPct: 15 } }, { n: 'Diadema Velato', imp: { es: 9, staffPct: 16 } }],
+  chest: [{ n: 'Corazza a Piastre', imp: { armour: 32, life: 5, swordLife: 15, swordPct: 48 } }, { n: 'Giubba da Cacciatore', imp: { evasion: 32, atkSpeed: 5, bowPct: 25 } }, { n: 'Veste Rituale', imp: { es: 20, staffPct: 30 } }],
+  gloves:[{ n: 'Guanti Ferrati', imp: { armour: 9, life: 2, swordLife: 5, swordPct: 19 } }, { n: 'Guanti di Pelle', imp: { evasion: 9, atkSpeed: 3, bowPct: 11 } }, { n: 'Guanti di Seta', imp: { es: 6, staffPct: 12 } }],
+  boots: [{ n: 'Schinieri', imp: { armour: 9, life: 2, swordLife: 5, swordPct: 19 } }, { n: 'Stivali da Viaggio', imp: { evasion: 9, atkSpeed: 3, bowPct: 11 } }, { n: 'Calzari Incantati', imp: { es: 6, staffPct: 12 } }],
   amulet:[{ n: 'Amuleto di Giada', imp: { dex: 8 } }, { n: 'Amuleto d\'Ambra', imp: { str: 8 } }, { n: 'Amuleto di Lapis', imp: { int: 8 } }],
   ring:  [{ n: 'Anello di Ferro', imp: { addPhys: 2 } }, { n: 'Anello di Rubino', imp: { fireRes: 14 } }, { n: 'Anello di Zaffiro', imp: { coldRes: 14 } }, { n: 'Anello di Topazio', imp: { lightRes: 14 } }],
   belt:  [{ n: 'Cintura di Cuoio', imp: { life: 18 } }, { n: 'Fascia Mistica', imp: { es: 10 } }],
@@ -106,7 +106,7 @@ const AFFIXES = [
 const STAT_TEXT = {
   life: '+# vita', lifePct: '#% vita aumentata', mana: '+# mana', manaPct: '#% mana aumentato', es: '+# scudo energetico', esPct: '#% scudo energetico aumentato',
   armour: '+# armatura', armourPct: '#% armatura aumentata', evasion: '+# evasione', evasionPct: '#% evasione aumentata', str: '+# forza', dex: '+# destrezza', int: '+# intelligenza',
-  fireRes: '+#% resistenza fuoco', coldRes: '+#% resistenza gelo', lightRes: '+#% resistenza fulmine', lifeRegen: '+# vita rigenerata al minuto', manaRegen: '#% rigenerazione mana',
+  fireRes: '+#% resistenza fuoco', coldRes: '+#% resistenza gelo', lightRes: '+#% resistenza fulmine', lifeRegen: '+# vita rigenerata al minuto', manaRegen: '#% rigenerazione mana', swordLife: '+# vita con la spada', swordPct: '+#% danno con la spada', bowPct: '+#% danno con l\'arco', staffPct: '+#% danno con il bastone',
   moveSpeed: '#% velocità di movimento', atkSpeed: '#% velocità d\'attacco', castSpeed: '#% velocità di lancio', crit: '#% probabilità critica aumentata', critMulti: '+#% danno critico',
   dmgPct: '#% danno aumentato', physPct: '#% danno fisico aumentato', firePct: '#% danno da fuoco', coldPct: '#% danno da gelo', lightPct: '#% danno da fulmine',
   spellPct: '#% danno degli incantesimi', projPct: '#% danno dei proiettili', aoe: '#% area d\'effetto',
@@ -118,7 +118,7 @@ const STAT_TEXT = {
 const STAT_SHORT = {
   life: ['Vita'], lifePct: ['Vita', '%'], mana: ['Mana'], manaPct: ['Mana', '%'], es: ['Scudo'], esPct: ['Scudo', '%'], armour: ['Armatura'], armourPct: ['Armatura', '%'],
   evasion: ['Evasione'], evasionPct: ['Evasione', '%'], str: ['Forza'], dex: ['Destrezza'], int: ['Intellig.'], fireRes: ['Res. fuoco', '%'], coldRes: ['Res. gelo', '%'], lightRes: ['Res. fulm.', '%'],
-  lifeRegen: ['Vita/min'], manaRegen: ['Rig. mana', '%'], moveSpeed: ['Velocità', '%'], atkSpeed: ['Vel. att.', '%'], castSpeed: ['Vel. lancio', '%'], crit: ['Critico', '%'], critMulti: ['D. critico', '%'],
+  lifeRegen: ['Vita/min'], manaRegen: ['Rig. mana', '%'], swordLife: ['Vita spada'], swordPct: ['D. spada', '%'], bowPct: ['D. arco', '%'], staffPct: ['D. bastone', '%'], moveSpeed: ['Velocità', '%'], atkSpeed: ['Vel. att.', '%'], castSpeed: ['Vel. lancio', '%'], crit: ['Critico', '%'], critMulti: ['D. critico', '%'],
   dmgPct: ['Danno', '%'], physPct: ['D. fisico', '%'], firePct: ['D. fuoco', '%'], coldPct: ['D. gelo', '%'], lightPct: ['D. fulmine', '%'], spellPct: ['D. magia', '%'], projPct: ['D. proiett.', '%'], aoe: ['Area', '%'],
   addPhys: ['Fisico'], addFire: ['Fuoco'], addCold: ['Gelo'], addLight: ['Fulmine'], leech: ['Vita rub.', '%'], rarity: ['Rarità', '%'], lifeOnKill: ['Vita/ucc.'],
 };

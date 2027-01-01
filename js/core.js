@@ -95,7 +95,7 @@ function computeStats(p) {
   const o = { ...s };
   const k = power(gearDepth(p));
   o.str = g('str'); o.dex = g('dex'); o.int = g('int');
-  o.maxLife = Math.max(20, Math.round((g('life') + o.str * 1.2) * (1 + g('lifePct') / 100) * k));
+  o.maxLife = Math.max(20, Math.round((g('life') + (p.equip.weapon?.slot === 'sword' ? g('swordLife') : 0) + o.str * 1.2) * (1 + g('lifePct') / 100) * k));
   o.maxMana = Math.round((g('mana') + o.int) * (1 + g('manaPct') / 100) * (debuff() === 'void' ? RULES.debuff.void : 1));
   o.maxEs = Math.round(g('es') * (1 + (g('esPct') + o.int / 2) / 100));
   o.armour = Math.round(g('armour') * k * (1 + (g('armourPct') + (p.buff > 0 ? RULES.hero.cryArmour : 0)) / 100));
@@ -141,6 +141,7 @@ function skillInfo(id, p = G.p) {
   }
   let inc = v('dmgPct') + (sk.kind === 'spell' ? v('spellPct') : 0);
   if (sk.tags.includes('proj')) inc += v('projPct');
+  if (w) inc += v(w.slot + 'Pct'); // what the armour of that weapon's family gives
   const more = (p.buff > 0 ? RULES.hero.cryDamage : 1) * (hasRelic('karg', p) && p.stats && p.life < p.stats.maxLife * RULES.relic.kargBelow ? RULES.relic.kargMore : 1);
   // an elemental staff infused with its own element: a little more from all it casts
   const attuned = w?.slot === 'staff' && w.infused && w.infused === { fire: 'fire', cold: 'ice', light: 'bolt' }[BASES.staff[w.baseIdx || 0].elem] ? 1.1 : 1;

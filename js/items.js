@@ -53,9 +53,9 @@ function nameItem(it) {
 }
 
 // what a base gives on a piece of that level: flat numbers grow by a tenth a level, the damage of the armour families by less
-const ARMOUR_SLOTS = ['helmet', 'chest', 'gloves', 'boots'], ARMOUR_DAMAGE = ['physPct', 'projPct', 'spellPct'];
+const ARMOUR_SLOTS = ['helmet', 'chest', 'gloves', 'boots'], ARMOUR_DAMAGE = ['swordPct', 'bowPct', 'staffPct'];
 function impAt(slot, stat, value, ilvl) {
-  const each = ['armour', 'evasion', 'es', 'life', 'addPhys'].includes(stat) ? .1 : ARMOUR_SLOTS.includes(slot) && ARMOUR_DAMAGE.includes(stat) ? .06 : 0;
+  const each = ['armour', 'evasion', 'es', 'life', 'swordLife', 'addPhys'].includes(stat) ? .1 : ARMOUR_SLOTS.includes(slot) && ARMOUR_DAMAGE.includes(stat) ? .06 : 0;
   return Math.round(value * (1 + (ilvl - 1) * each));
 }
 // armour made before the families gave anything more receives it now; what it already has stays as it is
