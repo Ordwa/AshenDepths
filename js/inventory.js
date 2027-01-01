@@ -144,7 +144,7 @@ function peekItem(it, worn) {
 }
 // what a stock is and how common: '' for what has no rank
 const supplyRank = k => SUPPLIES[k].rarity || 'normal';
-const supplyKind = k => `${!SUPPLIES[k].material ? 'Consumabile' : SUPPLIES[k].made ? 'Materiale lavorato' : 'Risorsa'} · ${TIERS[tierOf(supplyRank(k))].label}`;
+const supplyKind = k => `${SUPPLIES[k].keep ? 'Strumento' : !SUPPLIES[k].material ? 'Consumabile' : SUPPLIES[k].made ? 'Materiale lavorato' : 'Risorsa'} · ${TIERS[tierOf(supplyRank(k))].label}`;
 const supplyText = k => `${SUPPLIES[k].desc}${/[.!?]$/.test(SUPPLIES[k].desc) ? '' : '.'}`;
 const peekSupply = k => `<div class="name r-${supplyRank(k)}">${SUPPLIES[k].icon} ${SUPPLIES[k].name}</div><div class="sub">${supplyKind(k)}</div>
   <div class="sub told">${supplyText(k)}</div>`;

@@ -141,9 +141,10 @@ let bossSprite = (shape, f) => sprite(`boss:${shape}:${f}`, () => WILD.aged(BOSS
 function creatureImage(m, t, back) {
   const moving = m.hp === undefined ? false : stepping(m);
   if (m.rank === 'boss') return bossSprite(m.def.shape, Math.floor(t * (moving ? 6 : 4)) % 4 + (m.act || m.acting ? 4 : moving ? 8 : 0));
+  if (hiding(m)) return prop('chest', false);
   // the blow lasts a moment after the wind-up ends
   if (m.wind > 0) m.struck = -1; else if (m.struck === -1) m.struck = G.t;
-  const pose = m.wind > 0 ? 6 : m.lunge || (m.struck > 0 && G.t - m.struck < .22) ? 7 : moving ? 2 + Math.floor(t * (['skitter', 'hound', 'salamander', 'harpy'].includes(m.type) ? 11 : 7)) % 4 : Math.floor(t * 2) % 2;
+  const pose = m.wind > 0 ? 6 : m.lunge || (m.struck > 0 && G.t - m.struck < .22) ? 7 : moving ? 2 + Math.floor(t * (['skitter', 'hound', 'salamander', 'harpy', 'goblin', 'spider', 'imp', 'werewolf'].includes(m.type) ? 11 : 7)) % 4 : Math.floor(t * 2) % 2;
   return mobSprite(m.type, pose, back && !!TWO_SIDED[m.type]);
 }
 
@@ -153,6 +154,8 @@ function drawCreature(m, sx, sy, t = G.t) {
   let img = creatureImage(m, t + (m.id || 0) * .37, back);
   if (m.flash > 0) img = tinted(img, '#ffffff', .85);
   else if (m.freeze > 0) img = tinted(img, '#bfe9ff', .7);
-  blit(img, sx, sy, { flip: left, lift: 2 });
+  if (m.def.clear) ctx.globalAlpha = m.def.clear + Math.sin(t * 3) * .08;
+  blit(img, sx, sy, { flip: left && !hiding(m), lift: 2 });
+  ctx.globalAlpha = 1;
   return (img.height - (img.pad || 0) - 2) * U;
 }

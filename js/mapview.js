@@ -74,7 +74,7 @@ function drawBigMap(canvas) {
     if (img) return drawMini(g, img, a, b, Math.max(34 * u, k * 2.6) * (kind === 'chest' ? .8 : 1.15));
     drawSign(g, a, b, kind, color, size * scale, angle);
   };
-  for (const m of z.mobs) if (seen(m) && m.rank !== 'boss' && m.hp > 0) mark(m, 'foe', m.rank === 'rare' ? '#c99a14' : '#b8301c', m.rank === 'rare' ? 1 : .75);
+  for (const m of z.mobs) if (seen(m) && hiding(m)) mark(m, 'chest'); else if (seen(m) && m.rank !== 'boss' && m.hp > 0) mark(m, 'foe', m.rank === 'rare' ? '#c99a14' : '#b8301c', m.rank === 'rare' ? 1 : .75);
   for (const d of z.drops) if (d.type === 'item' && tierOf(d.item.rarity) >= tierOf('rare') && seen(d)) mark(d, 'loot', RARITY_COLOR[d.item.rarity], .8);
   const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', travel: 'travel', statue: 'statue', goblin: 'shop' };
   for (const n of z.npcs) if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type]); // chests are drawn small, see miniature()

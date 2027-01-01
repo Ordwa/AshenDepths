@@ -1,7 +1,7 @@
 'use strict';
 // The first three floors of every game: a friendly wood, with its own gentle guardian. No relic.
 
-THEMES.forest = { name: 'Bosco Antico', deep: true, mobs: ['bramble', 'raider', 'slime', 'hound', 'brute'],
+THEMES.forest = { name: 'Bosco Antico', deep: true, mobs: ['bramble', 'slime', 'goblin', 'hound', 'brute'],
   bg: ['#0c2229', '#050d13'], floor: ['#2f4a27', '#36532c'], wall: ['#a98a5e', '#77593a', '#513c27'], deco: 'grass', mark: '#6f9a4a', air: { color: '#d8f08a', dy: 16, n: 22 } };
 BOSSES.oldoak = { id: 'oldoak', tutorial: true, name: 'Il Vecchio Ceppo', theme: 'forest', shape: 'stump', elem: 'phys', hp: 360, dmg: 10, spd: 1.6, r: 1, h: 70, color: '#8a6438', moves: ['slam', 'ring'] };
 

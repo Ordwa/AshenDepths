@@ -22,7 +22,7 @@ function updateHud() {
   $('lifeText').textContent = frac(Math.ceil(Math.max(0, p.life)), st.maxLife) + (st.maxEs ? ` +${Math.ceil(p.es)}` : '');
   $('manaFill').style.width = clamp(p.mana / Math.max(1, st.maxMana) * 100, 0, 100) + '%';
   $('manaText').textContent = frac(Math.floor(p.mana), st.maxMana);
-  const weak = debuff(), mark = weak ? `${DEBUFFS[weak].icon} ${DEBUFFS[weak].name}` : '';
+  const weak = debuff(), mark = [weak ? `${DEBUFFS[weak].icon} ${DEBUFFS[weak].name}` : '', boonText()].filter(Boolean).join(' · ');
   if ($('debuff').textContent !== mark) $('debuff').textContent = mark;
   $('zoneName').textContent = z.name;
   updateFloors(z);

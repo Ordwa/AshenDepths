@@ -6,17 +6,17 @@ Appunti di lavoro. Un mob alla volta: disegno, animazioni, risorsa con icona, og
 | Mob | Risorsa | Oggetto | Stato |
 |---|---|---|---|
 | Slime | Muco | Ampolla densa | nel gioco (v3.5) |
-| Goblin | Rivetti | Sentinella a molla | da fare |
-| Scheletro | Osso | Talismano d'osso | da fare |
-| Lupo mannaro | Zanna | Olio della furia | da fare |
-| Orco | Cuoio spesso | Cassa rinforzata | da fare |
-| Zombie | Fiele | Esca marcia | da fare |
-| Ragno gigante | Seta | Bomba di zolfo, Filo della tessitrice | da fare |
-| Mimic | Serratura viva | Chiave affamata | da fare |
-| Golem | Nucleo | Cuore di pietra | da fare |
-| Diavoletto | Corno | Patto del diavolo | da fare |
-| Spettro | Essenza | Patto del diavolo, Filo della tessitrice | da fare |
-| (creature già presenti) | Ghiaccio, Piuma | Globo gelido, Mantello di piume | da fare |
+| Goblin | Rivetti | Sentinella a molla | nel gioco (v3.6) |
+| Scheletro | Osso | Talismano d'osso | nel gioco (v3.6) |
+| Lupo mannaro | Zanna | Olio della furia | nel gioco (v3.6) |
+| Orco | Cuoio spesso | Cassa rinforzata | nel gioco (v3.6) |
+| Zombie | Fiele | Esca marcia | nel gioco (v3.6) |
+| Ragno gigante | Seta | Bomba di zolfo, Filo della tessitrice | nel gioco (v3.6) |
+| Mimic | Serratura viva | Chiave affamata | nel gioco (v3.6) |
+| Golem | Nucleo | Cuore di pietra | nel gioco (v3.6) |
+| Diavoletto | Corno | Patto del diavolo | nel gioco (v3.6) |
+| Spettro | Essenza | Patto del diavolo, Filo della tessitrice | nel gioco (v3.6) |
+| (creature già presenti) | Ghiaccio, Piuma | Globo gelido, Mantello di piume | nel gioco (v3.6) |
 
 Deposito a 40 posti con gli incarichi: nel gioco (v3.5).
 
@@ -47,7 +47,7 @@ Deposito a 40 posti con gli incarichi: nel gioco (v3.5).
 - Viverna: forse un guardiano drago.
 - Fune che salta alla scala: scartata.
 
-## Approvato: creature per bioma (* = da creare)
+## Approvato: creature per bioma (* = aggiunte con la v3.5 e v3.6)
 | Bioma | Non pericolosi | Normali | Pericolosi |
 |---|---|---|---|
 | Bosco Antico | Slime*, Goblin*, Segugio | Rovo | Bruto |
@@ -86,3 +86,8 @@ Riutilizzabili
 
 Permanente
 - Cassa rinforzata: 8 Cuoi spessi + 6 Rivetti + 2 Travi. Deposito da 40 a 45, una volta sola.
+
+## Come sono fatti nel codice
+- Disegni, risorse e note delle creature: `js/fantasy.js`. Oggetti creati, effetti e ricette: `js/crafted.js` (numeri in `MADE`).
+- Gli effetti "per quel piano" restano se si esce e si rientra nello stesso piano; finiscono scendendo.
+- Da provare: in due giocatori. Gli oggetti creati li può usare solo chi ospita.

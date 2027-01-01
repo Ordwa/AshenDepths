@@ -213,6 +213,7 @@ function useSupply(kind) {
   if (s.material) { log('Mettilo nel deposito: serve al banco da lavoro.'); return false; }
   if (s.gate && NET.home) { log('Nel mondo di un altro lo può usare solo chi ospita.'); return false; }
   if (s.home) return useAsh(kind);
+  if (s.use) return useMade(kind);
   if (s.gate) return useAtEntrance(kind);
   if (!(s.life && p.life < st.maxLife) && !(s.mana && p.mana < st.maxMana)) { log('Non ti serve adesso.'); return false; }
   const wait = p.cds['use:' + kind] || 0;
@@ -252,7 +253,8 @@ function dropLoot(x, y, ilvl, kind, type) {
   for (let i = 0; i < (boss ? 2 : 1); i++) if (Math.random() < (boss ? 1 : RULES.loot.supply[kind] ?? RULES.loot.supply.normal)) put({ type: 'supply', kind: randomSupply() });
   if (boss || rare || chest || Math.random() < RULES.loot.goldChance) put({ type: 'gold', amount: Math.round(rand(...RULES.loot.gold) * (1 + ilvl * RULES.loot.goldGrowth) * (boss ? RULES.loot.goldBoss : rare || chest ? RULES.loot.goldRare : 1)) });
   const chance = p => Math.random() < p ? 1 : 0;
-  let n = boss ? 2 : chest ? 1 : chance(RULES.loot.item[kind] ?? RULES.loot.item.normal);
+  const hungry = chest && p.hungry && !inTutorial(); if (hungry) { p.hungry = false; log('La chiave affamata ha trovato un secondo oggetto.', 'up'); }
+  let n = boss ? 2 : chest ? 1 + hungry : chance(RULES.loot.item[kind] ?? RULES.loot.item.normal);
   for (let i = 0; i < n; i++) {
     let it = randomDrop(ilvl, RULES.loot.boost[kind] || 0, !boss && !chest ? MONSTER_LOOT[type] : null);
     // a guardian's first item is as good as the depth allows, up to blue (rarely a unique)

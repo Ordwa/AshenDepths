@@ -214,7 +214,7 @@ function drawPlayer(p = G.p) {
   const archer = !!w && w.slot === 'bow' && !p.work; // the bow is held out on the side he looks at
   // the arm with the weapon is drawn apart, over it; the other swings as he walks. He blinks when still.
   const plain = heroSprite(lookOf(p), back, legs, !walking && G.t % 3.1 < .13, busy ? (archer ? 1 : back !== flip ? 1 : -1) : 0, busy && !back);
-  const img = p.hurtT > 2.86 ? tinted(plain, '#ff5040', .6) : plain;
+  const img = p.stone > 0 ? tinted(plain, '#8a8f9e', .82) : p.hurtT > 2.86 ? tinted(plain, '#ff5040', .6) : plain;
   if (p.leap) { // in the air: fading images trail behind, the shadow stays on the floor
     const k = Math.min(1, p.leap.t / LEAP.time);
     for (let i = 4; i >= 1; i--) {
@@ -299,7 +299,7 @@ function drawMob(m) {
   if (m.rank === 'boss') glow(m.x, m.y, 50, 4.5, ELEM_COLOR[m.def.elem] || '#ffffff', .1 + (m.wind > 0 ? .14 : 0), .7);
   if (m.wind > 0 && m.def.ai !== 'slam') say('!', sx, sy - h - 10, '#ff5030', 'bold 16px Georgia');
   if (m.shock > 0) say('⚡', sx + m.r * 24 + 3, sy - h + 6, '#ffe95c', '12px sans-serif');
-  if (m.rank !== 'boss' && (m.hp < m.maxHp || m.rank !== 'normal')) {
+  if (m.rank !== 'boss' && !hiding(m) && (m.hp < m.maxHp || m.rank !== 'normal')) {
     const bw = (m.rank === 'rare' ? 20 : 12) * U, y = Math.round((sy - h - 8) / U) * U, x = Math.round((sx - bw / 2) / U) * U;
     ctx.fillStyle = OUT; ctx.fillRect(x - U, y - U, bw + 2 * U, 4 * U);
     ctx.fillStyle = '#4a1010'; ctx.fillRect(x, y, bw, 2 * U);
@@ -492,6 +492,7 @@ function render() {
       pixelPoly(edge, f.color); ctx.globalAlpha = 1;
     }
   }
+  drawThread();
   for (const d of z.drops) {
     if (!explored(z, d) || goldTaken(d)) continue;
     // just dropped: it flies in an arc from where it came, then bounces once
@@ -797,7 +798,7 @@ function drawMinimap(canvas = mm, big = false) {
   // facing as seen on the map
   const heading = f => Math.atan2((Math.cos(f) + Math.sin(f)) / 2, Math.cos(f) - Math.sin(f));
   z.drops.forEach(d => { if (d.type === 'item' && tierOf(d.item.rarity) >= tierOf('rare')) mark(d, 'loot', RARITY_COLOR[d.item.rarity], .7); });
-  z.mobs.forEach(m => { if (seen(m) && m.rank !== 'boss') mark(m, 'foe', m.rank === 'rare' ? '#f0de63' : '#ff5b4a', m.rank === 'rare' ? .8 : .55); });
+  z.mobs.forEach(m => { if (seen(m) && hiding(m)) mark(m, 'chest', null, .9); else if (seen(m) && m.rank !== 'boss') mark(m, 'foe', m.rank === 'rare' ? '#f0de63' : '#ff5b4a', m.rank === 'rare' ? .8 : .55); });
   for (const o of [z.up, z.out]) if (o && seen(o)) mark(o, toCamp(z, o) || !z.idx ? 'camp' : 'upstairs', '#8fe08f');
   if (z.town) mark(z.portal, 'door', '#6fd0ff');
   else if (foundStairs(z)) {

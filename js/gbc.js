@@ -18,7 +18,7 @@ function autoAim() {
   let best = null, bd = 10;
   for (const m of G.zone.mobs) {
     const d = dist(m, p) - m.r;
-    if (m.hp > 0 && d < bd && lineClear(p, m)) { best = m; bd = d; }
+    if (m.hp > 0 && !hiding(m) && d < bd && lineClear(p, m)) { best = m; bd = d; }
   }
   return best ? { x: best.x, y: best.y } : { x: p.x + Math.cos(p.face) * 4, y: p.y + Math.sin(p.face) * 4 };
 }
@@ -41,8 +41,8 @@ function updateGbc() {
   if (m && m.supply) {
     const s = SUPPLIES[m.supply], n = p.supplies[m.supply] || 0;
     icon = s.icon; count = n; off = !n;
-    const left = p.cds['use:' + m.supply] || 0;
-    if (left > 0 && s.cd && !G.god) wait = `<u style="--k:${Math.ceil(left / s.cd * 72) / 72}"></u><em>${Math.ceil(left)}</em>`;
+    const left = restOf(m.supply);
+    if (left > 0 && s.cd && !G.god) wait = `<u style="--k:${Math.ceil(left / s.cd * 72) / 72}"></u><em>${left > 99 ? Math.ceil(left / 60) + 'm' : Math.ceil(left)}</em>`;
   } else if (m && m.skill) {
     const info = skillInfo(m.skill);
     icon = SKILLS[m.skill].icon; off = !hasSkill(m.skill) || info.cost > p.mana;

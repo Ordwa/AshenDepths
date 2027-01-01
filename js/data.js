@@ -148,6 +148,16 @@ const MONSTERS = {
   hound:   { name: 'Segugio', threat: 'small', size: 0.6, hp: 16, dmg: 6, spd: 3.1, r: .3, color: '#5f6f8f', h: 16, ai: 'lunge', range: 5, wind: .5 },
   // the folk of the old tales (drawn in fantasy.js). leap: how long its jump lasts, in seconds
   slime:   { name: 'Slime', threat: 'small', size: 1, hp: 16, dmg: 5, spd: 1.9, r: .3, color: '#4cb896', h: 15, ai: 'lunge', range: 2.6, leap: .26, wind: .6 },
+  goblin:   { name: 'Goblin', threat: 'small', size: 1, hp: 14, dmg: 5, spd: 3.5, r: .28, color: '#8aa844', h: 17, ai: 'melee', range: 1, wind: .35 },
+  spider:   { name: 'Ragno gigante', threat: 'small', size: 1, hp: 15, dmg: 5, spd: 2.8, r: .36, color: '#a6bcd4', h: 16, ai: 'ranged', range: 5.5, wind: .55, pspd: 7, elem: 'phys', web: 1.4 }, // web: seconds spent slowed by its thread
+  imp:      { name: 'Diavoletto', threat: 'small', size: 0.88, hp: 12, dmg: 6, spd: 3.6, r: .26, color: '#cc4428', h: 18, ai: 'ranged', range: 5, wind: .5, pspd: 6.5, elem: 'fire' },
+  skeleton: { name: 'Scheletro', threat: 'even', size: 0.78, hp: 27, dmg: 8, spd: 2.5, r: .32, color: '#d2c6a0', h: 23, ai: 'melee', range: 1.2, wind: .5 },
+  zombie:   { name: 'Zombie', threat: 'even', size: 0.84, hp: 36, dmg: 9, spd: 1.5, r: .34, color: '#829878', h: 22, ai: 'melee', range: 1.15, wind: .7 },
+  mimic:    { name: 'Mimic', threat: 'even', size: 0.86, hp: 30, dmg: 11, spd: 2.6, r: .38, color: '#bc9238', h: 21, ai: 'lunge', range: 2.8, leap: .3, wind: .45, sight: 2.4 }, // sight: how near before it stops pretending
+  spectre:  { name: 'Spettro', threat: 'even', size: 0.72, hp: 22, dmg: 8, spd: 2.4, r: .32, color: '#8ff0e0', h: 25, ai: 'lunge', range: 4.5, leap: .5, wind: .7, elem: 'cold', clear: .78 }, // clear: how much of it is there
+  werewolf: { name: 'Lupo mannaro', threat: 'big', size: 1, hp: 74, dmg: 15, spd: 3.2, r: .55, color: '#a08a70', h: 35, ai: 'lunge', range: 5, leap: .46, wind: .6 },
+  orc:      { name: 'Orco', threat: 'big', size: 1, hp: 96, dmg: 18, spd: 2, r: .6, color: '#6e8670', h: 38, ai: 'slam', range: 2, wind: .9 },
+  golem:    { name: 'Golem', threat: 'big', size: 1, hp: 118, dmg: 19, spd: 1.4, r: .64, color: '#9a62f0', h: 39, ai: 'slam', range: 2, wind: 1.1 },
   // at home in one biome only (drawn in natives.js)
   bramble: { name: 'Rovo', threat: 'even', size: 0.55, hp: 28, dmg: 7, spd: 2.3, r: .34, color: '#5c8a4a', h: 23, ai: 'melee', range: 1.4, wind: .55 },
   cinder:  { name: 'Forgiato', threat: 'big', size: 1, hp: 82, dmg: 16, spd: 2.1, r: .56, color: '#e0702a', h: 42, ai: 'melee', range: 1.35, wind: .65 },
@@ -167,6 +177,16 @@ const MONSTER_LOOT = {
   bloat: ['amulet', 'belt', 'chest'],
   hound: ['boots', 'gloves', 'belt'],
   slime: ['ring', 'amulet', 'belt'],
+  goblin: ['sword', 'ring', 'gloves'],
+  spider: ['gloves', 'belt', 'boots'],
+  imp: ['staff', 'ring', 'amulet'],
+  skeleton: ['sword', 'helmet', 'chest'],
+  zombie: ['boots', 'chest', 'belt'],
+  mimic: ['ring', 'amulet', 'helmet', 'gloves'],
+  spectre: ['staff', 'amulet', 'ring'],
+  werewolf: ['gloves', 'boots', 'belt', 'chest'],
+  orc: ['sword', 'helmet', 'chest', 'belt'],
+  golem: ['staff', 'chest', 'amulet', 'helmet'],
   bramble: ['bow', 'gloves', 'belt'],
   cinder: ['sword', 'helmet', 'chest', 'gloves'],
   rime: ['staff', 'amulet', 'boots'],
@@ -185,21 +205,21 @@ const RARE_MODS = {
 // are shared. Every place has at least one creature of each threat.
 const THEMES = {
   camp: { name: 'Accampamento', floor: ['#27351f', '#2c3b23'], wild: ['#131f14', '#162417'], deco: 'grass', mark: '#52703a', bg: ['#0a1e26', '#04090f'], air: { color: '#e8f08a', dy: -4, n: 22 }, night: false },
-  forge:  { name: 'Fucina Sepolta', deep: true, mobs: ['cinder', 'raider', 'skitter', 'hound'],
+  forge:  { name: 'Fucina Sepolta', deep: true, mobs: ['cinder', 'goblin', 'salamander', 'raider', 'mimic'],
     bg: ['#1c0f08', '#070403'], floor: ['#33291f', '#3a2e22'], wall: ['#7a5638', '#4f3826', '#3f2c1e'], deco: 'bricks', mark: '#1d160f', air: { color: '#ff9a3c', dy: -18, n: 26 } },
-  swamp:  { name: 'Palude Livida', deep: true, mobs: ['bloat', 'slime', 'skitter', 'brute'],
+  swamp:  { name: 'Palude Livida', deep: true, mobs: ['bloat', 'slime', 'skitter', 'zombie', 'brute'],
     bg: ['#10210f', '#040804'], floor: ['#20301f', '#263823'], wall: ['#4c6b3c', '#31482a', '#27391f'], deco: 'puddles', mark: '#4c6e22', air: { color: '#bfe36a', dy: -7, n: 22 } },
-  void:   { name: 'Guglia del Vuoto', deep: true, mobs: ['cultist', 'hound', 'brute'],
+  void:   { name: 'Guglia del Vuoto', deep: true, mobs: ['cultist', 'skitter', 'spider', 'mimic', 'golem'],
     bg: ['#1a0d33', '#05030c'], floor: ['#241f3d', '#2b2447'], wall: ['#6a55a8', '#463878', '#382c62'], deco: 'runes', mark: '#8f6cff', air: { color: '#cbb6ff', dy: 0, n: 40 } },
-  bones:  { name: 'Ossario del Re', deep: true, mobs: ['archer', 'raider', 'skitter', 'brute'],
+  bones:  { name: 'Ossario del Re', deep: true, mobs: ['archer', 'skeleton', 'hound', 'skitter', 'werewolf'],
     bg: ['#1d1a12', '#080704'], floor: ['#4a4436', '#524b3c'], wall: ['#b3a98c', '#7d745c', '#665e4a'], deco: 'bones', mark: '#d8d0b4', air: { color: '#cfc6a8', dy: 5, n: 18 } },
-  ice:    { name: 'Abisso di Ghiaccio', deep: true, mobs: ['rime', 'hound', 'skitter', 'brute'],
+  ice:    { name: 'Abisso di Ghiaccio', deep: true, mobs: ['rime', 'spider', 'hound', 'zombie', 'brute'],
     bg: ['#123248', '#050d16'], floor: ['#4d7289', '#57809a'], wall: ['#c4ecff', '#79b4d6', '#5c94b8'], deco: 'cracks', mark: '#d9f4ff', air: { color: '#ffffff', dy: 26, n: 60 } },
-  blood:  { name: 'Gabbie', deep: true, mobs: ['warden', 'raider', 'hound', 'skitter'],
+  blood:  { name: 'Gabbie', deep: true, mobs: ['warden', 'hound', 'raider', 'spectre', 'werewolf'],
     bg: ['#2a0808', '#0a0202'], floor: ['#3b2224', '#432628'], wall: ['#8c3a34', '#5e2522', '#4a1c1a'], deco: 'stains', mark: '#7d1410', air: { color: '#d0453a', dy: 40, n: 14 } },
-  lava:   { name: 'Cuore del Vulcano', deep: true, mobs: ['salamander', 'raider', 'brute'],
+  lava:   { name: 'Cuore del Vulcano', deep: true, mobs: ['orc', 'salamander', 'imp', 'cultist', 'raider'],
     bg: ['#3a1202', '#100300'], floor: ['#241512', '#2b1915'], wall: ['#5a2a1c', '#3a1a12', '#2c130d'], deco: 'lava', mark: '#ff6a14', air: { color: '#ffb12a', dy: -34, n: 40 } },
-  storm:  { name: 'Vetta della Tempesta', deep: true, mobs: ['harpy', 'hound', 'skitter', 'brute'],
+  storm:  { name: 'Vetta della Tempesta', deep: true, mobs: ['harpy', 'skitter', 'spider', 'spectre', 'golem'],
     bg: ['#1b2440', '#06080f'], floor: ['#333c55', '#3b4561'], wall: ['#8793b5', '#59648a', '#465073'], deco: 'bolts', mark: '#ffe95c', air: { color: '#a9c4ff', dy: 260, n: 70, rain: true } },
 };
 

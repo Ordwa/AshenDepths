@@ -253,6 +253,7 @@ function update(dt) {
   if (p.buff > 0) { p.buff -= dt; if (p.buff <= 0) refresh(); }
   if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; }
   stepWork(dt);
+  stepMade(dt);
   meetCreatures();
   if (z.wagon) stepCampWagon(z, dt);
   stepLeap(dt);
@@ -273,7 +274,7 @@ function update(dt) {
       p.mana = Math.min(st.maxMana, p.mana + st.maxMana * RULES.hero.sitMana * dt);
     }
   }
-  if (p.leap) p.running = false; // in the air: no steering
+  if (p.leap || p.stone > 0) p.running = false; // in the air, or made of stone: no steering
   else if (p.roll) {
     p.running = false;
     p.roll.t -= dt;

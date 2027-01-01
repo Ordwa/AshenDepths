@@ -117,10 +117,13 @@ const canCraft = cost => Object.entries(cost).every(([k, n]) => stored(k) >= n);
 function craft(id) {
   const [, cost] = RECIPES.find(r => r[0] === id), w = G.p.world, box = w.stashSupplies;
   if (NET.home) return;
+  const no = whyNot(id);
+  if (no) return log(no, 'down');
   if (!canCraft(cost)) return log('Nel deposito non c\'è abbastanza materiale.', 'down');
   const freed = Object.entries(cost).filter(([k, n]) => box[k] === n).length;
-  if (!box[id] && w.stash.length + stacksIn(box) - freed >= stashSize()) return log('Deposito pieno.', 'down');
+  if (!SUPPLIES[id].camp && !box[id] && w.stash.length + stacksIn(box) - freed >= stashSize()) return log('Deposito pieno.', 'down');
   for (const [k, n] of Object.entries(cost)) { box[k] -= n; if (box[k] <= 0) delete box[k]; }
+  if (SUPPLIES[id].camp) { buildCrate(); save(); return renderPanel(); }
   box[id] = (box[id] || 0) + 1;
   sfx('loot'); log(`Creato: 1 ${SUPPLIES[id].name} (nel deposito).`, 'up'); save(); renderPanel();
 }
@@ -136,11 +139,11 @@ const BENCH_HINT = {
 const benchSection = id => { const s = SUPPLIES[id]; return s.camp ? 'camp' : s.material ? 'materials' : s.keep ? 'tools' : 'supplies'; };
 let benchTab = 'materials';
 function renderCraft() {
-  const card = ([id, cost]) => { const s = SUPPLIES[id]; return `<div class="recipe ${canCraft(cost) ? '' : 'poor'}">
+  const card = ([id, cost]) => { const s = SUPPLIES[id], no = whyNot(id); return `<div class="recipe ${canCraft(cost) && !no ? '' : 'poor'}">
     <div class="made">${s.icon}</div>
     <div class="what"><b>${s.name}</b>${s.material ? `<small>nel deposito: ${stored(id)}</small>` : `<small>${s.desc}</small>`}
       <span>${Object.entries(cost).map(([k, n]) => `<em class="${stored(k) >= n ? '' : 'miss'}" title="${SUPPLIES[k].name}">${SUPPLIES[k].icon} ${stored(k)}/${n}</em>`).join('')}</span></div>
-    <button data-craft="${id}">Crea</button></div>`; };
+    <button data-craft="${id}">${no === 'Fatto' ? no : 'Crea'}</button></div>`; };
   const list = RECIPES.filter(([id]) => benchSection(id) === benchTab);
   $('panel').innerHTML = `<div class="head"><h2>Workbench</h2><button id="closeBtn">Chiudi</button></div>
     <div class="tabs">${BENCH_TABS.map(([id, label]) => `<button data-bench="${id}" class="${id === benchTab ? 'on' : ''}">${label}</button>`).join('')}</div>

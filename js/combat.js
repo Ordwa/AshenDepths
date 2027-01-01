@@ -27,7 +27,7 @@ function hitMob(m, info, scale = 1) {
     return;
   }
   const crit = Math.random() < info.crit;
-  let k = scale * (G.god && !G.remote ? RULES.hero.god : 1) * (crit ? info.critMult : 1) * rand(...RULES.hero.spread) * (m.shock > 0 ? RULES.hero.shockMore : 1) * (!G.remote && debuff() === 'bones' ? RULES.debuff.bones : 1) * (!G.remote ? masteryOf(m) : 1);
+  let k = scale * (G.god && !G.remote ? RULES.hero.god : 1) * (crit ? info.critMult : 1) * rand(...RULES.hero.spread) * (m.shock > 0 ? RULES.hero.shockMore : 1) * (!G.remote && debuff() === 'bones' ? RULES.debuff.bones : 1) * (!G.remote ? masteryOf(m) * (boon('pact') ? MADE.pactMore : 1) : 1);
   if (hosting()) k /= 1 + RULES.foes.partyHp * (playersOn(G.zone) - 1); // several against one monster: it lasts longer
   if (m.mods.includes('armored')) k *= RULES.foes.armored;
   const d = info.dmg;
@@ -92,13 +92,14 @@ function killMob(m) {
 // ---------- Danno al giocatore ----------
 function hurtPlayer(amount, elem = 'phys', isAttack = false, source = null) {
   const p = G.p, st = p.stats;
+  if (p.bait) return; // they are only biting the lure
   if (p.remote) { if (!p.down) sendTo(p.id, { t: 'hurt', amount, elem, isAttack }); return; } // the guest takes it on their phone
   if (G.god || p.inv_t > 0 || G.mode !== 'play') return;
   if (isAttack) {
     const ev = st.evasion / (st.evasion + 120 + 20 * G.zone.level);
     if (Math.random() < Math.min(.6, ev)) { floatText(p.x, p.y, 'evitato', '#9be89b'); return; }
   }
-  let d = amount * rand(...RULES.hero.spread) * (debuff() === 'lava' ? RULES.debuff.lava : 1) * (p.running ? RULES.hero.runHarm : 1);
+  let d = amount * rand(...RULES.hero.spread) * (debuff() === 'lava' ? RULES.debuff.lava : 1) * (p.running ? RULES.hero.runHarm : 1) * (boon('pact') ? MADE.pactHurt : 1);
   if (elem === 'phys') d *= 1 - Math.min(.8, st.armour / (st.armour + d * 7 + 20));
   else if (st[elem + 'Res'] !== undefined) d *= 1 - st[elem + 'Res'] / 100;
   d = Math.max(1, d);
@@ -109,7 +110,7 @@ function hurtPlayer(amount, elem = 'phys', isAttack = false, source = null) {
   floatText(p.x, p.y, '-' + Math.round(d), '#ff5b5b', 15);
   if (elem === 'cold') p.chill = 1.5;
   sfx('hurt');
-  if (p.life <= 0) die();
+  if (p.life <= 0 && !stoneHeart()) die();
 }
 
 // ---------- Skill ----------
@@ -118,7 +119,7 @@ const useSkill = (slot, target) => useAbility(slot ? secondary() : CLASSES[G.p.c
 
 function useAbility(id, target) {
   const p = G.p;
-  if (!id || !hasSkill(id) || p.act || p.roll || (!G.god && (p.cds[id] || 0) > 0)) return false;
+  if (!id || !hasSkill(id) || p.act || p.roll || p.stone > 0 || (!G.god && (p.cds[id] || 0) > 0)) return false;
   const info = skillInfo(id);
   if (!G.god) {
     if (info.cost > p.mana) return false;
@@ -222,7 +223,7 @@ const rollPower = () => 1 + clamp((G.p.stats.dex - BASE_STATS.dex) * .012, 0, .6
 
 function dodgeRoll(dx, dy) {
   const p = G.p;
-  if (p.roll || p.rollCd > 0) return;
+  if (p.roll || p.rollCd > 0 || p.stone > 0) return;
   // standing still: roll where the character is facing, at the same on-screen speed
   if (!dx && !dy) [dx, dy] = screenToStep(isoX(Math.cos(p.face), Math.sin(p.face)), isoY(Math.cos(p.face), Math.sin(p.face)));
   const power = rollPower();
@@ -231,7 +232,7 @@ function dodgeRoll(dx, dy) {
   const style = p.equip.weapon ? { staff: 'blink', bow: 'gust' }[p.equip.weapon.slot] || 'roll' : 'roll';
   p.roll = { t: .28, dx, dy, speed: RULES.hero.rollSpeed * power * (hasRelic('vaelith') ? RULES.relic.vaelithRoll : 1), spin: isoX(dx, dy) < -1 ? -1 : 1, style, from: { x: p.x, y: p.y } };
   if (style === 'blink') { ring(p.x, p.y, 1, '#8fd8ff', .3); burst(p.x, p.y, '#bfeaff', 14); }
-  p.rollCd = G.god ? 0 : RULES.hero.rollWait / power * (debuff() === 'storm' ? RULES.debuff.storm : 1); p.inv_t = Math.max(p.inv_t, RULES.hero.rollSafe); p.act = null;
+  p.rollCd = G.god ? 0 : RULES.hero.rollWait / power * (debuff() === 'storm' ? RULES.debuff.storm : 1) * (p.cloakT > 0 ? MADE.cloakRoll : 1); p.inv_t = Math.max(p.inv_t, RULES.hero.rollSafe); p.act = null;
   p.face = Math.atan2(dy, dx);
   sfx({ roll: 'dodge', blink: 'blink', gust: 'wind' }[style]);
   relicsOnDodge();
@@ -249,7 +250,7 @@ function updateShots(dt) {
       const blocked = !walkable(s.x, s.y);
       if (s.enemy) {
         if (blocked) s.life = 0;
-        else if (p.inv_t <= 0 && dist(s, p) < s.r + p.r) { hurtPlayer(s.dmg, s.elem, true); s.life = 0; }
+        else if (p.inv_t <= 0 && dist(s, p) < s.r + p.r) { hurtPlayer(s.dmg, s.elem, true); if (s.web) p.chill = Math.max(p.chill || 0, s.web); s.life = 0; }
         continue;
       }
       let impact = blocked;
@@ -304,7 +305,7 @@ function updateHazards(dt) {
 
 // ---------- IA ----------
 function enemyShot(m, ang, speed, dmg, elem, life = 2.2) {
-  const shot = { enemy: true, x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, dmg, elem, r: .22, life, color: elem === 'phys' ? '#e8dcc0' : ELEM_COLOR[elem] };
+  const shot = { enemy: true, x: m.x, y: m.y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, dmg, elem, r: .22, life, color: m.def.web ? '#eaf6fa' : elem === 'phys' ? '#e8dcc0' : ELEM_COLOR[elem], ...(m.def.web && { web: m.def.web }) };
   G.zone.shots.push({ ...shot });
   if (hosting()) sendToMap(G.zone, { t: 'shot', at: zoneKey(G.zone), shot });
 }
@@ -433,6 +434,8 @@ function updateMobs(dt) {
   const up = p => p.remote ? !p.down : p.life > 0;
   for (const m of z.mobs) {
     if (m.hp <= 0) continue;
+    // a lure in sight comes before any hero
+    if (z.bait && m.rank !== 'boss' && dist(m, z.bait) < MADE.baitRange && lineClear(m, z.bait)) { G.p = z.bait; try { updateMob(m, dt, z.bait, z); } finally { G.p = self; } continue; }
     let near = self;
     for (const o of others) if (!up(near) || dist(m, o) < dist(m, near)) near = o;
     if (near === self) { updateMob(m, dt, self, z); continue; }
@@ -456,9 +459,9 @@ function updateMob(m, dt, p, z) {
     if (m.mods.includes('regen') && m.hp < m.maxHp) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * RULES.foes.regen * dt);
     const d = dist(m, p);
     if (!m.aggro) {
-      if (d < (m.rank === 'boss' ? RULES.foes.bossSight : RULES.foes.sight) && lineClear(m, p)) {
+      if (d < (m.def.sight || (m.rank === 'boss' ? RULES.foes.bossSight : RULES.foes.sight)) && lineClear(m, p)) {
         m.aggro = true;
-        if (m.rank !== 'boss') z.mobs.forEach(o => { if (dist(o, m) < 4 && o.rank !== 'boss') o.aggro = true; });
+        if (m.rank !== 'boss') z.mobs.forEach(o => { if (dist(o, m) < 4 && o.rank !== 'boss' && !o.def.sight) o.aggro = true; });
       }
       return;
     }

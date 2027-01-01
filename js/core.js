@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '3.5';
+const VERSION = '3.6';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -102,7 +102,8 @@ function computeStats(p) {
   o.evasion = Math.round((g('evasion') + 3) * (1 + (g('evasionPct') + o.dex / 2) / 100));
   o.physPct = g('physPct') + Math.floor(o.str / 3);
   o.spellPct = g('spellPct') + Math.floor(o.int / 3);
-  o.atkSpeed = g('atkSpeed') + Math.floor(o.dex / 6);
+  const oil = boon('fury') ? MADE.boonAttack : 0;
+  o.atkSpeed = g('atkSpeed') + Math.floor(o.dex / 6) + oil; if (oil) o.castSpeed = g('castSpeed') + oil;
   o.fireRes = Math.min(75, g('fireRes')); o.coldRes = Math.min(75, g('coldRes')); o.lightRes = Math.min(75, g('lightRes'));
   o.moveSpeed = g('moveSpeed');
   o.critChance = Math.min(.8, RULES.hero.critChance * (1 + g('crit') / 100));
@@ -167,7 +168,7 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft', 'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'met', 'bagAccepted', 'bagStep', 'tutorial', 'life', 'mana', 'order'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft', 'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'met', 'bagAccepted', 'bagStep', 'tutorial', 'life', 'mana', 'order', 'boons', 'hungry', 'rests'];
 // Y keeps only what can be used: a skill goes with the thing that gives it, a stock with its last piece
 function tidySlot(p) {
   const m = p.map?.y;

@@ -54,7 +54,7 @@ const BOSS_EVERY = 3, SUMMONED = 100000;
 // Floors are built from the world seed, so a floor seen once stays the same. The save only
 // keeps what changed: dead monsters, opened chests, prayers, the return portal and the stash.
 const newSeed = () => (Math.random() * 2147483647) | 0;
-const WORLD_LAYOUT = 7; // 7: rooms filled by threat, slimes among the creatures
+const WORLD_LAYOUT = 8; // 8: twenty-four creatures, five to a biome
 const newWorld = () => ({ layout: WORLD_LAYOUT, stashBy5: true, seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {}, ground: {}, seen: {}, doors: {}, chopped: {}, goblin: {} });
 
 // ---------- What lies on the floor ----------
