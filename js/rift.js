@@ -5,7 +5,7 @@
 // The mossy stones belong to the wood: every other camp has an arch of its own (GATES, below).
 const GATES = {};
 const RIFT = (() => {
-  const { rnd, N, pick: tone, dith, board } = WILD, before = drawGate, FRAMES = 36, FPS = 12;
+  const { rnd, N, pick: tone, dith, board } = WILD, FRAMES = 36, FPS = 12;
   const WOOD_FIRE = ['#1c0c2c', '#5a1a24', '#b8401e', '#f07a26', '#ffbc50', '#fff0b0'], CYAN = '#5ce8ff', PINK = '#ff3cb4', SPLIT = [CYAN, PINK], VOID = '#0c0618';
   // it holds for a while, then comes three jolts, none as long as the other
   const jolt = f => [0, 1, 2, 3, 14, 15, 25, 26, 27, 28].includes(f) ? 1 : [4, 13, 24].includes(f) ? .5 : .12;
@@ -52,7 +52,7 @@ const RIFT = (() => {
     return P.done();
   });
   const draw = o => {
-    const look = lookAt(GATE); if (look && !API.others) return before(o); // the other camps wait for their own
+    const look = lookAt(GATE);
     const S = look ? GATES[look] : WOOD;
     const f = frame(), st = jolt(f), [ax, ay] = scr(GATE.x, GATE.y), img = gate(f, look), entering = !!(G.trans && G.trans.from && G.trans.gate.to === 'entrance');
     glow(GATE.door, GATE.y + .9, 34, 5.4 * flicker(1), st === 1 && f % 2 ? '#c85cff' : S.fire[3], .3, 1); glow(GATE.door, GATE.y + 1.6, 0, 3 * flicker(2), S.fire[3], .18, .8);
@@ -74,7 +74,7 @@ const RIFT = (() => {
     }
     g.drawImage(all[f], 0, 0);
   }
-  const API = { gate, draw, splash, FRAMES, FPS, others: false, kit: { rnd, N, tone, round, GW, GH, C } };
+  const API = { gate, draw, splash, FRAMES, FPS, kit: { rnd, N, tone, round, GW, GH, C } };
   return API;
 })();
 drawGate = RIFT.draw;

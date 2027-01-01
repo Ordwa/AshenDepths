@@ -47,8 +47,8 @@ Da chiarire:
 - La borsa più grande oggi ha 40 posti (45 è il deposito con la Cassa rinforzata) e si ottiene con tutti gli 8 guardiani; il Bosco però si attraversa solo nel tutorial: lì nessuno può averla.
 - Gli effetti esistenti: Calura, Miasma, Vuoto, Maledizione, Gelo, Emorragia, Arsura, Elettricità, più i danni da fuoco, gelo e fulmine. Il Talismano toglie già il malus del bioma per un piano: le pozioni devono essere diverse.
 
-## Ingresso del dungeon (anteprima, in attesa di conferma)
-js/rift.js: l'arco del bosco e il glitch, anche per la splash page. js/gates.js: gli altri otto, uno per accampamento. Non sono caricati da index.html. Per attivarli: aggiungere i due script dopo js/seats.js e mettere `others: true` in rift.js.
+## Ingresso del dungeon (nel gioco, v3.9.2)
+js/rift.js: l'arco del bosco e il glitch, anche nella splash page. js/gates.js: gli altri otto, uno per accampamento.
 
 ## Argomenti rimasti aperti (da questa chat e dalle precedenti)
 - **Oggetti estetici** per l'accampamento: quali, e con che materiali. Assi, pali e travi nascono per questo.

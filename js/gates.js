@@ -1,6 +1,6 @@
 'use strict';
 // The way into the dungeon as each camp would have it. Same hole, same steps, same size; what holds
-// it open is never the same. NOT LOADED YET: waiting for approval (then RIFT.others becomes true).
+// it open is never the same.
 {
   const { rnd, N, tone, round, GW, GH, C } = RIFT.kit, abs = Math.abs, fl = Math.floor;
   const pointed = (x, v) => { const q = v / GH; return q < .45 ? abs(x) / GW : q >= 1 ? 9 : abs(x) / (GW * Math.pow(1 - (q - .45) / .55, .62) + .01); };
