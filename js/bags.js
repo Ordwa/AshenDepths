@@ -47,15 +47,16 @@ const LONG_GOALS = {
 };
 // one for each size, in order
 const BAG_QUESTS = {
-  1: { title: 'La sacchetta', text: 'Nessuno va lontano con le mani piene. Abbatti un guardiano del profondo: al tuo ritorno troverai una sacchetta cucita da me.', kind: 'deep', n: 1, coins: 0 },
+  1: { title: 'Lo zaino', text: 'Attraversa 6 terre diverse. Io ne ho attraversate altrettante, con una sacchetta come questa e poco altro.', kind: 'biomes', n: 6, coins: 0 },
   2: { title: 'La bisaccia', text: 'Sconfiggi 3 guardiani diversi. Conservo ancora del cuoio delle scuderie reali: lo taglierò per te.', kind: 'beaten', n: 3, coins: 0 },
-  3: { title: 'Lo zaino', text: 'Attraversa 6 terre diverse. Io ne ho attraversate altrettante, con uno zaino come questo e poco altro.', kind: 'biomes', n: 6, coins: 0 },
+  3: { title: 'Cuoio e cinghie', text: 'Sconfiggi 7 guardiani diversi. Chi arriva a tanto ha bisogno di due spalle libere, e di uno zaino vero.', kind: 'beaten', n: 7, coins: 0 },
   4: { title: 'Lo zaino dell\'esploratore', text: 'Scendi fino al piano 25. Questo zaino era di una esploratrice della mia corte. Le piacerebbe rivedere quei luoghi.', kind: 'floor', n: 25, coins: 0 },
   5: { title: 'La borsa', text: 'Tutti gli 8 guardiani del profondo. Allora avrai la borsa che portavo la notte in cui lasciai il palazzo. Non l\'ho mai data a nessuno.', kind: 'deep', n: 8, coins: 0 },
 };
-// the one being worked on: always one size more than the best bag owned, the pouch first
+// the one being worked on. They come in order, the pouch first, whatever bag is already worn
+// (p.bagStep: how many have been handed in)
 function bagQuest(p = G.p) {
-  const tier = bestBag(p) + 1;
+  const tier = (p.bagStep || 0) + 1;
   if (!BAG_QUESTS[tier]) return null;
   const { title, text, kind, n: max, coins } = BAG_QUESTS[tier], goal = LONG_GOALS[kind].say(max), n = Math.min(max, LONG_GOALS[kind].far(p));
   return { tier, title, text, goal, max, n, coins, state: p.bagAccepted !== tier ? 'offer' : n >= max ? 'done' : 'active' };
@@ -71,8 +72,10 @@ function deliverBagQuest() {
   const q = bagQuest();
   if (!q || q.state !== 'done') return;
   if (bagFull()) return log('Borsa piena: serve un posto per la borsa nuova.');
+  const bigger = q.tier > bagTier(G.p.equip.bag);
+  G.p.bagStep = q.tier;
   G.p.inv.push(makeBag(q.tier)); G.p.gold += q.coins;
-  sfx('fanfare'); log(`Ricevuto: ${BAGS[q.tier].n}. Equipaggiala dall'inventario.`, 'r-rare'); save();
+  sfx('fanfare'); log(`Ricevuto: ${BAGS[q.tier].n}. ${bigger ? 'Equipaggiala dall\'inventario.' : 'Ne indossi già una almeno altrettanto grande: puoi venderla.'}`, 'r-rare'); save();
 }
 
 const sack = (g, [dark, mid, light], w, h) => {

@@ -133,7 +133,7 @@ const keepsIt = (it, p = G.p) => it.slot === 'bag' ? (bagTier(it) > bagTier(p.eq
 // ---------- Space in the bag and in storage ----------
 // Every item and every kind of consumable takes one slot. The bonuses are there for later progression.
 // bagSize is in bags.js
-const stashSize = (p = G.p) => 16 + (p.world.stashBonus || 0);
+const stashSize = (p = G.p) => 30 + (p.world.stashBonus || 0);
 const stacksIn = supplies => Object.values(supplies).filter(n => n > 0).length;
 // the stock on Y is worn like a weapon: it is not in the bag and takes no place there
 const onSlot = (kind, p = G.p) => p.map?.y?.supply === kind;

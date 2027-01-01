@@ -166,7 +166,7 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft', 'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'met', 'bagAccepted', 'tutorial', 'life', 'mana', 'order'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft', 'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'met', 'bagAccepted', 'bagStep', 'tutorial', 'life', 'mana', 'order'];
 // Y keeps only what can be used: a skill goes with the thing that gives it, a stock with its last piece
 function tidySlot(p) {
   const m = p.map?.y;

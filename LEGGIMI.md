@@ -44,7 +44,7 @@ La scocca della console (trasparente, piena, di legno, di pietra) si sceglie da 
 - Le abilità secondarie delle armi costano mana e non hanno ricarica; quelle date dagli oggetti indossati (tasto Y) hanno solo la ricarica
 - Ogni bioma ha una creatura sua (`js/natives.js`), le altre vivono in più biomi. Il bestiario mostra il bioma dopo il primo incontro e ogni tipo di oggetto lasciato dopo averlo raccolto una volta
 - Dalla mercante: X (Spazio al computer) vende subito, e gli ultimi 3 oggetti venduti si possono riacquistare
-- Borsa di 12 posti, deposito di 16 (ogni oggetto e ogni tipo di consumabile occupa un posto)
+- Borsa di 12 posti, deposito di 30 (ogni oggetto e ogni tipo di consumabile occupa un posto)
 - Deposito, falò per recuperare, incarichi di Miriel
 - Dal terzo guardiano: malus di bioma e santuari
 

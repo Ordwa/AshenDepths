@@ -100,10 +100,13 @@ function fitBag() {
   const panel = $('panel'), store = panel.querySelector('.store'), grid = store.querySelector('.bagrid'), cs = getComputedStyle(panel);
   const pad = side => parseFloat(cs['padding' + side]), narrow = panel.clientWidth < 520;
   const gap = parseFloat(getComputedStyle(grid).rowGap) || 3, above = grid.offsetTop - store.offsetTop;
-  const high = (panel.clientHeight - pad('Top') - pad('Bottom') - above - 8) / 9 - gap;
+  // the storehouse has two grids side by side and keeps a strip under them for the description
+  const depot = !!panel.querySelector('.depot'), desk = document.body.classList.contains('desk'), strip = !depot ? 0 : desk ? 104 : 74;
+  const high = (panel.clientHeight - pad('Top') - pad('Bottom') - above - 8 - strip) / 9 - gap;
   // on a computer the window grows sideways with the cells, so only the height counts
-  const wide = document.body.classList.contains('desk') ? 99 : (panel.clientWidth - pad('Left') - pad('Right') - (narrow ? 184 : 320) - 26) / 5 - gap;
-  panel.style.setProperty('--g', Math.floor(clamp(Math.min(high, wide), 22, 56)) + 'px');
+  const room = panel.clientWidth - pad('Left') - pad('Right');
+  const wide = desk ? 99 : depot ? (room - 30) / 10 - gap : (room - (narrow ? 184 : 320) - 26) / 5 - gap;
+  panel.style.setProperty('--g', Math.floor(clamp(Math.min(high, wide), depot ? 19 : 22, 56)) + 'px');
 }
 
 // ---------- What the two pages share ----------
@@ -142,7 +145,14 @@ function bindPage(peeks) {
   const root = $('panel'), box = root.querySelector('#invDetail .peek');
   $('closeBtn').onclick = leavePanel;
   fitBag();
-  root.querySelectorAll('[data-key]').forEach(el => {
+  if (root.querySelector('.depot')) root.querySelectorAll('button, .cell').forEach(el => {
+    const thing = el.matches('[data-i], [data-sup], [data-box], [data-box-sup]');
+    el.onmouseenter = el.peek = () => {
+      box.classList.toggle('none', !thing);
+      if (thing && box.dataset.of !== el.dataset.key) { box.dataset.of = el.dataset.key; box.innerHTML = peeks.get(el.dataset.key); fitPeek(box); }
+    };
+  });
+  else root.querySelectorAll('[data-key]').forEach(el => {
     el.onmouseenter = el.peek = () => {
       const html = peeks.get(el.dataset.key);
       if (html && box.dataset.of !== el.dataset.key) { box.dataset.of = el.dataset.key; box.innerHTML = html; fitPeek(box); }
@@ -216,12 +226,13 @@ function renderStash() {
     ...Object.keys(w.stashSupplies).filter(k => w.stashSupplies[k] > 0).map(k => [stockKind(k), stock(k, w.stashSupplies[k], `data-box-sup="${k}"`)])]
     .filter(([kind]) => invFilter === 'all' || kind === invFilter).map(([, html]) => html);
   const bag = bagHalf(page);
-  $('panel').innerHTML = `<div class="inv2">
+  // what is pointed at is told along the bottom, under both halves, and only when there is a thing there
+  $('panel').innerHTML = `<div class="inv2 depot">
     <div class="side">${wayOut(`${iconImg('strongbox')} Deposito`)}<div class="wornbox crate">
         <div class="count"><b>Cassa</b><span>${used} / ${size}</span></div>
         <div class="bagrid">${held.join('')}${Array.from({ length: Math.max(0, size - held.length) }, () => cell('')).join('')}</div>
-      </div><div id="invDetail"><div class="peek"><div class="sub">${keyName('x', 'X')} sposta al volo, ${keyName('a', 'A')} mostra che cosa puoi fare.</div></div></div></div>
-    ${bag.html}</div>`;
+      </div></div>
+    ${bag.html}<div id="invDetail"><div class="peek none"></div></div></div>`;
   bindPage(peeks);
 
   const root = $('panel'), boxFull = () => w.stash.length + stacksIn(w.stashSupplies) >= stashSize();
