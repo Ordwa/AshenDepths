@@ -40,7 +40,7 @@ const SKILLS = {
 // sell: what the shop pays for it, when it is not the usual share of the price. shelved: not in the shop for now.
 // rarity: none written means common.
 const SUPPLIES = {
-  bandage: { name: 'Benda', icon: '🩹', desc: '+35 HP · ricarica 5s', life: 35, price: 10, weight: 55, cd: 5 },
+  bandage: { name: 'Benda', icon: '🩹', desc: '+35 HP', life: 35, price: 10, weight: 55 },
   life: { name: 'Ampolla di vita', icon: '❤️', desc: '+60 HP · ricarica 12s', life: 60, price: 80, sell: 11, weight: 22, cd: 12 },
   mana: { name: 'Ampolla di mana', icon: '💧', desc: '+50 mana · ricarica 12s', mana: 50, price: 65, sell: 9, weight: 21, cd: 12 },
   elixir: { name: 'Elisir', icon: '🧪', desc: 'Vita e mana al massimo · ricarica 45s', life: Infinity, mana: Infinity, price: 1500, sell: 75, shelved: true, weight: 2, cd: 45, rarity: 'rare' },
