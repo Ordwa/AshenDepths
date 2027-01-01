@@ -10,7 +10,7 @@ function log(msg, cls = '') {
   setTimeout(() => el.remove(), 6000);
 }
 
-const COIN = '<i class="coin"></i>';
+const COIN = iconImg('coins').replace('class="px"', 'class="px coin"');
 
 // ---------- HUD ----------
 function updateHud() {
@@ -141,16 +141,18 @@ function renderInventory() {
   const p = G.p;
   const cell = (it, attrs, label = '') => it
     ? `<div class="cell ${it.rarity}" ${attrs}>${itemIcon(it)}${it.skill ? '<i class="gives">✦</i>' : ''}${attrs.startsWith('data-i') ? upgradeMark(it) : ''}${it.skill && attrs.startsWith('data-eq') && sameAction(p.map.y, { skill: it.skill }) ? `<i class="ymark">${keyName('y', 'Y')}</i>` : ''}</div>`
-    : `<div class="cell" ${attrs}><small>${label}</small></div>`;
-  const equip = Object.entries(SLOTS).map(([s, n]) => cell(p.equip[s], `data-eq="${s}"`, n)).join('');
+    : `<div class="cell${label ? ' ghost' : ''}" ${attrs}>${label}</div>`;
+  // an empty slot shows the shape of what goes in it
+  const ghost = { weapon: 'sword', amulet: 'amulet', helmet: 'helmet', chest: 'chest', gloves: 'gloves', boots: 'boots', belt: 'belt', ring1: 'ring', ring2: 'ring' };
+  const equip = Object.keys(SLOTS).map(s => cell(p.equip[s], `data-eq="${s}"`, iconImg(ghost[s]))).join('');
+  const tools = Object.keys(TOOLS).map(k => `<div class="cell${hasTool(k) ? '' : ' ghost'}" data-slot-tool="${k}">${toolIcon(k)}</div>`).join('');
   // consumables sit in the bag like every other object, one cell per kind
   const supplies = Object.entries(SUPPLIES).filter(([k]) => p.supplies[k]);
   let grid = supplies.map(([k, s]) => `<div class="cell supply" data-sup="${k}">${s.icon}${s.unique ? '' : `<b>${p.supplies[k]}</b>`}${sameAction(p.map.y, { supply: k }) ? `<i class="ymark">${keyName('y', 'Y')}</i>` : ''}</div>`).join('');
   for (let i = 0; i < Math.max(p.inv.length, bagSize(p) - supplies.length); i++) grid += cell(p.inv[i], `data-i="${i}"`);
-  panelShell(`Inventario <span class="money">${p.gold} ${COIN}</span>`, `<div class="cols">
-    <div><div class="equip doll">${DOLL}${equip}</div></div>
-    <div><div class="hint">Borsa ${bagUsed(p)}/${bagSize(p)} · ${keyName('x', 'X')}: usa o equipaggia · ${keyName('a', 'A')}: dettagli</div><div class="grid">${grid}</div>
-      <div class="hint">Attrezzi: ${Object.entries(TOOLS).filter(([k]) => hasTool(k)).map(([k, t]) => `${toolIcon(k)} ${t.name}`).join(' · ') || 'nessuno, li vende Mirel'}</div></div>
+  panelShell(`<span class="money big">${COIN} ${p.gold}</span>`, `<div class="cols">
+    <div><div class="equip doll">${DOLL}${equip}</div><div class="toolrow">${tools}</div></div>
+    <div><div class="hint">Borsa ${bagUsed(p)}/${bagSize(p)}</div><div class="grid">${grid}</div></div>
   </div>`);
 
   // A opens the card, Z acts at once: use a consumable, wear or take off an item
@@ -158,6 +160,10 @@ function renderInventory() {
   root.querySelectorAll('[data-sup]').forEach(el => {
     el.onclick = () => supplySheet(el.dataset.sup);
     el.quick = () => quickUse(el.dataset.sup);
+  });
+  root.querySelectorAll('[data-slot-tool]').forEach(el => el.onclick = () => {
+    const k = el.dataset.slotTool, t = TOOLS[k];
+    openSheet(`<div class="tip"><div class="name">${toolIcon(k)} ${t.name}</div><div class="sub">Attrezzo ${t.desc}.${hasTool(k) ? '' : ' Non ce l\'hai.'}</div></div><div class="acts"><button data-a="x">Chiudi</button></div>`, () => {});
   });
   root.querySelectorAll('[data-i], [data-eq]').forEach(el => {
     const inBag = el.dataset.i !== undefined;
@@ -342,7 +348,7 @@ function renderStash() {
 }
 
 // ---------- Bestiary ----------
-const JOURNAL_TABS = [['mobs', 'Creature'], ['biomes', 'Biomi']];
+const JOURNAL_TABS = [['mobs', 'Creature'], ['biomes', 'Biomi'], ['feats', 'Traguardi']];
 let journalTab = 'mobs';
 
 function journalCreatures() {
@@ -424,7 +430,7 @@ function diaryPage(key) {
 function renderBestiary() {
   const p = G.p;
   panelShell('Journal', `<div class="tabs">${JOURNAL_TABS.map(([id, label]) => `<button data-journal="${id}" class="${id === journalTab ? 'on' : ''}">${label}</button>`).join('')}</div>
-    ${journalTab === 'mobs' ? journalCreatures() : journalBiomes()}`);
+    ${journalTab === 'mobs' ? journalCreatures() : journalTab === 'biomes' ? journalBiomes() : journalAchievements()}`);
   $('panel').querySelectorAll('[data-journal]').forEach(b => b.onclick = () => { journalTab = b.dataset.journal; renderPanel(); });
   $('panel').querySelectorAll('[data-biome]').forEach(b => b.onclick = () => diaryPage(b.dataset.biome));
   drawPics($('panel'));
@@ -466,7 +472,7 @@ function renderVendor() {
   const side = p.craft && (p.craft.state === 'offer' || p.craft.state === 'done');
   const buying = () => `<div class="shop">
     ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
-    ${Object.entries(TOOLS).filter(([k]) => !hasTool(k)).map(([k, t]) => row(`data-tool="${k}"`, toolIcon(k), t.name, t.price)).join('')}
+    ${Object.entries(TOOLS).filter(([k]) => gatheringOpen() && !hasTool(k)).map(([k, t]) => row(`data-tool="${k}"`, toolIcon(k), t.name, t.price)).join('')}
     ${offers.map((o, i) => row(`data-off="${i}"`, iconImg('mystery'), o[0], o[1])).join('')}</div>`;
   const sold = p.sold || [];
   const itemRow = (it, attr, poor) => `<button class="row ${poor ? 'poor' : ''}" ${attr}><span>${itemIcon(it)} <span class="r-${it.rarity}">${esc(it.name)}</span></span><b>${sellPrice(it)} ${COIN}</b></button>`;

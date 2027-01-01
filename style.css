@@ -243,3 +243,13 @@ body.gbc .compare .tip { font-size: 10px; }
 #tip s { display: block; height: 5px; margin-top: 5px; border-radius: 3px; background: #35313f; text-decoration: none; overflow: hidden; }
 #tip s u { display: block; height: 100%; background: #ffd24a; }
 #tip.ticked { border-color: #52e06a; } #tip.ticked b.title { color: #52e06a; margin: 0; }
+
+.coin { width: 1.4em; height: 1.4em; vertical-align: -.35em; background: none; border: none; border-radius: 0; box-shadow: none; image-rendering: pixelated; }
+.money.big { font-size: 16px; font-weight: 700; }
+.cell.ghost img { filter: grayscale(1) contrast(.9); opacity: .28; }
+.toolrow { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
+.toolrow .cell { width: 44px !important; height: 44px !important; aspect-ratio: 1; }
+#panel button.feat { display: flex; width: 100%; align-items: center; gap: 8px; text-align: left; margin-bottom: 4px; padding: 5px 7px; opacity: .75; }
+.feat span { flex: 1; min-width: 0; } .feat b, .feat small { display: block; } .feat b { color: #e0b866; font-family: Georgia, serif; font-size: 12px; } .feat small { font-size: 10px; color: #948b7c; }
+.feat em { font-style: normal; font-size: 11px; color: #7dff8a; } .feat i { font-style: normal; font-size: 11px; color: #f2c94c; white-space: nowrap; }
+#panel button.feat.done { opacity: 1; border-color: #7dff8a; }

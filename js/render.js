@@ -121,7 +121,7 @@ function holdAtRest(w, hx, hy, hand, phase) {
   else angle = (hand > 0 ? 0 : Math.PI) + hand * (.15 + sway * .08); // the bow: wood outwards, string towards him
   const turned = weaponSprite(artKey(w), angle);
   // the bow turns round its string: move it so that the wood, not the string, is in the fist
-  const reach = kind === 'bow' ? [2, 3, 5][w.baseIdx || 0] * U : 0;
+  const reach = kind === 'bow' ? [2, 3, 3][w.baseIdx || 0] * U : 0;
   // the bow is held a little away from the body, and higher up when we see his back
   const out = kind === 'bow' ? hand * BOW_OUT : 0, up = kind === 'bow' && hand > 0 ? 4 * U : 0;
   blit(turned, hx + out - Math.cos(angle) * reach, hy - up - Math.sin(angle) * reach + turned.height * U / 2);
@@ -130,11 +130,11 @@ function holdAtRest(w, hx, hy, hand, phase) {
   if (kind === 'sword') {
     const k = (G.t % 3.2) / .45; // a spark of light runs up the blade
     if (k < 1) {
-      const [x, y] = along(8 + k * 30), s = k > .2 && k < .8 ? 2 : 1;
+      const [x, y] = along(6 + k * 22), s = k > .2 && k < .8 ? 2 : 1;
       ctx.fillStyle = '#ffffff'; ctx.fillRect(snap(x - s * U), snap(y), (2 * s + 1) * U, U); ctx.fillRect(snap(x), snap(y - s * U), U, (2 * s + 1) * U);
     }
   } else if (kind === 'staff') {
-    const [x, y] = along(30), color = w.baseIdx === 0 ? '#c9ff7a' : w.baseIdx === 1 ? '#c9a8ff' : '#fff2b0';
+    const [x, y] = along(24), color = w.baseIdx === 0 ? '#c9ff7a' : w.baseIdx === 1 ? '#c9a8ff' : '#fff2b0';
     ctx.fillStyle = color;
     ctx.globalAlpha = .18 + .12 * Math.sin(G.t * 3); ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.fill();
     for (let i = 0; i < 3; i++) { // motes rising from the head of the staff
@@ -199,24 +199,28 @@ function drawPlayer(p = G.p) {
   // Everything is held in the right hand: on the left of the screen when the hero faces us, on
   // the right when we see the back.
   const hand = back ? 1 : -1;
-  // a small lunge with every attack
-  const lunge = t === null ? 0 : Math.sin(t * Math.PI) * 5, lx = Math.cos(a) * lunge, ly = Math.sin(a) * lunge * .5;
+  // the body goes with the blow: into an attack, and with every stroke of work
+  const lunge = p.work ? workLean(p) : t === null ? 0 : Math.sin(t * Math.PI) * (w && w.slot === 'bow' ? -3 : 5);
+  const lx = Math.cos(a) * lunge, ly = Math.sin(a) * lunge * .5;
   const fx = sx + hand * 13 + lx, fy = sy - 9 + bob * U + ly + (p.sitting ? 6 : 0);
   const resting = !p.work && t === null && !p.sitting;
   const weapon = () => {
     if (p.work) return holdTool(p, fx, fy, a, side);
     if (!w) return;
     if (resting) return holdAtRest(w, fx, fy, hand, walking ? phase : -1);
-    let angle = a;
-    if (w.slot === 'sword') angle = t === null ? -Math.PI / 2 + hand * .7 : a + 1.7 - 3.1 * Math.min(1, t * 1.6); // swung from the right
+    let angle = a, out = 0;
+    if (w.slot === 'sword') { angle = t === null ? -Math.PI / 2 + hand * .7 : swingAngle(a, t); out = t === null ? 0 : Math.sin(Math.PI * t) * 7; }
     else if (w.slot === 'staff') {
       const rest = -Math.PI / 2 + hand * .35;
-      angle = t === null ? rest : rest + Math.atan2(Math.sin(a - rest), Math.cos(a - rest)) * Math.sin(Math.PI * Math.min(1, t * 1.2));
-    }
+      angle = t === null ? rest : rest + Math.atan2(Math.sin(a - rest), Math.cos(a - rest)) * smooth(t < .6 ? t / .25 : (1 - t) / .4);
+      out = t === null ? 0 : castThrust(t);
+    } else if (t !== null) out = -bowKick(t);
+    const x = fx + Math.cos(a) * out, y = fy + Math.sin(a) * out * .5;
+    if (w.slot === 'sword' && t !== null) swingTrail(a, t, x, y);
     const turned = weaponSprite(artKey(w), angle);
-    // an attack reaches out towards the target
-    const out = t === null ? 0 : Math.sin(Math.PI * t) * 8;
-    blit(turned, fx + Math.cos(a) * out, fy + Math.sin(a) * out * .5 + turned.height * U / 2);
+    blit(turned, x, y + turned.height * U / 2);
+    if (t !== null && w.slot === 'bow') bowShot(a, t, x, y);
+    if (t !== null && w.slot === 'staff') castFlash(a, t, x, y, ['#c9ff7a', '#c9a8ff', '#fff2b0'][w.baseIdx || 0]);
   };
   const bowAtRest = resting && !!w && w.slot === 'bow';
   // seen from behind, the body covers what is in front of him; a resting bow is half behind him anyway
@@ -404,9 +408,11 @@ function render() {
       groundEllipse(f.x, f.y, f.r * (1 - .6 * f.t / f.max)); ctx.stroke(); ctx.globalAlpha = 1;
     } else if (f.type === 'warn') { ctx.fillStyle = 'rgba(255,70,40,.25)'; groundEllipse(f.x, f.y, f.r); ctx.fill(); }
     else if (f.type === 'arc') {
-      ctx.globalAlpha = f.t / f.max * .5; ctx.fillStyle = f.color; ctx.beginPath();
-      const [cx, cy] = scr(f.x, f.y); ctx.moveTo(cx, cy);
-      for (let i = 0; i <= 10; i++) { const a = f.a - 1.25 + i * .25; const [ax, ay] = scr(f.x + Math.cos(a) * f.r, f.y + Math.sin(a) * f.r); ctx.lineTo(ax, ay); }
+      const k = 1 - f.t / f.max, head = f.a + 1.25 - Math.min(1, k * 2.2) * 2.5, tail = f.a + 1.25 - clamp(k * 2.2 - .8, 0, 1) * 2.5;
+      const at = (q, r) => scr(f.x + Math.cos(q) * r, f.y + Math.sin(q) * r);
+      ctx.globalAlpha = clamp(f.t / f.max * 1.6, 0, 1) * .6; ctx.fillStyle = f.color; ctx.beginPath();
+      for (let i = 0; i <= 10; i++) ctx[i ? 'lineTo' : 'moveTo'](...at(tail + (head - tail) * i / 10, f.r));
+      for (let i = 10; i >= 0; i--) ctx.lineTo(...at(tail + (head - tail) * i / 10, f.r * (.95 - .4 * i / 10)));
       ctx.fill(); ctx.globalAlpha = 1;
     }
   }
@@ -462,11 +468,10 @@ function render() {
   for (const s of z.shots) {
     const [sx, sy] = scr(s.x, s.y);
     shotTrail(s, sx, sy);
-    if (s.arrow) {
-      const dx = isoX(s.vx, s.vy), dy = isoY(s.vx, s.vy), l = Math.hypot(dx, dy);
-      ctx.strokeStyle = s.color; ctx.lineWidth = U * 1.2;
-      ctx.beginPath(); ctx.moveTo(sx - dx / l * 14, sy - 18 - dy / l * 14); ctx.lineTo(sx, sy - 18); ctx.stroke();
-    } else {
+    const vx = isoX(s.vx, s.vy), vy = isoY(s.vx, s.vy), vl = Math.hypot(vx, vy) || 1;
+    if (s.arrow) drawArrowShot(s, sx, sy, vx / vl, vy / vl);
+    else if (s.info && s.info.id === 'spark') drawBoltShot(s, sx, sy, vx / vl, vy / vl);
+    else {
       ctx.fillStyle = s.color;
       ctx.globalAlpha = .35; ctx.beginPath(); ctx.arc(sx, sy - 18, s.r * 36, 0, 7); ctx.fill();
       ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(sx, sy - 18, s.r * 19, 0, 7); ctx.fill();

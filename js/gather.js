@@ -3,9 +3,9 @@
 // gives one unit of its raw resource. Tools are bought from Mirel and never take a bag slot.
 
 const TOOLS = {
-  axe: { name: 'Accetta', art: 'l\'accetta', price: 40, desc: 'per alberi', period: .6 },
-  pickaxe: { name: 'Piccone', art: 'il piccone', price: 60, desc: 'per rocce e cristalli', period: .7 },
-  shovel: { name: 'Pala', art: 'la pala', price: 50, desc: 'per funghi e cumuli', period: .8 },
+  axe: { name: 'Accetta', art: 'l\'accetta', price: 1000, desc: 'per alberi', period: .6 },
+  pickaxe: { name: 'Piccone', art: 'il piccone', price: 1000, desc: 'per rocce e cristalli', period: .7 },
+  shovel: { name: 'Pala', art: 'la pala', price: 1000, desc: 'per funghi e cumuli', period: .8 },
 };
 const NODES = {
   forest: { tool: 'axe', res: 'wood', verb: 'Abbatti', chip: '#8a5a30' },
@@ -19,6 +19,8 @@ const NODES = {
   storm: { tool: 'pickaxe', res: 'flint', verb: 'Spacca', chip: '#8793b5' },
 };
 const NODES_PER_FLOOR = 2, HITS = 3, FALL = .7;
+// where in each stroke the tool bites
+const HIT_AT = { axe: .62, pickaxe: .62, shovel: .3 };
 
 // ---------- The raw resources ----------
 const raw = (name, from) => ({ name, icon: '', desc: 'risorsa: ' + from, material: true, weight: 0 });
@@ -91,7 +93,7 @@ const nodeBlocks = (e, x, y) => !!G.zone && standingNodes(G.zone).some(t => Math
 // ---------- The work ----------
 function startWork(t) {
   const p = G.p, kind = NODES[G.zone.themeKey].tool;
-  if (!hasTool(kind)) return log(`Serve ${TOOLS[kind].art}: ${kind === 'pickaxe' ? 'lo' : 'la'} vende Mirel.`, 'down');
+  if (!hasTool(kind)) return log(`Serve ${TOOLS[kind].art}`, 'down');
   p.face = Math.atan2(t.y - p.y, t.x - p.x); p.act = null;
   p.work = { node: t, tool: kind, t: 0, x: p.x, y: p.y, life: p.life, hits: 0 };
 }
@@ -103,13 +105,12 @@ function stepWork(dt) {
   c.life = p.life; c.t += dt;
   p.face = Math.atan2(c.node.y - p.y, c.node.x - p.x);
   const period = TOOLS[c.tool].period;
-  // the moment in each stroke when the tool bites: at the end of a swing, early in a shovel's thrust
-  const hits = Math.min(HITS, Math.floor(c.t / period + (c.tool === 'shovel' ? .65 : .1)));
+  const hits = Math.min(HITS, Math.floor(c.t / period + 1 - HIT_AT[c.tool]));
   if (hits > c.hits) {
     c.hits = hits; c.node.shake = G.t;
     sfx({ axe: 'thwack', pickaxe: 'clink', shovel: 'dig' }[c.tool]);
-    burst(c.node.x, c.node.y, NODES[G.zone.themeKey].chip, c.tool === 'pickaxe' ? 12 : 9);
-    if (c.tool === 'pickaxe') burst(c.node.x, c.node.y, '#fff2b0', 4); // sparks
+    impact(c.tool, c.node, NODES[G.zone.themeKey].chip);
+    G.shake = Math.max(G.shake, c.tool === 'pickaxe' ? 3 : c.tool === 'axe' ? 2 : 1.2);
   }
   if (c.t >= period * HITS) gather(c.node);
 }
@@ -121,6 +122,7 @@ function gather(t) {
   burst(t.x, t.y, kind.chip, 18); sfx('rare');
   if (canCarrySupply(res, p)) p.supplies[res] = (p.supplies[res] || 0) + 1;
   else { z.drops.push({ type: 'supply', kind: res, n: 1, x: p.x, y: p.y, born: G.t, uid: newUid(), dropped: true }); log(`Borsa piena: ${name} resta a terra.`, 'down'); }
+  p.gathered = (p.gathered || 0) + 1;
   floatText(p.x, p.y, `+1 ${name}`, '#e8c890', 15);
   if (res === 'wood') questWood();
   save();
@@ -177,38 +179,73 @@ function drawNodes(z, solids) {
   }
 }
 
+// what flies off at every bite: splinters, sparks and stone, clods of what is being dug
+function impact(tool, node, chip) {
+  const bits = seeds(tool === 'shovel' ? 14 : 12);
+  fxAdd(.45, { air: k => {
+    const [x, y0] = scr(node.x, node.y), y = y0 - (tool === 'shovel' ? 6 : 22);
+    if (tool === 'pickaxe' && k < .3) { // a star of light where the point strikes
+      ctx.strokeStyle = '#fff7c0'; ctx.lineWidth = U; ctx.beginPath();
+      for (let i = 0; i < 6; i++) { const a = i * 1.047; ctx.moveTo(x + Math.cos(a) * 4, y + Math.sin(a) * 4); ctx.lineTo(x + Math.cos(a) * (10 + k * 40), y + Math.sin(a) * (10 + k * 40)); }
+      ctx.stroke();
+    }
+    if (tool === 'axe' && k < .25) { ctx.strokeStyle = '#fff2d0'; ctx.lineWidth = U * 1.5; ctx.beginPath(); ctx.moveTo(x - 14, y - 4); ctx.lineTo(x + 14, y + 4); ctx.stroke(); }
+    ctx.globalAlpha = 1 - k * k;
+    for (const b of bits) { // thrown out, then falling back
+      const px = x + Math.cos(b.a) * k * 40 * b.d, py = y - Math.sin(k * Math.PI * .8) * (14 + 26 * b.s) + k * k * 22;
+      ctx.fillStyle = b.s > .7 ? '#fff0d8' : chip; ctx.fillRect(snap(px), snap(py), U * (b.s > .4 ? 2 : 1), U);
+    }
+    ctx.globalAlpha = 1;
+  } });
+}
+
 // ---------- The tool in the right hand, at (hx, hy) ----------
 const TOOL_ART = {
-  pickaxe: { px: 3, py: 8, make: () => paint(18, 17, g => { g.r('#8a5a30', 0, 7, 15, 2); g.r('#b9854a', 0, 7, 13, 1); g.l('#aab0bc', [[10, 1], [14, 3], [16, 8], [14, 13], [10, 15]], 3); g.l('#eef4ff', [[10, 1], [14, 3]]); g.r('#5f6b86', 13, 6, 4, 4); }) },
-  shovel: { px: 4, py: 5, make: () => paint(22, 10, g => { g.r('#8a5a30', 1, 4, 15, 2); g.r('#b9854a', 1, 4, 14, 1); g.r('#5a3a1c', 0, 2, 2, 6); g.p('#aab0bc', [[14, 1], [20, 2], [22, 5], [20, 8], [14, 9]]); g.p('#6b6773', [[14, 5], [22, 5], [20, 8], [14, 9]]); g.l('#eef4ff', [[15, 2], [20, 3]]); }) },
+  pickaxe: { px: 2, py: 5, make: () => paint(12, 11, g => { g.r('#8a5a30', 0, 5, 10, 1); g.r('#b9854a', 0, 4, 9, 1); g.l('#aab0bc', [[7, 0], [9, 2], [10, 5], [9, 8], [7, 10]], 2); g.r('#eef4ff', 7, 0, 2, 1); g.r('#5f6b86', 8, 4, 3, 3); }) },
+  shovel: { px: 2, py: 3, make: () => paint(14, 7, g => { g.r('#8a5a30', 1, 3, 9, 1); g.r('#b9854a', 1, 2, 8, 1); g.r('#5a3a1c', 0, 1, 1, 4); g.p('#aab0bc', [[9, 0], [12, 1], [14, 3], [12, 5], [9, 6]]); g.p('#6b6773', [[9, 3], [14, 3], [12, 5], [9, 6]]); g.r('#eef4ff', 10, 1, 2, 1); }) },
 };
 const toolSprite = (kind, angle) => {
   const art = TOOL_ART[kind], step = Math.round(angle * 10) / 10;
   return sprite(`tool:${kind}:${step}`, () => rotated(art.make(), step, art.px, art.py));
 };
-const ease = (a, b, k) => a + (b - a) * clamp(k, 0, 1);
-function holdTool(p, hx, hy, a, side) {
-  const c = p.work, k = (c.t / TOOLS[c.tool].period) % 1;
-  // angles are written for a blow towards the right and mirrored for the left
-  const turn = angle => side > 0 ? angle : Math.PI - angle;
-  if (c.tool === 'axe') return holdAxe(p, hx, hy, a, side, k);
-  if (c.tool === 'pickaxe') { // heaved up over the shoulder, then dropped point first
-    const angle = k < .68 ? ease(.7, -2.3, k / .68) : ease(-2.3, .7, ((k - .68) / .32) ** 2);
-    const turned = toolSprite('pickaxe', turn(angle));
-    return blit(turned, hx, hy + turned.height * U / 2);
+const workPhase = p => (p.work.t / TOOLS[p.work.tool].period) % 1;
+// how far the body goes towards the node: back while winding up, forward into the bite
+function workLean(p) {
+  const k = workPhase(p), hit = HIT_AT[p.work.tool];
+  if (p.work.tool === 'shovel') return k < hit ? mix(0, 7, smooth(k / hit)) : k < .55 ? 7 : mix(7, -4, smooth((k - .55) / .25)) * (1 - smooth((k - .8) / .2));
+  return k < .5 ? -4 * smooth(k / .5) : k < hit ? mix(-4, 8, (k - .5) / (hit - .5)) : mix(8, 0, smooth((k - hit) / (1 - hit)));
+}
+// angles are written for a blow towards the right and mirrored for the left
+function toolPose(tool, k) {
+  const hit = HIT_AT[tool];
+  if (tool === 'shovel') { // thrust in, lever, toss over the shoulder, return
+    if (k < hit) return [mix(.4, 1.15, smooth(k / hit)), mix(-4, 12, (k / hit) ** 2)];
+    if (k < .5) return [mix(1.15, .85, (k - hit) / (.5 - hit)), 12];
+    if (k < .75) return [mix(.85, -1.4, smooth((k - .5) / .25)), mix(12, -2, (k - .5) / .25)];
+    return [mix(-1.4, .4, smooth((k - .75) / .25)), mix(-2, -4, (k - .75) / .25)];
   }
-  // shovel: thrust down into the heap, lever it out, toss it over, and back
-  let angle, push = 0;
-  if (k < .35) { angle = ease(.5, 1.05, k / .35); push = ease(0, 12, (k / .35) ** 2); }
-  else if (k < .5) { angle = 1.05; push = 12; }
-  else if (k < .75) { angle = ease(1.05, -.7, (k - .5) / .25); push = ease(12, 0, (k - .5) / .25); }
-  else angle = ease(-.7, .5, (k - .75) / .25);
-  const t = turn(angle), x = hx + Math.cos(t) * push, y = hy + Math.sin(t) * push;
-  const turned = toolSprite('shovel', t);
-  blit(turned, x, y + turned.height * U / 2);
-  if (k > .6 && k < .92) { // what flies off the blade
-    const q = (k - .6) / .32, [tx, ty] = [x + Math.cos(t) * 44, y + Math.sin(t) * 44];
+  // pickaxe: heaved up slowly over the shoulder, dropped fast, left in the rock a moment
+  if (k < .5) return [mix(.5, -2.5, smooth(k / .5)), 0];
+  if (k < hit) return [mix(-2.5, .8, ((k - .5) / (hit - .5)) ** 2), 4];
+  return [k < .82 ? .8 : mix(.8, .5, (k - .82) / .18), k < .82 ? 4 : 0];
+}
+function holdTool(p, hx, hy, a, side) {
+  const c = p.work, k = workPhase(p);
+  if (c.tool === 'axe') return holdAxe(p, hx, hy, a, side, k);
+  const turn = angle => side > 0 ? angle : Math.PI - angle;
+  const draw = (q, alpha) => {
+    const [angle, push] = toolPose(c.tool, q), t = turn(angle), x = hx + Math.cos(t) * push, y = hy + Math.sin(t) * push;
+    const turned = toolSprite(c.tool, t);
+    blit(turned, x, y + turned.height * U / 2, { alpha });
+    return [x, y, t];
+  };
+  // the fast part of the stroke leaves two ghosts behind
+  const fast = c.tool === 'shovel' ? k > .52 && k < .76 : k > .5 && k < HIT_AT.pickaxe + .04;
+  if (fast) { draw(k - .07, .2); draw(k - .035, .4); }
+  const [x, y, t] = draw(k);
+  if (c.tool === 'shovel' && k > .6 && k < .95) { // what flies off the blade, over the shoulder
+    const q = (k - .6) / .35, tx = x + Math.cos(t) * 26, ty = y + Math.sin(t) * 26;
     ctx.fillStyle = NODES[G.zone.themeKey].chip;
-    for (let i = 0; i < 5; i++) ctx.fillRect(snap(tx - side * q * (18 + i * 7)), snap(ty - Math.sin(q * Math.PI) * (14 + i * 3) + i * 3), U, U);
+    for (let i = 0; i < 8; i++) ctx.fillRect(snap(tx - side * q * (14 + i * 6)), snap(ty - Math.sin(q * Math.PI) * (16 + (i % 4) * 6) + q * q * 26), U * (i % 2 + 1), U);
   }
 }

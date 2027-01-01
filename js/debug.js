@@ -125,6 +125,8 @@ function debugRows() {
     action('Completa incarico di Mirel', () => { p.quest.state = 'done'; p.quest.n = questDef(p.quest.i).n; }),
     number('Falegname', CRAFT_LABELS[craftStep()], s => setCraft((craftStep() + s + CRAFT_STATES.length) % CRAFT_STATES.length)),
     toggle('Tutorial finito', tutorialOver(), setTutorial),
+    'Traguardi',
+    ...ACHIEVEMENTS.map(([id, title]) => toggle(title, achieved(id), on => { (p.achievements || (p.achievements = {}))[id] = on; })),
   ];
   if (debugTab === 'items') return [
     ...Object.entries(SUPPLIES).map(([k, s]) => action(`${s.name} (${p.supplies[k] || 0})`, () => giveSupply(k, s.material ? 10 : s.unique ? 1 : 5))),

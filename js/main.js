@@ -326,7 +326,7 @@ function frame(now) {
     // walking away from the merchant ends the trade
     if (['vendor', 'stash', 'craft'].includes(openPanel) && !G.zone.npcs.some(n => n.type === openPanel && dist(n, G.p) < 2.6)) closePanel();
     hudT -= dt; saveT += dt;
-    if (hudT <= 0) { hudT = .08; updateTutorial(.08); updateHud(); updateGbc(); drawMinimap(); if (openPanel === 'map') drawMinimap($('bigMap'), true); }
+    if (hudT <= 0) { hudT = .08; checkAchievements(); updateTutorial(.08); updateHud(); updateGbc(); drawMinimap(); if (openPanel === 'map') drawMinimap($('bigMap'), true); }
     if (saveT > 5) { saveT = 0; save(); }
   }
   render();

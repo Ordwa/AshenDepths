@@ -26,11 +26,11 @@ const SIDE_QUEST = {
   text: 'Con tutto quello che hai visto là sotto, è ora di costruire qualcosa. Prendi un\'accetta dal mio banco e portami il mestiere nelle braccia: abbatti 4 alberi del bosco. Quelli del campo no, ci dormo sotto.',
 };
 const BIOMES = () => Object.keys(THEMES).filter(k => THEMES[k].zones);
-const allBiomesSeen = p => BIOMES().every(k => p.biomes && p.biomes[k]);
-// offered once every biome has been walked at least once
+// offered once the exploring milestone is reached
 function offerSideQuest(p = G.p) {
   if (p.craft && p.craft.state === 'active' && p.craft.n >= SIDE_QUEST.n) Object.assign(p.craft, { state: 'done', n: SIDE_QUEST.n });
-  if (p.craft || NET.home || !allBiomesSeen(p)) return;
+  checkAchievements(p);
+  if (p.craft || NET.home || !gatheringOpen(p)) return;
   p.craft = { state: 'offer', n: 0 };
   log('Mirel ha un nuovo incarico per te.', 'up');
 }
@@ -137,17 +137,21 @@ function questWood() {
 }
 // the axe, swung from the side; its cutting edge faces the way the blow travels
 function holdAxe(p, hx, hy, a, side, k) {
-  const swing = k < .65 ? -1.9 * (k / .65) : -1.9 + 2.9 * ((k - .65) / .35);
-  const step = Math.round((a + side * swing) * 10) / 10;
-  // under the handle when swinging one way, over it the other
-  const turned = sprite(`axe|${side}|${step}`, () => {
-    const art = paint(18, 14, g => {
-      const Y = y => side > 0 ? y : 14 - y;
-      const rect = (c, x, y, w, h) => g.r(c, x, side > 0 ? y : 14 - y - h, w, h);
-      g.p('#aab0bc', [[11, Y(5)], [15, Y(5)], [18, Y(12)], [9, Y(12)]]); rect('#eef4ff', 10, 11, 7, 1); rect('#6b6773', 12, 4, 3, 2);
-      rect('#8a5a30', 0, 6, 15, 2); rect('#b9854a', 0, side > 0 ? 6 : 7, 11, 1);
+  // raised slowly, brought down in a flash, left in the wood a moment, then pulled free
+  const angleAt = q => q < .5 ? -2.1 * smooth(q / .5) : q < HIT_AT.axe ? mix(-2.1, .55, ((q - .5) / (HIT_AT.axe - .5)) ** 2) : q < .82 ? .55 : mix(.55, 0, (q - .82) / .18);
+  const draw = (q, alpha) => {
+    const step = Math.round((a + side * angleAt(q)) * 10) / 10;
+    // under the handle when swinging one way, over it the other
+    const turned = sprite(`axe|${side}|${step}`, () => {
+      const art = paint(12, 10, g => {
+        const rect = (c, x, y, w, h) => g.r(c, x, side > 0 ? y : 10 - y - h, w, h);
+        g.p('#aab0bc', [[7, side > 0 ? 3 : 7], [10, side > 0 ? 3 : 7], [12, side > 0 ? 9 : 1], [6, side > 0 ? 9 : 1]]);
+        rect('#eef4ff', 7, 8, 4, 1); rect('#6b6773', 8, 2, 2, 2); rect('#8a5a30', 0, 4, 10, 2); rect('#b9854a', 0, side > 0 ? 4 : 5, 7, 1);
+      });
+      return rotated(art, step, 2, art.height / 2);
     });
-    return rotated(art, step, 3, art.height / 2);
-  });
-  blit(turned, hx, hy + turned.height * U / 2);
+    blit(turned, hx, hy + turned.height * U / 2, { alpha });
+  };
+  if (k > .5 && k < HIT_AT.axe + .04) { draw(k - .07, .2); draw(k - .035, .4); }
+  draw(k);
 }
