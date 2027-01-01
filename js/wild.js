@@ -263,7 +263,7 @@ const WILD_EDGE = {
   };
   drawFloorScenery = scatter;
   drawLights = WILD.lights;
-  for (const [k, o] of [['hut', { moss: .5 }], ['merchant', { moss: 0 }], ['menhirs', { moss: .5 }], ['log', { moss: .42 }], ['chest', {}], ['statue', { moss: .3 }], ['goblin', { grain: .5, cool: .2 }], ['tent', {}]]) { const was = PROPS[k]; PROPS[k] = a => WILD.aged(was(a), o); }
+  for (const [k, o] of [['hut', { moss: .5 }], ['merchant', { moss: 0 }], ['menhirs', { moss: .5 }], ['log', { moss: .42 }], ['chest', {}], ['statue', { moss: .3 }], ['tent', {}]]) { const was = PROPS[k]; PROPS[k] = a => WILD.aged(was(a), o); }
   // and everything that was drawn before, in the same light
   const through = (fn, o) => (...a) => WILD.aged(fn(...a), o);
   stairSprite = through(stairSprite, { cool: .25 }); postSprite = through(postSprite, { cool: .2 }); holeSprite = through(holeSprite, {}); wagonSprite = through(wagonSprite, { cool: .3 }); horseSprite = through(horseSprite, { cool: .25 });

@@ -367,7 +367,7 @@ function drawNpc(n) {
   shadow(n.x, n.y, .45);
   if (n.type === 'vendor') glow(n.x + .8, n.y, 110, 3 * flicker(6), '#ffc060', .22);
   if (n.type === 'vendor') blitScenery(prop('merchant', Math.floor(G.t * 3) % 2), sx, sy, n.x + n.y, { lift: 22, flip: true }); // the counter faces the fire
-  else if (n.type === 'goblin') blit(prop('goblin', Math.floor(G.t * 3) % 2), sx, sy, { lift: 3 });
+  else if (n.type === 'goblin') blit(goblinTrader(Math.floor(G.t * 3) % 2), sx, sy, { lift: 2 });
   else { // thrown open: it jumps, and the gold inside lights it
     const t = since(n, 'open', !!n.open), j = t < .4 ? Math.sin(t / .4 * Math.PI) : 0;
     if (t < .02 && !n.cheered) { n.cheered = true; burst(n.x, n.y, '#ffd24a', 22); puff(n.x, n.y, '#c8bca8', 3); }
@@ -375,7 +375,7 @@ function drawNpc(n) {
     squashed(sx, sy, 1 - j * .12, 1 + j * .2, () => blit(prop('chest', !!n.open), sx, sy - j * 6, { lift: 3 }));
     if (!n.open && (G.t + n.x) % 4 < .35) { const k = Math.floor((G.t + n.x) % 4 / .12); dotAt(sx - 14 + k * 5, sy - 34 - k * 2, '#fff8d0', k === 1 ? 2 : 1); } // a glint
   }
-  if (!n.open) say(n.name, sx, sy - ({ vendor: 222, goblin: 52 }[n.type] || 52), '#e8dcb8');
+  if (!n.open) say(n.name, sx, sy - ({ vendor: 222, goblin: 74 }[n.type] || 52), '#e8dcb8');
 }
 
 function drawPortal(o) {

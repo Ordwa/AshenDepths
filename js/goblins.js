@@ -1,5 +1,5 @@
 'use strict';
-// NOT LOADED YET: a proposal. One people of goblins: the raiders, the trader and the small prisoner
+// One people of goblins: the raiders, the trader and the small prisoner
 // share skin, ears, nose, teeth and yellow eyes, and are modelled by the same hand as the creatures.
 // What tells them apart is the age, what they wear and what they carry.
 {

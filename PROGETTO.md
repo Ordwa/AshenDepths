@@ -60,7 +60,7 @@ Al piano del guardiano, sempre, una stanza con un evento proprio del bioma. Ogni
 
 Da chiarire:
 - La borsa più grande oggi ha 40 posti (45 è il deposito con la Cassa rinforzata) e si ottiene con tutti gli 8 guardiani del profondo, quindi dopo il primo giro completo (piano 27). Il Conciatore resta nel Bosco: serve dal secondo giro in poi.
-- L'aspetto dei goblin (js/goblins.js, proposta non caricata): nemico, mercante e piccolo prigioniero con la stessa pelle, orecchie, naso e denti.
+- L'aspetto delle nove stanze: prima le anteprime, poi si costruiscono. I goblin sono decisi (js/goblins.js: mercante già nel gioco, piccolo prigioniero pronto).
 
 ## Ingresso del dungeon (nel gioco, v3.9.2)
 js/rift.js: l'arco del bosco e il glitch, anche nella splash page. js/gates.js: gli altri otto, uno per accampamento.
