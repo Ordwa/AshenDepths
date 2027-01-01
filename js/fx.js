@@ -64,7 +64,7 @@ function fallingArrows(x, y, r) {
       ctx.globalAlpha = fade(k, .7);
       for (const a of arrows) {
         const px = sx + Math.cos(a.a) * r * 36 * a.d, py = sy + Math.sin(a.a) * r * 18 * a.d, h = (1 - fall) * (120 + 60 * a.s);
-        stroke2([[px + h * .25, py - h - 22], [px, py - h]], '#8a5a30', U); dotAt(px, py - h, '#eef4ff', 2); dotAt(px + h * .25 + 1, py - h - 22, '#ff7a6a', 2);
+        if (fall < 1) stroke2([[px + h * .25, py - h - 14], [px, py - h - 5]], 'rgba(255,255,255,.3)', U); dotAt(px, py - h, '#eef4ff', 2); dotAt(px + U, py - h - U, '#a9b7d1', 2);
         if (fall >= 1 && k < .75) dotAt(px, py + 2, '#d8c8a0', 3);
       }
       ctx.globalAlpha = 1;

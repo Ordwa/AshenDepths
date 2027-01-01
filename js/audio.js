@@ -7,6 +7,7 @@ const lastPlayed = {};
 const MENU_SOUNDS = ['move', 'ok', 'back', 'open'];
 
 function applyVolumes() {
+  if (typeof radio !== 'undefined' && radio.player) radio.player.volume = radioVolume();
   if (!buses) return;
   const v = k => Math.pow(OPTIONS[k] / 10, 1.6);
   buses.master.gain.value = v('volMaster') * 1.4;

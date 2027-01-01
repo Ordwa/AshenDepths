@@ -132,9 +132,9 @@ const MOB_ART = {
 const MOB_SIZE = { raider: [28, 18], skitter: [26, 15], archer: [23, 16], cultist: [23, 20], brute: [31, 26], bloat: [23, 19], hound: [29, 16] };
 const TWO_SIDED = { raider: 1, archer: 1, cultist: 1, brute: 1 }; // these show their back when they walk away
 
-const mobSprite = (type, pose = 0, back = false) => sprite(`mob:${type}:${pose}:${back}`, () => WILD.aged(paint(...MOB_SIZE[type], g => MOB_ART[type](g, poseOf(pose), back)), { grain: .55, cool: .22 }));
+let mobSprite = (type, pose = 0, back = false) => sprite(`mob:${type}:${pose}:${back}`, () => WILD.aged(paint(...MOB_SIZE[type], g => MOB_ART[type](g, poseOf(pose), back)), { grain: .55, cool: .22 }));
 // frames of a guardian: 0-3 breathing, 4-7 attacking, 8-11 walking
-const bossSprite = (shape, f) => sprite(`boss:${shape}:${f}`, () => WILD.aged(BOSS_ART[shape](f % 4, { up: f > 3 && f < 8, step: f > 7 ? [1, 0, 2, 0][f - 8] : 0 }), { grain: .7, cool: .22 }));
+let bossSprite = (shape, f) => sprite(`boss:${shape}:${f}`, () => WILD.aged(BOSS_ART[shape](f % 4, { up: f > 3 && f < 8, step: f > 7 ? [1, 0, 2, 0][f - 8] : 0 }), { grain: .7, cool: .22 }));
 
 // the picture of a monster or guardian at time t
 function creatureImage(m, t, back) {
@@ -153,5 +153,5 @@ function drawCreature(m, sx, sy, t = G.t) {
   if (m.flash > 0) img = tinted(img, '#ffffff', .85);
   else if (m.freeze > 0) img = tinted(img, '#bfe9ff', .7);
   blit(img, sx, sy, { flip: left, lift: 2 });
-  return (img.height - 2) * U;
+  return (img.height - (img.pad || 0) - 2) * U;
 }

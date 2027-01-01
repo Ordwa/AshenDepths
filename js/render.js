@@ -127,21 +127,37 @@ function drawGust(p, sx, sy, img, flip) {
   }
 }
 
-const BOW_OUT = 6 + 3 * U; // how far from the arm the resting bow is held
+// The wake of a run: each strip takes the colour the hero has at that height, hair, armour and boots.
+function wakeColours(img) {
+  if (img.wake) return img.wake;
+  const d = img.getContext('2d').getImageData(0, 0, img.width, img.height).data, rows = [];
+  for (let y = 0; y < img.height; y++) { const seen = {}; let best = null; for (let x = 0; x < img.width; x++) { const i = (y * img.width + x) * 4; if (d[i + 3] < 200 || d[i] + d[i + 1] + d[i + 2] < 120) continue; const c = `${d[i]},${d[i + 1]},${d[i + 2]}`; seen[c] = (seen[c] || 0) + 1; if (!best || seen[c] > seen[best]) best = c; } if (best) rows.push([img.height - y, best]); }
+  return img.wake = rows;
+}
+function drawWake(img, sx, sy, dx, dy) {
+  const rows = wakeColours(img), step = Math.floor(G.t * 16);
+  for (let k = 0; k < rows.length; k += 2) {
+    const [h, c] = rows[k], n = 3 + Math.floor(noise(k, step >> 1) * 6), wide = ((k * 7) % rows.length / rows.length - .5) * 26 * Math.abs(dy), from = 15 + noise(k + 3, step >> 1) * 8;
+    for (let i = 0; i < n; i++) { ctx.globalAlpha = .95 * (1 - i / (n + 1)); ctx.fillStyle = `rgb(${c})`; const r = from + i * 2 * U; ctx.fillRect(snap(sx - dx * r + wide - U), snap(sy - h * U * Math.abs(dx) - dy * r - (1 - Math.abs(dx)) * 12), U * (1 + Math.abs(dx)), U * (1 + Math.abs(dy))); }
+  }
+  ctx.globalAlpha = 1;
+}
+
+const BOW_OUT = 4 * U; // how far from the arm the resting bow is held
 // With nothing to hit, the weapon rests in the hero's fist: it breathes with him, swings with his
 // steps and now and then shows itself off (a glint on the blade, the light of the staff).
-function holdAtRest(w, hx, hy, hand, phase) {
+function holdAtRest(w, hx, hy, hand, phase, back) {
   const kind = w.slot, moving = phase >= 0;
   const sway = moving ? [0, 1, 0, -1][phase] : Math.sin(G.t * 2.5);
   let angle;
   if (kind === 'sword') angle = -Math.PI / 2 + hand * (moving ? .85 + sway * .15 : .6 + sway * .14);
   else if (kind === 'staff') angle = -Math.PI / 2 + hand * (moving ? .25 + sway * .18 : .08 + sway * .05); // planted beside him
-  else angle = (hand > 0 ? 0 : Math.PI) + hand * (.15 + sway * .08); // the bow: wood outwards, string towards him
+  else angle = (hand > 0 ? 0 : Math.PI) + hand * ((back ? -.35 : .3) + sway * .08); // the bow looks where he looks, a little down or up with him
   const turned = weaponSprite(artKey(w), angle);
   // the bow turns round its string: move it so that the wood, not the string, is in the fist
   const reach = kind === 'bow' ? [2, 3, 3][w.baseIdx || 0] * U : 0;
   // the bow is held a little away from the body, and higher up when we see his back
-  const out = kind === 'bow' ? hand * BOW_OUT : 0, up = kind === 'bow' && hand > 0 ? 4 * U : 0;
+  const out = kind === 'bow' ? hand * BOW_OUT : 0, up = kind === 'bow' && back ? 2 * U : 0;
   blit(turned, hx + out - Math.cos(angle) * reach, hy - up - Math.sin(angle) * reach + turned.height * U / 2);
   if (moving) return;
   const along = d => [hx + Math.cos(angle) * d, hy + Math.sin(angle) * d];
@@ -193,8 +209,9 @@ function drawPlayer(p = G.p) {
   const walking = stepping(p) && !p.sitting, phase = Math.floor(G.t * (p.running ? 13 : 8)) % 4;
   const legs = walking ? [1, 0, 2, 0][phase] : 0;
   const w = p.equip.weapon, busy = !!w || !!p.work;
+  const archer = !!w && w.slot === 'bow' && !p.work; // the bow is held out on the side he looks at
   // the arm with the weapon is drawn apart, over it; the other swings as he walks. He blinks when still.
-  const plain = heroSprite(lookOf(p), back, legs, !walking && G.t % 3.1 < .13, busy ? (back !== flip ? 1 : -1) : 0, busy && !back);
+  const plain = heroSprite(lookOf(p), back, legs, !walking && G.t % 3.1 < .13, busy ? (archer ? 1 : back !== flip ? 1 : -1) : 0, busy && !back);
   const img = p.hurtT > 2.86 ? tinted(plain, '#ff5040', .6) : plain;
   if (p.leap) { // in the air: fading images trail behind, the shadow stays on the floor
     const k = Math.min(1, p.leap.t / LEAP.time);
@@ -219,18 +236,11 @@ function drawPlayer(p = G.p) {
     return blit(rollSprite(lookOf(p), p.roll.spin < 0 ? (8 - step) % 8 : step), sx, sy, { lift: 6 });
   }
   if (style === 'gust') drawGust(p, sx, sy, img, flip);
-  if (p.running && walking) { // streaks behind, and a red glint: running leaves you exposed
-    const dx = Math.cos(a), dy = Math.sin(a);
-    for (let i = 0; i < 4; i++) {
-      const side = (i - 1.5) * 7, len = 10 + ((G.t * 60 + i * 9) % 12);
-      ctx.strokeStyle = i % 2 ? 'rgba(255,110,90,.8)' : 'rgba(255,255,255,.65)'; ctx.lineWidth = U;
-      ctx.beginPath(); ctx.moveTo(sx - dx * 16 - dy * side, sy - 18 - dy * 16 + dx * side); ctx.lineTo(sx - dx * (16 + len) - dy * side, sy - 18 - dy * (16 + len) + dx * side); ctx.stroke();
-    }
-  }
+  if (p.running && walking) drawWake(plain, sx, sy, Math.cos(a), Math.sin(a));
   const t = p.act ? clamp(1 - p.act.t / p.act.max, 0, 1) : null;
   // Everything is held in the right hand: on the left of the screen when the hero faces us, on
   // the right when we see the back.
-  const hand = back ? 1 : -1;
+  const hand = archer ? side : back ? 1 : -1;
   // the body goes with the blow: into an attack, and with every stroke of work
   const lunge = p.work ? workLean(p) : t === null ? 0 : Math.sin(t * Math.PI) * (w && w.slot === 'bow' ? -3 : 5);
   const lx = Math.cos(a) * lunge, ly = Math.sin(a) * lunge * .5;
@@ -240,7 +250,7 @@ function drawPlayer(p = G.p) {
   const weapon = () => {
     if (p.work) return holdTool(p, fx, fy, a, side);
     if (!w) return;
-    if (resting) return holdAtRest(w, fx, fy, hand, walking ? phase : -1);
+    if (resting) return holdAtRest(w, fx, fy, hand, walking ? phase : -1, back);
     let angle = a, out = 0;
     if (w.slot === 'sword') { angle = t === null ? -Math.PI / 2 + hand * .7 : swingAngle(a, t); out = t === null ? 0 : Math.sin(Math.PI * t) * 7; }
     else if (w.slot === 'staff') {
@@ -257,8 +267,8 @@ function drawPlayer(p = G.p) {
     if (t !== null && w.slot === 'staff') castFlash(a, t, x, y, ['#c9ff7a', '#c9a8ff', '#fff2b0'][w.baseIdx || 0]);
   };
   const bowAtRest = resting && !!w && w.slot === 'bow';
-  // seen from behind, the body covers what is in front of him; a resting bow is half behind him anyway
-  const under = back || bowAtRest;
+  // seen from behind, the body covers what is in front of him
+  const under = back;
   if (under) weapon();
   blit(img, sx + lx, sy + ly, { flip, lift: 2 + bob });
   if (!under) weapon();
@@ -300,13 +310,13 @@ function drawMob(m) {
 const TENTS = { '#8a4b33': ['#b05c3a', '#7a3c28', '#d8805a'], '#3f5f78': ['#4a7496', '#2e4c68', '#6a98b8'] };
 function drawDecor(d) {
   const [sx, sy] = scr(d.x, d.y);
-  if (d.type === 'tree') { const v = Math.floor(noise(d.x, d.y) * 6), side = d.x + d.y - 26.5; blitScenery(side > 4 ? WILD.bush('shade', v, 62, 44) : d.size < .9 || side > -3 ? WILD.tree('near', v, 104) : WILD.tree('near', v), sx, sy, d.x + d.y, { lift: 6 }); }
+  if (d.type === 'tree') { const v = Math.floor(noise(d.x, d.y) * 6), side = (d.x + d.y - CAMP.x - CAMP.y) * .66; blitScenery(side > 4 ? WILD.bush('shade', v, 62, 44) : d.size < .9 || side > -3 ? WILD.tree('near', v, 104) : WILD.tree('near', v), sx, sy, d.x + d.y, { lift: 6 }); }
   else if (d.type === 'deep') blit(WILD.tree('deep', d.v, 132), sx, sy, { lift: 6 });
   else if (d.type === 'bush') blit(WILD.bush(d.shade ? 'shade' : 'near', d.v, 50, 32), sx, sy, { lift: 4 });
   else if (d.type === 'bench') drawBench(d, sx, sy);
   else if (d.type === 'tent') { shadow(d.x, d.y, .9); blitScenery(prop('tent', TENTS[d.color] || TENTS['#8a4b33']), sx, sy, d.x + d.y, { lift: 6 }); }
   else if (d.type === 'hut') { shadow(d.x, d.y, 1.9); blitScenery(prop('hut'), sx, sy, d.x + d.y, { lift: 27 }); } // the storehouse, see campart.js
-  else if (d.type === 'log') { for (const k of [-.6, 0, .6]) shadow(d.x, d.y + k, .5); blit(prop('log', d.x > 12 ? 1 : 0), sx, sy, { lift: 9 }); }
+  else if (d.type === 'log') { for (const k of [-.6, 0, .6]) shadow(d.x, d.y + k, .5); blit(prop('log', d.x > CAMP.fire.x ? 1 : 0), sx, sy, { lift: 9 }); }
   else if (d.type === 'fire') {
     smoke(sx, sy - 62, 5, 90); blit(prop('fire', Math.floor(G.t * 8) % 4), sx, sy, { lift: 8 }); embers(sx, sy - 30, 14, 34, 110);
     glow(d.x, d.y, 10, 7.5 * flicker(), '#ff6420', .2, 1); glow(d.x, d.y, 16, 3.4 * flicker(3), '#ff7a30', .12, .6);
@@ -432,9 +442,9 @@ function render() {
     if (sx < -TW || sx > VW + TW || sy < -TH || sy > VH + 60) continue;
     const i = ty * z.w + tx;
     const shade = ((tx * 7 + ty * 13) % 5) < 2 ? 1 : 0;
-    if (z.map[i] > 0 || (z.town && Math.hypot(tx + .5 - 13, ty + .5 - 13.5) < 14.5)) {
+    if (z.map[i] > 0 || (z.town && inClearing(tx, ty, 5))) {
       // outdoors the clearing fades into darker ground under the trees
-      const clearing = !z.town || Math.hypot(tx + .5 - 13, ty + .5 - 13.5) < 9.5;
+      const clearing = !z.town || inClearing(tx, ty);
       const base = (clearing ? z.theme.floor : z.theme.wild)[shade];
       if (!wild) blit(floorTile(themeKey(z), z.theme, base, Math.floor(noise(tx + 1, ty + 2) * 12)), sx, sy + TH / 2);
       if (!z.town) floors.push([tx, ty, sx, sy]);
@@ -506,6 +516,7 @@ function render() {
   if (!z.town) drawDoors(z, solids);
   if (!z.town) { drawRemains(z, solids); drawNodes(z, solids); }
   for (const o of [z.up, z.out]) if (o && explored(z, o)) drawUpStairs(z, solids, o);
+  if (z.wagon) drawWagon(z, solids, z.wagon);
   if (z.portal && z.portal.to === 'next') { if (explored(z, z.portal)) stairPosts(z, solids); }
   else if (z.portal) solids.push(z.portal.to === 'entrance' ? { d: GATE.x + GATE.y, f: () => drawGate(z.portal) } : { d: z.portal.x + z.portal.y, f: () => drawPortal(z.portal) });
   if (z.campPortal && explored(z, z.campPortal)) solids.push({ d: z.campPortal.x + z.campPortal.y, f: () => drawPortal(z.campPortal) });
@@ -607,12 +618,14 @@ function stepDescent(dt) {
   const tr = G.trans;
   if (!tr) return;
   tr.t += dt;
+  if (tr.ride) return stepRide(tr);
   G.p.inv_t = Math.max(G.p.inv_t, 1.5);
   if (tr.from && !tr.done && (tr.gate.to === 'next' ? stepStairWalk(tr) : tr.gate.to === 'up' ? (toCamp(G.zone, tr.gate) ? stepWagonWalk(tr) : stepUpWalk(tr)) : stepGateWalk(tr))) return;
   const t = tr.t - walkTime(tr);
   if (!tr.done && t >= DESCENT.close) {
     tr.done = true;
     usePortal(tr.gate);
+    if (G.trans !== tr) return; // the wagon is driving into camp
     if (G.mode !== 'play' || !G.zone || G.zone.town) { G.trans = null; return; }
   }
   if (t >= DESCENT.close + DESCENT.card + DESCENT.open) G.trans = null;
@@ -622,8 +635,8 @@ function drawDescent() {
   $('log').style.visibility = tr ? 'hidden' : ''; // messages wait for the scene to end
   if (!tr) return;
   const { close, card, open } = DESCENT;
-  const t = tr.t - walkTime(tr);
-  if (t < 0) return;
+  const t = tr.ride ? close + card + tr.t : tr.t - walkTime(tr);
+  if (t < 0 || t >= close + card + open) return;
   const k = t < close ? 1 - t / close : t < close + card ? 0 : (t - close - card) / open;
   const [sx, sy] = scr(G.p.x, G.p.y);
   ctx.setTransform(1, 0, 0, 1, 0, 0);

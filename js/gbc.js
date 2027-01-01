@@ -66,7 +66,7 @@ function menuLayer() {
   return sheet ? { el: sheet, key: 'sheet' } : { el: $('panel'), key: 'p:' + openPanel };
 }
 
-const navItems = layer => [...layer.el.querySelectorAll('button, .cell, .class')]
+const navItems = layer => [...layer.el.querySelectorAll(carried && layer.key === 'p:inv' ? '.bagrid .cell:not(.shut)' : 'button, .cell, .class')]
   .filter(e => !e.disabled && e.offsetParent !== null);
 
 function setFocus(el) {
@@ -142,6 +142,7 @@ function navConfirm() {
 function navBack() {
   sfx('back');
   if (navLayer.key === 'sheet') return navLayer.el.remove();
+  if (carried) { carried = null; return renderPanel(); } // put back what was being moved
   if (openPanel && !$('screen').firstChild) return leavePanel();
   const back = $('no') || $('back') || $('resume');
   if (back) back.click();

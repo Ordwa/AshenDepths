@@ -119,9 +119,8 @@ Object.assign(ICONS, {
     for (const [x, y] of [[6, 4], [22, 16], [10, 2]]) g.r(EMBER[1], x, y, 1, 1);
   },
   u_vento: g => { // a pale bow with feathers and no sound
-    g.l('#ffffff', [[5, 4], [20, 19]]); g.l(DROWNED[1], [[2, 2], [12, 1], [20, 6], [23, 12], [21, 21]], 3); g.l(DROWNED[2], [[3, 1], [12, 0], [20, 5]]);
-    for (const [x, y] of [[11, 3], [17, 7], [20, 13]]) g.p('#eefaff', [[x, y], [x + 4, y - 3], [x + 2, y + 2]]);
-    g.l(STEEL[2], [[5, 19], [14, 10]]); g.p('#eefaff', [[12, 8], [17, 7], [16, 12]]); g.l(DROWNED[2], [[1, 17], [7, 17]]); g.l(DROWNED[2], [[3, 21], [9, 21]]);
+    crossed(g, DROWNED, BONE, { curl: 1, string: '#dffbf4', shaft: '#dffbf4', head: ['#3f968c', '#9ae0d0', '#ffffff'], feather: '#9ae0d0' });
+    g.l('#dffbf4', [[2, 9], [6, 9]]); g.l('#9ae0d0', [[12, 20], [17, 20]]);
   },
   u_passi: g => { // boots with wings at the ankle
     boot(g, ['#3a1c4a', '#6a3a7a', '#a870b8'], GOLD);

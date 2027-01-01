@@ -60,29 +60,6 @@ function doorFromNet(m) {
 }
 
 // ---------- Drawing ----------
-// One tile of door: the face runs down and to the right (the other direction is the mirror image).
-// part: 0, 1, 2 along the doorway, so that each sorts by its own depth.
-function doorSprite(key, theme, kind, part, open) {
-  return sprite(`door|${key}|${kind}|${part}|${open}`, () => paint(12, 44, g => {
-    const [top, mid, dark] = theme.wall, boss = kind === 'boss';
-    const P = (u, v) => [u, 36 + u / 2 - v]; // u along the doorway, v up
-    const face = (color, pts) => g.p(color, pts.map(([u, v]) => P(u, v)));
-    const post = (u0, u1) => { face(mid, [[u0, 0], [u1, 0], [u1, 32], [u0, 32]]); face(top, [[u0, 30], [u1, 30], [u1, 33], [u0, 33]]); face(dark, [[u0, 0], [u1, 0], [u1, 3], [u0, 3]]); };
-    if (!open) {
-      face(boss ? '#4a1c18' : '#7a4e2c', [[0, 0], [12, 0], [12, 28], [0, 28]]);
-      for (let u = 2; u < 12; u += 4) g.l(boss ? '#2a0c0a' : '#4a2c17', [P(u, 0), P(u, 27)]);
-      for (const v of [6, 20]) face('#3a3940', [[0, v], [12, v], [12, v + 3], [0, v + 3]]);
-      for (let u = 1; u < 12; u += 4) for (const v of [7, 21]) g.r('#b9b6c2', ...P(u, v + 1), 1, 1);
-      face(dark, [[0, 28], [12, 28], [12, 32], [0, 32]]); face(top, [[0, 31], [12, 31], [12, 33], [0, 33]]);
-      if (part === 1) {
-        if (boss) { const [x, y] = P(6, 15); g.e('#d8d0b4', x, y, 4, 3); g.r('#d8d0b4', x - 2, y + 2, 5, 3); g.r('#c8201c', x - 2, y - 1, 2, 2); g.r('#c8201c', x + 1, y - 1, 2, 2); }
-        else { const [x, y] = P(4, 13); g.e('#e8b42c', x, y, 2, 2); g.r('#7a5208', x, y, 1, 1); }
-      }
-    }
-    if (part === 0) post(0, 3);
-    if (part === 2) post(9, 12);
-  }));
-}
 function drawDoors(z, solids) {
   for (const d of z.doors || []) {
     const along = d.across === 'x' ? 'y' : 'x', n = d.tiles.length, t = since(d, 'open', d.open);
@@ -90,19 +67,15 @@ function drawDoors(z, solids) {
     d.tiles.forEach(([tx, ty], k) => {
       if (!z.seen[ty * z.w + tx]) return;
       // the face sits on the middle line of its tiles; its picture starts at the upper end
-      const [sx, sy] = along === 'x' ? scr(tx, ty + .5) : scr(tx + .5, ty), part = k === 0 ? 0 : k === n - 1 ? 2 : 1;
+      const [sx, sy] = along === 'x' ? scr(tx, ty + .5) : scr(tx + .5, ty);
       solids.push({ d: tx + ty + 1, f: () => {
-        const img = doorSprite(z.themeKey, z.theme, d.kind, part, d.open), flip = along === 'y';
-        // pixel (1, 37) of the outlined picture is the foot of the face at its upper end
-        const cx = flip ? sx - img.width * U / 2 + U : sx + img.width * U / 2 - U, foot = sy + (img.height - 37) * U;
+        const piece = open => THINGS_AT.door(z.themeKey, z.theme, d.kind, k, n, open), img = piece(d.open), flip = along === 'y';
+        // pixel (1, foot) of the picture is the foot of the face at its upper end
+        const cx = flip ? sx - img.width * U / 2 + U : sx + img.width * U / 2 - U, foot = sy + (img.height - img.foot) * U;
         blitScenery(img, cx, foot, tx + ty + 1, { flip });
         const t = d.open ? G.t - (d.openedAt || -99) : 99, q = t / DOOR_TIME; // it sinks into the floor, shaking
-        if (q < 1) { const shut = doorSprite(z.themeKey, z.theme, d.kind, part, false), h = Math.max(1, Math.round(shut.height * (1 - q * q))); ctx.imageSmoothingEnabled = false; const x = snap(cx - shut.width * U / 2 + Math.round(Math.sin(G.t * 50)) * U / 2), y = snap(foot - h * U); ctx.save(); if (flip) { ctx.translate(2 * x + shut.width * U, 0); ctx.scale(-1, 1); } ctx.drawImage(shut, 0, 0, shut.width, h, x, y, shut.width * U, h * U); ctx.restore(); }
+        if (q < 1) { const shut = piece(false), h = Math.max(1, Math.round(shut.height * (1 - q * q))); ctx.imageSmoothingEnabled = false; const x = snap(cx - shut.width * U / 2 + Math.round(Math.sin(G.t * 50)) * U / 2), y = snap(foot - h * U); ctx.save(); if (flip) { ctx.translate(2 * x + shut.width * U, 0); ctx.scale(-1, 1); } ctx.drawImage(shut, 0, 0, shut.width, h, x, y, shut.width * U, h * U); ctx.restore(); }
       } });
     });
-    if (!d.open && !d.tiles.every(([x, y]) => !z.seen[y * z.w + x]) && dist(d, G.p) < 3.5) {
-      const [lx, ly] = scr(d.x, d.y);
-      solids.push({ d: 1e9, f: () => say(d.kind === 'boss' ? 'La porta del guardiano' : 'Porta', lx, ly - 110, '#ffe2a8', '13px Georgia') });
-    }
   }
 }

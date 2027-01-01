@@ -22,10 +22,10 @@ const toCampFirst = () => { if (!G.zone.town) enterTown(); };
 const reloadCamp = () => { if (G.zone.town) enterTown({ x: G.p.x, y: G.p.y }); };
 
 const creatureIds = () => [...Object.keys(MONSTERS), ...Object.keys(BOSSES)];
-const creatureState = id => !G.p.bestiary[id] ? 0 : G.p.bestiary[id] >= MASTERY_KILLS ? 2 : 1;
+const creatureState = id => !G.p.bestiary[id] ? 0 : G.p.bestiary[id] >= RULES.hero.masteryKills ? 2 : 1;
 function setCreature(id, state) {
   if (!state) delete G.p.bestiary[id];
-  else G.p.bestiary[id] = state === 2 ? MASTERY_KILLS : 1;
+  else G.p.bestiary[id] = state === 2 ? RULES.hero.masteryKills : 1;
 }
 // a locked biome also loses its guardian and its maps, or it would come back at the next load
 function setBiome(key, on) {
@@ -73,7 +73,7 @@ function giveItem(it) {
   G.p.inv.push(it);
   log(`Debug: ${it.name}`, 'r-unique');
 }
-const debugLevel = () => Math.max(RELIC_FROM, (G.p.world.deepest || 0) + 1);
+const debugLevel = () => Math.max(RULES.loot.relicFrom, (G.p.world.deepest || 0) + 1);
 
 function killFloor() {
   if (G.zone.town) return log('Sei all\'accampamento.');
@@ -103,6 +103,8 @@ function debugRows() {
     action('+1000 monete', () => { p.gold += 1000; updateHud(); }),
     action('Cura completa', () => { p.life = p.stats.maxLife; p.mana = p.stats.maxMana; p.es = p.stats.maxEs; p.cds = {}; updateHud(); }),
     number('Borsa', `${BAGS[bagTier(p.equip.bag)].n} (${bagSize(p)})`, s => { const t = clamp(bagTier(p.equip.bag) + s, 0, BAGS.length - 1); if (t) p.equip.bag = makeBag(t); else delete p.equip.bag; }),
+    action('Officina: modifica i valori (nuova scheda)', openOfficina),
+    ...(officinaCount() ? [`Officina: ${officinaCount()} valori modificati su questo dispositivo`] : []),
     number('Posti extra deposito', w.stashBonus || 0, s => w.stashBonus = clamp((w.stashBonus || 0) + s * 4, 0, 24)),
   ];
   if (debugTab === 'journal') {

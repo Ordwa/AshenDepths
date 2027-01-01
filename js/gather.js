@@ -18,7 +18,7 @@ const NODES = {
   lava: { tool: 'pickaxe', res: 'sulfur', verb: 'Scava', chip: '#f2d230' },
   storm: { tool: 'pickaxe', res: 'flint', verb: 'Spacca', chip: '#8793b5' },
 };
-const NODES_PER_FLOOR = 2, HITS = 3, FALL = .7;
+const FALL = .7;
 // where in each stroke the tool bites
 const HIT_AT = { axe: .62, pickaxe: .62, shovel: .3 };
 
@@ -38,11 +38,17 @@ Object.assign(SUPPLIES, {
 const lumps = (g, [dark, mid, light]) => { for (const [x, y, r] of [[8, 16, 6], [17, 17, 5], [13, 9, 6]]) { g.p(mid, [[x - r, y + 2], [x - r / 2, y - r], [x + r / 2, y - r + 1], [x + r, y + 1], [x, y + r - 1]]); g.p(dark, [[x + r / 2, y - r + 1], [x + r, y + 1], [x, y + r - 1]]); g.p(light, [[x - r / 2, y - r], [x + 1, y - r + 2], [x - r + 2, y]]); } };
 Object.assign(ICONS, {
   ore: g => { lumps(g, ['#3c271d', '#6d5443', '#8f7460']); for (const [x, y] of [[6, 15], [12, 8], [17, 17], [15, 11]]) g.r('#ff9a3a', x, y, 2, 2); },
-  shroom: g => { g.r('#cfc6a0', 10, 11, 5, 11); g.r('#a89e7c', 13, 11, 2, 11); g.e('#8a3f9c', 12, 10, 10, 6); g.e('#b463c6', 9, 8, 5, 3); for (const [x, y] of [[7, 7], [14, 9], [17, 11]]) g.r('#f0d8ff', x, y, 2, 2); },
+  shroom: g => { // one tall cap with its gills, a small one beside it
+    g.r('#cfc6a0', 9, 11, 5, 11); g.r('#8e8666', 12, 11, 2, 11); g.p('#6a2f78', [[2, 10], [4, 5], [9, 1], [14, 1], [19, 5], [21, 10], [17, 13], [6, 13]]); g.p('#9a4cae', [[4, 8], [6, 4], [10, 2], [14, 3], [16, 6], [12, 9]]); g.r('#3f1c4a', 6, 12, 12, 1); g.r('#c88ad4', 6, 5, 3, 1);
+    for (const [x, y] of [[8, 6], [13, 4], [16, 9], [5, 9]]) g.r('#f0d8ff', x, y, 2, 1); g.r('#cfc6a0', 18, 17, 2, 5); g.p('#7c3a8c', [[15, 17], [17, 14], [21, 14], [23, 17]]); g.r('#b463c6', 17, 14, 2, 1);
+  },
   shard: g => { for (const [x, y, rx, ry] of [[12, 11, 5, 10], [5, 15, 3, 6], [19, 15, 3, 7]]) gemstone(g, x, y, rx, ry, ['#5a36b0', '#9a6cf0', '#e8d8ff']); },
   bone: g => { for (const [a, b] of [[[5, 7], [18, 18]], [[19, 6], [6, 19]]]) g.l('#d8d0b4', [a, b], 4); for (const [x, y] of [[4, 6], [6, 4], [19, 18], [17, 20], [20, 5], [18, 3], [5, 20], [3, 18]]) g.e('#f7f2e0', x, y, 2, 2); },
   frost: g => { g.p('#79c8ee', [[3, 9], [12, 4], [21, 9], [12, 14]]); g.p('#3f8ac0', [[12, 14], [21, 9], [21, 17], [12, 22]]); g.p('#5aa8da', [[3, 9], [12, 14], [12, 22], [3, 17]]); g.l('#eefaff', [[5, 9], [12, 6]]); g.r('#ffffff', 6, 12, 2, 5); },
-  scrap: g => { g.l('#8a8894', [[3, 17], [16, 5]], 3); g.l('#5a5862', [[6, 21], [21, 15]], 3); g.e('#8c5a3a', 15, 14, 5, 5); g.e('#1a0f14', 15, 14, 2, 2); g.r('#a86a4a', 4, 7, 5, 4); g.r('#c8895a', 4, 7, 5, 1); g.r('#b9b6c2', 16, 4, 3, 3); },
+  scrap: g => { // a toothed wheel broken in two, a bar and a rusty plate
+    g.p('#5a5862', [[2, 12], [12, 3], [15, 6], [5, 15]]); g.l('#9a98a4', [[3, 12], [12, 4]]); g.p('#6a3f2a', [[12, 2], [21, 4], [20, 11], [13, 9]]); g.p('#a0603c', [[13, 3], [20, 5], [19, 7], [13, 6]]); g.r('#2a1a14', 18, 8, 1, 1); g.r('#2a1a14', 14, 4, 1, 1);
+    for (const [x, y] of [[4, 15], [9, 11], [15, 11], [19, 16], [6, 20], [16, 21]]) g.r('#7c5a48', x, y, 3, 3); g.p('#8c5a3a', [[7, 13], [16, 13], [19, 17], [16, 22], [9, 22], [6, 18]]); g.p('#b87a50', [[8, 13], [14, 13], [9, 18], [7, 18]]); g.r('#1a0f14', 11, 16, 4, 3);
+  },
   sulfur: g => lumps(g, ['#a8820c', '#e8c820', '#fff08a']),
   flint: g => { g.p('#59648a', [[4, 19], [9, 4], [15, 8], [21, 6], [19, 18], [11, 22]]); g.p('#3d466a', [[15, 8], [21, 6], [19, 18], [11, 22]]); g.p('#8793b5', [[9, 4], [15, 8], [8, 13]]); g.l('#ffe95c', [[12, 10], [10, 15], [14, 15], [12, 19]]); },
   axe: g => { g.l(WOOD[1], [[4, 21], [15, 7]], 3); g.l(WOOD[2], [[3, 21], [14, 7]]); g.p(STEEL[1], [[12, 3], [18, 4], [22, 14], [16, 13], [12, 8]]); g.l(STEEL[2], [[19, 5], [22, 13]], 2); },
@@ -79,7 +85,7 @@ function nodesOf(z) {
   const avoid = [z.start, z.exit, ...z.npcs.filter(n => n.type !== 'goblin')];
   z.nodes = [];
   for (const s of spots) {
-    if (z.nodes.length >= NODES_PER_FLOOR) break;
+    if (z.nodes.length >= RULES.packs.nodes) break;
     if (avoid.some(o => o && dist(o, s) < 2.8) || z.nodes.some(t => dist(t, s) < 6)) continue;
     z.nodes.push({ x: s.x, y: s.y, i: z.nodes.length, node: true });
   }
@@ -105,14 +111,14 @@ function stepWork(dt) {
   c.life = p.life; c.t += dt;
   p.face = Math.atan2(c.node.y - p.y, c.node.x - p.x);
   const period = TOOLS[c.tool].period;
-  const hits = Math.min(HITS, Math.floor(c.t / period + 1 - HIT_AT[c.tool]));
+  const hits = Math.min(RULES.packs.nodeHits, Math.floor(c.t / period + 1 - HIT_AT[c.tool]));
   if (hits > c.hits) {
     c.hits = hits; c.node.shake = G.t;
     sfx({ axe: 'thwack', pickaxe: 'clink', shovel: 'dig' }[c.tool]);
     impact(c.tool, c.node, NODES[G.zone.themeKey].chip);
     G.shake = Math.max(G.shake, c.tool === 'pickaxe' ? 3 : c.tool === 'axe' ? 2 : 1.2);
   }
-  if (c.t >= period * HITS) gather(c.node);
+  if (c.t >= period * RULES.packs.nodeHits) gather(c.node);
 }
 function gather(t) {
   const p = G.p, z = G.zone, w = p.world, kind = NODES[z.themeKey], res = kind.res, name = SUPPLIES[res].name;
@@ -130,45 +136,29 @@ function gather(t) {
 }
 
 // ---------- How they look: each one made of what lies around it ----------
-// a marked-out tree is no different from the others but for being a little apart
-const treeSprite = () => WILD.tree('ripe', 2, 88);
-const boulder = (g, [dark, mid, light]) => { g.p(mid, [[2, 27], [4, 14], [11, 6], [20, 8], [28, 17], [29, 27], [16, 31]]); g.p(dark, [[20, 8], [28, 17], [29, 27], [16, 31], [18, 18]]); g.p(light, [[4, 14], [11, 6], [20, 8], [14, 15]]); g.l(dark, [[9, 18], [13, 24], [11, 28]]); };
-const NODE_ART = {
-  forge: g => { boulder(g, ['#3c271d', '#54382a', '#6d5443']); for (const [x, y] of [[9, 13], [21, 19], [13, 22], [17, 11]]) { g.r('#c8743a', x, y, 3, 2); g.r('#ffb060', x, y, 1, 1); } },
-  swamp: g => { for (const [x, y, r, h] of [[11, 14, 9, 14], [22, 20, 6, 8], [6, 25, 4, 4]]) { g.r('#cfc6a0', x - 2, y, 4, h); g.r('#a89e7c', x + 1, y, 1, h); g.e('#6a3f7c', x, y, r, r * .6); g.e('#8a5f8c', x - 2, y - 2, r * .6, r * .3); g.r('#d8c8e8', x - 1, y - 2, 2, 1); } g.l('#7fa84a', [[3, 31], [5, 27]]); g.l('#7fa84a', [[27, 31], [26, 26]]); },
-  void: g => { boulder(g, ['#231d42', '#332a5c', '#4b3d80']); shard(g, 15, 18, 17, 4, '#c9a8ff', '#7d52d8', '#f0e4ff'); shard(g, 7, 22, 10, 3, '#b98cff', '#6a42c0', '#e8d8ff'); shard(g, 23, 23, 11, 3, '#b98cff', '#6a42c0', '#e8d8ff'); },
-  bones: g => { g.e('#6b6350', 16, 27, 14, 4); for (const [a, b] of [[[4, 26], [20, 18]], [[12, 28], [28, 22]], [[8, 20], [22, 28]], [[14, 14], [24, 24]]]) g.l('#d8d0b4', [a, b], 2); skull(g, 12, 16); skull(g, 21, 22); g.r('#d8d0b4', 5, 22, 3, 3); },
-  ice: g => { g.p('#8fc3de', [[4, 13], [15, 6], [27, 12], [16, 19]]); g.p('#5e90b4', [[4, 13], [16, 19], [16, 31], [4, 25]]); g.p('#3f6c92', [[16, 19], [27, 12], [27, 24], [16, 31]]); g.l('#eef9ff', [[6, 13], [15, 8], [24, 12]]); g.r('#eef9ff', 7, 17, 2, 7); g.l('#bfefff', [[19, 24], [24, 18]]); },
-  blood: g => { g.e('#331514', 16, 27, 14, 4); g.l('#8a8894', [[5, 27], [19, 12]], 2); g.l('#5a5862', [[10, 20], [28, 27]], 2); g.e('#6a4a3a', 20, 21, 6, 6); g.e('#33201c', 20, 21, 3, 3); g.p('#8a4a34', [[4, 24], [10, 17], [14, 26], [8, 29]]); g.l('#b9b6c2', [[13, 14], [13, 22], [17, 24]]); g.r('#a86a4a', 12, 24, 8, 4); },
-  lava: g => { boulder(g, ['#221009', '#33170f', '#4a2418']); for (const [x, y, r] of [[10, 13, 4], [21, 20, 4], [13, 23, 3]]) { g.e('#b89410', x, y, r, r * .7); g.e('#f2d230', x - 1, y - 1, r * .6, r * .4); } g.r('#fff08a', 9, 12, 2, 1); },
-  storm: g => { boulder(g, ['#3d466a', '#59648a', '#8793b5']); g.l('#1c2036', [[15, 7], [12, 15], [19, 18], [15, 29]], 2); g.l('#ffe95c', [[15, 8], [13, 15], [19, 18], [16, 27]]); },
-};
-const nodeSprite = theme => theme === 'forest' ? treeSprite() : sprite('node|' + theme, () => WILD.aged(paint(32, 33, NODE_ART[theme]), { cool: .2 }));
-// what is left behind: a stump, or a scattering of chips
-const remains = theme => sprite('left|' + theme, () => theme === 'forest'
-  ? paint(16, 12, g => { g.p('#6b4422', [[2, 11], [3, 4], [13, 4], [14, 11]]); g.e('#e8c890', 8, 4, 5, 3); g.e('#a8743c', 8, 4, 2, 1); })
-  : paint(22, 9, g => { for (const [x, y, w] of [[2, 5, 5], [8, 3, 4], [13, 5, 6], [6, 6, 3]]) { g.r('#4a4650', x, y, w, 2); g.r(NODES[theme].chip, x + 1, y, 2, 1); } }));
 function drawNodes(z, solids) {
   const kind = NODES[z.themeKey];
   for (const t of nodesOf(z)) {
     if (!explored(z, t)) continue;
     solids.push({ d: t.x + t.y, f: () => {
       const [sx, sy] = scr(t.x, t.y), gone = gathered(z, t), tree = z.themeKey === 'forest';
-      shadow(t.x, t.y, gone ? .35 : .6);
       if (gone) {
-        blit(remains(z.themeKey), sx, sy, { lift: 3 });
+        blit(THINGS_AT.left(z.themeKey), sx, sy, { lift: 7 });
         const k = t.fallen ? (G.t - t.fallen) / FALL : 2;
         if (k < 1.4) { // the trunk goes over, anything else sinks and crumbles; then it fades
           const alpha = k > 1 ? Math.max(0, (1.4 - k) / .4) : 1;
-          if (!tree) return blit(nodeSprite(z.themeKey), sx, sy + Math.min(1, k) * 14, { lift: 3, alpha: Math.max(0, 1 - k) });
+          if (!tree) return blit(THINGS_AT.node(z.themeKey), sx, sy + Math.min(1, k) * 14, { lift: 10, alpha: Math.max(0, 1 - k) });
           ctx.save(); ctx.translate(sx, sy); ctx.rotate(t.dir * Math.min(1, k) ** 2 * 1.5);
-          blit(nodeSprite(z.themeKey), 0, 0, { lift: 3, alpha });
+          blit(THINGS_AT.node(z.themeKey), 0, 0, { lift: 10, alpha });
           ctx.restore();
         }
         return;
       }
       const shake = G.t - (t.shake || -9) < .25 ? Math.sin(G.t * 70) * 3 : 0;
-      blitScenery(nodeSprite(z.themeKey), sx + shake, sy, t.x + t.y, { lift: 3 });
+      blitScenery(THINGS_AT.node(z.themeKey), sx + shake, sy, t.x + t.y, { lift: 10 });
+      // a glint now and then tells it from the scenery
+      const wink = (G.t * .55 + t.i * .4) % 1, n = Math.floor(G.t * .55 + t.i * .4);
+      if (wink < .22) { const r = wink < .05 || wink > .16 ? 1 : 2, x = snap(sx + (noise(n, t.i) - .5) * 44), y = snap(sy - (tree ? 24 : 18) - noise(t.i, n) * 40); ctx.fillStyle = '#fff6d0'; ctx.fillRect(x - r * U, y, (r * 2 + 1) * U, U); ctx.fillRect(x, y - r * U, U, (r * 2 + 1) * U); }
       if (dist(t, G.p) < 1.7 && !G.p.work) say(hasTool(kind.tool) ? kind.verb : `Serve: ${TOOLS[kind.tool].name}`, sx, sy - (tree ? 146 : 92), '#ffe2a8', '13px Georgia');
     } });
   }

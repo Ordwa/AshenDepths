@@ -62,32 +62,45 @@ const QUESTS = [
   { title: '8 volti', text: 'Abbatti 8 guardiani. A quel punto il guardiano sarai tu.', kind: 'boss', n: 8 },
   { title: 'Il piano 20', text: 'Raggiungi il piano 20 e raccontami cosa c\'è. Se è un mercante migliore di me, non dirmelo.', kind: 'floor', n: 20 },
 ];
-// after the written ones, the merchant keeps asking for more, a bit more each time
+// after the written ones, the merchant keeps asking for more, a bit more each time:
+// [how much at the start, how much more every round]
+const QUEST_MORE = { floor: [20, 5], kill: [200, 50], rare: [10, 3], boss: [2, 1] };
 function questDef(i) {
   if (i < QUESTS.length) return QUESTS[i];
-  const k = i - QUESTS.length, round = Math.floor(k / 4) + 1;
-  return [
-    { title: `Ancora più giù ${round}`, text: `Raggiungi il piano ${20 + round * 5}. Il fondo non c'è, ma tu cercalo lo stesso.`, kind: 'floor', n: 20 + round * 5 },
-    { title: `Mietitura ${round}`, text: `Elimina ${200 + round * 50} creature. Sempre loro, sempre troppe.`, kind: 'kill', n: 200 + round * 50 },
-    { title: `Taglie ${round}`, text: `Elimina ${10 + round * 3} mostri rari. Pago bene, quasi volentieri.`, kind: 'rare', n: 10 + round * 3 },
-    { title: `Guardiani ${round}`, text: `Abbatti ${2 + round} guardiani. Tornano sempre, come i miei creditori.`, kind: 'boss', n: 2 + round },
-  ][k % 4];
+  const k = i - QUESTS.length, round = Math.floor(k / 4) + 1, kind = ['floor', 'kill', 'rare', 'boss'][k % 4], n = QUEST_MORE[kind][0] + round * QUEST_MORE[kind][1];
+  return { kind, n, ...{
+    floor: { title: `Ancora più giù ${round}`, text: `Raggiungi il piano ${n}. Il fondo non c'è, ma tu cercalo lo stesso.` },
+    kill: { title: `Mietitura ${round}`, text: `Elimina ${n} creature. Sempre loro, sempre troppe.` },
+    rare: { title: `Taglie ${round}`, text: `Elimina ${n} mostri rari. Pago bene, quasi volentieri.` },
+    boss: { title: `Guardiani ${round}`, text: `Abbatti ${n} guardiani. Tornano sempre, come i miei creditori.` },
+  }[kind] };
 }
 
 // Rewards grow with the chain. Early quests give one modest thing; later ones give more and better.
-// Some milestones, after the guardians, enlarge the bag or the storage instead.
-const UPGRADES = { 4: { pouch: true }, 8: { stash: 4 }, 17: { stash: 4 } };
 const REWARD_TIERS = [
-  { from: 0, coins: [15, 25], gear: 'normal', supplies: ['bandage'], both: 0 },
-  { from: 5, coins: [30, 50], gear: 'magic', supplies: ['bandage', 'life', 'mana'], both: 0 },
+  { from: 0, coins: [15, 25], gear: 'normal', supplies: ['bandage'], both: 0, rare: 0 },
+  { from: 5, coins: [30, 50], gear: 'magic', supplies: ['bandage', 'life', 'mana'], both: 0, rare: 0 },
   { from: 12, coins: [60, 100], gear: 'magic', supplies: ['life', 'mana', 'elixir'], both: .35, rare: .2 },
   { from: 18, coins: [110, 180], gear: 'magic', supplies: ['elixir', 'bell'], both: .7, rare: .4 },
 ];
+// A quest either draws its prize from the tier it belongs to, or has one of its own (fixed).
+// Some milestones, after the guardians, enlarge the bag or the storage.
+const NO_PRIZE = { fixed: false, coins: [0, 0], gear: '', supply: '', supplyN: 1, stash: 0, pouch: false };
+const OWN_PRIZE = { 0: { coins: [30, 30] }, 4: { pouch: true }, 8: { stash: 4 }, 17: { stash: 4, coins: [60, 100] } };
+QUESTS.forEach((q, i) => q.prize = { ...NO_PRIZE, coins: [0, 0], ...(OWN_PRIZE[i] ? { fixed: true, ...OWN_PRIZE[i] } : {}) });
+const roundCoins = range => Math.round(rand(...range) / 5) * 5;
 function rollReward(i) {
-  const t = [...REWARD_TIERS].reverse().find(t => i >= t.from), up = UPGRADES[i];
-  const coins = () => Math.round(rand(...t.coins) / 5) * 5;
-  if (i === 0) return { coins: 30 };
-  if (up) return i >= 12 ? { ...up, coins: coins() } : { ...up };
+  const z = questDef(i).prize;
+  if (z && z.fixed) {
+    const r = {};
+    if (z.pouch) r.pouch = true;
+    if (z.stash) r.stash = z.stash;
+    if (z.coins[1] > 0) r.coins = z.coins[0] === z.coins[1] ? z.coins[0] : roundCoins(z.coins);
+    if (z.gear) r.gear = z.gear;
+    if (z.supply) r.supplies = { [z.supply]: Math.max(1, Math.round(z.supplyN)) };
+    return r;
+  }
+  const t = [...REWARD_TIERS].reverse().find(t => i >= t.from) || REWARD_TIERS[0], coins = () => roundCoins(t.coins);
   const gear = () => t.rare && Math.random() < t.rare ? 'rare' : t.gear;
   if (Math.random() < t.both) return Math.random() < .5 ? { coins: coins(), gear: gear() } : { coins: coins(), supplies: { [pick(t.supplies)]: 1 } };
   const what = pick(['coins', 'coins', 'gear', 'supplies']);

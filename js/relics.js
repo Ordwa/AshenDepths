@@ -12,8 +12,7 @@ const RELICS = {
   ignar:      { name: 'Cuore Ardente', slot: 'ring', desc: "l'attacco secondario costa il 60% di mana in meno", flavor: '"Batte ancora."' },
   stormeye:   { name: 'Stivali della Tempesta', slot: 'boots', desc: 'ogni schivata scaglia un fulmine sul nemico più vicino', flavor: '"Corri, e il cielo ti segue."' },
 };
-const RELIC_CHANCE = .05; // from the second victory over that guardian, never on the first
-const RELIC_FROM = 12; // no unique before this floor
+// a relic can fall from the second victory over that guardian, never on the first
 
 const hasRelic = (id, p = G.p) => !!p && !!p.equip && Object.values(p.equip).some(it => it && it.relic === id);
 
@@ -32,9 +31,9 @@ function ownsRelic(id) {
 // called when a guardian falls, in the host's world
 function dropRelic(m) {
   const p = G.self, id = m.def.id;
-  if (!RELICS[id] || G.zone.level < RELIC_FROM || ownsRelic(id)) return;
+  if (!RELICS[id] || G.zone.level < RULES.loot.relicFrom || ownsRelic(id)) return;
   // the victory just won is already counted
-  if ((p.bestiary[id] || 0) < 2 || Math.random() >= RELIC_CHANCE) return;
+  if ((p.bestiary[id] || 0) < 2 || Math.random() >= RULES.loot.relicChance) return;
   G.zone.drops.push({ type: 'item', item: makeRelic(id, G.zone.level), x: m.x, y: m.y, from: { x: m.x, y: m.y }, born: G.t, uid: newUid() });
   log(`${m.def.name} lascia il suo cimelio: ${RELICS[id].name}!`, 'r-unique');
   sfx('rare');
@@ -49,7 +48,7 @@ function relicsOnSecondary(target) {
   const p = G.p;
   if (!hasRelic('gorran')) return;
   const far = dist(target, p), k = far > 5 ? 5 / far : 1;
-  G.zone.hazards.push({ pool: true, mine: true, x: p.x + (target.x - p.x) * k, y: p.y + (target.y - p.y) * k, r: 1.4, life: 3, tick: 0, hit: relicHit('fire', baseHit() * .35) });
+  G.zone.hazards.push({ pool: true, mine: true, x: p.x + (target.x - p.x) * k, y: p.y + (target.y - p.y) * k, r: 1.4, life: 3, tick: 0, hit: relicHit('fire', baseHit() * RULES.relic.gorranPool) });
 }
 function relicsOnDodge() {
   const p = G.p;
@@ -60,20 +59,20 @@ function relicsOnDodge() {
   }
   if (hasRelic('stormeye')) {
     const m = foesNear(p, 6).sort((a, b) => dist(a, p) - dist(b, p))[0];
-    if (m) { G.zone.fx.push({ type: 'bolt', a: { x: p.x, y: p.y }, b: { x: m.x, y: m.y }, t: .2, max: .2 }); hitMob(m, relicHit('light', baseHit() * 1.5)); sfx('boom'); }
+    if (m) { G.zone.fx.push({ type: 'bolt', a: { x: p.x, y: p.y }, b: { x: m.x, y: m.y }, t: .2, max: .2 }); hitMob(m, relicHit('light', baseHit() * RULES.relic.stormeyeBolt)); sfx('boom'); }
   }
 }
 let bursting = false; // a poison burst does not set off another one
 function relicsOnKill(dead) {
   const p = G.self;
   if (hasRelic('ossan', p)) {
-    p.life = Math.min(p.stats.maxLife, p.life + p.stats.maxLife * .04);
-    p.mana = Math.min(p.stats.maxMana, p.mana + p.stats.maxMana * .04);
+    p.life = Math.min(p.stats.maxLife, p.life + p.stats.maxLife * RULES.relic.ossanHeal);
+    p.mana = Math.min(p.stats.maxMana, p.mana + p.stats.maxMana * RULES.relic.ossanHeal);
   }
   if (hasRelic('wormmother', p) && !bursting && dead.x !== undefined) {
     bursting = true;
     ring(dead.x, dead.y, 2, '#9fdc4a', .35); burst(dead.x, dead.y, '#c8f060', 16);
-    const harm = relicHit('phys', baseHit() * .9);
+    const harm = relicHit('phys', baseHit() * RULES.relic.wormmotherBurst);
     for (const m of foesNear(dead, 2)) hitMob(m, harm);
     bursting = false;
   }

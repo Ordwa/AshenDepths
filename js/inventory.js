@@ -16,6 +16,52 @@ Object.assign(ICONS, {
 const invKind = it => WPN.includes(it.slot) ? 'arms' : 'wear';
 const stockKind = k => SUPPLIES[k].material ? 'res' : 'stock';
 
+// ---------- Where things lie ----------
+// p.order: what each pocket holds, by the item's uid or 'sup:kind'. New things take the first free pocket.
+function layBag(p) {
+  const size = bagSize(p), here = [...p.inv.map(it => String(it.uid)), ...Object.keys(bagStacks(p)).sort((a, b) => (stockKind(a) === 'res') - (stockKind(b) === 'res')).map(k => 'sup:' + k)], seen = new Set();
+  const order = (p.order || []).map(k => here.includes(k) && !seen.has(k) ? (seen.add(k), k) : null);
+  while (order.length < size) order.push(null);
+  for (const k of [...order.slice(size).filter(Boolean), ...here.filter(k => !seen.has(k))]) {
+    const at = order.indexOf(k), free = order.findIndex((x, i) => !x && i < size);
+    if (at >= 0) order[at] = null;
+    if (free >= 0) order[free] = k; else order.push(k);
+  }
+  while (order.length > size && !order[order.length - 1]) order.pop();
+  return p.order = order;
+}
+// "Sposta": the thing is lifted, follows the pointer over the pockets, and changes place with what it lands on
+let carried = null;
+function pickUp(key) { carried = key; sfx('open'); renderPanel(); }
+function carryOver(root, order) {
+  if (!carried) return;
+  const grid = root.querySelector('.bagrid'), cells = [...grid.children], from = order.indexOf(carried), ghost = document.createElement('div');
+  ghost.className = 'inhand'; ghost.innerHTML = cells[from].innerHTML; grid.append(ghost);
+  ghost.style.width = cells[from].offsetWidth + 'px'; ghost.style.height = cells[from].offsetHeight + 'px';
+  const over = el => { ghost.style.transform = `translate(${el.offsetLeft}px, ${el.offsetTop}px)`; };
+  over(cells[from]);
+  root.querySelector('#invDetail .peek').innerHTML = `<div class="name">Dove lo metti?</div><div class="sub">${keyName('a', 'A')} lo posa, ${keyName('b', 'B')} lo lascia dov'era.</div>`;
+  navMemory['p:inv'] = from; // the pointer starts from where the thing was
+  cells.forEach((el, i) => {
+    el.quick = null;
+    if (i >= order.length) { el.onclick = null; el.peek = () => over(el); return; }
+    el.onmouseenter = el.peek = () => over(el);
+    el.onclick = () => dropAt(i);
+  });
+}
+function dropAt(to) {
+  const order = G.p.order, from = order.indexOf(carried), grid = () => $('panel').querySelector('.bagrid').children;
+  carried = null;
+  [order[from], order[to]] = [order[to], order[from]];
+  save(); sfx('loot'); renderPanel();
+  navMemory['p:inv'] = [...$('panel').querySelectorAll('button, .cell, .class')].filter(e => e.offsetParent).indexOf(grid()[to]);
+  const a = grid()[from], b = grid()[to];
+  if (!a || !b || !b.animate) return;
+  b.querySelectorAll('img, b').forEach(x => x.animate([{ transform: 'translateY(-9px) scale(1.25)' }, { transform: 'translateY(0) scale(1.1, .86)', offset: .6 }, { transform: 'none' }], { duration: 220, easing: 'steps(6)' }));
+  // what was there slides to the pocket left empty
+  if (from !== to && order[from]) a.querySelectorAll('img, b, i').forEach(x => x.animate([{ transform: `translate(${b.offsetLeft - a.offsetLeft}px, ${b.offsetTop - a.offsetTop}px)` }, { transform: 'none' }], { duration: 260, easing: 'steps(8)' }));
+}
+
 // ---------- The short description ----------
 const statOf = (it, k) => (it?.imp?.[k] || 0) + (it?.mods?.[k] || 0);
 const delta = d => !d ? '' : `<b class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(Math.round(d * 10) / 10)}</b>`;
@@ -38,9 +84,9 @@ function fitBag() {
   const panel = $('panel'), store = panel.querySelector('.store'), grid = panel.querySelector('.bagrid'), cs = getComputedStyle(panel);
   const pad = side => parseFloat(cs['padding' + side]), narrow = panel.clientWidth < 520;
   const gap = parseFloat(getComputedStyle(grid).rowGap) || 3, above = grid.offsetTop - store.offsetTop;
-  const high = (panel.clientHeight - pad('Top') - pad('Bottom') - above - 8) / 9 - gap;
+  const high = (panel.clientHeight - pad('Top') - pad('Bottom') - above - 8 - (narrow ? 104 : 0)) / 9 - gap;
   // on a computer the window grows sideways with the cells, so only the height counts
-  const wide = document.body.classList.contains('desk') ? 99 : (panel.clientWidth - pad('Left') - pad('Right') - (narrow ? 150 : 320) - 26) / 5 - gap;
+  const wide = document.body.classList.contains('desk') ? 99 : (panel.clientWidth - pad('Left') - pad('Right') - (narrow ? 146 : 320) - 26) / 5 - gap;
   panel.style.setProperty('--g', Math.floor(clamp(Math.min(high, wide), 22, 56)) + 'px');
 }
 function renderInventory() {
@@ -66,14 +112,18 @@ function renderInventory() {
     : q && q.skill ? cell(`${SKILLS[q.skill].icon}${ymark(q)}`, 'supply', 'data-quick', peekSimple(SKILLS[q.skill].icon, SKILLS[q.skill].name, SKILLS[q.skill].desc))
       : cell(iconImg('life'), 'ghost', 'data-quick', peekSimple('', `Slot rapido (${keyName('y', 'Y')})`, 'Assegna un consumabile dal suo riquadro.'));
 
-  // the bag: objects first, then the stock, then the resources
-  const stacks = Object.keys(bagStacks(p)).sort((a, b) => stockKind(a) === stockKind(b) ? 0 : stockKind(a) === 'stock' ? -1 : 1);
+  // the bag: everything where the player has put it
+  const stacks = Object.keys(bagStacks(p)), size = bagSize(p), order = layBag(p);
+  if (carried && !order.includes(carried)) carried = null;
+  if (carried) invFilter = 'all';
   const things = [
     ...p.inv.map((it, i) => [invKind(it), cell(`${itemIcon(it)}${it.skill ? '<i class="gives">✦</i>' : ''}${upgradeMark(it)}`, it.rarity, `data-i="${i}"`, it.slot === 'bag' ? peekSimple(itemIcon(it), it.name, `Borsa da ${BAGS[it.baseIdx].size} posti.`) : peekItem(it, p.equip[equipSlotFor(it)]))]),
     ...stacks.map(k => { const s = SUPPLIES[k]; return [stockKind(k), cell(`${s.icon}${s.unique ? '' : `<b>${p.supplies[k]}</b>`}`, 'supply', `data-sup="${k}"`, peekSimple(s.icon, s.name, `${s.desc}${s.unique ? '' : ` · ne hai ${p.supplies[k]}`}`))]; })];
-  const shown = things.filter(([kind]) => invFilter === 'all' || invFilter === kind).map(x => x[1]);
-  const size = bagSize(p), free = Math.max(0, size - things.length);
-  const grid = shown.join('') + Array.from({ length: invFilter === 'all' ? free : Math.max(0, size - shown.length) }, () => cell('')).join('')
+  const byKey = new Map(), keys = [...p.inv.map(it => String(it.uid)), ...stacks.map(k => 'sup:' + k)];
+  keys.forEach((k, i) => byKey.set(k, things[i]));
+  const placed = invFilter === 'all' ? order.map(k => k && byKey.get(k) ? byKey.get(k)[1].replace('class="', `class="${k === carried ? 'lifted ' : ''}`) : cell(''))
+    : order.filter(k => k && byKey.get(k) && byKey.get(k)[0] === invFilter).map(k => byKey.get(k)[1]);
+  const grid = placed.join('') + Array.from({ length: Math.max(0, size - placed.length) }, () => cell('')).join('')
     + Array.from({ length: Math.max(0, BAG_SHOWN - Math.max(size, things.length)) }, () => cell(iconImg('lock'), 'shut', '', peekSimple('', 'Posto chiuso', 'Si sblocca con una borsa più grande.'))).join('');
 
   const tools = Object.keys(TOOLS).map(k => cell(toolIcon(k), hasTool(k) ? '' : 'ghost', `data-slot-tool="${k}"`, peekSimple(toolIcon(k), TOOLS[k].name, `Attrezzo ${TOOLS[k].desc}.${hasTool(k) ? '' : ' Non ce l\'hai.'}`))).join('');
@@ -107,7 +157,7 @@ function renderInventory() {
     };
     el.onmouseenter = el.peek;
   });
-  root.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { invFilter = b.dataset.filter; sfx('move'); renderPanel(); });
+  root.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { carried = null; invFilter = b.dataset.filter; sfx('move'); renderPanel(); });
 
   // A opens the card with its actions, X acts at once
   root.querySelectorAll('[data-sup]').forEach(el => {
@@ -124,4 +174,5 @@ function renderInventory() {
     el.onclick = () => itemSheet(it, inBag, el.dataset.eq);
     el.quick = () => toggleWear(it, inBag, el.dataset.eq);
   });
+  carryOver(root, order);
 }

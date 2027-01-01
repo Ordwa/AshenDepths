@@ -1,10 +1,11 @@
 'use strict';
 // The last pictures that were still emoji, painted like every other item: 24 x 24.
-// Abilities carried by items are round emblems: a disc in the colour of their power and a sign on it.
+// Abilities carried by items are rune stones: a chipped slab in the colour of their power and a sign on it.
 const DISC = { phys: ['#4a4152', '#6d6178', '#94879e'], fire: ['#7a1f10', '#c8451f', '#f0843a'], cold: ['#1d4f7a', '#2f86bd', '#79c8ee'], light: ['#7a5a08', '#c99a14', '#f4cf4a'], venom: ['#24521a', '#3f8a2a', '#77c24a'], void: ['#37206b', '#6239b0', '#9a74e8'] };
 const emblem = (color, sign) => g => {
   const [dark, mid, light] = DISC[color];
-  g.e(dark, 12, 12, 11); g.e(mid, 11, 11, 9); g.r(light, 6, 4, 6, 1); g.r(light, 4, 6, 2, 3); sign(g);
+  g.p(dark, [[4, 1], [19, 1], [23, 5], [23, 18], [18, 23], [5, 23], [1, 19], [1, 5]]); g.p(mid, [[5, 2], [18, 2], [21, 5], [21, 17], [17, 21], [5, 21], [2, 18], [2, 5]]);
+  g.r(light, 5, 2, 12, 1); g.r(light, 2, 5, 1, 11); g.r(dark, 18, 2, 2, 2); g.r(dark, 2, 15, 2, 1); g.l(dark, [[18, 21], [15, 19]]); sign(g);
 };
 const bolt = (g, x, y) => { g.p('#fff7c0', [[x + 4, y], [x - 2, y + 9], [x + 1, y + 9], [x - 3, y + 17], [x + 7, y + 6], [x + 3, y + 6], [x + 7, y]]); g.l('#ffffff', [[x + 4, y + 1], [x, y + 7]]); };
 

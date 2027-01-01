@@ -47,7 +47,7 @@ function creaturePage(id) {
     ...(homesOf(id).length ? [entry('Dove', homesOf(id).join(', '))] : []),
     ...(gear.length ? [entry('Lascia', [...new Set(gear)].join(', '))] : []),
     ...(seen.res ? [entry('Risorsa', `${SUPPLIES[MOB_RESOURCE[id]].icon} ${SUPPLIES[MOB_RESOURCE[id]].name}`)] : []),
-    entry('Uccisi', mastered(id) ? `${n} · <b class="up">+${MASTERY_BONUS * 100}% danni</b>` : n),
+    entry('Uccisi', mastered(id) ? `${n} · <b class="up">+${RULES.hero.masteryBonus * 100}% danni</b>` : n),
   ];
   return head + `<p class="note">${CREATURE_NOTES[id] || ''}</p>${facts.join('')}`;
 }

@@ -22,10 +22,12 @@ const SONGS = {
     tune: ['A4 - C5 - F5 -', 'E5 - D5 - A4 -', 'Bb4 - D5 - F5 -', 'E5 - - - - .', 'A4 - C5 - F5 -', 'G5 - F5 - D5 -', 'D5 - Bb4 - D5 -', 'C5 - - - - .', 'F5 - - E5 F5 G5', 'E5 - C5 - A4 -', 'D5 - - C5 D5 F5', 'C5 - A4 - F4 -', 'Bb4 - D5 - G5 -', 'F5 - D5 - A4 -', 'G4 - C5 - E5 -', 'F5 - - - - .'],
     lead: { v: 'flute', peak: .11, vib: 9 }, bass: { v: 'soft', pat: '0 . . . . .', len: 4, peak: .13 }, arp: { v: 'p12', pat: '. . 1 2 3 2', dec: .28, peak: .03, oct: 0 }, drums: '',
     passes: [{}, { lead: { v: 'p50', peak: .035, vib: 7, dec: .7 }, duet: 1 }] },
-  // the shop: a little swinging rag, chords on the off-beat
-  shop: { name: 'Bottega di Mirel', gain: 1.7, bpm: 132, steps: 8, swing: .17, chords: 'C A D G C A D G F C F C D G C G',
-    tune: ['E5 G5 . E5 C5 . G4 .', 'C#5 E5 . A5 . G5 E5 .', 'F#5 . D5 F#5 A5 . F#5 .', 'G5 - . F5 D5 . B4 .', 'E5 G5 . E5 C5 . G4 .', 'A4 C#5 E5 . G5 . E5 .', 'F#5 A5 . F#5 D5 . C5 .', 'B4 . D5 . G5 . . .', 'A5 . A5 . C6 . A5 F5', 'G5 . G5 . E5 - . .', 'A5 . A5 . C6 . A5 F5', 'G5 - E5 - C5 - . .', 'F#5 . A5 . D5 . F#5 .', 'G5 . B5 . D5 . F5 .', 'E5 G5 C6 . G5 . E5 .', 'D5 . G4 B4 D5 . . .'],
-    lead: { v: 'p25', peak: .045, dec: .22 }, bass: { v: 'soft', pat: '0 . . . 2 . . .', len: .8 }, chop: { v: 'p12', pat: '. . x . . . x .', peak: .035 }, drums: 'h . c h . c h c', passes: [{}, { lead: { v: 'flute', peak: .11, dec: .3 }, drums: 'h . c c h . c .' }] },
+  // the shop: skulls, candles and a smile. A slow crooked waltz on a worn music box, over a low reed that
+  // never leaves its place, with the tritone where the ear waits for rest; now and then something knocks.
+  shop: { name: 'Bottega di Mirel', gain: 1.5, bpm: 80, steps: 6, chords: 'Em Em A#o B Em C F#o B Am Em A#o Em C A#o B Em',
+    tune: ['E5 - - G5 - F#5', 'E5 - B4 - - .', 'C#5 - - E5 - A#5', 'B5 - - - - .', 'G5 - - B5 - A#5', 'G5 - E5 - C5 -', 'F#5 - - C5 - A4', 'D#5 - - - - .', 'C5 - - E5 - D#5', 'E5 - B4 - G4 -', 'A#4 - C#5 - E5 -', 'E5 - - D#5 E5 -', 'G5 - - F#5 - E5', 'C#5 - - A#4 - -', 'B4 - D#5 - F#5 -', 'E5 - - - - .'],
+    lead: { v: 'box', peak: .07, dec: .8, echo: .35, ring: 1, vib: 14 }, bass: { v: 'reed', pat: '0 - - - - -', len: 5.6, peak: .075 }, arp: { v: 'hollow', pat: '. . 1 . 2 .', peak: .028, dec: .22, oct: 0 }, drums: '',
+    passes: [{}, { lead: { v: 'flute', peak: .085, vib: 22, slide: .4, echo: .3 }, drums: 'k . . c . .' }, { lead: { v: 'box', peak: .06, dec: .8, echo: .45, ring: 1, vib: 14 }, arp: { v: 'box', pat: '3 . 2 . 1 .', peak: .026, dec: .5, oct: 1 }, drums: '. . c . . c' }] },
   // the wood: a jig in six, a bright pipe over an open fifth
   forest: { name: 'Bosco Antico', gain: 1.15, bpm: 138, steps: 6, chords: 'Em A Em D Em A Bm Em G D A Em G D A Em',
     tune: ['E5 - G5 B5 - G5', 'A5 - E5 C#5 - E5', 'G5 - F#5 E5 - B4', 'D5 - E5 F#5 - -', 'E5 - G5 B5 - G5', 'A5 - B5 C#6 - A5', 'B5 - F#5 D5 - F#5', 'E5 - - - - .', 'B5 - - A5 - G5', 'A5 - F#5 D5 - -', 'C#5 - E5 A5 - G5', 'G5 - E5 B4 - -', 'B5 - - D6 - B5', 'A5 - F#5 A5 - D6', 'C#6 - A5 E5 - C#5', 'E5 - - - - .'],
@@ -127,12 +129,12 @@ const DRUMS = {
 };
 
 // ---------- playing ----------
-const CHORD_KINDS = { '': [0, 4, 7, 12, 16], m: [0, 3, 7, 12, 15] };
+const CHORD_KINDS = { '': [0, 4, 7, 12, 16], m: [0, 3, 7, 12, 15], o: [0, 3, 6, 12, 15] };
 const ready = new Map();
 // a song read once: bars of notes with their length, chords as numbers
 function readSong(song) {
   if (ready.has(song)) return ready.get(song);
-  const chords = song.chords.split(' ').map(c => { const [, root, kind] = /^([A-G][#b]?)(m?)$/.exec(c), r = midi(root + '3'); return CHORD_KINDS[kind].map(s => r + s); });
+  const chords = song.chords.split(' ').map(c => { const [, root, kind] = /^([A-G][#b]?)([mo]?)$/.exec(c), r = midi(root + '3'); return CHORD_KINDS[kind].map(s => r + s); });
   const bars = song.tune.map(bar => { const w = bar.split(' '); return w.map((n, i) => { if (n === '.' || n === '-') return null; let held = 1; while (w[i + held] === '-') held++; return { n: midi(n), held }; }); });
   const r = { chords, bars }; ready.set(song, r); return r;
 }
@@ -162,12 +164,10 @@ function playStep(song, i, at, out) {
   if (part.drums) { const d = word(part.drums, k); if (DRUMS[d]) DRUMS[d](out, at); }
 }
 
-let jukebox = null, jingle = null, playing_ = null, beat = 0, nextBeat = 0, channel = null, foe = null; // foe: the guardian being fought
+let jingle = null, playing_ = null, beat = 0, nextBeat = 0, channel = null, foe = null; // foe: the guardian being fought
 const leftAt = {}; // the camp and the shop take up where they left off
 const SECOND_BOSS = ['wormmother', 'karg', 'vaelith', 'ossan']; // the heavy ones
 function currentSong() {
-  if (jukebox && G.mode !== 'dead' && $('screen').querySelector('[data-song]')) return jukebox;
-  jukebox = null;
   if (G.mode === 'menu') return 'title';
   const z = G.zone;
   if (!z) return 'title';
@@ -184,7 +184,7 @@ function changeTune(name) {
   playing_ = name; lastNote = 0; nextBeat = actx.currentTime + .2;
 }
 setInterval(() => {
-  if (!actx || !buses || actx.state !== 'running' || document.hidden || !OPTIONS.volMusic || !OPTIONS.volMaster) return;
+  if (!actx || !buses || actx.state !== 'running' || document.hidden || radio.on || !OPTIONS.volMusic || !OPTIONS.volMaster) return;
   if (channel && channel.context !== actx) { channel = null; playing_ = null; jingle = null; }
   const boss = G.zone && G.zone.boss, fight = !!(boss && boss.aggro && boss.hp > 0), dead = G.mode === 'dead';
   if (foe && foe.hp <= 0 && !dead) jingle = 'win';

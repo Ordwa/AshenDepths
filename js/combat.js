@@ -8,19 +8,18 @@ const floatText = (x, y, text, color, size = 14) => OPTIONS.numbers && G.zone.te
 const ring = (x, y, r, color, t = .25) => G.zone.fx.push({ type: 'ring', x, y, r, color, t, max: t });
 
 // ---------- Danno ai mostri ----------
-const MASTERY_KILLS = 500, MASTERY_BONUS = .1;
-const mastered = kind => (G.self.bestiary[kind] || 0) >= MASTERY_KILLS;
-const masteryOf = m => mastered(m.rank === 'boss' ? m.def.id : m.type) ? 1 + MASTERY_BONUS : 1;
+const mastered = kind => (G.self.bestiary[kind] || 0) >= RULES.hero.masteryKills;
+const masteryOf = m => mastered(m.rank === 'boss' ? m.def.id : m.type) ? 1 + RULES.hero.masteryBonus : 1;
 
 function hitMob(m, info, scale = 1) {
   if (m.hp <= 0 || info.ghost) return;
   const p = G.p;
   // a guest reports the blow to the host, who decides what it does
   if (NET.home && !G.remote) {
-    if (G.god) scale *= GOD_DAMAGE;
+    if (G.god) scale *= RULES.hero.god;
     scale *= masteryOf(m);
     const d = info.dmg, total = (d.phys + d.fire + d.cold + d.light) * scale;
-    netSend({ t: 'hit', id: m.id, dmg: d, crit: info.crit, critMult: info.critMult, stun: info.stun, freeze: info.freeze, scale: scale * (debuff() === 'bones' ? .8 : 1) });
+    netSend({ t: 'hit', id: m.id, dmg: d, crit: info.crit, critMult: info.critMult, stun: info.stun, freeze: info.freeze, scale: scale * (debuff() === 'bones' ? RULES.debuff.bones : 1) });
     m.flash = .08;
     floatText(m.x, m.y, Math.round(total), ELEM_COLOR[mainElem(d)]);
     sfx('thwack'); burst(m.x, m.y, '#f4efe6', 3);
@@ -28,9 +27,9 @@ function hitMob(m, info, scale = 1) {
     return;
   }
   const crit = Math.random() < info.crit;
-  let k = scale * (G.god && !G.remote ? GOD_DAMAGE : 1) * (crit ? info.critMult : 1) * rand(.85, 1.15) * (m.shock > 0 ? 1.25 : 1) * (!G.remote && debuff() === 'bones' ? .8 : 1) * (!G.remote ? masteryOf(m) : 1);
-  if (hosting()) k /= 1 + .6 * (playersOn(G.zone) - 1); // several against one monster: it lasts longer
-  if (m.mods.includes('armored')) k *= .65;
+  let k = scale * (G.god && !G.remote ? RULES.hero.god : 1) * (crit ? info.critMult : 1) * rand(...RULES.hero.spread) * (m.shock > 0 ? RULES.hero.shockMore : 1) * (!G.remote && debuff() === 'bones' ? RULES.debuff.bones : 1) * (!G.remote ? masteryOf(m) : 1);
+  if (hosting()) k /= 1 + RULES.foes.partyHp * (playersOn(G.zone) - 1); // several against one monster: it lasts longer
+  if (m.mods.includes('armored')) k *= RULES.foes.armored;
   const d = info.dmg;
   let total = 0;
   for (const e in d) total += d[e] * k;
@@ -43,13 +42,13 @@ function hitMob(m, info, scale = 1) {
   floatText(m.x, m.y, Math.round(total), crit ? '#ffb12a' : ELEM_COLOR[main], crit ? 20 : 14);
   const boss = m.rank === 'boss';
   // afflizioni
-  if (d.fire > 0 && Math.random() < .25 + (crit ? .75 : 0)) m.ignite = { dps: Math.max(m.ignite ? m.ignite.dps : 0, d.fire * k * .35), t: 3 };
+  if (d.fire > 0 && Math.random() < (crit ? 1 : RULES.hero.igniteChance)) m.ignite = { dps: Math.max(m.ignite ? m.ignite.dps : 0, d.fire * k * RULES.hero.igniteShare), t: 3 };
   if (d.cold > 0) {
     m.chill = 2;
     m.freezeAcc += d.cold * k / m.maxHp * info.freeze * (boss ? 3 : 1);
     if (m.freezeAcc >= .5) { m.freeze = boss ? 1 : 1.8; m.freezeAcc = boss ? -1 : 0; floatText(m.x, m.y, 'CONGELATO', '#aee6ff'); }
   }
-  if (d.light > 0 && Math.random() < .2 + (crit ? .8 : 0)) m.shock = 3;
+  if (d.light > 0 && Math.random() < (crit ? 1 : RULES.hero.shockChance)) m.shock = 3;
   m.stunAcc += (d.phys + d.fire * .3) * k / m.maxHp * info.stun * (boss ? 1.6 : 1);
   if (m.stunAcc >= .6) { m.stun = boss ? 2 : 1; m.stunAcc = boss ? -1 : 0; m.wind = 0; m.act = null; floatText(m.x, m.y, 'STORDITO', '#ffd86b'); }
   if (info.leech) p.life = Math.min(p.stats.maxLife, p.life + Math.min(total * info.leech / 100, p.stats.maxLife * .06));
@@ -78,7 +77,7 @@ function killMob(m) {
   if (mine && m.rank !== 'boss' && !z.mobs.some(o => o.hp > 0 && o.rank !== 'boss')) tutorialFlask(m);
   if (m.rank === 'boss') dropRelic(m);
   if (mine) relicsOnKill(m);
-  if (m.mods.includes('volatile')) z.hazards.push({ x: m.x, y: m.y, r: 1.8, delay: 1.1, t: 1.1, dmg: m.dmg * 1.6, elem: 'fire', enemy: true });
+  if (m.mods.includes('volatile')) z.hazards.push({ x: m.x, y: m.y, r: 1.8, delay: 1.1, t: 1.1, dmg: m.dmg * RULES.foes.volatile, elem: 'fire', enemy: true });
   if (m.rank === 'boss') {
     log(`${m.name}: sconfitto!`, 'r-unique');
     sfx('fanfare');
@@ -99,7 +98,7 @@ function hurtPlayer(amount, elem = 'phys', isAttack = false, source = null) {
     const ev = st.evasion / (st.evasion + 120 + 20 * G.zone.level);
     if (Math.random() < Math.min(.6, ev)) { floatText(p.x, p.y, 'evitato', '#9be89b'); return; }
   }
-  let d = amount * rand(.85, 1.15) * (debuff() === 'lava' ? 1.2 : 1) * (p.running ? RUN_HARM : 1);
+  let d = amount * rand(...RULES.hero.spread) * (debuff() === 'lava' ? RULES.debuff.lava : 1) * (p.running ? RULES.hero.runHarm : 1);
   if (elem === 'phys') d *= 1 - Math.min(.8, st.armour / (st.armour + d * 7 + 20));
   else if (st[elem + 'Res'] !== undefined) d *= 1 - st[elem + 'Res'] / 100;
   d = Math.max(1, d);
@@ -175,9 +174,10 @@ function castSkill(info, target, scale) {
       hit.forEach(m => hitMob(m, info, scale));
       ring(p.x, p.y, info.radius, '#ffb060'); p.inv_t = Math.max(p.inv_t, .25); sfx('boom'); break;
     }
-    case 'warcry': if (!info.ghost) { p.buff = 6; refresh(); } boom(p, info.radius, '#ff6a3a'); sfx('boom'); break;
+    case 'warcry': if (!info.ghost) { p.buff = RULES.hero.cryTime; refresh(); } boom(p, info.radius, '#ff6a3a'); sfx('boom'); break;
     case 'whirl': boom(p, info.radius, '#cfd6e0'); sfx('hit'); break;
-    case 'spark': case 'arrow': case 'volley': fan({ arrow: p.cls === 'ranger' }); sfx('cast'); break;
+    case 'spark': fan({ explode: info.radius, soft: true }); sfx('cast'); break;
+    case 'arrow': case 'volley': fan({ arrow: p.cls === 'ranger' }); sfx('cast'); break;
     case 'fireball': fan({ explode: info.radius, r: .32 }); sfx('cast'); break;
     case 'explosive': fan({ explode: info.radius, arrow: true }); sfx('cast'); break;
     case 'frostnova': boom(p, info.radius, '#8fdcff'); ring(p.x, p.y, info.radius * .6, '#d8f4ff', .4); burst(p.x, p.y, '#cdefff', 24); sfx('boom'); break;
@@ -229,9 +229,9 @@ function dodgeRoll(dx, dy) {
   // the tumble follows the on-screen direction: clockwise to the right, mirrored to the left
   // same movement for everyone, the look follows the weapon: tumble, teleport or gust
   const style = p.equip.weapon ? { staff: 'blink', bow: 'gust' }[p.equip.weapon.slot] || 'roll' : 'roll';
-  p.roll = { t: .28, dx, dy, speed: 11 * power * (hasRelic('vaelith') ? 1.6 : 1), spin: isoX(dx, dy) < -1 ? -1 : 1, style, from: { x: p.x, y: p.y } };
+  p.roll = { t: .28, dx, dy, speed: RULES.hero.rollSpeed * power * (hasRelic('vaelith') ? RULES.relic.vaelithRoll : 1), spin: isoX(dx, dy) < -1 ? -1 : 1, style, from: { x: p.x, y: p.y } };
   if (style === 'blink') { ring(p.x, p.y, 1, '#8fd8ff', .3); burst(p.x, p.y, '#bfeaff', 14); }
-  p.rollCd = G.god ? 0 : .75 / power * (debuff() === 'storm' ? 1.6 : 1); p.inv_t = Math.max(p.inv_t, .32); p.act = null;
+  p.rollCd = G.god ? 0 : RULES.hero.rollWait / power * (debuff() === 'storm' ? RULES.debuff.storm : 1); p.inv_t = Math.max(p.inv_t, RULES.hero.rollSafe); p.act = null;
   p.face = Math.atan2(dy, dx);
   sfx({ roll: 'dodge', blink: 'blink', gust: 'wind' }[style]);
   relicsOnDodge();
@@ -262,8 +262,8 @@ function updateShots(dt) {
       }
       if (impact) {
         if (s.explode) {
-          ring(s.x, s.y, s.explode, s.color, .3); burst(s.x, s.y, s.color, 14); sfx('boom');
-          shotFx(s);
+          ring(s.x, s.y, s.explode, s.color, s.soft ? .2 : .3); burst(s.x, s.y, s.color, s.soft ? 8 : 14);
+          if (!s.soft) { sfx('boom'); shotFx(s); } // the plain bolt only crackles
           z.mobs.filter(m => m.hp > 0 && dist(s, m) < s.explode + m.r).forEach(m => hitMob(m, s.info, s.scale));
         }
         s.life = 0;
@@ -317,51 +317,51 @@ const meleeElem = m => m.mods.includes('burning') ? 'fire' : m.mods.includes('fr
 
 function bossAI(m, dt, d) {
   const p = G.p, z = G.zone;
-  const enraged = m.hp < m.maxHp * .5, elem = m.def.elem;
+  const enraged = m.hp < m.maxHp * RULES.boss.rage, elem = m.def.elem;
   if (m.act) {
     m.act.t -= dt;
     if (m.act.type === 'leap') { if (m.act.t <= 0) { m.x = m.act.x; m.y = m.act.y; m.act = null; } return; }
     if (m.act.type === 'charging') {
       const bx = m.x, by = m.y;
       moveBody(m, m.act.dx * 11 * dt, m.act.dy * 11 * dt);
-      if (!m.act.hit && dist(m, p) < m.r + p.r + .3) { hurtPlayer(m.dmg * 1.3); m.act.hit = true; }
+      if (!m.act.hit && dist(m, p) < m.r + p.r + .3) { hurtPlayer(m.dmg * RULES.boss.charge); m.act.hit = true; }
       if (Math.hypot(m.x - bx, m.y - by) < 3 * dt) m.act.t = 0;
     }
     if (m.act.t <= 0) {
       if (m.act.type === 'charge') m.act = { type: 'charging', t: .7, dx: m.act.dx, dy: m.act.dy };
       else if (m.act.type === 'spiral' && m.act.n > 0) {
         m.act.n--; m.act.a += .42; m.act.t = .1;
-        for (let k = 0; k < (enraged ? 3 : 2); k++) enemyShot(m, m.act.a + k * Math.PI * 2 / (enraged ? 3 : 2), 6, m.dmg * .55, elem);
+        for (let k = 0; k < (enraged ? 3 : 2); k++) enemyShot(m, m.act.a + k * Math.PI * 2 / (enraged ? 3 : 2), 6, m.dmg * RULES.boss.spiral, elem);
       } else m.act = null;
     }
     return;
   }
-  m.cd -= dt * (enraged ? 1.4 : 1);
+  m.cd -= dt * (enraged ? RULES.boss.rageHaste : 1);
   if (d > m.r + 1.2) {
     const dir = lineClear(m, p) ? [(p.x - m.x) / d, (p.y - m.y) / d] : flowDir(m);
     if (dir) moveBody(m, dir[0] * m.spd * dt * (m.chill > 0 ? .8 : 1), dir[1] * m.spd * dt * (m.chill > 0 ? .8 : 1));
   }
   m.face = Math.atan2(p.y - m.y, p.x - m.x);
   if (m.cd > 0) return;
-  m.cd = rand(1.4, 2.2);
-  const move = d < 3 && Math.random() < .45 ? 'melee' : pick(m.def.moves);
+  m.cd = rand(...RULES.boss.wait);
+  const move = d < 3 && Math.random() < RULES.boss.closeMelee ? 'melee' : pick(m.def.moves);
   switch (move) {
-    case 'melee': danger(m.x + Math.cos(m.face) * 1.6, m.y + Math.sin(m.face) * 1.6, 2, .75, m.dmg * 1.2, 'phys'); m.act = { type: 'wait', t: .9 }; break;
+    case 'melee': danger(m.x + Math.cos(m.face) * 1.6, m.y + Math.sin(m.face) * 1.6, 2, .75, m.dmg * RULES.boss.melee, 'phys'); m.act = { type: 'wait', t: .9 }; break;
     case 'slam':
-      for (let i = 1; i <= 5; i++) danger(m.x + Math.cos(m.face) * i * 1.8, m.y + Math.sin(m.face) * i * 1.8, 1.3 + i * .12, .6 + i * .16, m.dmg * 1.3, 'fire', { shake: 3 });
+      for (let i = 1; i <= 5; i++) danger(m.x + Math.cos(m.face) * i * 1.8, m.y + Math.sin(m.face) * i * 1.8, 1.3 + i * .12, .6 + i * .16, m.dmg * RULES.boss.slam, 'fire', { shake: 3 });
       m.act = { type: 'wait', t: 1.2 }; break;
     case 'charge':
       for (let i = 1; i <= 6; i++) z.fx.push({ type: 'warn', x: m.x + Math.cos(m.face) * i, y: m.y + Math.sin(m.face) * i, r: .7, t: .7, max: .7 });
       m.act = { type: 'charge', t: .7, dx: Math.cos(m.face), dy: Math.sin(m.face) }; break;
     case 'ring': {
       const n = enraged ? 22 : 16, off = rand(0, 1);
-      for (let i = 0; i < n; i++) enemyShot(m, off + i * Math.PI * 2 / n, 5.5, m.dmg * .7, elem, 3);
+      for (let i = 0; i < n; i++) enemyShot(m, off + i * Math.PI * 2 / n, 5.5, m.dmg * RULES.boss.ring, elem, 3);
       m.act = { type: 'wait', t: .6 }; break;
     }
     case 'spiral': m.act = { type: 'spiral', t: .4, n: enraged ? 26 : 18, a: m.face }; break;
     case 'pools':
-      danger(p.x, p.y, 1.8, 1, m.dmg, 'chaos', { leave: true });
-      for (let i = 0; i < (enraged ? 5 : 3); i++) danger(p.x + rand(-4, 4), p.y + rand(-4, 4), 1.5, rand(.9, 1.5), m.dmg, 'chaos', { leave: true });
+      danger(p.x, p.y, 1.8, 1, m.dmg * RULES.boss.pools, 'chaos', { leave: true });
+      for (let i = 0; i < (enraged ? 5 : 3); i++) danger(p.x + rand(-4, 4), p.y + rand(-4, 4), 1.5, rand(.9, 1.5), m.dmg * RULES.boss.pools, 'chaos', { leave: true });
       break;
     case 'spawn':
       if (z.mobs.filter(o => o.hp > 0 && o.type === 'skitter').length < 10)
@@ -373,32 +373,32 @@ function bossAI(m, dt, d) {
         }
       break;
     case 'meteors':
-      danger(p.x, p.y, 2.2, 1.1, m.dmg * 1.5, 'fire', { shake: 5 });
-      for (let i = 0; i < (enraged ? 9 : 6); i++) danger(p.x + rand(-6, 6), p.y + rand(-6, 6), 1.7, rand(1, 2), m.dmg * 1.2, 'fire');
+      danger(p.x, p.y, 2.2, 1.1, m.dmg * RULES.boss.meteor, 'fire', { shake: 5 });
+      for (let i = 0; i < (enraged ? 9 : 6); i++) danger(p.x + rand(-6, 6), p.y + rand(-6, 6), 1.7, rand(1, 2), m.dmg * RULES.boss.meteors, 'fire');
       break;
     case 'cross': {
       const off = Math.random() < .5 ? 0 : Math.PI / 4, arms = enraged ? 8 : 4;
       for (let a = 0; a < arms; a++) for (let i = 1; i <= 5; i++) {
         const ang = off + a * Math.PI * 2 / arms;
-        danger(m.x + Math.cos(ang) * i * 1.5, m.y + Math.sin(ang) * i * 1.5, .9, .8 + i * .08, m.dmg * 1.2, elem);
+        danger(m.x + Math.cos(ang) * i * 1.5, m.y + Math.sin(ang) * i * 1.5, .9, .8 + i * .08, m.dmg * RULES.boss.cross, elem);
       }
       m.act = { type: 'wait', t: 1.2 }; break;
     }
     case 'volley': {
       const n = enraged ? 9 : 5;
-      for (let i = 0; i < n; i++) enemyShot(m, m.face + (i - (n - 1) / 2) * .2, 8, m.dmg * .7, elem);
+      for (let i = 0; i < n; i++) enemyShot(m, m.face + (i - (n - 1) / 2) * .2, 8, m.dmg * RULES.boss.volley, elem);
       m.act = { type: 'wait', t: .5 }; break;
     }
     case 'nova':
       // concentric waves: step between them
       for (let k = 1; k <= (enraged ? 4 : 3); k++) for (let i = 0; i < k * 7; i++) {
         const ang = i * Math.PI * 2 / (k * 7);
-        danger(m.x + Math.cos(ang) * k * 2.2, m.y + Math.sin(ang) * k * 2.2, .7, .5 + k * .45, m.dmg, elem, { quiet: true });
+        danger(m.x + Math.cos(ang) * k * 2.2, m.y + Math.sin(ang) * k * 2.2, .7, .5 + k * .45, m.dmg * RULES.boss.nova, elem, { quiet: true });
       }
       m.act = { type: 'wait', t: 1.6 }; break;
     case 'leap': {
       const x = p.x, y = p.y;
-      danger(x, y, 2.8, .9, m.dmg * 1.6, elem, { shake: 7 });
+      danger(x, y, 2.8, .9, m.dmg * RULES.boss.leap, elem, { shake: 7 });
       if (fits(x, y, .45)) m.act = { type: 'leap', t: .9, x, y };
       break;
     }
@@ -408,7 +408,7 @@ function bossAI(m, dt, d) {
         const x = p.x + rand(-5, 5), y = p.y + rand(-5, 5);
         if (fits(x, y, .45) && Math.hypot(x - p.x, y - p.y) > 2) { m.x = x; m.y = y; break; }
       }
-      danger(m.x, m.y, 2.6, .8, m.dmg * 1.3, 'cold');
+      danger(m.x, m.y, 2.6, .8, m.dmg * RULES.boss.blink, 'cold');
       m.act = { type: 'wait', t: .9 }; break;
     }
   }
@@ -453,10 +453,10 @@ function updateMob(m, dt, p, z) {
       if (m.ignite.t <= 0) m.ignite = null;
       if (m.hp <= 0) { killMob(m); return; }
     }
-    if (m.mods.includes('regen') && m.hp < m.maxHp) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * .025 * dt);
+    if (m.mods.includes('regen') && m.hp < m.maxHp) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * RULES.foes.regen * dt);
     const d = dist(m, p);
     if (!m.aggro) {
-      if (d < (m.rank === 'boss' ? 7.5 : 9) && lineClear(m, p)) {
+      if (d < (m.rank === 'boss' ? RULES.foes.bossSight : RULES.foes.sight) && lineClear(m, p)) {
         m.aggro = true;
         if (m.rank !== 'boss') z.mobs.forEach(o => { if (dist(o, m) < 4 && o.rank !== 'boss') o.aggro = true; });
       }

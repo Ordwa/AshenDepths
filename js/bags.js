@@ -37,33 +37,41 @@ function migrateBag(p) {
 
 // ---------- Mirel's line of quests for bigger bags ----------
 const beaten = p => Object.keys(BOSSES).filter(id => p.bestiary[id]).length;
-// one for each size, in order: [title, what she says, goal, how much, how far along]
+// what a long quest can count, and how it is said
+const LONG_GOALS = {
+  beaten: { far: beaten, say: n => `Sconfiggi ${many(n, 'guardiano', 'guardiani diversi')}` },
+  deep: { far: p => guardians(p), say: n => `Sconfiggi ${many(n, 'guardiano del profondo', 'guardiani del profondo')}` },
+  biomes: { far: p => biomesSeen(p), say: n => `Visita ${many(n, 'bioma', 'biomi')}` },
+  floor: { far: p => (p.world.deepest || 0) + 1, say: n => `Raggiungi il piano ${n}` },
+  kills: { far: p => p.kills, say: n => `Elimina ${many(n, 'creatura', 'creature')}` },
+};
+// one for each size, in order
 const BAG_QUESTS = {
-  1: ['La sacchetta', 'Hai le tasche che scoppiano. Fammi vedere che sai tornare intero e te ne cucio una.', 'Sconfiggi 1 guardiano', 1, beaten],
-  2: ['La bisaccia', '3 guardiani diversi. Poi prendo la pelle buona, quella che tengo sotto il banco.', 'Sconfiggi 3 guardiani diversi', 3, beaten],
-  3: ['Lo zaino', 'Chi gira molto porta molto. Visita 6 biomi e lo zaino è tuo.', 'Visita 6 biomi', 6, p => biomesSeen(p)],
-  4: ['Lo zaino dell\'esploratore', 'Scendi fino al piano 25. Quello zaino è stato laggiù: mi piacerebbe rivederlo.', 'Raggiungi il piano 25', 25, p => (p.world.deepest || 0) + 1],
-  5: ['La borsa', 'Tutti gli 8 guardiani del profondo. Allora ti do una cosa che non dovrei avere.', 'Sconfiggi tutti gli 8 guardiani', 8, p => guardians(p)],
+  1: { title: 'La sacchetta', text: 'Hai le tasche che scoppiano. Fammi vedere che sai tornare intero e te ne cucio una.', kind: 'beaten', n: 1, coins: 0 },
+  2: { title: 'La bisaccia', text: '3 guardiani diversi. Poi prendo la pelle buona, quella che tengo sotto il banco.', kind: 'beaten', n: 3, coins: 0 },
+  3: { title: 'Lo zaino', text: 'Chi gira molto porta molto. Visita 6 biomi e lo zaino è tuo.', kind: 'biomes', n: 6, coins: 0 },
+  4: { title: 'Lo zaino dell\'esploratore', text: 'Scendi fino al piano 25. Quello zaino è stato laggiù: mi piacerebbe rivederlo.', kind: 'floor', n: 25, coins: 0 },
+  5: { title: 'La borsa', text: 'Tutti gli 8 guardiani del profondo. Allora ti do una cosa che non dovrei avere.', kind: 'deep', n: 8, coins: 0 },
 };
 // the one being worked on; the little pouch belongs to the ordinary quests until they are past it
 function bagQuest(p = G.p) {
   const tier = bestBag(p) + 1;
   if (!BAG_QUESTS[tier] || (tier === 1 && p.quest.i <= 4)) return null;
-  const [title, text, goal, max, progress] = BAG_QUESTS[tier], n = Math.min(max, progress(p));
-  return { tier, title, text, goal, max, n, state: p.bagAccepted !== tier ? 'offer' : n >= max ? 'done' : 'active' };
+  const { title, text, kind, n: max, coins } = BAG_QUESTS[tier], goal = LONG_GOALS[kind].say(max), n = Math.min(max, LONG_GOALS[kind].far(p));
+  return { tier, title, text, goal, max, n, coins, state: p.bagAccepted !== tier ? 'offer' : n >= max ? 'done' : 'active' };
 }
 function bagQuestCard(buttons) {
   const q = bagQuest();
   if (!q) return '';
   const b = BAGS[q.tier];
-  return questBlock({ state: q.state, title: q.title, text: q.text, goal: q.goal, n: q.n, max: q.max, reward: `${b.n}: ${b.size} posti in borsa`, button: !buttons ? undefined : q.state === 'offer' ? '<button id="bagAccept">Accetta incarico</button>' : q.state === 'done' ? '<button id="bagDeliver">Ritira</button>' : '' });
+  return questBlock({ state: q.state, title: q.title, text: q.text, goal: q.goal, n: q.n, max: q.max, reward: `${b.n}: ${b.size} posti in borsa${coinPrize(q.coins)}`, button: !buttons ? undefined : q.state === 'offer' ? '<button id="bagAccept">Accetta incarico</button>' : q.state === 'done' ? '<button id="bagDeliver">Ritira</button>' : '' });
 }
 function acceptBagQuest() { const q = bagQuest(); if (q) { G.p.bagAccepted = q.tier; sfx('ok'); save(); } }
 function deliverBagQuest() {
   const q = bagQuest();
   if (!q || q.state !== 'done') return;
   if (bagFull()) return log('Borsa piena: serve un posto per la borsa nuova.');
-  G.p.inv.push(makeBag(q.tier));
+  G.p.inv.push(makeBag(q.tier)); G.p.gold += q.coins;
   sfx('fanfare'); log(`Ricevuto: ${BAGS[q.tier].n}. Equipaggiala dall'inventario.`, 'r-rare'); save();
 }
 

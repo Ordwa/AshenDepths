@@ -483,7 +483,7 @@ const GUEST_MESSAGES = {
     p.world = { ...newWorld(), seed: m.seed | 0, wild: m.wild === 2 ? 2 : 0 };
     NET.hostPortal = null;
     G.mode = 'play'; screen(''); G.zone = null;
-    enterTown({ x: CAMP.stone.x + 1.2, y: CAMP.stone.y + 1.2 }); // beside the way home
+    enterTown({ x: CAMP.stone.x + 2, y: CAMP.stone.y + 2 }); // beside the way home
   },
   zone(m) {
     const z = G.zone, p = G.self;
@@ -498,7 +498,7 @@ const GUEST_MESSAGES = {
       z.gotDrops = true;
     }
     if (z.town) {
-      z.campPortal = NET.hostPortal ? { x: 18.4, y: 12, to: 'return', label: `Portale di chi ospita (piano ${NET.hostPortal.idx + 1})` } : null;
+      z.campPortal = NET.hostPortal ? { ...CAMP.portal, to: 'return', label: `Portale di chi ospita (piano ${NET.hostPortal.idx + 1})` } : null;
       return;
     }
     const byId = new Map(z.mobs.map(o => [o.id, o])), alive = new Set();

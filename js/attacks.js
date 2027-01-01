@@ -37,9 +37,7 @@ function bowShot(a, t, x, y) {
   const pull = smooth((t - .3) / .6), back = 4 + pull * 14;
   const nx = x - dx * back, ny = y - dy * back;
   line(x - dy * 16, y + dx * 16, nx, ny, '#eef4ff', 1.5); line(x + dy * 16, y - dx * 16, nx, ny, '#eef4ff', 1.5); // the drawn string
-  line(nx, ny, nx + dx * 24, ny + dy * 24, '#8a5a30', U); // the nocked arrow
-  ctx.fillStyle = '#dfe6f2'; ctx.fillRect(snap(nx + dx * 24 - U), snap(ny + dy * 24 - U), 2 * U, 2 * U);
-  ctx.fillStyle = '#c8453a'; ctx.fillRect(snap(nx - U), snap(ny - U), 2 * U, 2 * U);
+  arrowTip(x + dx * (10 - pull * 6), y + dy * (10 - pull * 6), dx, dy, '#dfe6f2'); // what is nocked: only the point
 }
 const bowKick = t => t < .25 ? (1 - t / .25) * 7 : 0;
 
@@ -57,13 +55,16 @@ function castFlash(a, t, x, y, color) {
 
 // ---------- What flies ----------
 // arrows with head and feathers; the mage's bolt is a living spark with a tail
+// an arrow is only its point: a small head of steel, lit on one side
+function arrowTip(x, y, dx, dy, color) {
+  const at = (d, side) => [x + dx * d - dy * side, y + dy * d + dx * side];
+  pixelPoly([at(6, 0), at(-4, 4), at(-2, 0), at(-4, -4)], color);
+  pixelPoly([at(6, 0), at(-2, 0), at(-4, -4)], '#ffffff');
+}
 function drawArrowShot(s, sx, sy, dx, dy) {
   const y = sy - 18;
-  const at = (d, side = 0) => [sx + dx * d - dy * side, y + dy * d + dx * side];
-  pixelLine([at(-44), at(-20)], 'rgba(255,255,255,.3)', U); // the air it cuts
-  pixelLine([at(-18), at(0)], '#8a5a30', U);
-  pixelPoly([at(8), at(-1, 5), at(-1, -5)], s.color);
-  for (const side of [-1, 1]) pixelLine([at(-14), at(-20, 5 * side)], '#e8574a', U);
+  pixelLine([[sx - dx * 20, y - dy * 20], [sx - dx * 8, y - dy * 8]], 'rgba(255,255,255,.22)', U); // the air it cuts
+  arrowTip(sx, y, dx, dy, s.color);
 }
 function drawBoltShot(s, sx, sy, dx, dy) {
   const y = sy - 18;

@@ -45,7 +45,7 @@ const WILD = (() => {
   const WOOD = { bark: ['#0d2126', '#1a3434', '#345648', '#6a8a60'], leaf: ['#091b20', '#0f2c2f', '#1a4642', '#2a6656', '#4c8e66', '#94bc74'] };
   const DEEP = { bark: ['#173a3f', '#1e4a4a', '#2a5a54', '#3f7464'], leaf: ['#10303a', '#153b41', '#1d4a4a', '#2a5c56'] };
   const MARSH = { bark: ['#141a14', '#26301e', '#45502c', '#7a8a44'], leaf: ['#0e1710', '#1a2a18', '#2c4422', '#47652c', '#748c3a', '#b4c45a'] };
-  const RIPE = { bark: ['#2a1a16', '#4a2c20', '#7a4a2c', '#b8783e'], leaf: ['#12301f', '#1f4a2a', '#366c34', '#5a9040', '#90b850', '#dcdc80'] }; // the one you may cut
+  const RIPE = { bark: ['#161a1a', '#28302a', '#465042', '#84866a'], leaf: ['#091d1f', '#112f2f', '#1e4c42', '#347054', '#62986a', '#aac47c'] }; // the one you may cut
   const SHADE = { bark: ['#050e13', '#081519', '#0d2022', '#18353a'], leaf: ['#040c11', '#07141a', '#0b2024', '#12302f', '#24504a'] };
   const tree = (kind, v, H = 124) => sprite(`wild:tree:${kind}:${v}:${H}`, () => {
     const T = { near: WOOD, deep: DEEP, shade: SHADE, marsh: MARSH, ripe: RIPE }[kind], P = board(84, H), s = v * 13 + 5, base = H - 6, x = 42, top = H * .2, hw = 4 + rnd(v, 3) * 2.6;
@@ -98,9 +98,9 @@ const WILD = (() => {
   const SOIL = ['#1c2420', '#2c2c22', '#433826', '#5e4a2c'], CELL = 96;
   const KINDS = { camp: 'wood', forest: 'wood' };
   // where feet have worn the grass, in camp
-  const WAYS = [[[12.5, 13.5], [14.6, 11], [15, 7.2]], [[12.5, 13.5], [8, 12.6]], [[12.5, 13.5], [7.2, 15.6]], [[12.5, 13.5], [10.4, 10]]];
-  const toWay = (u, v) => { let m = 9; for (const w of WAYS) for (let i = 1; i < w.length; i++) { const [ax, ay] = w[i - 1], [bx, by] = w[i], t = Math.max(0, Math.min(1, ((u - ax) * (bx - ax) + (v - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))); m = Math.min(m, Math.hypot(u - ax - (bx - ax) * t, v - ay - (by - ay) * t)); } return Math.min(m, Math.hypot(u - 12.5, v - 13.5) - 1.3); };
-  const on = (z, x, y) => z.town ? Math.hypot(x + .5 - 13, y + .5 - 13.5) < 9.5 : x >= 0 && y >= 0 && x < z.w && y < z.h && z.map[y * z.w + x] > 0;
+  const F = [CAMP.fire.x, CAMP.fire.y], WAYS = [[F, [21.6, 16], [22, 11.2]], [F, [15, 19.9], [12.2, 18.6]], [F, [15.4, 23.6], [11.6, 24.3]], [F, [17, 17.6], [15.6, 15.3]], [F, [20.4, 25], [20, 28.2], [4, 28.2]], [[20, 28.2], [27, 29], [29, 34]], [F, [24, 22.6], [27.6, 25.2]]];
+  const toWay = (u, v) => { let m = 9; for (const w of WAYS) for (let i = 1; i < w.length; i++) { const [ax, ay] = w[i - 1], [bx, by] = w[i], t = Math.max(0, Math.min(1, ((u - ax) * (bx - ax) + (v - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))); m = Math.min(m, Math.hypot(u - ax - (bx - ax) * t, v - ay - (by - ay) * t)); } return Math.min(m, Math.hypot(u - F[0], v - F[1]) - 1.3); };
+  const on = (z, x, y) => z.town ? inClearing(x, y) : x >= 0 && y >= 0 && x < z.w && y < z.h && z.map[y * z.w + x] > 0;
   function far(z) { // how many tiles from the nearest floor
     if (z.far) return z.far; const W = z.w + 16, d = new Float32Array(W * W).fill(9);
     for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (on(z, x - 8, y - 8)) d[y * W + x] = 0;
@@ -264,7 +264,7 @@ const WILD_EDGE = {
   for (const [k, o] of [['hut', { moss: .5 }], ['merchant', { moss: 0 }], ['menhirs', { moss: .5 }], ['log', { moss: .42 }], ['chest', {}], ['statue', { moss: .3 }], ['goblin', { grain: .5, cool: .2 }], ['tent', {}]]) { const was = PROPS[k]; PROPS[k] = a => WILD.aged(was(a), o); }
   // and everything that was drawn before, in the same light
   const through = (fn, o) => (...a) => WILD.aged(fn(...a), o);
-  doorSprite = through(doorSprite, { cool: .25 }); stairSprite = through(stairSprite, { cool: .25 }); upSprite = through(upSprite, { cool: .25 }); postSprite = through(postSprite, { cool: .2 }); holeSprite = through(holeSprite, {});
+  stairSprite = through(stairSprite, { cool: .25 }); postSprite = through(postSprite, { cool: .2 }); holeSprite = through(holeSprite, {}); wagonSprite = through(wagonSprite, { cool: .3 }); horseSprite = through(horseSprite, { cool: .25 });
 }
 // more wood behind the first row, paler and flatter the further it is
 function deepWood(z, solids, x0, x1, y0, y1) {

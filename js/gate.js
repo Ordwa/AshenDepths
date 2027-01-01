@@ -3,7 +3,7 @@
 // as the floor, in the upper right of the camp. The hero walks into the dark of it.
 
 // where it stands: the front face runs from (x, y) along the x axis, the rock goes back from it
-const GATE = { x: 13, y: 7, w: 4, depth: 2, door: 15 };
+const GATE = { x: 20, y: 11, w: 4, depth: 2, door: 22 };
 const ENTER = { walk: 1.5 };
 
 function gateSprite(flame) {

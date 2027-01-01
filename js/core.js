@@ -4,8 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const GOD_DAMAGE = 10;
-const VERSION = '3.0';
+const VERSION = '3.1';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -16,7 +15,7 @@ const $ = id => document.getElementById(id);
 const G = { mode: 'menu', p: null, zone: null, t: 0, shake: 0, god: false, self: null, remote: false, trans: null };
 
 // ---------- Options (kept apart from the character save) ----------
-const OPTIONS = { volMaster: 8, volMusic: 5, volSfx: 8, volMenu: 6, shake: true, numbers: true, messages: true, minimap: true, name: '', shell: 'viola' };
+const OPTIONS = { volMaster: 8, volMusic: 5, volSfx: 8, volMenu: 6, shake: true, numbers: true, messages: true, minimap: true, background: true, name: '', shell: 'viola' };
 const VOLUME_LABELS = { volMaster: 'Volume generale', volMusic: 'Musica', volSfx: 'Effetti', volMenu: 'Suoni del menu' };
 const OPTION_LABELS = { shake: 'Tremolio schermo', numbers: 'Numeri di danno', messages: 'Messaggi a schermo', minimap: 'Minimappa' };
 function loadOptions(stored) {
@@ -55,7 +54,7 @@ applyOptions();
 // ---------- Personaggio ----------
 // Hidden progression: everything is measured in item depth, there are no character levels.
 // Items and monsters grow along the same curve, so upgrading gear keeps pace with the dungeon.
-const power = depth => Math.pow(1.08, depth - 1);
+const power = depth => Math.pow(RULES.foes.growth, depth - 1);
 const gearDepth = p => Object.keys(SLOTS).reduce((a, s) => a + (p.equip[s] ? p.equip[s].ilvl : 1), 0) / Object.keys(SLOTS).length;
 // A weapon has a primary and a secondary attack; its other abilities come from equipped items.
 // The second attack belongs to the weapon itself: each kind of sword, bow or staff has its own,
@@ -95,19 +94,19 @@ function computeStats(p) {
   const k = power(gearDepth(p));
   o.str = g('str'); o.dex = g('dex'); o.int = g('int');
   o.maxLife = Math.max(20, Math.round((g('life') + o.str * 1.2) * (1 + g('lifePct') / 100) * k));
-  o.maxMana = Math.round((g('mana') + o.int) * (1 + g('manaPct') / 100) * (debuff() === 'void' ? .7 : 1));
+  o.maxMana = Math.round((g('mana') + o.int) * (1 + g('manaPct') / 100) * (debuff() === 'void' ? RULES.debuff.void : 1));
   o.maxEs = Math.round(g('es') * (1 + (g('esPct') + o.int / 2) / 100));
-  o.armour = Math.round(g('armour') * k * (1 + (g('armourPct') + (p.buff > 0 ? 60 : 0)) / 100));
+  o.armour = Math.round(g('armour') * k * (1 + (g('armourPct') + (p.buff > 0 ? RULES.hero.cryArmour : 0)) / 100));
   o.evasion = Math.round((g('evasion') + 3) * (1 + (g('evasionPct') + o.dex / 2) / 100));
   o.physPct = g('physPct') + Math.floor(o.str / 3);
   o.spellPct = g('spellPct') + Math.floor(o.int / 3);
   o.atkSpeed = g('atkSpeed') + Math.floor(o.dex / 6);
   o.fireRes = Math.min(75, g('fireRes')); o.coldRes = Math.min(75, g('coldRes')); o.lightRes = Math.min(75, g('lightRes'));
   o.moveSpeed = g('moveSpeed');
-  o.critChance = Math.min(.8, .05 * (1 + g('crit') / 100));
-  o.critMult = 1.5 + g('critMulti') / 100;
-  o.lifeRegen = .5 + g('lifeRegen') + o.maxLife * .003;
-  o.manaRegenPs = (1 + o.maxMana * .018) * (1 + g('manaRegen') / 100);
+  o.critChance = Math.min(.8, RULES.hero.critChance * (1 + g('crit') / 100));
+  o.critMult = RULES.hero.critMult + g('critMulti') / 100;
+  o.lifeRegen = RULES.hero.lifeRegen + g('lifeRegen') + o.maxLife * RULES.hero.lifeRegenShare;
+  o.manaRegenPs = (RULES.hero.manaRegen + o.maxMana * RULES.hero.manaRegenShare) * (1 + g('manaRegen') / 100);
   return o;
 }
 function refresh() {
@@ -126,24 +125,24 @@ function skillInfo(id, p = G.p) {
   const w = p.equip.weapon;
   const d = { phys: 0, fire: 0, cold: 0, light: 0 };
   if (sk.kind === 'attack') {
-    const base = w ? (w.dmg[0] + w.dmg[1]) / 2 : 3;
+    const base = w ? (w.dmg[0] + w.dmg[1]) / 2 : RULES.hero.bareHands;
     d.phys = (base + v('addPhys')) * sk.mult;
     d.fire = v('addFire') * sk.mult; d.cold = v('addCold') * sk.mult; d.light = v('addLight') * sk.mult;
     if (sk.elem) { d[sk.elem] += d.phys; d.phys = 0; }
   } else {
-    d[sk.elem] = 9 * power(w ? w.ilvl : 1) * sk.mult;
+    d[sk.elem] = RULES.hero.spellBase * power(w ? w.ilvl : 1) * sk.mult;
     d.fire += v('addFire') * sk.mult; d.cold += v('addCold') * sk.mult; d.light += v('addLight') * sk.mult;
   }
   let inc = v('dmgPct') + (sk.kind === 'spell' ? v('spellPct') : 0);
   if (sk.tags.includes('proj')) inc += v('projPct');
-  const more = (p.buff > 0 ? 1.35 : 1) * (hasRelic('karg', p) && p.stats && p.life < p.stats.maxLife * .4 ? 1.35 : 1);
+  const more = (p.buff > 0 ? RULES.hero.cryDamage : 1) * (hasRelic('karg', p) && p.stats && p.life < p.stats.maxLife * RULES.relic.kargBelow ? RULES.relic.kargMore : 1);
   for (const k in d) d[k] *= Math.max(.1, 1 + (inc + v(k + 'Pct')) / 100) * more;
   const spd = sk.kind === 'attack' ? (w ? w.aps : 1.2) / 1.2 * (1 + v('atkSpeed') / 100) : 1 + v('castSpeed') / 100;
   return {
     id, sk, dmg: d,
     avg: d.phys + d.fire + d.cold + d.light,
     time: sk.time / spd,
-    cost: Math.round(sk.cost * (id === secondary(p) && hasRelic('ignar', p) ? .4 : 1)),
+    cost: Math.round(sk.cost * (id === secondary(p) && hasRelic('ignar', p) ? RULES.relic.ignarCost : 1)),
     cd: sk.cd,
     radius: (sk.radius || 0) * (1 + v('aoe') / 100),
     proj: sk.count || 1,
@@ -159,14 +158,15 @@ const SAVE_KEY = 'ashenDepths.v1';
 // three characters, each with its own world; the first keeps the key used when there was only one
 const SAVE_SLOTS = [1, 2, 3];
 let saveSlot = 1;
-const saveKey = () => saveSlot === 1 ? SAVE_KEY : `${SAVE_KEY}.slot${saveSlot}`;
+const saveKey = (n = saveSlot) => n === 1 ? SAVE_KEY : `${SAVE_KEY}.slot${n}`;
 // recupera il personaggio salvato con il vecchio nome del gioco
 try {
   const prev = localStorage.getItem('cenereProfonda.v1');
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft', 'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'bagAccepted', 'tutorial', 'life', 'mana'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft', 'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'bagAccepted', 'tutorial', 'life', 'mana', 'order'];
+let saveFailed = false; // told once: the browser refuses to keep anything
 function save() {
   const p = G.self;
   if (!p || G.remote) return;
@@ -178,11 +178,15 @@ function save() {
   // as a guest, the world written to the save is still my own
   const from = NET.home ? { ...p, ...NET.home } : p;
   SAVE_FIELDS.forEach(k => d[k] = from[k]);
-  try { localStorage.setItem(saveKey(), JSON.stringify(d)); } catch (e) { /* salvataggio non disponibile */ }
+  d.savedAt = Date.now();
+  try { localStorage.setItem(saveKey(), JSON.stringify(d)); saveFailed = false; } catch (e) {
+    if (!saveFailed) log('Il browser non riesce a salvare: esporta la partita da Impostazioni, Salvataggi.', 'down');
+    saveFailed = true;
+  }
 }
-function loadSave() {
+function loadSave(n = saveSlot) {
   try {
-    const d = JSON.parse(localStorage.getItem(saveKey()));
+    const d = JSON.parse(localStorage.getItem(saveKey(n)));
     // the one-use return scroll became the reusable portal gem
     if (d && d.supplies && d.supplies.scroll) { d.supplies.gem = 1; delete d.supplies.scroll; }
     // maces from older saves are swords now
@@ -194,30 +198,35 @@ function loadSave() {
 // ---------- Moving a save to another device ----------
 const CODE_PREFIX = 'AD1.';
 // what goes in the exported file
-function exportText() {
-  save();
-  return JSON.stringify({ save: loadSave(), options: OPTIONS });
+function exportText(n = saveSlot) {
+  if (n === saveSlot) save();
+  return JSON.stringify({ game: 'AshenDepths', version: VERSION, save: loadSave(n), options: OPTIONS });
 }
-// Reads an exported file, or the text code of older versions. Null if it is neither.
+// Reads an exported file, or the text code of older versions: { save } or { why } it cannot be used.
 function readCode(text) {
   try {
-    let t = String(text).trim();
+    let t = String(text).replace(/^\uFEFF/, '').trim();
+    if (!t) return { why: 'Il file è vuoto.' };
     if (!t.startsWith('{')) {
       t = t.replace(/\s+/g, '');
-      if (!t.startsWith(CODE_PREFIX)) return null;
+      if (!t.startsWith(CODE_PREFIX)) return { why: 'Non è un salvataggio di Ashen Depths.' };
       t = new TextDecoder().decode(Uint8Array.from(atob(t.slice(CODE_PREFIX.length)), c => c.charCodeAt(0)));
     }
-    const d = JSON.parse(t);
-    return d && d.save && typeof d.save.equip === 'object' && Array.isArray(d.save.inv) ? d : null;
-  } catch (e) { return null; }
+    const d = JSON.parse(t), s = d && d.save;
+    if (!s) return { why: 'Non è un salvataggio di Ashen Depths.' };
+    if (!s.equip || typeof s.equip !== 'object' || !Array.isArray(s.inv)) return { why: 'Il salvataggio è rovinato: mancano gli oggetti.' };
+    return d;
+  } catch (e) { return { why: 'Il file è incompleto o rovinato.' }; }
 }
-function importData(d) {
-  G.p = G.self = null; // so the autosave cannot overwrite what was just imported
+// into the slot `n`; what was there is replaced. False if the browser refuses to keep it.
+function importData(d, n = saveSlot) {
+  const first = !SAVE_SLOTS.some(k => loadSave(k)); // a new device also takes the settings along
+  if (n === saveSlot) G.p = G.self = null; // so the autosave cannot overwrite what was just imported
   try {
-    localStorage.setItem(saveKey(), JSON.stringify(d.save));
-    if (d.options) localStorage.setItem('ashenDepths.options', JSON.stringify(d.options));
+    const text = JSON.stringify(d.save);
+    localStorage.setItem(saveKey(n), text);
+    if (localStorage.getItem(saveKey(n)) !== text) return false;
+    if (d.options && first) { localStorage.setItem('ashenDepths.options', JSON.stringify(d.options)); loadOptions(d.options); applyOptions(); }
   } catch (e) { return false; }
-  loadOptions(d.options);
-  applyOptions();
   return true;
 }

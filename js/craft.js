@@ -10,7 +10,10 @@ Object.assign(SUPPLIES, {
   beam: { name: 'Trave', icon: '🧱', desc: 'materiale da costruzione', material: true, weight: 0 },
 });
 Object.assign(ICONS, {
-  wood: g => { for (const [x, y] of [[2, 12], [8, 5]]) { g.p('#8a5a30', [[x, y + 4], [x + 11, y - 2], [x + 14, y + 4], [x + 3, y + 10]]); g.l('#b9854a', [[x + 1, y + 4], [x + 11, y - 1]]); g.e('#e8c890', x + 2, y + 7, 3, 3); g.e('#8a5a30', x + 2, y + 7, 1, 1); } },
+  wood: g => { // three logs in a heap, seen from their sawn ends
+    const log = (x, y) => { g.p('#5d3a22', [[x, y], [x + 11, y - 5], [x + 15, y - 4], [x + 16, y], [x + 5, y + 7], [x + 1, y + 6]]); g.l('#8a5a30', [[x + 3, y - 1], [x + 13, y - 5]], 2); g.l('#3a2214', [[x + 7, y + 3], [x + 15, y - 1]]); g.p('#c89a62', [[x + 1, y], [x + 4, y], [x + 6, y + 2], [x + 6, y + 5], [x + 4, y + 7], [x + 1, y + 7], [x - 1, y + 5], [x - 1, y + 2]]); g.r('#8a5a30', x + 1, y + 2, 3, 3); g.r('#e8c890', x + 2, y + 3, 1, 1); };
+    log(7, 7); log(2, 15); log(10, 15); g.r('#5a7a3a', 14, 3, 4, 1); g.r('#7c9a48', 15, 2, 2, 1);
+  },
   plank: g => { for (const y of [3, 9, 15]) { g.p('#c8975a', [[2, y + 3], [19, y - 1], [22, y + 2], [5, y + 6]]); g.p('#8a5a30', [[5, y + 6], [22, y + 2], [22, y + 4], [5, y + 8]]); g.r('#5d3a22', 7, y + 3, 1, 1); } },
   pole: g => { g.l('#8a5a30', [[4, 20], [18, 4]], 4); g.l('#c8975a', [[4, 19], [17, 4]]); g.p('#e8c890', [[17, 2], [22, 2], [21, 7]]); g.l('#5d3a22', [[8, 17], [11, 14]]); },
   beam: g => { g.p('#c8975a', [[1, 13], [17, 3], [23, 6], [7, 16]]); g.p('#8a5a30', [[7, 16], [23, 6], [23, 12], [7, 22]]); g.p('#e8c890', [[1, 13], [7, 16], [7, 22], [1, 19]]); g.r('#8a5a30', 3, 17, 2, 2); g.r('#4a4650', 12, 13, 2, 6); },
@@ -22,7 +25,7 @@ const RECIPES = [['plank', { wood: 2 }], ['pole', { wood: 3 }], ['beam', { plank
 
 // ---------- The side quest ----------
 const SIDE_QUEST = {
-  title: 'Il banco del falegname', n: 4, // one descent of a wood: 2 floors with 2 trees each
+  title: 'Il banco del falegname', n: 4, coins: 0, // one descent of a wood: 2 floors with 2 trees each
   text: 'Con tutto quello che hai visto là sotto, è ora di costruire qualcosa. Prendi un\'accetta dal mio banco e portami il mestiere nelle braccia: abbatti 4 alberi del bosco. Quelli del campo no, ci dormo sotto.',
 };
 const BIOMES = () => Object.keys(THEMES).filter(k => THEMES[k].zones);
@@ -44,6 +47,7 @@ function questBlock({ state, title, text, goal, n, max, reward, button }) {
     <span class="goal"><i>Ricompensa</i> <span class="prize">${reward}</span></span>
     ${button !== undefined ? button : note ? `<span class="count">${note}</span>` : ''}</div>`;
 }
+const coinPrize = n => n > 0 ? ` · ${n} ${COIN}` : '';
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 const questGoal = def => ({
   kill: () => `Elimina ${many(def.n, 'creatura', 'creature')}`,
@@ -58,7 +62,7 @@ function sideQuestCard(buttons) {
   if (!c) return '';
   if (c.state === 'over') return buttons ? '' : '<div class="hint">Il Workbench è all\'accampamento.</div>';
   const button = !buttons ? undefined : c.state === 'offer' ? '<button id="sideAccept">Accetta incarico</button>' : c.state === 'done' ? '<button id="sideDeliver">Consegna</button>' : '';
-  return questBlock({ state: c.state, title: SIDE_QUEST.title, text: SIDE_QUEST.text, goal: `Abbatti ${SIDE_QUEST.n} alberi`, n: c.n, max: SIDE_QUEST.n, reward: 'Il Workbench nell\'accampamento', button });
+  return questBlock({ state: c.state, title: SIDE_QUEST.title, text: SIDE_QUEST.text, goal: `Abbatti ${SIDE_QUEST.n} alberi`, n: c.n, max: SIDE_QUEST.n, reward: 'Il Workbench nell\'accampamento' + coinPrize(SIDE_QUEST.coins), button });
 }
 function acceptSideQuest() {
   const w = G.p.world;
@@ -66,18 +70,18 @@ function acceptSideQuest() {
   G.p.craft.state = 'active'; sfx('ok'); log(hasTool('axe') ? 'Vai nel Bosco Antico e abbatti gli alberi.' : 'Ti serve l\'accetta: la vendo io.', 'up'); save(); }
 function deliverSideQuest() {
   if (!G.p.craft || G.p.craft.state !== 'done') return;
-  G.p.craft.state = 'over';
+  G.p.craft.state = 'over'; G.p.gold += SIDE_QUEST.coins;
   if (G.zone.town) placeBench(G.zone);
   sfx('fanfare'); log('Il Workbench è montato all\'accampamento.', 'r-rare'); save();
 }
 
 // ---------- The bench in the camp ----------
-const BENCH = { x: 18.6, y: 18.2 };
+const BENCH = { x: 28.2, y: 24.4 };
 function placeBench(z) {
   if (NET.home || !benchBuilt()) return;
   if (!z.decor.some(d => d.type === 'bench')) {
-    z.decor.push({ type: 'bench', x: BENCH.x, y: BENCH.y, solid: true });
-    z.map[Math.floor(BENCH.y) * z.w + Math.floor(BENCH.x)] = 0;
+    z.decor.push({ type: 'bench', x: BENCH.x, y: BENCH.y });
+    z.blocks.push(around(BENCH, -1.05, -.6, 1.05, .6));
   }
   if (!z.npcs.some(n => n.type === 'craft')) z.npcs.push({ ...BENCH, name: 'Workbench', type: 'craft' });
 }

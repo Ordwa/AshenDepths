@@ -93,6 +93,8 @@ function intoStairs(e, x, y) {
   const z = G.zone, ups = [z.up, z.out].filter(Boolean);
   // the wagon and what is left of the camp are solid too
   if (ups.some(s => toCamp(z, s) && arrived(s) && onWagon(z, s, x, y) && !onWagon(z, s, e.x, e.y))) return true;
+  if (z.wagon && onWagon(z, z.wagon, x, y) && !onWagon(z, z.wagon, e.x, e.y)) return true;
+  if (inBlock(z, x, y, .25) && !inBlock(z, e.x, e.y, .25)) return true;
   if (campRemains(z).some(d => d.r && Math.hypot(x - d.x, y - d.y) < d.r + .15 && Math.hypot(e.x - d.x, e.y - d.y) >= d.r + .15)) return true;
   if (nodeBlocks(e, x, y)) return true;
   return [o && o.to === 'next' && o, ...ups.filter(s => !toCamp(z, s))].some(s => {
@@ -135,19 +137,7 @@ function stepHoleJump(tr) {
 const UP_STEPS = 5, UP_RISE = 5; // art pixels per step
 const upStairsAt = start => ({ x: start.x - 2, y: start.y - 2, to: 'up' });
 
-function upSprite(key, theme) {
-  return sprite('upstairs|' + key, () => paint(52, 58, g => {
-    const [top, mid, dark] = theme.wall, S = STAIR.side, d = S / UP_STEPS;
-    const P = (u, v, h) => [26 + (u - v) * 12, 30 + (u + v) * 6 - h];
-    for (let i = UP_STEPS - 1; i >= 0; i--) { // the highest and farthest first
-      const front = S - i * d, back = front - d, h = (i + 1) * UP_RISE;
-      g.p(shade(dark, .85), [P(S, back, 0), P(S, front, 0), P(S, front, h), P(S, back, h)]); // side
-      g.p(mid, [P(0, front, 0), P(S, front, 0), P(S, front, h), P(0, front, h)]);             // riser
-      g.p(top, [P(0, back, h), P(S, back, h), P(S, front, h), P(0, front, h)]);              // tread
-      g.l(shade(dark, .7), [P(0, front, h - UP_RISE), P(S, front, h - UP_RISE)]);
-    }
-  }));
-}
+const upSprite = (key, theme) => THINGS_AT.up(key, theme);
 // ---------- The wagon back to camp ----------
 const toCamp = (z, o) => !z.idx || !!o.camp;
 // Drawn in the same isometry as the floor: P(u, v, h) is u tiles along the wagon, v across it, h art pixels up.
@@ -247,6 +237,7 @@ function drawDriver(x, y, hx, hy, dir, flip) {
 
 // where the wagon heads: it comes in from the side of the screen with more open ground behind it
 function heading(z, o) {
+  if (z.town) return { x: 1, y: 0 };
   if (!z.idx && inWood(0)) return { x: 1, y: 0 };
   const open = (dx, dy) => { let n = 0; while (n < 20 && z.map[Math.floor(o.y - dy * n) * z.w + Math.floor(o.x - dx * n)] === 1) n++; return n; };
   return open(1, 0) >= open(0, 1) ? { x: 1, y: 0 } : { x: 0, y: 1 };
@@ -258,6 +249,7 @@ const LEAVE = { board: .8, drive: 2, to: 26, fade: .7 }; // climbing aboard, the
 const WAGON_WALK = LEAVE.board + LEAVE.drive;
 // how far the wagon has gone with the hero on it
 const wagonGone = o => {
+  if (o.leaving !== undefined) return LEAVE.to * clamp((G.t - o.leaving) / LEAVE.drive, 0, 1) ** 2;
   const tr = G.trans;
   return tr && tr.gate === o && tr.aboard ? LEAVE.to * clamp((tr.t - LEAVE.board) / LEAVE.drive, 0, 1) ** 2 : 0;
 };
@@ -290,12 +282,40 @@ function drawWagon(z, solids, o) {
     blitIso(horseSprite(moving ? 1 + Math.floor(G.t * 8) % 2 : 0), hx, hy, ISO.cx + 1 + (1.2 - .55) * 12, ISO.cy + 1 + 1.75 * 6, flip);
     drawDriver(x, y, hx, hy, dir, flip);
   } });
-  if (!moving && !(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say('Torna al campo', lx, ly - 124, '#ffe2a8', '13px Georgia') }); }
+  if (!moving && !z.town && !(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say('Torna al campo', lx, ly - 124, '#ffe2a8', '13px Georgia') }); }
 }
 // the parked wagon and horse cannot be walked through
 function onWagon(z, o, x, y) {
   const dir = heading(z, o), along = (x - o.x) * dir.x + (y - o.y) * dir.y, across = Math.abs((x - o.x) * dir.y - (y - o.y) * dir.x);
   return along > -1 && along < 2.6 && across < .6;
+}
+
+// ---------- The wagon in camp ----------
+// It drives in from the road with the hero aboard, sets him down, rests a minute and goes its way.
+// Whoever leaves the camp before that will not find it again.
+const CAMP_STAY = 60, DROP_OFF = { x: CAMP.road.x + .4, y: CAMP.road.y + 1.6 };
+function wagonToCamp(z) {
+  const arrives = !window.NO_SCENES;
+  z.wagon = { ...CAMP.road, camp: true, born: arrives ? G.t - ARRIVE.wait : undefined, until: G.t + CAMP_STAY + (arrives ? ARRIVE.drive : 0) };
+  if (arrives) { G.trans = { ride: true, aboard: true, t: 0 }; releaseActions(); stick.x = stick.y = 0; }
+}
+function stepRide(tr) {
+  const p = G.p, z = G.zone, o = z && z.wagon;
+  if (!o) { G.trans = null; return; }
+  if (tr.t < ARRIVE.drive + .25) return;
+  if (tr.aboard) { tr.aboard = false; sfx('step'); puff(p.x, p.y, '#b8a88c', 3); p.face = Math.atan2(CAMP.fire.y - p.y, CAMP.fire.x - p.x); }
+  // down from the back of the wagon
+  const k = clamp((tr.t - ARRIVE.drive - .25) / .4, 0, 1);
+  p.x = DROP_OFF.x; p.y = o.y + .1 + (DROP_OFF.y - o.y - .1) * k; tr.sink = -Math.sin(k * Math.PI) * 22 - (1 - k) * 18;
+  if (k >= 1) { G.trans = null; log('Il carretto riparte tra un minuto.'); }
+}
+function stepCampWagon(z) {
+  const o = z.wagon, p = G.p;
+  if (o.leaving === undefined) { if (G.t >= o.until) { o.leaving = G.t; sfx('step'); } return; }
+  if (G.t - o.leaving >= LEAVE.drive) { z.wagon = null; return; }
+  // whoever stands in its way is brushed aside
+  const at = { ...o, x: o.x + wagonGone(o) };
+  if (!G.trans && onWagon(z, at, p.x, p.y)) p.y = o.y + (p.y < o.y ? -.75 : .75);
 }
 
 // ---------- What is left of the old camp, where the wood begins ----------
@@ -305,40 +325,12 @@ function campRemains(z) {
   return [at('barrel', 2.2, -1.5, .35), at('barrel', 2.9, -1.1, .35), at('crate', -1.9, 1.3, .4), at('barrel', -2.5, .5, .35),
     at('fallen', -1.2, 2.6, .35), at('planks', .4, 2.5, 0), at('planks', -2.2, -1.4, 0), at('ashes', .2, 3.9, .35), at('crate', 4, -.4, .4), at('wheel', -.4, -1.7, .3)];
 }
-const REMAINS = {
-  barrel: () => paint(14, 19, g => {
-    g.r('#8a5a30', 2, 3, 10, 14); g.r('#8a5a30', 1, 6, 12, 8); g.r('#b9854a', 3, 4, 3, 12); g.r('#5d3a22', 10, 4, 2, 12);
-    g.r('#4a4650', 1, 6, 12, 2); g.r('#4a4650', 1, 13, 12, 2); g.e('#6b4422', 7, 3, 5, 2); g.e('#3a2418', 7, 3, 3, 1);
-  }),
-  crate: () => paint(22, 22, g => {
-    g.p('#8a5a30', [[1, 6], [11, 11], [11, 21], [1, 16]]); g.p('#6b4422', [[11, 11], [21, 6], [21, 16], [11, 21]]);
-    g.p('#b9854a', [[11, 1], [21, 6], [11, 11], [1, 6]]);
-    g.l('#3a2418', [[1, 6], [11, 16], [11, 11]]); g.l('#3a2418', [[11, 16], [20, 7]]); g.l('#5d3a22', [[6, 4], [16, 9]]);
-  }),
-  fallen: () => paint(22, 16, g => { // a barrel on its side
-    g.r('#8a5a30', 4, 3, 13, 11); g.r('#b9854a', 4, 4, 13, 3); g.r('#4a4650', 6, 3, 2, 11); g.r('#4a4650', 14, 3, 2, 11);
-    g.e('#6b4422', 17, 8, 3, 5); g.e('#241610', 17, 8, 2, 3);
-  }),
-  planks: () => paint(30, 17, g => {
-    for (const [col, pts] of [['#8a5a30', [[1, 4], [4, 2], [23, 12], [20, 14]]], ['#b9854a', [[8, 2], [11, 1], [28, 9], [25, 11]]], ['#6b4422', [[3, 13], [5, 15], [24, 5], [22, 3]]]]) g.p(col, pts);
-    g.r('#3a2418', 6, 4, 1, 1); g.r('#3a2418', 20, 12, 1, 1); g.r('#3a2418', 22, 7, 1, 1);
-  }),
-  ashes: () => paint(24, 14, g => {
-    g.e('#2a2630', 12, 7, 8, 4); g.e('#4a4650', 12, 7, 5, 2); g.l('#3a2418', [[7, 4], [16, 10]], 2); g.l('#241610', [[16, 4], [8, 10]], 2);
-    for (const [x, y] of [[3, 7], [6, 11], [12, 12], [18, 11], [21, 7], [18, 3], [12, 2], [6, 3]]) { g.e('#7a7684', x, y, 2, 1); g.r('#a29db0', x - 1, y - 1, 2, 1); }
-  }),
-  wheel: () => paint(19, 19, g => {
-    g.e('#3a2418', 9, 9, 9); g.e('#b9854a', 9, 9, 7); g.e('#241610', 9, 9, 5);
-    g.l('#b9854a', [[3, 9], [15, 9]]); g.l('#b9854a', [[9, 3], [9, 15]]); g.l('#b9854a', [[5, 5], [13, 13]]); g.e('#3a2418', 9, 9, 2);
-  }),
-};
 function drawRemains(z, solids) {
   for (const d of campRemains(z)) {
     if (!explored(z, d)) continue;
-    const img = sprite('remains|' + d.type, REMAINS[d.type]), draw = () => {
+    const img = THINGS_AT.thing(d.type, Math.floor(d.x * 3) % 3), draw = () => {
       const [sx, sy] = scr(d.x, d.y);
-      if (d.r) shadow(d.x, d.y, d.r);
-      blitScenery(img, sx, sy, d.x + d.y, { lift: d.r ? 3 : 7 });
+      blitScenery(img, sx, sy, d.x + d.y, { lift: d.r ? 9 : 12 });
     };
     // flat things lie under whoever walks over them
     solids.push({ d: d.r ? d.x + d.y : d.x + d.y - 2, f: draw });

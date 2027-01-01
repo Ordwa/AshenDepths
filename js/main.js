@@ -32,6 +32,7 @@ function startGame(cont, name = '') {
   // quests saved under the old reward rules get a new, fairer reward
   if (p.quest.rules !== REWARD_RULES) Object.assign(p.quest, { reward: rollReward(p.quest.i), rules: REWARD_RULES });
   giveSword(p); // ...but for a sword
+  rebaseItems(p);
   refresh();
   // life and mana carry over, so reloading is not a free heal
   p.life = cont && p.life > 1 ? Math.min(p.life, p.stats.maxLife) : p.stats.maxLife;
@@ -49,7 +50,7 @@ function startGame(cont, name = '') {
   else if (!p.atCamp && p.cls !== 'none') enterFloor(p.zoneIdx, spot && spot.zone === p.zoneIdx ? spot : undefined);
   else enterTown(spot && spot.zone === 'town' ? spot : undefined);
   if (cont) {
-    if (!fits(p.x, p.y, .3)) { p.x = G.zone.start.x; p.y = G.zone.start.y; }
+    if (!fits(p.x, p.y, .3) || inBlock(G.zone, p.x, p.y, .3)) { p.x = G.zone.start.x; p.y = G.zone.start.y; }
     p.inv_t = 3; // a moment of safety if monsters are around
     drawMinimap();
   }
@@ -108,7 +109,7 @@ function enterFloor(idx, at) {
 }
 const FROM_BELOW = {}; // see enterFloor
 // next to your own portal when you come back through it, otherwise in the middle of the camp
-const BY_PORTAL = { x: 17.2, y: 12.8 };
+const BY_PORTAL = { x: CAMP.portal.x - 1.3, y: CAMP.portal.y + .8 };
 function enterTown(at) {
   const town = makeTown();
   placeBench(town);
@@ -138,7 +139,8 @@ function usePortal(o) {
   sfx('portal');
   if (o.to === 'up') {
     if (z.idx > 0 && !o.camp) return enterFloor(z.idx - 1, FROM_BELOW);
-    return enterTown({ x: GATE.door, y: GATE.y + 1.6 }); // out of the gate
+    enterTown(DROP_OFF); // the wagon takes you right up to the fire
+    return wagonToCamp(G.zone);
   }
   if (o.to === 'town') {
     // the way back is this gate; only the owner of the world has a portal of their own
@@ -153,7 +155,7 @@ function usePortal(o) {
   // the main entrance always starts from floor 1
   enterFloor(o.to === 'entrance' ? o.join ?? 0 : z.idx + 1);
 }
-const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p) < (n.type === 'travel' ? 3 : 1.8)).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
+const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p) < ({ travel: 3.2, vendor: 2.5, craft: 2.2 }[n.type] || 1.8)).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
 function interact() {
   const p = G.p, z = G.zone, npc = nearNpc();
   if (npc) {
@@ -241,8 +243,6 @@ function moveInput() {
 }
 
 // Keep the dodge button down after the dodge to run: faster, but you take more damage.
-const RUN_SPEED = 1.45, RUN_HARM = 1.35;
-
 function update(dt) {
   const p = G.p, z = G.zone, st = p.stats;
   G.t += dt;
@@ -252,11 +252,12 @@ function update(dt) {
   if (p.buff > 0) { p.buff -= dt; if (p.buff <= 0) refresh(); }
   if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; }
   stepWork(dt);
+  if (z.wagon) stepCampWagon(z, dt);
   stepLeap(dt);
   const weak = debuff();
   p.life = Math.min(st.maxLife, p.life + st.lifeRegen * dt);
-  p.mana = Math.min(st.maxMana, p.mana + st.manaRegenPs * (weak === 'forge' ? .5 : 1) * dt);
-  if (weak === 'swamp' && !G.god) p.life = Math.max(1, p.life - st.maxLife * .012 * dt);
+  p.mana = Math.min(st.maxMana, p.mana + st.manaRegenPs * (weak === 'forge' ? RULES.debuff.forge : 1) * dt);
+  if (weak === 'swamp' && !G.god) p.life = Math.max(1, p.life - st.maxLife * RULES.debuff.swamp * dt);
   if (p.hurtT <= 0) p.es = Math.min(st.maxEs, p.es + st.maxEs * .12 * dt);
 
   // movimento
@@ -266,8 +267,8 @@ function update(dt) {
     // resting at the campfire: much faster recovery until you move
     if (mx || my || dodgeHeld) p.sitting = false;
     else {
-      p.life = Math.min(st.maxLife, p.life + st.maxLife * .2 * dt);
-      p.mana = Math.min(st.maxMana, p.mana + st.maxMana * .25 * dt);
+      p.life = Math.min(st.maxLife, p.life + st.maxLife * RULES.hero.sitLife * dt);
+      p.mana = Math.min(st.maxMana, p.mana + st.maxMana * RULES.hero.sitMana * dt);
     }
   }
   if (p.leap) p.running = false; // in the air: no steering
@@ -284,11 +285,11 @@ function update(dt) {
     if (!dodgeHeld) p.dodged = false;
     else if (!p.dodged) { dodgeRoll(mx, my); if (p.roll) p.dodged = true; }
     p.running = !p.roll && p.dodged && dodgeHeld && !p.act && !p.sitting && !!(mx || my);
-    const spd = 4.3 * (G.god ? 2 : 1) * (p.running ? RUN_SPEED : 1) * (1 + st.moveSpeed / 100) * (p.chill > 0 ? .7 : 1) * (weak === 'ice' ? .82 : 1) * (p.act && !p.act.mobile ? .3 : 1);
+    const spd = RULES.hero.speed * (G.god ? 2 : 1) * (p.running ? RULES.hero.run : 1) * (1 + st.moveSpeed / 100) * (p.chill > 0 ? RULES.hero.chillSlow : 1) * (weak === 'ice' ? RULES.debuff.ice : 1) * (p.act && !p.act.mobile ? .3 : 1);
     if (mx || my) {
       // a puff of dust and a soft step while walking
       const pace = p.running ? .11 : .27; // running kicks up more dust
-      if (Math.floor(G.t / pace) !== Math.floor((G.t - dt) / pace)) { puff(p.x, p.y, '#a89c88', 1, p.running ? .7 : .35); sfx('step'); }
+      if (Math.floor(G.t / pace) !== Math.floor((G.t - dt) / pace)) { puff(p.x, p.y, p.running ? (BODIES[lookOf(p)[1]] || BODIES.none).legs[2] : '#a89c88', 1, p.running ? .7 : .35); sfx('step'); }
       moveBody(p, mx * spd * dt, my * spd * dt);
       if (!p.act) p.face = Math.atan2(my, mx);
     }

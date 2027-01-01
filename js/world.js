@@ -15,6 +15,7 @@ function moveBody(e, dx, dy) {
     if (fits(e.x, e.y + dy / steps, r) && !intoStairs(e, e.x, e.y + dy / steps)) e.y += dy / steps;
   }
 }
+const inBlock = (z, x, y, m = 0) => (z.blocks || []).some(([a, b, c, d]) => x > a - m && y > b - m && x < c + m && y < d + m);
 function lineClear(a, b) {
   const d = dist(a, b), n = Math.ceil(d * 3);
   for (let i = 1; i < n; i++) if (!walkable(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n)) return false;
@@ -95,7 +96,10 @@ function restoreGround(z) {
   const ground = G.p.world.ground;
   for (const k in ground) if (ground[k].until < Date.now()) delete ground[k];
   const kept = ground[zoneKey(z)];
-  if (kept) z.drops.push(...kept.drops.map(d => ({ ...d, born: G.t - 10 })));
+  if (!kept) return;
+  z.drops.push(...kept.drops.map(d => ({ ...d, born: G.t - 10 })));
+  // the camp has grown: what lay where there is now a tree or a wall comes to the fire
+  if (z.town) for (const d of z.drops) if (z.map[Math.floor(d.y) * z.w + Math.floor(d.x)] !== 1 || inBlock(z, d.x, d.y)) { d.x = z.start.x + Math.random(); d.y = z.start.y + Math.random(); }
 }
 
 // runs `fn` with Math.random replaced by a generator that depends only on the seed and `key`
@@ -151,19 +155,14 @@ function goWild() {
   if (hosting()) sendWorld();
   return led; // a portal led to a floor that is gone
 }
-function zoneMeta(idx) {
-  const floor = idx + 1, boss = bossFor(groupOf(idx)), themeKey = BOSSES[boss].theme, theme = THEMES[themeKey];
-  return { theme, themeKey, bossId: boss, name: theme.zones[idx % BOSS_EVERY], biome: theme.name, level: floor, boss: floor % BOSS_EVERY === 0 };
-}
 
-// The first floors are a warm-up: fewer and weaker monsters, up to full strength on floor EASY_UNTIL.
-const EASY_UNTIL = 7;
-const ramp = (level, from) => from + (1 - from) * Math.min(1, (level - 1) / (EASY_UNTIL - 1));
+// The first floors are a warm-up: fewer and weaker monsters, up to full strength on floor RULES.foes.easyUntil.
+const ramp = (level, from) => from + (1 - from) * Math.min(1, (level - 1) / Math.max(1, RULES.foes.easyUntil - 1));
 // Players sharing a floor: monsters toughen with them. Only one until multiplayer exists.
 const playersOnFloor = () => 1;
 
 // from the third boss on, biomes weaken you and sanctuaries appear
-const HARD_GROUP = 2, SANCTUARY_CHANCE = .5;
+const HARD_GROUP = 2;
 
 function carve(map, W, x, y, w, h) {
   for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++)
@@ -174,45 +173,53 @@ function emptyZone(W) {
   return { w: W, h: W, map: new Uint8Array(W * W), flow: new Int16Array(W * W), seen: new Uint8Array(W * W), mobs: [], shots: [], hazards: [], drops: [], fx: [], texts: [], npcs: [], doors: [], portal: null, campPortal: null, boss: null };
 }
 
-// where things stand in camp
-const CAMP = { merchant: { x: 6.8, y: 12.4 }, hut: { x: 5.6, y: 15.8 }, stash: { x: 6.8, y: 15.6 }, stone: { x: 9.5, y: 8.5 } };
+// where things stand in camp: a round clearing (x, y, r) in a map `size` tiles wide
+const CAMP = { size: 40, x: 20, y: 20.5, r: 14.5, fire: { x: 19.5, y: 20.5 }, merchant: { x: 10.6, y: 18.4 }, hut: { x: 9.2, y: 24.2 }, stash: { x: 10.9, y: 24.3 }, stone: { x: 14.5, y: 13.5 },
+  start: { x: 21.3, y: 21.9 }, portal: { x: 28.1, y: 18.2 }, road: { x: 20, y: 28.2 } };
+const inClearing = (x, y, more = 0) => Math.hypot(x + .5 - CAMP.x, y + .5 - CAMP.y) < CAMP.r + more;
+// what the hero cannot walk through, as rectangles finer than a tile: [x0, y0, x1, y1]
+const around = (o, x0, y0, x1, y1) => [o.x + x0, o.y + y0, o.x + x1, o.y + y1];
+const CAMP_BLOCKS = [
+  around(CAMP.merchant, -1.1, -1.7, 1.05, 1.7), around(CAMP.merchant, -.4, 1.6, .5, 2.2), around(CAMP.merchant, .5, -2, 1.6, -1.3), // the stall, its barrel, its sacks
+  around(CAMP.hut, -1.9, -1.25, 1.15, 1.45), around(CAMP.hut, 1.15, -1.3, 1.9, -.35), around(CAMP.hut, 1.1, .95, 1.6, 1.4),          // the storehouse and what is stacked round it
+];
 
 function makeTown() {
-  const z = emptyZone(26);
+  const z = emptyZone(CAMP.size), W = CAMP.size;
   // a round clearing in the woods, open to the night sky
-  for (let y = 0; y < 26; y++) for (let x = 0; x < 26; x++) if (Math.hypot(x + .5 - 13, y + .5 - 13.5) < 9.5) z.map[y * 26 + x] = 1;
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (inClearing(x, y)) z.map[y * W + x] = 1;
   z.town = true; z.name = 'L\'Ultimo Fuoco'; z.biome = 'Accampamento';
   z.theme = THEMES.camp; z.level = 1;
-  z.start = { x: 14.3, y: 14.9 };
+  z.start = { ...CAMP.start }; z.blocks = [...CAMP_BLOCKS];
   // scenery; `solid` props block the tile they stand on
   z.decor = [
-    { type: 'fire', x: 12.5, y: 13.5, solid: true },
-    { type: 'log', x: 10.6, y: 13.2 }, { type: 'log', x: 14.8, y: 14.6 },
+    { type: 'fire', ...CAMP.fire, solid: true },
+    { type: 'log', x: CAMP.fire.x - 1.9, y: CAMP.fire.y - .3 }, { type: 'log', x: CAMP.fire.x + 2.3, y: CAMP.fire.y + 1.1 },
     { type: 'hut', x: CAMP.hut.x, y: CAMP.hut.y, solid: true }, 
     // for now only scenery: one day it will take you into another player's world
     { type: 'waystone', x: CAMP.stone.x, y: CAMP.stone.y, solid: true },
   ];
-  for (let i = 0; i < 54; i++) {
+  for (let i = 0; i < 84; i++) {
     // the trees on the near side stand further back, so they do not hide the camp
-    const a = i / 54 * Math.PI * 2, r = 10.2 + (i % 3) * .9 + (Math.cos(a) + Math.sin(a) > .3 ? 1.9 : 0);
-    z.decor.push({ type: 'tree', x: 13 + Math.cos(a) * r, y: 13.5 + Math.sin(a) * r, size: .85 + (i * 7 % 5) * .09 });
+    const a = i / 84 * Math.PI * 2, r = CAMP.r + .7 + (i % 3) * .9 + (Math.cos(a) + Math.sin(a) > .3 ? 1.9 : 0);
+    z.decor.push({ type: 'tree', x: CAMP.x + Math.cos(a) * r, y: CAMP.y + Math.sin(a) * r, size: .85 + (i * 7 % 5) * .09 });
   }
-  for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, back = Math.cos(a) + Math.sin(a) < 0, r = 13.4 + (i % 3) * 1.1; if (back) z.decor.push({ type: 'deep', v: i % 5, x: 13 + Math.cos(a) * r, y: 13.5 + Math.sin(a) * r }); }
-  for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2 + .06, side = Math.cos(a) + Math.sin(a), r = side > .3 ? 11.6 + (i % 3) * .8 : 9.9 + (i % 3) * .4; z.decor.push({ type: 'bush', v: i % 12, shade: side > .5, x: 13 + Math.cos(a) * r, y: 13.5 + Math.sin(a) * r }); }
-  z.decor.forEach(d => { if (d.solid) z.map[Math.floor(d.y) * 26 + Math.floor(d.x)] = 0; });
-  for (let y = 7; y < 10; y++) for (let x = 8; x < 11; x++) z.map[y * 26 + x] = 0; // the dais of the Travel Stone
+  for (let i = 0; i < 62; i++) { const a = i / 62 * Math.PI * 2, back = Math.cos(a) + Math.sin(a) < 0, r = CAMP.r + 3.9 + (i % 3) * 1.1; if (back) z.decor.push({ type: 'deep', v: i % 5, x: CAMP.x + Math.cos(a) * r, y: CAMP.y + Math.sin(a) * r }); }
+  for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2 + .06, side = Math.cos(a) + Math.sin(a), r = CAMP.r + (side > .3 ? 2.1 + (i % 3) * .8 : .4 + (i % 3) * .4); z.decor.push({ type: 'bush', v: i % 12, shade: side > .5, x: CAMP.x + Math.cos(a) * r, y: CAMP.y + Math.sin(a) * r }); }
+  z.decor.forEach(d => { if (d.solid) z.map[Math.floor(d.y) * W + Math.floor(d.x)] = 0; });
+  for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) z.map[Math.floor(CAMP.stone.y + y) * W + Math.floor(CAMP.stone.x + x)] = 0; // the dais of the Travel Stone
   // the dungeon gate takes the ground it is built on, and no tree grows against it
-  for (let y = GATE.y - GATE.depth; y < GATE.y; y++) for (let x = GATE.x; x < GATE.x + GATE.w; x++) z.map[y * 26 + x] = 0;
+  for (let y = GATE.y - GATE.depth; y < GATE.y; y++) for (let x = GATE.x; x < GATE.x + GATE.w; x++) z.map[y * W + x] = 0;
   z.decor = z.decor.filter(d => !['tree', 'bush'].includes(d.type) || Math.hypot(d.x - GATE.door, d.y - GATE.y + 1) > (d.type === 'bush' ? 2.6 : 3));
   // upper left (facing the gate): merchant and storage
   z.npcs.push({ ...CAMP.merchant, name: 'Mirel, mercante', type: 'vendor' });
   z.npcs.push({ ...CAMP.stash, name: 'Deposito', type: 'stash' });
-  z.npcs.push({ x: 12.5, y: 13.5, name: '', type: 'fire' });
+  z.npcs.push({ ...CAMP.fire, name: '', type: 'fire' });
   z.npcs.push({ ...CAMP.stone, name: '', type: 'travel' });
   // the way down: a gate in the rock, on the upper right side of the clearing
   z.portal = { x: GATE.door, y: GATE.y + .5, to: 'entrance', label: 'Ingresso del dungeon' };
   const back = G.p.world.portal;
-  if (back) z.campPortal = { x: 18.4, y: 12, to: 'return', label: `Il tuo portale (piano ${back.idx + 1})` };
+  if (back) z.campPortal = { ...CAMP.portal, to: 'return', label: `Il tuo portale (piano ${back.idx + 1})` };
   return z;
 }
 
@@ -243,7 +250,8 @@ function makeZone(idx) {
 // after a boss: two gates around the room center, far enough apart not to be confused
 function openBossGates(z) {
   // after the wood's guardian a wagon waits to drive you back to camp: the gem still sleeps
-  if (inWood(z.idx) && z.idx === TUT_FLOORS - 1) z.out = { x: z.exit.x - 2, y: z.exit.y + 2, to: 'up', camp: true };
+  // it is the only way on: the ground holds, there is no hole to jump into
+  if (inWood(z.idx) && z.idx === TUT_FLOORS - 1) { z.out = { x: z.exit.x - 2, y: z.exit.y + 2, to: 'up', camp: true }; return; }
   z.portal = { x: z.exit.x + 2, y: z.exit.y - 2, to: 'next', label: 'Salta giù' };
 }
 
@@ -321,7 +329,7 @@ function generateFloor(idx, meta) {
   else {
     z.portal = { x: z.exit.x, y: z.exit.y, to: 'next', label: 'Scendi' };
   }
-  if (groupOf(idx) >= HARD_GROUP && (meta.boss || Math.random() < SANCTUARY_CHANCE)) {
+  if (groupOf(idx) >= HARD_GROUP && (meta.boss || Math.random() < RULES.packs.sanctuary)) {
     const r = rooms[randi(1, rooms.length - 2)];
     z.npcs.push({ x: r.cx - 1.5, y: r.cy + 1.5, name: 'Santuario', type: 'statue' });
   }
@@ -330,12 +338,12 @@ function generateFloor(idx, meta) {
 
 function spawnPack(z, r, few) {
   const roll = Math.random();
-  const deeper = Math.min(.15, (z.level - 1) * .006);
+  const deeper = Math.min(.15, (z.level - 1) * RULES.packs.rareDeeper);
   // no rare packs on floor 1
-  const rare = z.level === 1 || few ? 0 : (.1 + deeper) * ramp(z.level, .2), magic = (.18) * ramp(z.level, .4);
+  const rare = z.level === 1 || few ? 0 : (RULES.packs.rareChance + deeper) * ramp(z.level, .2), magic = RULES.packs.magicChance * ramp(z.level, .4);
   const rank = roll < rare ? 'rare' : roll < rare + magic ? 'magic' : 'normal';
   const type = pick(z.theme.mobs);
-  const full = type === 'brute' ? randi(1, 2) : type === 'skitter' ? randi(5, 8) : randi(3, 5);
+  const full = randi(...(Array.isArray(RULES.packs[type]) ? RULES.packs[type] : RULES.packs.usual));
   const count = few || Math.max(1, Math.round(full * ramp(z.level, .6)));
   const px = rand(r.x + 2, r.x + r.w - 2), py = rand(r.y + 2, r.y + r.h - 2);
   const mods = rank === 'normal' ? [] : [pick(Object.keys(RARE_MODS))];
@@ -352,19 +360,22 @@ function spawnPack(z, r, few) {
 }
 const zoneFits = (z, x, y, r) => [[-r, -r], [r, -r], [-r, r], [r, r]].every(([a, b]) => z.map[Math.floor(y + b) * z.w + Math.floor(x + a)] === 1);
 
+// life, damage and pace of a monster: same curve as the items, plus a small edge so that old gear falls behind
+function mobNumbers(d, L, rank, mods) {
+  const R = RULES.foes, party = playersOnFloor() - 1, has = k => mods.includes(k);
+  return {
+    maxHp: d.hp * power(L) * (1 + (L - 1) * R.hpGrowth) * ramp(L, R.easyHp) * (1 + R.partyHp * party) * (rank === 'rare' ? R.rareHp : rank === 'magic' ? R.magicHp : 1),
+    dmg: d.dmg * power(L) * ramp(L, R.easyDamage) * R.damage * (1 + R.partyDamage * party) * (rank === 'rare' ? R.rareDamage : 1) * (has('mighty') ? R.mighty : 1),
+    spd: d.spd * (has('fast') ? R.fast : 1),
+  };
+}
 function spawnMob(z, type, x, y, rank, bossDef, mods = []) {
   // makeZone chiama spawnMob prima che G.zone sia aggiornata: si lavora su z
   const d = bossDef || MONSTERS[type];
   const L = z.level;
-  // same curve as the items, plus a small edge so that old gear falls behind
-  const party = playersOnFloor() - 1;
-  const hpK = power(L) * (1 + (L - 1) * .02) * ramp(L, .7) * (1 + .6 * party);
-  const dmgK = power(L) * ramp(L, .5) * .82 * (1 + .1 * party);
   const m = {
     type, def: d, rank, mods, x, y, r: d.r * (rank === 'rare' ? 1.3 : 1), h: d.h * (rank === 'rare' ? 1.3 : 1), color: d.color,
-    maxHp: d.hp * hpK * (rank === 'rare' ? 4.5 : rank === 'magic' ? 2 : 1),
-    dmg: d.dmg * dmgK * (rank === 'rare' ? 1.3 : 1) * (mods.includes('mighty') ? 1.4 : 1),
-    spd: d.spd * (mods.includes('fast') ? 1.4 : 1),
+    ...mobNumbers(d, L, rank, mods),
     cd: rand(.5, 1.5), wind: 0, aggro: false, chill: 0, freeze: 0, freezeAcc: 0, stun: 0, stunAcc: 0, ignite: null, shock: 0, flash: 0, face: 0,
     name: rank === 'rare' ? `${d.name} ${mods.map(k => RARE_MODS[k].n).join(' e ')}` : d.name,
   };

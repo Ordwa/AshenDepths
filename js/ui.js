@@ -86,6 +86,7 @@ function togglePanel(name) {
   renderPanel();
 }
 function closePanel() {
+  carried = null;
   openPanel = null;
   $('panel').classList.add('hidden');
   save();
@@ -186,8 +187,9 @@ const actions = (list, extra, onAction) => openSheet(`<div class="acts">${list.m
 const mapAction = action => ['map', sameAction(G.p.map.y, action) ? `Togli da ${keyName('y', 'Y')}` : `Assegna a ${keyName('y', 'Y')}`];
 function supplySheet(kind) {
   const s = SUPPLIES[kind], usable = !s.material;
-  actions([...(usable ? [['use', 'Usa']] : []), ...(usable && !s.portal ? [mapAction({ supply: kind })] : []), ['drop', 'Getta']],
+  actions([...(usable ? [['use', 'Usa']] : []), ...(usable && !s.portal ? [mapAction({ supply: kind })] : []), ['carry', 'Sposta'], ['drop', 'Getta']],
     s.portal ? `<div class="hint">${keyName('select', 'SELECT')} apre il portale.</div>` : '', data => {
+      if (data.a === 'carry') return pickUp('sup:' + kind);
       if (data.a === 'map') { toggleMap('y', { supply: kind }); return renderPanel(); }
       if (data.a === 'drop') { dropSupply(kind); updateGbc(); return renderPanel(); }
       quickUse(kind);
@@ -200,11 +202,12 @@ const lastWeapon = (it, more = []) => !!it && !!it.starter && ![G.p.equip.weapon
 // what can be done with an item
 function itemSheet(it, inBag, slotName) {
   const p = G.p;
-  if (it.slot === 'bag') return inBag && actions([['use', 'Equipaggia']], '', () => wearBag(it, p.inv));
+  if (it.slot === 'bag') return inBag && actions([['use', 'Equipaggia'], ['carry', 'Sposta']], '', data => data.a === 'carry' ? pickUp(String(it.uid)) : wearBag(it, p.inv));
   const active = it.skill && (SKILLS[it.skill].relic || CLASSES[p.cls].skills.includes(it.skill));
-  const list = [['use', inBag ? 'Equipaggia' : 'Togli'], ...(active && !inBag ? [mapAction({ skill: it.skill })] : []), ...(lastWeapon(it, p.world.stash) ? [] : [['drop', 'Getta']])];
+  const list = [['use', inBag ? 'Equipaggia' : 'Togli'], ...(active && !inBag ? [mapAction({ skill: it.skill })] : []), ...(inBag ? [['carry', 'Sposta']] : []), ...(lastWeapon(it, p.world.stash) ? [] : [['drop', 'Getta']])];
   actions(list, active && inBag ? `<div class="hint">Equipaggialo per assegnarlo a ${keyName('y', 'Y')}.</div>` : '', data => {
     if (data.a === 'map') { toggleMap('y', { skill: it.skill }); return renderPanel(); }
+    if (data.a === 'carry') return pickUp(String(it.uid));
     if (data.a === 'use') return toggleWear(it, inBag, slotName);
     if (inBag) p.inv.splice(p.inv.indexOf(it), 1); else delete p.equip[slotName];
     dropOnFloor({ type: 'item', item: it });
@@ -247,9 +250,21 @@ function renderStash() {
     }
     return html;
   };
-  panelShell('Deposito', `<div class="hint">${keyName('x', 'X')}: sposta al volo · ${keyName('a', 'A')}: dettagli</div><div class="two">
-    <div><h3>Deposito ${w.stash.length + stacksIn(w.stashSupplies)}/${stashSize()}</h3><div class="grid">${cells(w.stash, w.stashSupplies, 'box', stashSize())}</div></div>
-    <div><h3>Borsa ${bagUsed(p)}/${bagSize(p)}</h3><div class="grid">${cells(p.inv, bagStacks(p), 'bag', bagSize(p))}</div></div></div>`);
+  // the bag in the order the player gave it
+  const loose = document.createElement('div'); loose.innerHTML = cells(p.inv, bagStacks(p), 'bag', bagSize(p));
+  let spare = p.inv.length;
+  const mine = layBag(p).map(k => { const el = k && loose.querySelector(k.startsWith('sup:') ? `[data-bag-sup="${k.slice(4)}"]` : `[data-bag="${p.inv.findIndex(it => String(it.uid) === k)}"]`); return el ? el.outerHTML : `<div class="cell" data-bag="${spare++}"></div>`; }).join('');
+  const half = (cls, icon, name, used, size, inner) => `<div class="${cls}"><h3>${icon}<span>${name}</span><i>${used}/${size}</i></h3><div class="grid">${inner}</div></div>`;
+  panelShell('Deposito', `<div class="two">${half('crate', iconImg('strongbox'), 'Cassa', w.stash.length + stacksIn(w.stashSupplies), stashSize(), cells(w.stash, w.stashSupplies, 'box', stashSize()))}
+    ${half('pack', p.equip.bag ? itemIcon(p.equip.bag) : iconImg('bag1'), 'Borsa', bagUsed(p), bagSize(p), mine)}</div>
+    <div class="label"><div class="peek"></div><div class="hint">${keyName('x', 'X')} sposta al volo · ${keyName('a', 'A')} apre</div></div>`);
+  // the label under the two halves says what is pointed at
+  const label = $('panel').querySelector('.label .peek');
+  $('panel').querySelectorAll('.two .cell').forEach(el => {
+    const at = a => el.getAttribute(a), it = at('data-box') !== null ? w.stash[at('data-box')] : at('data-bag') !== null ? p.inv[at('data-bag')] : null, k = at('data-box-sup') || at('data-bag-sup');
+    const say = it ? (it.slot === 'bag' ? peekSimple(itemIcon(it), it.name, `Borsa da ${BAGS[it.baseIdx].size} posti.`) : peekItem(it, p.equip[equipSlotFor(it)])) : k ? peekSimple(SUPPLIES[k].icon, SUPPLIES[k].name, SUPPLIES[k].desc) : '<div class="sub">Posto libero.</div>';
+    el.onmouseenter = el.peek = () => { if (label.last !== say) { label.last = say; label.innerHTML = say; } };
+  });
   const boxFull = () => w.stash.length + stacksIn(w.stashSupplies) >= stashSize();
   const move = (from, to, i, full) => {
     if (!from[i]) return;
@@ -369,9 +384,9 @@ let vendorTab = 'quest';
 function renderVendor() {
   const p = G.p, L = p.zoneIdx + 1; // prices and item level follow the depth
   const offers = [
-    ['Oggetto misterioso: arma', 30 + L * 12, () => CLASSES[p.cls].weapon || pick(WPN), 'Un\'arma a caso del tipo che impugni: di rarità adatta alla tua profondità.'],
-    ['Oggetto misterioso: armatura', 25 + L * 10, () => pick(['helmet', 'chest', 'gloves', 'boots']), 'Elmo, corazza, guanti o stivali: di rarità adatta alla tua profondità.'],
-    ['Oggetto misterioso: gioiello', 30 + L * 12, () => pick(['amulet', 'ring', 'belt']), 'Amuleto, anello o cintura: di rarità adatta alla tua profondità.'],
+    ['Oggetto misterioso: arma', RULES.shop.weapon[0] + L * RULES.shop.weapon[1], () => CLASSES[p.cls].weapon || pick(WPN), 'Un\'arma a caso del tipo che impugni: di rarità adatta alla tua profondità.'],
+    ['Oggetto misterioso: armatura', RULES.shop.armour[0] + L * RULES.shop.armour[1], () => pick(['helmet', 'chest', 'gloves', 'boots']), 'Elmo, corazza, guanti o stivali: di rarità adatta alla tua profondità.'],
+    ['Oggetto misterioso: gioiello', RULES.shop.jewel[0] + L * RULES.shop.jewel[1], () => pick(['amulet', 'ring', 'belt']), 'Amuleto, anello o cintura: di rarità adatta alla tua profondità.'],
   ];
   const row = (attr, icon, name, price) => `<button class="row ${p.gold < price ? 'poor' : ''}" ${attr}><span>${icon} ${name}</span><b>${price} ${COIN}</b></button>`;
   const q = p.quest;
@@ -385,7 +400,7 @@ function renderVendor() {
   const itemRow = (it, attr, poor) => `<button class="row ${poor ? 'poor' : ''}" ${attr}><span>${itemIcon(it)} <span class="r-${it.rarity}">${esc(it.name)}</span></span><b>${sellPrice(it)} ${COIN}</b></button>`;
   const selling = () => `<div class="shop">${p.inv.map((it, i) => it.starter ? '' : itemRow(it, `data-sell="${i}"`)).join('') || '<div class="hint">Non hai oggetti da vendere.</div>'}
     <div class="hint">${keyName('x', 'X')}: vendi subito</div>
-    ${Object.entries(p.supplies).some(([k, n]) => n > 0 && SUPPLIES[k].material) ? `<h3>Risorse</h3>${Object.entries(p.supplies).filter(([k, n]) => n > 0 && SUPPLIES[k].material).map(([k, n]) => `<button class="row" data-res="${k}"><span>${SUPPLIES[k].icon} ${SUPPLIES[k].name} ×${n}</span><b>${RESOURCE_PRICE} ${COIN}</b></button>`).join('')}` : ''}
+    ${Object.entries(p.supplies).some(([k, n]) => n > 0 && SUPPLIES[k].material) ? `<h3>Risorse</h3>${Object.entries(p.supplies).filter(([k, n]) => n > 0 && SUPPLIES[k].material).map(([k, n]) => `<button class="row" data-res="${k}"><span>${SUPPLIES[k].icon} ${SUPPLIES[k].name} ×${n}</span><b>${RULES.shop.resource} ${COIN}</b></button>`).join('')}` : ''}
     ${sold.length ? `<h3>Riacquista (ultimi venduti)</h3>${sold.map((it, i) => itemRow(it, `data-back="${i}"`, p.gold < sellPrice(it))).join('')}` : ''}</div>`;
   // the quest tab calls for attention when there is something to take or to hand in
   const mark = q.state === 'offer' || q.state === 'done' || side ? ' <i class="news">!</i>' : '';
@@ -440,13 +455,13 @@ function renderVendor() {
     n = Math.min(n, p.supplies[k] || 0);
     if (!n) return;
     p.supplies[k] -= n; if (!p.supplies[k]) delete p.supplies[k];
-    p.gold += n * RESOURCE_PRICE; sfx('coin'); log(`Venduto: ${n} × ${SUPPLIES[k].name}`, 'up'); save(); renderPanel();
+    p.gold += n * RULES.shop.resource; sfx('coin'); log(`Venduto: ${n} × ${SUPPLIES[k].name}`, 'up'); save(); renderPanel();
   };
   root.querySelectorAll('[data-res]').forEach(b => {
     const k = b.dataset.res;
     b.quick = () => sellResource(k, 1);
     b.onclick = () => openSheet(`<div class="tip"><div class="name">${SUPPLIES[k].icon} ${SUPPLIES[k].name}</div><div class="sub">Ne hai ${p.supplies[k]}.</div></div>
-      <div class="acts"><button data-a="one">Vendi 1 · ${RESOURCE_PRICE} ${COIN}</button><button data-a="all">Vendi tutto · ${RESOURCE_PRICE * p.supplies[k]} ${COIN}</button><button data-a="x">Annulla</button></div>`,
+      <div class="acts"><button data-a="one">Vendi 1 · ${RULES.shop.resource} ${COIN}</button><button data-a="all">Vendi tutto · ${RULES.shop.resource * p.supplies[k]} ${COIN}</button><button data-a="x">Annulla</button></div>`,
       data => { if (data.a === 'one') sellResource(k, 1); else if (data.a === 'all') sellResource(k, p.supplies[k]); });
   });
   root.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => {
@@ -464,7 +479,7 @@ function renderVendor() {
       icon: iconImg('mystery'), name, desc, price, room: bagSize(p) - bagUsed(p),
       buy: n => {
         for (let i = 0; i < n; i++) {
-          const it = makeItem({ slot: slotOf(), ilvl: L, rarity: capRarity(Math.random() < .15 ? 'rare' : 'magic', L) });
+          const it = makeItem({ slot: slotOf(), ilvl: L, rarity: capRarity(Math.random() < RULES.shop.mysteryRare ? 'rare' : 'magic', L) });
           p.inv.push(it); log(`Ottieni: ${it.name}`, 'r-' + it.rarity);
         }
       },
@@ -500,7 +515,7 @@ function screen(html, side = false) {
   $('screen').innerHTML = html;
 }
 
-const saveIn = n => { saveSlot = n; return loadSave(); };
+const saveIn = n => loadSave(n);
 function showTitle() {
   if (NET.peer) netStop();
   G.mode = 'menu';
@@ -509,29 +524,50 @@ function showTitle() {
   const any = SAVE_SLOTS.some(saveIn);
   screen(`<h1 class="logo"><span>ASHEN</span><span>DEPTHS</span></h1>
     <div class="menu">${any ? '<button id="contBtn">Continua</button>' : ''}<button id="newBtn">Nuova partita</button>
-    <button id="importBtn">Importa salvataggio</button></div>
+    <button id="savesBtn">${iconImg('floppy')}Salvataggi</button></div>
     <div class="hint">V ${VERSION}</div>`);
   $('screen').classList.add('home');
   if (any) $('contBtn').onclick = () => pickSlot('Quale salvataggio?', SAVE_SLOTS.filter(saveIn), n => { saveSlot = n; startGame(true); });
   $('newBtn').onclick = () => freeSlot('Quale vuoi sovrascrivere?', taken => taken ? showReset() : newGame());
-  $('importBtn').onclick = () => freeSlot('Quale vuoi sostituire?', () => askImport(showTitle));
+  $('savesBtn').onclick = showSaves;
 }
+// one save as a card: the disk, who it is, where and when
+function slotCard(n) {
+  const s = saveIn(n), live = G.self && n === saveSlot;
+  if (!s) return `<button class="slot empty" data-slot="${n}">${iconImg('floppy')}<span><b>Vuoto</b><small>Posto ${n}</small></span></button>`;
+  const when = live ? 'in uso adesso' : s.savedAt ? new Date(s.savedAt).toLocaleString('it', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : `Posto ${n}`;
+  return `<button class="slot" data-slot="${n}">${iconImg('floppy')}<span><b>${esc(heroOf(s))}</b><small>${s.atCamp ? 'Accampamento' : `Piano ${(s.zoneIdx || 0) + 1}`} · ${Math.round(s.gold || 0)} monete</small><small>${when}</small></span></button>`;
+}
+const heroOf = s => cleanName(s.name) || OPTIONS.name || 'Senza nome';
+const onSlots = then => $('screen').querySelectorAll('[data-slot]').forEach(b => b.onclick = () => then(+b.dataset.slot));
 function pickSlot(title, slots, then) {
-  screen(`<h2>${title}</h2><div class="menu">${slots.map(n => `<button data-slot="${n}">${slotSummary(saveIn(n))}</button>`).join('')}
-    <button id="back">Indietro</button></div>`);
-  $('screen').querySelectorAll('[data-slot]').forEach(b => b.onclick = () => then(+b.dataset.slot));
+  screen(`<h2>${title}</h2><div class="menu slots">${slots.map(slotCard).join('')}<button id="back">Indietro</button></div>`);
+  onSlots(then);
   $('back').onclick = showTitle;
+}
+function showSaves() { pickSlot('Salvataggi', SAVE_SLOTS, n => slotPage(n, showSaves)); }
+// what can be done with one save, from the title and from the settings
+function slotPage(n, goBack) {
+  const s = saveIn(n), live = G.self && n === saveSlot, again = () => slotPage(n, goBack);
+  const entry = (id, text, icon) => `<button id="${id}">${icon ? iconImg(icon) : ''}${text}</button>`;
+  screen(`<h2>${s ? esc(heroOf(s)) : `Posto ${n}`}</h2><div class="menu">${s && !G.self ? entry('play', 'Gioca', 'm_exit') : ''}${s ? entry('exportBtn', 'Esporta', 'floppyOut') : ''}
+    ${entry('importBtn', 'Importa qui', 'floppyIn')}${s && !live ? entry('wipe', 'Cancella', 'm_close') : ''}${entry('back', 'Indietro')}</div>`);
+  const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
+  on('play', () => { saveSlot = n; startGame(true); });
+  on('exportBtn', () => showExport(n, again));
+  on('importBtn', () => askImport(n, again));
+  on('wipe', () => {
+    screen(`<h2>Cancellare?</h2><p>${esc(heroOf(s))} sparisce per sempre. Se vuoi tenerne una copia, prima esportalo.</p><button id="yes">Sì, cancella</button><button id="no">Annulla</button>`);
+    $('yes').onclick = () => { try { localStorage.removeItem(saveKey(n)); } catch (e) { /* not available */ } goBack(); };
+    $('no').onclick = again;
+  });
+  on('back', goBack);
 }
 // the first empty slot; when all three are taken, the player says which one to give up
 function freeSlot(title, then) {
   const free = SAVE_SLOTS.find(n => !saveIn(n));
   if (free) { saveSlot = free; return then(false); }
   pickSlot(title, SAVE_SLOTS, n => { saveSlot = n; then(true); });
-}
-// one line that tells the saves apart: who, and where they are
-function slotSummary(s) {
-  if (!s) return 'Vuoto';
-  return `${esc(cleanName(s.name) || OPTIONS.name || 'Senza nome')} · ${s.atCamp ? 'Accampamento' : `Piano ${(s.zoneIdx || 0) + 1}`}`;
 }
 function newGame() {
   const name = promptName();
@@ -574,31 +610,31 @@ function showMenu() {
 
 // Saves travel as files. Both run from a button release, which browsers require for the file
 // picker and the share sheet.
-function showExport(goBack) {
-  const text = exportText(), who = (myName() || 'salvataggio').replace(/[^\p{L}\p{N}_-]+/gu, '-');
-  const name = `ashendepths-${who}-${new Date().toISOString().slice(0, 10)}.json`;
-  const done = message => {
-    screen(`<h2>Salvataggio</h2><p>${message}</p><button id="back">Indietro</button>`);
-    $('back').onclick = goBack;
-  };
+const saveNote = (title, message, goBack) => { screen(`<h2>${title}</h2><p>${message}</p><button id="back">Indietro</button>`); $('back').onclick = goBack; };
+function showExport(n, goBack) {
+  const text = exportText(n), s = saveIn(n);
+  if (!s) return saveNote('Non riuscito', 'Il browser non lascia leggere questo salvataggio.', goBack);
+  const name = `ashendepths-${heroOf(s).replace(/[^\p{L}\p{N}_-]+/gu, '-')}-${new Date().toISOString().slice(0, 10)}.json`;
   const download = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    done(`File scaricato: ${esc(name)}`);
+    try {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      saveNote('Esportato', `${iconImg('floppyOut')} ${esc(name)}<br>Lo trovi nei download.`, goBack);
+    } catch (e) { saveNote('Non riuscito', `Il browser non ha creato il file (${esc(e.name)}).`, goBack); }
   };
   // on a phone the share sheet lets you choose where it goes (Files, a message, the cloud)
   const file = new File([text], name, { type: 'application/json' });
   if (COMPUTER || !navigator.canShare || !navigator.canShare({ files: [file] })) return download();
-  navigator.share({ files: [file] }).then(() => done('File esportato.'), e => e.name === 'AbortError' ? goBack() : download());
+  navigator.share({ files: [file] }).then(() => saveNote('Esportato', 'Il salvataggio è dove lo hai mandato.', goBack), e => e.name === 'AbortError' ? goBack() : download());
 }
-function askImport(goBack) {
+function askImport(n, goBack) {
   // a controller's buttons are not allowed to open the file picker: a key or a touch is
   if (navigator.userActivation && !navigator.userActivation.isActive) {
     screen(`<h2>Importa</h2><p>Per scegliere il file premi ${keyName('a', 'A')} dalla tastiera o tocca lo schermo.</p><button id="pick">Scegli il file</button><button id="back">Indietro</button>`);
-    $('pick').onclick = () => askImport(goBack);
+    $('pick').onclick = () => askImport(n, goBack);
     $('back').onclick = goBack;
     return;
   }
@@ -607,18 +643,19 @@ function askImport(goBack) {
   input.accept = '.json,.txt,application/json,text/plain';
   input.onchange = () => {
     const file = input.files[0];
-    if (file) file.text().then(text => confirmImport(readCode(text), goBack), () => confirmImport(null, goBack));
+    if (file) file.text().then(text => confirmImport(readCode(text), n, goBack), () => confirmImport({ why: 'Il file non si apre.' }, n, goBack));
   };
   input.click();
 }
-function confirmImport(data, goBack) {
-  if (!data) {
-    screen(`<h2>File non valido</h2><p>Scegli un file esportato da Ashen Depths.</p><button id="back">Indietro</button>`);
-    $('back').onclick = goBack;
-    return;
-  }
-  screen(`<h2>Importare?</h2><p>${loadSave() ? `Il salvataggio di ${slotSummary(loadSave())} verrà sostituito.` : 'Verrà aggiunto come nuovo salvataggio.'}</p><button id="yes">Sì, importa</button><button id="no">Annulla</button>`);
-  $('yes').onclick = () => { if (importData(data)) showTitle(); };
+function confirmImport(data, n, goBack) {
+  if (!data.save) return saveNote('File non valido', `${data.why} Scegli un file esportato da Ashen Depths.`, goBack);
+  const old = saveIn(n), s = data.save;
+  screen(`<h2>Importare?</h2><p>${iconImg('floppyIn')} ${esc(heroOf(s))}, ${s.atCamp ? 'accampamento' : `piano ${(s.zoneIdx || 0) + 1}`}, ${Math.round(s.gold || 0)} monete.<br>${old ? `Prende il posto di ${esc(heroOf(old))}.` : `Va nel posto ${n}.`}</p><button id="yes">Sì, importa</button><button id="no">Annulla</button>`);
+  $('yes').onclick = () => {
+    const live = G.self && n === saveSlot;
+    if (!importData(data, n)) return saveNote('Non riuscito', 'Il browser non ha spazio o non permette di salvare. Il file va bene: riprova dopo aver liberato spazio o fuori dalla navigazione privata.', showTitle);
+    sfx('rare'); saveNote('Importato', `${esc(heroOf(s))} è nel posto ${n}.`, live ? showTitle : goBack);
+  };
   $('no').onclick = goBack;
 }
 
@@ -640,18 +677,20 @@ window.addEventListener('keydown', e => {
 });
 
 // Settings are split into pages, chosen from the row of tabs on top.
-const SETTING_TABS = [['audio', 'Audio'], ['game', 'Gioco'], ['controls', 'Comandi'], ['save', 'Salvataggio'], ['look', 'Aspetto']];
+const SETTING_TABS = [['audio', 'Audio'], ['game', 'Gioco'], ['controls', 'Comandi'], ['save', 'Salvataggi'], ['look', 'Aspetto']];
 let settingsTab = 'audio';
 const settingRow = (attr, label, value) => `<button class="set" ${attr}><span>${label}</span><b>${value}</b></button>`;
 
 function settingsPage() {
   if (settingsTab === 'audio') return Object.entries(VOLUME_LABELS).map(([k, label]) => settingRow(`data-vol="${k}"`, label, `◀ ${OPTIONS[k]} ▶`)).join('')
-    + settingRow('data-song="1"', 'Ascolta le musiche', `◀ ${jukebox ? SONGS[jukebox].name : 'scegli'} ▶`) + '<div class="hint">Destra e sinistra per regolare.</div>';
+    + `<button class="set radio ${radio.on ? 'on' : ''}" data-song="1">${iconImg(radio.on ? 'pause' : 'play')}<span>Radio<small>${SONGS[radio.song].name}</small></span><b>◀ ▶</b></button>`
+    + settingRow('data-opt="background"', 'Radio in background', OPTIONS.background ? 'sì' : 'no')
+    + `<div class="hint">${radio.trouble || `Radio: ${keyName('a', 'A')} avvia e mette in pausa, destra e sinistra cambiano brano.`}</div>`;
   if (settingsTab === 'game') return Object.entries(OPTION_LABELS).map(([k, label]) => settingRow(`data-opt="${k}"`, label, OPTIONS[k] ? 'sì' : 'no')).join('')
     + settingRow('id="nameBtn"', 'Il tuo nome', esc(myName() || 'da impostare')) + settingRow('id="debugBtn"', 'Debug Mode', '›');
   if (settingsTab === 'look') return SHELL_GROUPS.map(([title, kinds]) => `<div class="hint">${title}</div><div class="shells">`
     + Object.keys(SHELLS).filter(k => kinds.includes(SHELLS[k].kind)).map(k => `<button data-shell="${k}" class="${k === OPTIONS.shell ? 'on' : ''}"><img alt="" src="${shellThumb(k)}"><span>${SHELLS[k].name}</span></button>`).join('') + '</div>').join('');
-  if (settingsTab === 'save') return '<button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>';
+  if (settingsTab === 'save') return SAVE_SLOTS.map(slotCard).join('');
   const keys = onDesk() ? `<div class="keys">${KEY_ACTIONS.map(([action, what]) => settingRow(`data-key="${action}"`, what, rebinding && rebinding.action === action ? 'premi un tasto…' : keyBinds[action].label)).join('')}</div>
     <div class="hint">Scegli una voce, premi ${keyName('a', 'A')} e poi il nuovo tasto (Esc annulla).</div><button id="keyResetBtn">Tasti predefiniti</button>` : '';
   return `${keys}<button id="padBtn">Configura controller</button><button id="padResetBtn">Controller predefinito</button>`;
@@ -669,11 +708,10 @@ function showOptions() {
   on('padResetBtn', () => { resetPad(); unpause(); });
   on('debugBtn', openDebug);
   on('nameBtn', () => { askName(); showOptions(); });
-  on('exportBtn', () => showExport(showOptions));
-  on('importBtn', () => askImport(showOptions));
+  onSlots(n => slotPage(n, showOptions));
   // A raises the volume and wraps around; left and right on the d-pad adjust it
   $('screen').querySelectorAll('[data-vol]').forEach(b => b.onclick = () => changeVolume(b.dataset.vol, 1, true));
-  $('screen').querySelectorAll('[data-song]').forEach(b => b.onclick = () => nextSong(1));
+  $('screen').querySelectorAll('[data-song]').forEach(b => b.onclick = () => toggleRadio());
   $('screen').querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { toggleOption(b.dataset.opt); showOptions(); });
   $('screen').querySelectorAll('[data-shell]').forEach(b => b.onclick = () => { setOption('shell', b.dataset.shell); showOptions(); });
   $('back').onclick = showMenu;
@@ -683,12 +721,6 @@ function changeVolume(key, step, wrap) {
   setOption(key, wrap && v > 10 ? 0 : clamp(v, 0, 10));
   showOptions();
   sfx(key === 'volSfx' ? 'coin' : 'move');
-}
-// the sound test: every tune of the game, while this page is open
-function nextSong(step) {
-  const list = Object.keys(SONGS), at = list.indexOf(jukebox);
-  jukebox = list[at < 0 ? 0 : (at + step + list.length) % list.length];
-  showOptions();
 }
 function unpause() { screen(''); }
 // pop-up before an item changes the whole dungeon

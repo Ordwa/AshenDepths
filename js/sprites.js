@@ -203,12 +203,23 @@ function wallTile(key, theme, variant) {
 const GOLD = ['#a8720c', '#e8b42c', '#ffe58a'], STEEL = ['#5f6b86', '#a9b7d1', '#eef4ff'], LEATHER = ['#5a331b', '#9a6236', '#cf9458'], WOOD = ['#4a2c16', '#8a5a30', '#bd8752'];
 const bottle = (g, [dark, mid, light]) => {
   g.r(WOOD[1], 9, 1, 6, 3); g.r(WOOD[2], 9, 1, 2, 3); g.r('#cfd8e6', 9, 4, 6, 5); g.r('#f2f6ff', 10, 4, 1, 5); g.r(GOLD[1], 8, 8, 8, 2); g.r(GOLD[2], 8, 8, 3, 1);
-  g.e('#cfd8e6', 12, 16, 8, 7); g.e(mid, 12, 17, 7, 6); g.r(light, 6, 13, 12, 1); g.e(dark, 14, 19, 4, 3); g.e(mid, 12, 18, 4, 3);
+  g.p('#cfd8e6', [[9, 9], [15, 9], [20, 14], [20, 20], [17, 23], [7, 23], [4, 20], [4, 14]]); g.p(mid, [[6, 13], [18, 13], [19, 15], [19, 20], [16, 22], [8, 22], [5, 20], [5, 15]]); g.p(dark, [[14, 14], [19, 15], [19, 20], [16, 22], [11, 22], [14, 19]]); g.r(light, 6, 13, 12, 1);
   g.r('#ffffff', 7, 14, 2, 4); g.r('#ffffff', 8, 19, 1, 1); g.r(light, 12, 15, 1, 1); g.r(light, 14, 17, 1, 1);
 };
 const gemstone = (g, x, y, rx, ry, [dark, mid, light]) => {
   g.p(mid, [[x, y - ry], [x + rx, y], [x, y + ry], [x - rx, y]]); g.p(dark, [[x, y - ry], [x + rx, y], [x, y + ry]]);
   g.p(light, [[x, y - ry], [x, y], [x - rx, y]]); g.r('#ffffff', x - 2, y - Math.round(ry / 2), 2, 2);
+};
+// A bow and its arrow, laid one over the other like an X: the wood and the string run down to the right,
+// the arrow crosses them right in the middle of the picture.
+const crossed = (g, wood, tips, { string = '#e8e2d0', grip = LEATHER[0], head = STEEL, shaft = WOOD[2], feather = '#d8d0b4', curl = 0 } = {}) => {
+  g.l(string, [[3, 4], [19, 20]]);
+  const limb = [[curl ? 5 : 2, curl ? 1 : 3], [3, 3], [9, 3], [15, 8], [20, 14], [20, 20], [curl ? 22 : 20, curl ? 18 : 21]];
+  g.l(wood[0], limb.map(([x, y]) => [x + 1, y]), 3); g.l(wood[1], limb, 3); g.l(wood[2], [[3, 2], [9, 2], [15, 7], [19, 13]]);
+  g.l(tips[1], [[2, 2], [4, 4]], 2); g.l(tips[1], [[19, 19], [21, 21]], 2); g.l(grip, [[13, 7], [17, 11]], 4);
+  g.l(shaft, [[3, 20], [19, 4]], 2); g.l('#3a2414', [[5, 20], [19, 6]]);
+  g.p(head[1], [[16, 3], [23, 0], [20, 7]]); g.p(head[0], [[19, 4], [23, 0], [20, 7]]); g.r(head[2], 18, 2, 2, 1);
+  g.l(feather, [[1, 19], [4, 16]], 2); g.l(feather, [[4, 22], [7, 19]], 2);
 };
 const ICONS = {
   bandage: g => {
@@ -236,9 +247,13 @@ const ICONS = {
     g.p('#8fdcff', [[12, 5], [16, 12], [12, 19], [8, 12]]); g.p('#2f9be0', [[12, 5], [16, 12], [12, 19]]); g.r('#ffffff', 10, 9, 2, 3);
     for (const [x, y] of [[3, 4], [20, 6], [19, 19]]) { g.r('#e8fbff', x, y - 1, 1, 3); g.r('#e8fbff', x - 1, y, 3, 1); }
   },
-  coins: g => { // three coins, nothing more: they must read at a glance even in numbers
-    const coin = (x, y) => { g.e('#3a2606', x, y, 7, 6); g.e(GOLD[0], x, y, 6, 5); g.e(GOLD[1], x - 1, y - 1, 5, 4); g.r(GOLD[2], x - 4, y - 3, 3, 1); g.r(GOLD[2], x - 4, y - 2, 1, 2); g.r(GOLD[0], x, y - 2, 2, 5); };
-    coin(12, 9); coin(7, 16); coin(17, 16);
+  coins: g => { // three piles of coins, one edge over the other: you read them at a glance even in numbers
+    const pile = (x, base, n) => {
+      for (let k = 0; k < n; k++) { const y = base - k * 3, o = (k * 7 + x) % 3 === 0 ? 1 : 0; g.r(GOLD[0], x + o, y, 8, 3); g.r(GOLD[1], x + o, y, 6, 2); g.r(GOLD[2], x + o, y, 2, 1); g.r('#4a2f08', x + o, y + 2, 8, 1); }
+      const y = base - n * 3; g.r(GOLD[1], x, y, 8, 3); g.r(GOLD[2], x + 1, y - 1, 6, 1); g.r(GOLD[2], x, y, 5, 1); g.r(GOLD[0], x + 3, y, 3, 2); g.r('#4a2f08', x, y + 2, 8, 1);
+    };
+    pile(8, 15, 4); pile(1, 20, 3); pile(14, 20, 2);
+    g.r(GOLD[1], 10, 21, 4, 2); g.r(GOLD[2], 10, 21, 2, 1);
   },
   sword: g => {
     g.p(STEEL[1], [[18, 1], [23, 1], [23, 6], [11, 18], [6, 13]]); g.p(STEEL[0], [[23, 3], [23, 6], [11, 18], [9, 16]]); g.l(STEEL[2], [[19, 2], [7, 13]]); g.l(STEEL[0], [[21, 3], [10, 14]]);
@@ -253,13 +268,7 @@ const ICONS = {
     g.e('#1d6fb4', 17, 6, 5); g.e('#45c4ff', 16, 5, 4); g.e('#b8ecff', 15, 4, 2); g.r('#ffffff', 14, 3, 1, 1);
     for (const [x, y] of [[9, 2], [22, 2], [22, 15]]) { g.r('#e8fbff', x, y - 1, 1, 3); g.r('#e8fbff', x - 1, y, 3, 1); }
   },
-  bow: g => {
-    g.l('#e8e2d0', [[4, 2], [21, 19]]);
-    g.l(WOOD[1], [[4, 2], [12, 2], [19, 6], [21, 12], [21, 19]], 3); g.l(WOOD[2], [[5, 1], [12, 1], [19, 5]]); g.l(WOOD[0], [[18, 9], [20, 13], [20, 18]]);
-    g.l(LEATHER[0], [[16, 4], [19, 8]], 3); g.l(GOLD[1], [[3, 1], [6, 3]], 2); g.l(GOLD[1], [[20, 18], [22, 21]], 2);
-    g.l(WOOD[2], [[4, 20], [14, 10]], 2); g.p(STEEL[1], [[13, 7], [18, 6], [17, 11]]); g.r(STEEL[2], 15, 7, 2, 1);
-    g.p('#c8453a', [[1, 19], [4, 18], [5, 21], [2, 23]]); g.p('#e8e2d0', [[2, 17], [5, 17], [4, 20]]);
-  },
+  bow: g => crossed(g, WOOD, GOLD),
   helmet: g => {
     g.e(STEEL[1], 12, 11, 9, 9); g.r(STEEL[1], 3, 11, 19, 8); g.e(STEEL[0], 16, 13, 4, 7); g.r(STEEL[0], 17, 11, 5, 8);
     g.e(STEEL[2], 8, 7, 3, 3); g.r(GOLD[1], 3, 12, 19, 2); g.r(GOLD[2], 3, 12, 8, 1);
@@ -306,7 +315,26 @@ const ICONS = {
     for (const x of [2, 20]) g.r(STEEL[1], x, 11, 2, 3);
   },
 };
-const icon = name => sprite(`icon:${name}`, () => paint(24, 24, ICONS[name]));
+// The light of the place on every picture: muted colours, cold in the shade, warm where the light falls,
+// worn by a dither. The dark outline is left alone.
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function patina(c) {
+  const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data, w = c.width, h = c.height, src = d.slice();
+  const solid = (x, y) => { if (x < 0 || y < 0 || x >= w || y >= h) return false; const i = (y * w + x) * 4; return src[i + 3] > 100 && src[i] + src[i + 1] + src[i + 2] > 110; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4; if (!solid(x, y)) continue;
+    const [r, gr, b] = [src[i], src[i + 1], src[i + 2]], lum = r * .3 + gr * .59 + b * .11, bay = BAYER4[(y & 3) * 4 + (x & 3)] / 16 - .5;
+    // three steps of light from the upper left, broken by the dither; the edges turned away from it are darker
+    let t = 1 - (x + y) / (w + h) + bay * .2 + ((Math.imul(x * 73 + 11, y * 151 + 7) >>> 3) % 97 / 97 - .5) * .2;
+    if (!solid(x + 1, y) || !solid(x, y + 1)) t -= .3; else if (!solid(x - 1, y) || !solid(x, y - 1)) t += .16;
+    const k = t < .28 ? .66 : t < .5 ? .84 : t < .8 ? .98 : 1.1, sat = lum > 225 ? 1 : .84, cold = t < .5 ? 1 : 0;
+    const put = (v, o) => clamp(Math.round((lum + (v - lum) * sat) * k + o), 0, 255);
+    d[i] = put(r, cold ? -5 : 3); d[i + 1] = put(gr, 0); d[i + 2] = put(b, cold ? 7 : -6);
+  }
+  g.putImageData(im, 0, 0);
+  return c;
+}
+const icon = name => sprite(`icon:${name}`, () => patina(paint(24, 24, ICONS[name])));
 const iconImg = name => `<img class="px" alt="" src="${sprite(`url:${name}`, () => icon(name).toDataURL())}">`;
 // the same pictures replace the symbols of the consumables everywhere in the menus
 for (const kind in SUPPLIES) if (ICONS[kind]) SUPPLIES[kind].icon = iconImg(kind);

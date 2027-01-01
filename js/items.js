@@ -71,19 +71,17 @@ function makeItem({ slot, ilvl = 1, rarity = 'normal', baseIdx }) {
 }
 
 // Some armour and jewellery carries an active ability instead of passive bonuses.
-const ACTIVE_CHANCE = .08;
 function giveActive(it, cls) {
   // abilities that are now a weapon's own are no longer found on armour
   const taken = Object.values(BASES).flat().map(b => b.sec);
   const pool = CLASSES[cls].skills.slice(2).filter(s => !taken.includes(s));
-  if (!pool.length || WPN.includes(it.slot) || Math.random() >= ACTIVE_CHANCE) return it;
+  if (!pool.length || WPN.includes(it.slot) || Math.random() >= RULES.loot.active) return it;
   it.skill = pick(pool); it.mods = {}; it.rarity = 'magic'; // never on the first floors: see randomDrop
   nameItem(it);
   return it;
 }
 
 // their bonuses are this share of what is written in data.js; drawbacks stay whole
-const UNIQUE_POWER = .65;
 // `pool`: only these kinds of item (null if there is no unique among them)
 function makeUnique(ilvl, cls, pool) {
   const list = UNIQUES.filter(u => pool ? pool.includes(u.slot) : !WPN.includes(u.slot) || !CLASSES[cls].weapon || u.slot === CLASSES[cls].weapon);
@@ -96,7 +94,7 @@ function makeUnique(ilvl, cls, pool) {
   it.flavor = u.flavor;
   const k = 1 + (ilvl - 1) * .05;
   for (const s in u.mods) {
-    const v = u.mods[s] > 0 ? u.mods[s] * UNIQUE_POWER : u.mods[s];
+    const v = u.mods[s] > 0 ? u.mods[s] * RULES.loot.uniquePower : u.mods[s];
     it.mods[s] = Math.round(['life', 'es', 'armour', 'addFire', 'lifeRegen'].includes(s) ? v * k : v);
   }
   return it;
@@ -112,7 +110,7 @@ function randomDrop(ilvl, bonus = 0, pool) {
     rarity = 'legendary';
   }
   // mostly the weapon in hand, sometimes another one
-  const weapon = () => CLASSES[p.cls].weapon && Math.random() < .75 ? CLASSES[p.cls].weapon : pick(WPN);
+  const weapon = () => CLASSES[p.cls].weapon && Math.random() < RULES.loot.ownWeapon ? CLASSES[p.cls].weapon : pick(WPN);
   let slot = pick(pool || ['weapon', 'weapon', 'helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring', 'belt']);
   if (slot === 'weapon') slot = weapon();
   const it = makeItem({ slot, ilvl, rarity });
@@ -120,7 +118,7 @@ function randomDrop(ilvl, bonus = 0, pool) {
 }
 
 // what the merchant pays; weapons from the camp rack are worth nothing
-const sellPrice = it => it.starter ? 0 : Math.round(TIERS[tierOf(it.rarity)].price * (1 + it.ilvl * .25));
+const sellPrice = it => it.starter ? 0 : Math.round(TIERS[tierOf(it.rarity)].price * (1 + it.ilvl * RULES.shop.sellGrowth));
 
 // ---------- Bottino a terra ----------
 // ---------- Space in the bag and in storage ----------
@@ -198,7 +196,7 @@ function useSupply(kind) {
   if (wait > 0 && !G.god) { log(`${s.name}: ancora ${Math.ceil(wait)}s.`); return false; }
   p.cds['use:' + kind] = s.cd || 0;
   p.supplies[kind]--;
-  p.life = Math.min(st.maxLife, p.life + (s.life === Infinity ? st.maxLife : s.life || 0) * (debuff() === 'blood' ? .6 : 1));
+  p.life = Math.min(st.maxLife, p.life + (s.life === Infinity ? st.maxLife : s.life || 0) * (debuff() === 'blood' ? RULES.debuff.blood : 1));
   p.mana = Math.min(st.maxMana, p.mana + (s.mana || 0));
   sfx('potion');
   drinkFx(kind);
@@ -222,15 +220,15 @@ function dropLoot(x, y, ilvl, kind, type) {
   const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic', chest = kind === 'chest';
   if (MOB_RESOURCE[type] && !inTutorial() && Math.random() < (MOB_RESOURCE_CHANCE[kind] || 0)) { put({ type: 'supply', kind: MOB_RESOURCE[type] }); sawLoot(type, 'res'); }
   if (inWood(ilvl - 1)) { // the wood: monsters carry gold and resources, nothing else
-    if (!chest) return put({ type: 'gold', amount: Math.round(rand(3, 9) * (boss ? 8 : 1)) });
+    if (!chest) return put({ type: 'gold', amount: Math.round(rand(...RULES.loot.gold) * (boss ? RULES.loot.goldBoss : 1)) });
     if (tutorialChest(put)) return;
   }
-  for (let i = 0; i < (boss ? 2 : 1); i++) if (Math.random() < (boss ? 1 : rare ? .4 : magic ? .12 : .04)) put({ type: 'supply', kind: randomSupply() });
-  if (boss || rare || chest || Math.random() < .28) put({ type: 'gold', amount: Math.round(rand(3, 9) * (1 + ilvl * .3) * (boss ? 8 : rare || chest ? 3 : 1)) });
+  for (let i = 0; i < (boss ? 2 : 1); i++) if (Math.random() < (boss ? 1 : RULES.loot.supply[kind] ?? RULES.loot.supply.normal)) put({ type: 'supply', kind: randomSupply() });
+  if (boss || rare || chest || Math.random() < RULES.loot.goldChance) put({ type: 'gold', amount: Math.round(rand(...RULES.loot.gold) * (1 + ilvl * RULES.loot.goldGrowth) * (boss ? RULES.loot.goldBoss : rare || chest ? RULES.loot.goldRare : 1)) });
   const chance = p => Math.random() < p ? 1 : 0;
-  let n = boss ? 2 : chest ? 1 : rare ? chance(.6) : magic ? chance(.1) : chance(.025);
+  let n = boss ? 2 : chest ? 1 : chance(RULES.loot.item[kind] ?? RULES.loot.item.normal);
   for (let i = 0; i < n; i++) {
-    let it = randomDrop(ilvl, boss ? 250 : rare ? 80 : chest ? 30 : magic ? 20 : 0, !boss && !chest ? MONSTER_LOOT[type] : null);
+    let it = randomDrop(ilvl, RULES.loot.boost[kind] || 0, !boss && !chest ? MONSTER_LOOT[type] : null);
     // a guardian's first item is as good as the depth allows, up to blue (rarely a unique)
     if (boss && i === 0 && tierOf(it.rarity) < tierOf('rare')) it = makeItem({ slot: it.slot, ilvl, rarity: capRarity('rare', ilvl) });
     put({ type: 'item', item: it });

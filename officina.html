@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Officina · AshenDepths</title>
+<style>
+:root{--bg:#10191c;--card:#18262a;--line:#2b4046;--ink:#e8e0c8;--dim:#93a5a0;--gold:#e0b866;--hot:#f07a26}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;background:#0b1214;border-bottom:2px solid var(--line);padding:10px 16px}
+.top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}h1{font-size:19px;margin:0;color:var(--gold)}#state{color:var(--dim);font-size:13px;flex:1 1 200px}#state.on{color:#8fdc8a}
+button,input,select,textarea{font:inherit;color:inherit;background:#0e181b;border:2px solid var(--line);border-radius:3px;padding:5px 9px}button{cursor:pointer}button:hover,input:focus,select:focus,textarea:focus{border-color:var(--gold);outline:none}
+#find{width:210px}nav{display:flex;gap:6px;overflow-x:auto;padding-top:10px}nav button{white-space:nowrap}nav button.on{background:var(--gold);border-color:var(--gold);color:#1a1408}nav i{font-style:normal;color:var(--hot);font-weight:700;margin-left:5px}nav .on i{color:#8a2c08}
+main{padding:14px 16px 60px;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));align-items:start;max-width:1700px;margin:auto}
+section{background:var(--card);border:2px solid var(--line);border-radius:4px;padding:10px 12px}h2{font-size:15px;margin:0 0 6px;color:var(--gold)}.note{color:var(--dim);font-size:13px;margin:0 0 6px}
+.row{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid #213237}.row>span{flex:1;min-width:0}.row.long{flex-wrap:wrap}.row.long>span{flex-basis:100%}.row textarea{flex:1;min-height:70px;resize:vertical}.row input[type=number]{width:82px;text-align:right}.row input[type=text]{width:190px}.row select{max-width:190px}.row label{color:var(--dim);font-size:12px;display:inline-flex;align-items:center;gap:4px}
+.row.diff{background:linear-gradient(90deg,#f07a2626,transparent)}.row.diff>span{color:#ffc890}.row .undo{visibility:hidden;padding:2px 7px}.row.diff .undo{visibility:visible}.was{display:block;color:var(--dim);font-size:12px}.empty{grid-column:1/-1;color:var(--dim);text-align:center;padding:40px}
+dialog{background:var(--card);color:var(--ink);border:2px solid var(--gold);border-radius:4px;max-width:560px;width:92%}dialog textarea{width:100%;height:220px}
+</style></head><body>
+<header><div class="top"><h1>Officina</h1><span id="state">Cerco il gioco…</span><input id="find" type="search" placeholder="Cerca un valore"><button id="only">Solo modificati</button><button id="copy">Esporta modifiche</button><button id="paste">Importa</button><button id="reset">Ripristina tutto</button></div><nav></nav></header>
+<main></main><dialog><p id="say"></p><textarea spellcheck="false"></textarea><p><button id="ok">Applica</button> <button id="no">Chiudi</button></p></dialog>
+<script>
+'use strict';
+const KEY='ashenDepths.officina',$=s=>document.querySelector(s),line=window.BroadcastChannel?new BroadcastChannel(KEY):null;
+const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+let list=read(KEY+'.catalog'),now=read(KEY)||{},tab=0,only=false,seen=0;
+const round=v=>+v.toFixed(6),shown=(r,v)=>r.pct?round(v*100):v;
+function write(){localStorage.setItem(KEY,JSON.stringify(now));if(line)line.postMessage('changed')}
+function set(c,v){if(v===c.def)delete now[c.path];else now[c.path]=v;write();marks()}
+const el=(t,p={},...kids)=>{const e=Object.assign(document.createElement(t),p);e.append(...kids);return e};
+const changed=s=>s.rows.reduce((a,r)=>a+r.cells.filter(c=>c.path in now).length,0);
+function marks(){const nav=$('nav');nav.querySelectorAll('button').forEach((b,i)=>{const n=list.tabs[i].sections.reduce((a,s)=>a+changed(s),0);b.querySelector('i').textContent=n||''})}
+function field(r,c,mark){const v=c.path in now?now[c.path]:c.def;let e;
+ if(r.type==='pick'){e=el('select');for(const k in r.opts)e.append(el('option',{value:k,textContent:r.opts[k],selected:k===v}));e.onchange=()=>{set(c,e.value);mark()}}
+ else if(r.type==='bool'){e=el('input',{type:'checkbox',checked:v});e.onchange=()=>{set(c,e.checked);mark()}}
+ else if(r.type==='text'){e=r.long?el('textarea',{value:v}):el('input',{type:'text',value:v});e.oninput=()=>{set(c,e.value);mark()}}
+ else{e=el('input',{type:'number',step:'any',value:shown(r,v)});e.oninput=()=>{if(e.value===''||!isFinite(e.value))return;set(c,r.pct?round(e.value/100):+e.value);mark()}}
+ e.setAttribute('aria-label',r.label);return e}
+const text=(r,v)=>r.type==='pick'?r.opts[v]:r.type==='bool'?(v?'sì':'no'):shown(r,v)+(r.pct?'%':'');
+function rowOf(r){const box=el('div',{className:'row'+(r.long?' long':'')}),name=el('span',{},r.label+(r.pct?' (%)':'')),was=el('small',{className:'was'}),undo=el('button',{className:'undo',textContent:'↺',title:'Valore originale'});name.append(was);box.append(name);
+ const mark=()=>{const d=r.cells.some(c=>c.path in now);box.classList.toggle('diff',d);was.textContent=d&&!r.long?'originale: '+r.cells.map(c=>text(r,c.def)).join(' – '):''};
+ const fill=()=>{box.querySelectorAll('input,select,textarea,label').forEach(x=>x.remove());r.cells.forEach((c,i)=>{const f=field(r,c,mark);box.insertBefore(r.range?el('label',{},r.range[i]||'',f):f,undo)});mark()};
+ undo.onclick=()=>{for(const c of r.cells)delete now[c.path];write();fill();marks()};box.append(undo);fill();return box}
+function draw(){const main=$('main'),q=$('#find').value.trim().toLowerCase();main.textContent='';
+ if(!list){main.append(el('div',{className:'empty',textContent:'Apri l\'Officina dal gioco: Menu, Impostazioni, Debug, «Officina». Così questa pagina sa quali valori esistono.'}));return}
+ document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===tab&&!q&&!only));
+ for(const[i,t]of list.tabs.entries()){if(!q&&!only&&i!==tab)continue;for(const s of t.sections){const whole=q&&s.title.toLowerCase().includes(q),rows=s.rows.filter(r=>(!q||whole||r.label.toLowerCase().includes(q))&&(!only||r.cells.some(c=>c.path in now)));if(!rows.length)continue;const b=el('section',{},el('h2',{textContent:s.title}));if(s.note)b.append(el('p',{className:'note',textContent:s.note}));rows.forEach(r=>b.append(rowOf(r)));main.append(b)}}
+ if(!main.children.length)main.append(el('div',{className:'empty',textContent:only?'Nessun valore modificato.':'Nessun valore con questo nome.'}));marks()}
+if(list)list.tabs.forEach((t,i)=>{const b=el('button',{},t.tab,el('i'));b.onclick=()=>{tab=i;only=false;$('#find').value='';$('#only').textContent='Solo modificati';draw()};$('nav').append(b)});
+$('#find').oninput=draw;$('#only').onclick=()=>{only=!only;$('#only').textContent=only?'Mostra tutto':'Solo modificati';draw()};
+const box=$('dialog'),area=$('dialog textarea');
+$('#copy').onclick=()=>{$('#say').textContent='Queste sono le tue modifiche. Copiale per conservarle o per farle diventare i valori ufficiali del gioco.';area.value=JSON.stringify(now,null,1);$('#ok').hidden=true;box.showModal();area.select()};
+$('#paste').onclick=()=>{$('#say').textContent='Incolla qui delle modifiche esportate: prendono il posto di quelle attuali.';area.value='';$('#ok').hidden=false;box.showModal()};
+$('#ok').onclick=()=>{let o;try{o=JSON.parse(area.value)}catch(e){}if(!o||typeof o!=='object'||Array.isArray(o)){$('#say').textContent='Il testo non è valido: controlla di averlo copiato per intero.';return}now=o;write();box.close();draw()};
+$('#no').onclick=()=>box.close();$('#reset').onclick=()=>{if(confirm('Riporto tutti i valori a quelli originali?')){now={};write();draw()}};
+window.addEventListener('storage',e=>{if(e.key===KEY){now=read(KEY)||{};draw()}if(e.key===KEY+'.catalog')location.reload()});
+if(line)line.onmessage=e=>{if(e.data&&e.data.here){seen=Date.now();$('#state').className='on';$('#state').textContent=`Gioco collegato: ${e.data.name?e.data.name+', ':''}${e.data.place}. Le modifiche valgono subito e restano su questo dispositivo.`}};
+const ask=()=>{if(line)line.postMessage('there?');if(Date.now()-seen>7000){$('#state').className='';$('#state').textContent='Nessun gioco aperto: le modifiche varranno alla prossima partita.'}};ask();setInterval(ask,3000);draw();
+</script></body></html>

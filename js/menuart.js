@@ -9,8 +9,18 @@ Object.assign(ICONS, {
   m_options: g => { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.e('#a9b7d1', 12 + Math.cos(a) * 8, 12 + Math.sin(a) * 8, 2.5, 2.5); } g.e('#a9b7d1', 12, 12, 7, 7); g.e('#5f6b86', 12, 12, 4, 4); g.e('#1a1220', 12, 12, 2, 2); },
   m_exit: g => { g.r('#5a3a1c', 4, 2, 13, 20); g.r('#8a5a30', 6, 4, 9, 18); g.r('#e8b42c', 12, 13, 2, 2); g.p('#f3e8c9', [[13, 8], [22, 13], [13, 18], [13, 15], [10, 15], [10, 11], [13, 11]]); },
   m_close: g => { g.l('#f3e8c9', [[5, 5], [19, 19]], 4); g.l('#f3e8c9', [[19, 5], [5, 19]], 4); },
-  pelt: g => { g.p('#8a5a30', [[6, 3], [10, 6], [14, 6], [18, 3], [17, 9], [22, 13], [17, 15], [19, 22], [13, 18], [11, 18], [5, 22], [7, 15], [2, 13], [7, 9]]); g.p('#bd8752', [[9, 8], [15, 8], [15, 15], [9, 15]]); g.r('#5a3a1c', 11, 10, 2, 5); g.r('#e0b47a', 9, 8, 3, 1); },
-  cloth: g => { g.p('#9a8a70', [[3, 7], [14, 3], [21, 8], [10, 13]]); g.p('#6e6150', [[3, 7], [10, 13], [10, 21], [3, 15]]); g.p('#b8a888', [[10, 13], [21, 8], [21, 16], [10, 21]]); g.l('#e0d4b8', [[5, 8], [13, 5]]); g.l('#6e6150', [[13, 14], [18, 12]]); g.l('#6e6150', [[13, 17], [18, 15]]); },
+  pelt: g => { // a hide laid open: the fur ragged all round, the bare skin inside, four short legs and a tail
+    const fur = [[8, 2], [11, 4], [14, 2], [15, 5], [20, 2], [22, 5], [19, 9], [20, 13], [23, 17], [20, 20], [16, 18], [14, 20], [13, 23], [11, 20], [7, 19], [3, 21], [1, 17], [4, 13], [4, 9], [1, 6], [3, 3]];
+    g.p('#5a3a24', fur); for (const [x, y] of [[2, 6], [3, 11], [2, 17], [6, 19], [18, 19], [21, 17], [20, 11], [20, 5], [12, 3], [7, 3]]) { g.r('#8a6440', x, y, 2, 1); g.r('#3a2214', x + 1, y + 1, 1, 1); }
+    g.p('#c08a5c', [[6, 5], [10, 7], [14, 6], [18, 5], [17, 10], [18, 15], [15, 16], [12, 18], [9, 16], [5, 17], [7, 12], [6, 8]]); g.p('#dcae80', [[7, 6], [10, 8], [13, 7], [12, 12], [8, 14], [8, 9]]);
+    for (const [x, y] of [[14, 9], [15, 13], [11, 15]]) g.r('#96633c', x, y, 2, 1); g.r('#96633c', 16, 7, 1, 2);
+  },
+  cloth: g => { // a roll of checked cloth, its end seen on the left, the rest falling open in folds
+    const plaid = (x, y) => { const a = x % 6 < 2, b = y % 6 < 2; return a && b ? '#8e2f2a' : a || b ? '#b4584a' : '#d8c8a4'; };
+    for (let x = 5; x < 23; x++) { const hem = 20 + Math.round(Math.sin(x * .75) * 1.6), fold = Math.sin(x * .75); for (let y = 8; y <= hem; y++) g.r(fold < -.55 ? lighten(plaid(x, y), .66) : fold > .6 ? lighten(plaid(x, y), 1.1) : plaid(x, y), x, y); }
+    for (let x = 4; x < 23; x++) for (let y = 2; y < 9; y++) g.r(lighten(plaid(x + 2, y + 1), y < 4 ? 1.12 : y > 6 ? .62 : .9), x, y);
+    g.p('#a89470', [[2, 2], [5, 2], [7, 4], [7, 8], [5, 10], [2, 10], [0, 8], [0, 4]]); g.r('#5f4c34', 2, 4, 4, 1); g.r('#5f4c34', 5, 4, 1, 4); g.r('#5f4c34', 2, 7, 4, 1); g.r('#5f4c34', 3, 5, 1, 2);
+  },
 });
 Object.assign(SUPPLIES, {
   pelt: raw('Pelle', 'la lasciano i Segugi'),
@@ -21,4 +31,3 @@ for (const id of ['pelt', 'cloth']) SUPPLIES[id].icon = iconImg(id);
 // what a kind of monster carries, and how often
 const MOB_RESOURCE = { hound: 'pelt', raider: 'cloth', archer: 'bone' };
 const MOB_RESOURCE_CHANCE = { normal: .15, magic: .35, rare: 1 };
-const RESOURCE_PRICE = 5; // what Mirel pays for one

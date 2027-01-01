@@ -44,22 +44,11 @@ Object.assign(ICONS, {
     for (const [x, y] of [[5, 6], [22, 2], [22, 18]]) { g.r('#fff8d0', x, y - 1, 1, 3); g.r('#fff8d0', x - 1, y, 3, 1); }
   },
   // short bow: a simple wooden curve
-  bow0: g => {
-    g.l('#e8e2d0', [[6, 4], [19, 17]]); g.l(WOOD[1], [[6, 4], [13, 4], [18, 9], [19, 17]], 3); g.l(WOOD[2], [[7, 3], [13, 3], [18, 8]]); g.l(LEATHER[0], [[15, 5], [18, 8]], 3);
-    g.l(WOOD[2], [[5, 19], [13, 11]]); g.p(STEEL[1], [[12, 9], [16, 8], [15, 12]]); g.p(HORN[2], [[2, 20], [5, 18], [6, 21], [4, 22]]);
-  },
+  bow0: g => crossed(g, WOOD, WOOD),
   // composite: recurved, red and dark wood with metal bands
-  bow1: g => {
-    g.l('#e8e2d0', [[2, 4], [20, 22]]); g.l(RED[1], [[4, 2], [2, 4], [8, 3], [15, 4], [20, 9], [21, 16], [20, 22], [22, 20]], 3); g.l(RED[2], [[8, 2], [15, 3], [20, 8]]); g.l(RED[0], [[20, 12], [20, 18]]);
-    for (const [a, b] of [[[9, 1], [9, 5]], [[19, 15], [23, 15]]]) g.l(GOLD[1], [a, b], 2); g.l(LEATHER[0], [[16, 4], [20, 8]], 3); g.l(GOLD[2], [[17, 4], [20, 7]]);
-    g.l(WOOD[2], [[4, 20], [13, 11]], 2); g.p(STEEL[1], [[12, 8], [17, 7], [16, 12]]); g.p(RED[1], [[1, 19], [4, 18], [5, 21], [2, 23]]);
-  },
+  bow1: g => { crossed(g, RED, GOLD, { curl: 1, feather: '#c8352c' }); g.r(GOLD[1], 8, 2, 2, 4); g.r(GOLD[1], 18, 15, 4, 2); },
   // horn: great curving horns, bone white
-  bow2: g => {
-    g.l('#9fe8ff', [[3, 5], [19, 21]]); g.l(HORN[1], [[1, 1], [3, 6], [9, 2], [17, 4], [20, 7], [22, 15], [18, 21], [23, 23]], 3); g.l(HORN[2], [[9, 1], [17, 3], [21, 8]]); g.l(HORN[0], [[21, 12], [20, 18]], 2);
-    g.l(HORN[0], [[1, 1], [3, 4]], 2); g.l(HORN[0], [[20, 22], [23, 23]], 2); g.l('#1d4f7a', [[15, 4], [20, 9]], 4); g.l('#79c8ee', [[16, 4], [19, 7]]);
-    for (const [x, y] of [[8, 4], [12, 3], [21, 12]]) g.r(HORN[0], x, y, 1, 3); g.l('#eefaff', [[5, 19], [13, 11]], 2); g.p('#79c8ee', [[12, 8], [17, 7], [16, 12]]);
-  },
+  bow2: g => { crossed(g, HORN, ['#8a7a5a', '#8a7a5a'], { curl: 1, string: '#9fe8ff', grip: '#1d4f7a', shaft: '#d8e8f0', head: ['#2f86bd', '#79c8ee', '#eefaff'], feather: '#79c8ee' }); for (const [x, y] of [[7, 2], [10, 3], [20, 15], [19, 18]]) g.r(HORN[0], x, y, 1, 3); },
 });
 
 // held in the hand: drawn pointing right, turned around the grip; never bigger than the hero
