@@ -26,10 +26,23 @@ function peekItem(it, worn) {
   return `<div class="name r-${it.rarity}">${esc(it.name)}</div><div class="sub">${esc(it.base)} · ${TIERS[tierOf(it.rarity)].label}</div>
     ${it.dmg ? factLine(`Danno ${it.dmg[0]}–${it.dmg[1]} · ${it.aps}/s`, worn ? delta(damage(it) - damage(worn)) : '') : ''}
     ${keys.map(k => factLine(statLine(k, statOf(it, k)), worn ? delta(statOf(it, k) - statOf(worn, k)) : '')).join('')}
-    ${it.skill ? factLine(`✦ ${SKILLS[it.skill].name}`) : ''}`;
+    ${WPN.includes(it.slot) && secondaryOf(it) ? factLine(`Secondario: ${SKILLS[secondaryOf(it)].name} · ${SKILLS[secondaryOf(it)].cost} mana`) : ''}
+    ${it.skill ? factLine(`✦ ${SKILLS[it.skill].name}`) : ''}
+    ${it.relic && RELICS[it.relic] ? `<div class="sub">Cimelio: ${RELICS[it.relic].desc}</div>` : ''}
+    ${it.flavor ? `<div class="sub"><i>${esc(it.flavor)}</i></div>` : ''}`;
 }
 const peekSimple = (icon, name, text) => `<div class="name">${icon} ${name}</div><div class="sub">${text}</div>`;
 
+// the cells of the bag are as large as the page allows: nine rows high, five wide beside the hero
+function fitBag() {
+  const panel = $('panel'), store = panel.querySelector('.store'), grid = panel.querySelector('.bagrid'), cs = getComputedStyle(panel);
+  const pad = side => parseFloat(cs['padding' + side]), narrow = panel.clientWidth < 520;
+  const gap = parseFloat(getComputedStyle(grid).rowGap) || 3, above = grid.offsetTop - store.offsetTop;
+  const high = (panel.clientHeight - pad('Top') - pad('Bottom') - above - 8) / 9 - gap;
+  // on a computer the window grows sideways with the cells, so only the height counts
+  const wide = document.body.classList.contains('desk') ? 99 : (panel.clientWidth - pad('Left') - pad('Right') - (narrow ? 150 : 320) - 26) / 5 - gap;
+  panel.style.setProperty('--g', Math.floor(clamp(Math.min(high, wide), 22, 56)) + 'px');
+}
 function renderInventory() {
   const p = G.p, st = p.stats, peeks = new Map();
   let n = 0;
@@ -68,15 +81,18 @@ function renderInventory() {
   const bags = worn ? cell(itemIcon(worn), '', 'data-eq="bag"', peekSimple(itemIcon(worn), worn.name, `${BAGS[worn.baseIdx].desc} ${bagSize(p)} posti.`))
     : cell(iconImg('bag1'), 'ghost', 'data-eq="bag"', peekSimple('', 'Borsa', `Nessuna: hai ${bagSize(p)} posti.`));
 
-  panelShell(`<span class="money big">${COIN} ${p.gold}</span>`, `<div class="inv2">
-    <div class="side"><div class="wornbox">
+  // no title bar: gold and the way out sit over the hero, so the bag gets the whole height
+  $('panel').innerHTML = `<div class="inv2">
+    <div class="side"><div class="head"><span class="money big">${COIN} ${p.gold}</span><button id="closeBtn">${panelFromMenu ? 'Indietro' : 'Chiudi'}</button></div><div class="wornbox">
         <div class="hands">${slot('weapon')}${quick}</div>
         <div class="body"><div class="col">${['helmet', 'chest', 'gloves', 'boots'].map(slot).join('')}</div><canvas width="16" height="16"></canvas><div class="col">${['amulet', 'ring1', 'ring2', 'belt'].map(slot).join('')}</div></div>
         <div class="vitals"><span>Vita <b>${st.maxLife}</b></span><span>Danno <b>${Math.round(skillInfo(CLASSES[p.cls].skills[0]).avg)}</b></span><span>Mana <b>${st.maxMana}</b></span><span>Armatura <b>${st.armour}</b></span></div>
         <div class="gearrow">${tools}<i></i>${bags}</div>
       </div><div id="invDetail"><div class="peek"><div class="sub">Scegli un oggetto.</div></div></div></div>
     <div class="store"><div class="filters">${INV_FILTERS.map(([id, label, art]) => `<button data-filter="${id}" class="${id === invFilter ? 'on' : ''}" title="${label}" aria-label="${label}">${iconImg(art)}</button>`).join('')}</div>
-      <div class="count"><b>${INV_FILTERS.find(f => f[0] === invFilter)[1]}</b><span>${bagUsed(p)} / ${size}</span></div><div class="bagrid">${grid}</div></div></div>`);
+      <div class="count"><b>${INV_FILTERS.find(f => f[0] === invFilter)[1]}</b><span>${bagUsed(p)} / ${size}</span></div><div class="bagrid">${grid}</div></div></div>`;
+  $('closeBtn').onclick = leavePanel;
+  fitBag();
 
   const root = $('panel');
   // the hero as he is dressed now
@@ -100,7 +116,7 @@ function renderInventory() {
   });
   const quickCell = root.querySelector('[data-quick]');
   if (q && q.supply && SUPPLIES[q.supply] && p.supplies[q.supply]) { quickCell.onclick = () => supplySheet(q.supply); quickCell.quick = () => quickUse(q.supply); }
-  else if (q) quickCell.onclick = () => openSheet(`<div class="acts"><button data-a="free">Togli da ${keyName('y', 'Y')}</button><button data-a="x">Chiudi</button></div>`, data => { if (data.a === 'free') { delete p.map.y; save(); updateGbc(); renderPanel(); } });
+  else if (q) quickCell.onclick = () => actions([['free', `Togli da ${keyName('y', 'Y')}`]], '', () => { delete p.map.y; save(); updateGbc(); renderPanel(); });
   root.querySelectorAll('[data-i], [data-eq]').forEach(el => {
     const inBag = el.dataset.i !== undefined;
     const it = inBag ? p.inv[+el.dataset.i] : p.equip[el.dataset.eq];

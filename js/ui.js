@@ -178,38 +178,31 @@ function openSheet(html, onAction) {
   d.querySelectorAll('[data-a], [data-map]').forEach(b => b.onclick = () => { d.remove(); onAction(b.dataset); });
 }
 
+// The description is already on the page: these are only the actions, and B backs out.
+const actions = (list, extra, onAction) => openSheet(`<div class="acts">${list.map(([a, label]) => `<button data-a="${a}">${label}</button>`).join('')}</div>${extra}`, onAction);
+const mapAction = action => ['map', sameAction(G.p.map.y, action) ? `Togli da ${keyName('y', 'Y')}` : `Assegna a ${keyName('y', 'Y')}`];
 function supplySheet(kind) {
-  const s = SUPPLIES[kind];
-  openSheet(`<div class="tip"><div class="name">${s.icon} ${s.name}</div><div class="sub">${s.desc}</div></div>
-    <div class="acts">${s.material ? '' : '<button data-a="use">Usa</button>'}<button data-a="drop">Getta</button><button data-a="x">Chiudi</button></div>${s.material ? '' : s.portal ? `<div class="hint">${keyName('select', 'SELECT')} apre il portale.</div>` : mapButtons({ supply: kind })}`, data => {
-    if (data.map) { toggleMap(data.map, { supply: kind }); renderPanel(); return supplySheet(kind); }
-    if (data.a === 'drop') { dropSupply(kind); updateGbc(); return renderPanel(); }
-    if (data.a === 'use') quickUse(kind);
-  });
-}
-
-// Two cards side by side: what is worn on the left, what is being looked at on the right.
-function compareTips(worn, other) {
-  const column = (cls, label, it) => `<div class="${cls}"><h4>${label}</h4>${itemTip(it)}</div>`;
-  return `<div class="compare">${column('worn', '✓ INDOSSATO', worn)}${column('new', isUpgrade(other) ? '▲ NUOVO · migliore' : 'NUOVO', other)}</div>`;
+  const s = SUPPLIES[kind], usable = !s.material;
+  actions([...(usable ? [['use', 'Usa']] : []), ...(usable && !s.portal ? [mapAction({ supply: kind })] : []), ['drop', 'Getta']],
+    s.portal ? `<div class="hint">${keyName('select', 'SELECT')} apre il portale.</div>` : '', data => {
+      if (data.a === 'map') { toggleMap('y', { supply: kind }); return renderPanel(); }
+      if (data.a === 'drop') { dropSupply(kind); updateGbc(); return renderPanel(); }
+      quickUse(kind);
+    });
 }
 
 // The sword you start with can be thrown away once you have another weapon.
 const lastWeapon = (it, more = []) => !!it && !!it.starter && ![G.p.equip.weapon, ...G.p.inv, ...more].some(o => o && o !== it && WPN.includes(o.slot));
 
-// Card of an item with its actions
+// what can be done with an item
 function itemSheet(it, inBag, slotName) {
-  if (it.slot === 'bag') return openSheet(`${bagCard(it)}<div class="acts">${inBag ? '<button data-a="use">Equipaggia</button>' : ''}<button data-a="x">Chiudi</button></div>`, data => { if (data.a === 'use') wearBag(it, G.p.inv); });
-  const p = G.p, old = inBag ? p.equip[equipSlotFor(it)] : null;
-  const usable = it.skill && (SKILLS[it.skill].relic || CLASSES[p.cls].skills.includes(it.skill));
-  openSheet(`<div class="acts">
-      <button data-a="use">${inBag ? 'Equipaggia' : 'Togli'}</button><button data-a="drop">Getta</button><button data-a="x">Chiudi</button></div>
-    ${usable ? (inBag ? `<div class="hint">Equipaggialo per assegnarlo a ${keyName('y', 'Y')}.</div>` : mapButtons({ skill: it.skill })) : ''}
-    ${old ? compareTips(old, it) : itemTip(it, inBag ? '' : 'Indossato')}`, data => {
-    if (data.map) { toggleMap(data.map, { skill: it.skill }); renderPanel(); return itemSheet(it, inBag, slotName); }
-    if (data.a === 'x') return;
+  const p = G.p;
+  if (it.slot === 'bag') return inBag && actions([['use', 'Equipaggia']], '', () => wearBag(it, p.inv));
+  const active = it.skill && (SKILLS[it.skill].relic || CLASSES[p.cls].skills.includes(it.skill));
+  const list = [['use', inBag ? 'Equipaggia' : 'Togli'], ...(active && !inBag ? [mapAction({ skill: it.skill })] : []), ...(lastWeapon(it, p.world.stash) ? [] : [['drop', 'Getta']])];
+  actions(list, active && inBag ? `<div class="hint">Equipaggialo per assegnarlo a ${keyName('y', 'Y')}.</div>` : '', data => {
+    if (data.a === 'map') { toggleMap('y', { skill: it.skill }); return renderPanel(); }
     if (data.a === 'use') return toggleWear(it, inBag, slotName);
-    if (lastWeapon(it, p.world.stash)) return log('È la tua unica arma: non puoi gettarla.');
     if (inBag) p.inv.splice(p.inv.indexOf(it), 1); else delete p.equip[slotName];
     dropOnFloor({ type: 'item', item: it });
     refresh(); save(); renderPanel();
@@ -229,9 +222,9 @@ function renderStats() {
   const p = G.p, st = p.stats;
   const blocks = [
     ['Vigore', [['Vita', st.maxLife], ['Mana', st.maxMana], ['Scudo', st.maxEs], ['Forza', st.str], ['Destrezza', st.dex], ['Intelligenza', st.int]]],
-    ['Attacco', [['Danno base', Math.round(skillInfo(CLASSES[p.cls].skills[0]).avg)], ['Critico', (st.critChance * 100).toFixed(1) + '%'], ['Rarità oggetti', '+' + (st.rarity || 0) + '%']]],
+    ['Combattimento', [['Danno base', Math.round(skillInfo(CLASSES[p.cls].skills[0]).avg)], ['Critico', (st.critChance * 100).toFixed(1) + '%'], ['Movimento', '+' + st.moveSpeed + '%'], ['Schivata', '+' + Math.round((rollPower() - 1) * 100) + '%'], ['Rarità oggetti', '+' + (st.rarity || 0) + '%']]],
     ['Difesa', [['Armatura', st.armour], ['Evasione', st.evasion], ['Res. fuoco', st.fireRes + '%'], ['Res. gelo', st.coldRes + '%'], ['Res. fulmine', st.lightRes + '%']]],
-    ['Viaggio', [['Movimento', '+' + st.moveSpeed + '%'], ['Schivata', '+' + Math.round((rollPower() - 1) * 100) + '%'], ['Uccisioni', p.kills], ['Morti', p.deaths], ['Piano più fondo', (p.world.deepest || 0) + 1]]]];
+    ['Imprese', [['Uccisioni', p.kills], ['Morti', p.deaths], ['Piano più fondo', (p.world.deepest || 0) + 1]]]];
   panelShell('Statistiche', `<div class="charsheet"><div class="who"><canvas width="36" height="36"></canvas><b>${esc(p.name || 'Senza nome')}</b><small>${CLASSES[p.cls].name}</small></div>
     <div class="pages">${blocks.map(([title, rows]) => `<div class="block"><h4>${title}</h4>${rows.map(r => `<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>`).join('')}</div></div>`);
   // the hero as he is dressed now, weapon in hand
@@ -366,7 +359,11 @@ function questCard(q, buttons) {
 function renderQuest() {
   const q = G.p.quest;
   offerSideQuest();
-  panelShell('Incarichi', `${questCard(q, false)}${sideQuestCard(false)}${bagQuestCard(false)}${goblinCards()}<div class="hint">Incarichi consegnati: ${q.i}</div>`);
+  // only what has been taken on: offers stay on Mirel's counter
+  const taken = s => s && s !== 'offer';
+  const cards = [taken(q.state) ? questCard(q, false) : '', taken(G.p.craft?.state) && G.p.craft.state !== 'over' ? sideQuestCard(false) : '',
+    taken(bagQuest()?.state) ? bagQuestCard(false) : '', goblinCards()].join('');
+  panelShell('Incarichi', `${cards || '<div class="hint">Nessun incarico accettato.</div>'}<div class="hint">Incarichi consegnati: ${q.i}</div>`);
 }
 
 // Mirel's counter has three pages.
@@ -383,7 +380,7 @@ function renderVendor() {
   const row = (attr, icon, name, price) => `<button class="row ${p.gold < price ? 'poor' : ''}" ${attr}><span>${icon} ${name}</span><b>${price} ${COIN}</b></button>`;
   const q = p.quest;
   offerSideQuest();
-  const side = (p.craft && (p.craft.state === 'offer' || p.craft.state === 'done')) || bagQuest()?.state === 'done';
+  const side = (p.craft && (p.craft.state === 'offer' || p.craft.state === 'done')) || ['offer', 'done'].includes(bagQuest()?.state);
   const buying = () => `<div class="shop">
     ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
     ${Object.entries(TOOLS).filter(([k]) => gatheringOpen() && !hasTool(k)).map(([k, t]) => row(`data-tool="${k}"`, toolIcon(k), t.name, t.price)).join('')}
@@ -429,6 +426,7 @@ function renderVendor() {
   drawMerchantPortrait($('panel').querySelector('.portrait'));
   if ($('acceptBtn')) $('acceptBtn').onclick = () => { acceptQuest(); renderPanel(); };
   if ($('deliverBtn')) $('deliverBtn').onclick = () => { deliverQuest(); renderPanel(); };
+  if ($('bagAccept')) $('bagAccept').onclick = () => { acceptBagQuest(); renderPanel(); };
   if ($('bagDeliver')) $('bagDeliver').onclick = () => { deliverBagQuest(); renderPanel(); };
   if ($('sideAccept')) $('sideAccept').onclick = () => { acceptSideQuest(); renderPanel(); };
   if ($('sideDeliver')) $('sideDeliver').onclick = () => { deliverSideQuest(); renderPanel(); };
@@ -572,11 +570,10 @@ function confirmReset(r) {
 function showMenu() {
   const items = [['inv', 'Inventario'], ['quest', 'Incarichi'], ['map', 'Mappa'], ['stats', 'Statistiche'], ['bestiary', 'Journal']];
   screen(`<h2>Menu</h2><div class="menu">${items.map(([k, label]) => `<button data-go="${k}">${iconImg('m_' + k)}${label}</button>`).join('')}
-    <button id="options">${iconImg('m_options')}Impostazioni</button><button id="toTitle">${iconImg('m_exit')}Menu principale</button><button id="resume">${iconImg('m_close')}Chiudi</button></div>`, true);
+    <button id="options">${iconImg('m_options')}Impostazioni</button><button id="toTitle">${iconImg('m_exit')}Menu principale</button></div>`, true);
   $('screen').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { unpause(); togglePanel(b.dataset.go); panelFromMenu = true; renderPanel(); });
   $('options').onclick = showOptions;
   $('toTitle').onclick = () => { save(); showTitle(); };
-  $('resume').onclick = unpause;
 }
 
 // Saves travel as files. Both run from a button release, which browsers require for the file

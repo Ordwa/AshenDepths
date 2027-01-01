@@ -50,14 +50,15 @@ function bagQuest(p = G.p) {
   const tier = bestBag(p) + 1;
   if (!BAG_QUESTS[tier] || (tier === 1 && p.quest.i <= 4)) return null;
   const [title, text, goal, max, progress] = BAG_QUESTS[tier], n = Math.min(max, progress(p));
-  return { tier, title, text, goal, max, n, state: n >= max ? 'done' : 'active' };
+  return { tier, title, text, goal, max, n, state: p.bagAccepted !== tier ? 'offer' : n >= max ? 'done' : 'active' };
 }
 function bagQuestCard(buttons) {
   const q = bagQuest();
   if (!q) return '';
   const b = BAGS[q.tier];
-  return questBlock({ state: q.state, title: q.title, text: q.text, goal: q.goal, n: q.n, max: q.max, reward: `${b.n}: ${b.size} posti in borsa`, button: buttons && q.state === 'done' ? '<button id="bagDeliver">Ritira</button>' : buttons ? '' : undefined });
+  return questBlock({ state: q.state, title: q.title, text: q.text, goal: q.goal, n: q.n, max: q.max, reward: `${b.n}: ${b.size} posti in borsa`, button: !buttons ? undefined : q.state === 'offer' ? '<button id="bagAccept">Accetta incarico</button>' : q.state === 'done' ? '<button id="bagDeliver">Ritira</button>' : '' });
 }
+function acceptBagQuest() { const q = bagQuest(); if (q) { G.p.bagAccepted = q.tier; sfx('ok'); save(); } }
 function deliverBagQuest() {
   const q = bagQuest();
   if (!q || q.state !== 'done') return;

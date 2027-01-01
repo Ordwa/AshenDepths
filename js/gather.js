@@ -123,6 +123,7 @@ function gather(t) {
   if (canCarrySupply(res, p)) p.supplies[res] = (p.supplies[res] || 0) + 1;
   else { z.drops.push({ type: 'supply', kind: res, n: 1, x: p.x, y: p.y, born: G.t, uid: newUid(), dropped: true }); log(`Borsa piena: ${name} resta a terra.`, 'down'); }
   p.gathered = (p.gathered || 0) + 1;
+  (p.dug || (p.dug = {}))[res] = true; // the diary writes it down
   floatText(p.x, p.y, `+1 ${name}`, '#e8c890', 15);
   if (res === 'wood') questWood();
   save();

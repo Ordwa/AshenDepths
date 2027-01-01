@@ -144,7 +144,7 @@ function navBack() {
   if (openPanel && !$('screen').firstChild) return leavePanel();
   const back = $('no') || $('back') || $('resume');
   if (back) back.click();
-  else if ($('travelStatus')) unpause(); // the travel stone has no button of its own to leave
+  else if ($('travelStatus') || $('screen').classList.contains('side')) unpause(); // pages with no button of their own to leave
 }
 
 // ---------- Comandi ----------

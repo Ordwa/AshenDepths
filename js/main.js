@@ -15,6 +15,8 @@ function startGame(cont, name = '') {
   p.quest = p.quest || newQuestState(0);
   remember(p);
   migrateBag(p);
+  // resources already held from a node count as found
+  for (const k of Object.values(NODES).map(n => n.res)) if (k !== 'bone' && (p.supplies[k] || p.world.stashSupplies?.[k])) (p.dug || (p.dug = {}))[k] = true;
   giveGem(p);
   p.name = p.name || OPTIONS.name; // the name used to be one for the whole device
   // the first quest used to reward the gem

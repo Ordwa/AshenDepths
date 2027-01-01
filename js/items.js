@@ -203,6 +203,11 @@ function useSupply(kind) {
   return true;
 }
 
+// what each kind of creature has been seen to leave behind
+function sawLoot(type, what) {
+  const seen = G.self.seenLoot || (G.self.seenLoot = {});
+  (seen[type] || (seen[type] = {}))[what] = true;
+}
 function dropLoot(x, y, ilvl, kind, type) {
   const z = G.zone, p = G.p;
   const put = o => {
@@ -211,7 +216,7 @@ function dropLoot(x, y, ilvl, kind, type) {
     z.drops.push({ x: nx, y: ny, from: { x, y }, born: G.t, uid: newUid(), ...o });
   };
   const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic', chest = kind === 'chest';
-  if (MOB_RESOURCE[type] && !inTutorial() && Math.random() < (MOB_RESOURCE_CHANCE[kind] || 0)) put({ type: 'supply', kind: MOB_RESOURCE[type] });
+  if (MOB_RESOURCE[type] && !inTutorial() && Math.random() < (MOB_RESOURCE_CHANCE[kind] || 0)) { put({ type: 'supply', kind: MOB_RESOURCE[type] }); sawLoot(type, 'res'); }
   if (ilvl <= TUT_FLOORS) { // the wood: monsters carry gold and resources, nothing else
     if (!chest) return put({ type: 'gold', amount: Math.round(rand(3, 9) * (boss ? 8 : 1)) });
     if (tutorialChest(put)) return;
@@ -225,6 +230,7 @@ function dropLoot(x, y, ilvl, kind, type) {
     // a guardian's first item is as good as the depth allows, up to blue (rarely a unique)
     if (boss && i === 0 && tierOf(it.rarity) < tierOf('rare')) it = makeItem({ slot: it.slot, ilvl, rarity: capRarity('rare', ilvl) });
     put({ type: 'item', item: it });
+    if (MONSTERS[type]) sawLoot(type, slotKind(it.slot));
     if (tierOf(it.rarity) >= tierOf('rare')) sfx('rare');
   }
 }

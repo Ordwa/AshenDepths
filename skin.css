@@ -210,7 +210,8 @@ body.gbc.desk #panel[data-view="inv"] { --s: 38px; width: 640px; height: 530px; 
 #panel .inv2 .gearrow .cell { width: calc(var(--s) * .86); height: calc(var(--s) * .86); }
 #invDetail { margin-top: 6px; }
 #invDetail .peek, #invDetail .sheet { background: var(--stain), #f1e5c4; color: var(--ink); border: 3px solid var(--wood); border-radius: 8px; padding: 6px 8px; text-align: center; font: 11px system-ui, sans-serif; }
-#invDetail .peek { min-height: 78px; } #invDetail:has(.sheet) .peek { display: none; }
+#invDetail .peek { min-height: 78px; }
+#invDetail { display: flex; flex-direction: column; } #invDetail .sheet { order: -1; margin-bottom: 4px; } /* the actions, over the description */
 #panel #invDetail .sheet { position: static; max-height: none; box-shadow: none; border-bottom: 3px solid var(--wood); gap: 5px; z-index: auto; }
 #invDetail .name { font: 700 13px Georgia, serif; } #invDetail .sub { color: var(--ink2); font-size: 10px; }
 #invDetail img.px { width: 16px; height: 16px; }
@@ -277,3 +278,28 @@ body.gbc.desk #panel .portrait { width: auto; height: 100%; min-height: 0; aspec
 /* nine rows of pockets: a touch smaller on a computer, so they all stay in the window */
 body.gbc.desk #panel[data-view="inv"] { --s: 39px; }
 body.gbc.desk .bagrid { gap: 4px; }
+
+/* ---------- the bag takes the room: cells sized by fitBag() ---------- */
+#panel .inv2 .bagrid .cell { width: var(--g, var(--s)); height: var(--g, var(--s)); font-size: calc(var(--g, 30px) * .5); }
+#panel .inv2 .bagrid .cell b { font-size: 11px; }
+.bagrid { grid-template-columns: repeat(5, var(--g, var(--s))); }
+body #panel[data-view="inv"] .inv2 { grid-template-columns: minmax(0, 1fr) max-content; }
+body #panel[data-view="inv"] .side .head { display: flex; position: static; background: none; margin: 0 0 4px; padding: 0; justify-content: space-between; align-items: center; gap: 6px; }
+body.gbc.desk #panel[data-view="inv"] { --w: 720px; height: calc(100vh / var(--ui) - 24px); max-height: 620px; }
+body.gbc.desk #panel[data-view="inv"] .inv2 { grid-template-columns: 330px max-content; justify-content: space-between; }
+body.gbc.desk .inv2 .count { max-width: none; }
+.filters img.px { filter: grayscale(1) brightness(1.15); }
+/* statistics: a small picture, so the four boxes all show */
+.who { width: 84px; } .who b { font-size: 12px; }
+body.gbc:not(.desk) .charsheet { gap: 6px; } body.gbc:not(.desk) .who { display: flex; align-items: center; gap: 10px; width: auto; align-self: center; transform: none; padding: 4px 10px; }
+body.gbc:not(.desk) .who canvas { width: 46px; } body.gbc:not(.desk) .who b { margin: 0; }
+body.gbc:not(.desk) .block { padding: 2px 6px 3px; } body.gbc:not(.desk) .block div { font-size: 10px; }
+/* on a computer the window is just as wide as the two halves, and the description fills what is left */
+body.gbc.desk #panel[data-view="inv"] { width: fit-content; }
+body.gbc.desk #panel[data-view="inv"] .side { align-self: stretch; display: flex; flex-direction: column; }
+body.gbc.desk #panel[data-view="inv"] #invDetail { flex: 1; display: flex; flex-direction: column; }
+body.gbc.desk #panel[data-view="inv"] #invDetail .peek { flex: 1; }
+@media (max-width: 520px) {
+  body.gbc #panel #invDetail .sheet { padding: 2px; gap: 2px; border-width: 2px; margin-bottom: 3px; }
+  body.gbc #panel #invDetail .sheet button { padding: 2px 7px; font-size: 10px; } #invDetail .sheet .hint { margin: 0; font-size: 8.5px; }
+}

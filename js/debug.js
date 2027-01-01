@@ -112,8 +112,8 @@ function debugRows() {
       return [(MONSTERS[id] || BOSSES[id]).name, `◀ ${state[creatureState(id)]} ▶`, () => change(1), change];
     };
     return [
-      action('Sblocca tutto', () => { creatureIds().forEach(id => setCreature(id, Math.max(1, creatureState(id)))); BIOMES().forEach(k => setBiome(k, true)); }),
-      action('Blocca tutto', () => { toCampFirst(); BIOMES().forEach(k => setBiome(k, false)); creatureIds().forEach(id => setCreature(id, 0)); }),
+      action('Sblocca tutto', () => { p.dug = Object.fromEntries(Object.values(NODES).map(n => [n.res, true])); Object.keys(MONSTERS).forEach(id => { [...MONSTER_LOOT[id].map(slotKind), ...(MOB_RESOURCE[id] ? ['res'] : [])].forEach(w => sawLoot(id, w)); }); creatureIds().forEach(id => setCreature(id, Math.max(1, creatureState(id)))); BIOMES().forEach(k => setBiome(k, true)); }),
+      action('Blocca tutto', () => { p.dug = {}; p.seenLoot = {}; toCampFirst(); BIOMES().forEach(k => setBiome(k, false)); creatureIds().forEach(id => setCreature(id, 0)); }),
       'Biomi', ...BIOMES().map(k => toggle(THEMES[k].name, !!p.biomes[k], on => setBiome(k, on))),
       'Creature', ...Object.keys(MONSTERS).map(creature),
       'Guardiani', ...Object.keys(BOSSES).map(creature),

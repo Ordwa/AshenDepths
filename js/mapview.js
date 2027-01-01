@@ -16,6 +16,14 @@ function drawSign(g, x, y, kind, color, size, angle = 0) {
   g.restore();
 }
 
+// the real things, small: the way down, the way up, a chest
+const miniature = (z, kind) => kind === 'chest' ? prop('chest', false) : kind === 'upstairs' ? upSprite(z.themeKey, z.theme)
+  : kind === 'stairs' ? (holeHere(z) ? holeSprite(z.theme) : stairSprite(z.themeKey, z.theme)) : null;
+function drawMini(g, img, x, y, width) {
+  const h = width * img.height / img.width;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, x - width / 2, y - h * .62, width, h);
+}
 function drawBigMap(canvas) {
   const z = G.zone, p = G.p, g = canvas.getContext('2d'), W = canvas.width, H = canvas.height, u = W / 1200;
   if (!W || !H) return;
@@ -60,15 +68,19 @@ function drawBigMap(canvas) {
   g.beginPath(); for (const d of z.doors || []) for (const [x, y] of d.tiles) if (!d.open && known(x, y)) diamondAt(x, y); g.fillStyle = '#8a4a1c'; g.fill();
   // signs
   const seen = o => known(Math.floor(o.x), Math.floor(o.y)), used = new Set(), size = clamp(k / 14, 1.5, 2.6) * u * 1.15;
-  const mark = (o, kind, color, scale = 1, angle = 0) => { const [a, b] = pt(o.x, o.y); used.add(kind); drawSign(g, a, b, kind, color, size * scale, angle); };
+  const mark = (o, kind, color, scale = 1, angle = 0) => {
+    const [a, b] = pt(o.x, o.y), img = miniature(z, kind);
+    used.add(kind);
+    if (img) return drawMini(g, img, a, b, Math.max(34 * u, k * 2.6) * (kind === 'chest' ? .8 : 1.15));
+    drawSign(g, a, b, kind, color, size * scale, angle);
+  };
   for (const m of z.mobs) if (seen(m) && m.rank !== 'boss' && m.hp > 0) mark(m, 'foe', m.rank === 'rare' ? '#c99a14' : '#b8301c', m.rank === 'rare' ? 1 : .75);
   for (const d of z.drops) if (d.type === 'item' && tierOf(d.item.rarity) >= tierOf('rare') && seen(d)) mark(d, 'loot', RARITY_COLOR[d.item.rarity], .8);
-  for (const t of standingNodes(z)) if (seen(t)) mark(t, 'node', null, .8);
   const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', travel: 'travel', statue: 'statue', goblin: 'shop' };
-  for (const n of z.npcs) if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type]);
+  for (const n of z.npcs) if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type]); // chests are drawn small, see miniature()
   for (const o of [z.up, z.out]) if (o && seen(o)) mark(o, toCamp(z, o) ? 'camp' : 'upstairs', '#3a7a2a');
   if (z.town) mark(z.portal, 'door', '#1d6fb4');
-  else if (foundStairs(z) && (z.portal || z.exit)) mark(z.portal || z.exit, 'stairs', z.portal ? '#1d6fb4' : '#c8501c');
+  else if (foundStairs(z) && (z.portal || z.exit)) mark(z.portal || z.exit, 'stairs');
   if (z.campPortal && seen(z.campPortal)) mark(z.campPortal, 'camp');
   for (const m of z.mobs) if (m.rank === 'boss' && seen(m)) mark(m, 'boss', null, 1.35);
   const heading = f => Math.atan2((Math.cos(f) + Math.sin(f)) / 2, Math.cos(f) - Math.sin(f));
@@ -86,7 +98,9 @@ function drawBigMap(canvas) {
   g.font = `700 ${Math.min(21 * u, cell * .16)}px Georgia`; g.textAlign = 'left'; g.textBaseline = 'middle';
   list.forEach((s, i) => {
     const x = (W - cell * list.length) / 2 + cell * i + 18 * u, y = H - legend / 2;
-    drawSign(g, x, y, s, { foe: '#b8301c', stairs: '#1d6fb4', upstairs: '#3a7a2a', door: '#1d6fb4', loot: '#c99a14' }[s], 1.6 * u, 0);
+    const img = miniature(z, s);
+    if (img) drawMini(g, img, x, y, 40 * u);
+    else drawSign(g, x, y, s, { foe: '#b8301c', door: '#1d6fb4', loot: '#c99a14' }[s], 1.6 * u, 0);
     g.fillStyle = INK; g.fillText(MAP_SIGNS[s], x + 18 * u, y);
   });
   g.textBaseline = 'alphabetic';

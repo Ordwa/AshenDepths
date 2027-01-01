@@ -177,9 +177,5 @@ body.gbc.desk .menu.settings:has(.keys) { max-width: 460px; }
    covers the hero; the world is greyed behind it, and an open panel makes room */
 body.gbc #tip { top: auto; bottom: 6px; left: 62px; right: 52px; width: auto; max-width: 440px; margin: 0 auto; transform: none; font-size: 11px; }
 body.gbc.tutoring #game, body.gbc.tutoring #overlay { filter: grayscale(.65) brightness(.85); }
-body.gbc.tutoring #panel { height: calc(100% - var(--tiph)); bottom: var(--tiph); }
-body.gbc.tutoring .sheet { bottom: var(--tiph); max-height: calc(100% - var(--tiph)); }
-body.gbc.desk.tutoring #panel { top: 4px; height: auto; max-height: 440px; }
-body.gbc.tutoring #panel.shopview .sheet { bottom: 0; max-height: 100%; }
 /* a weapon without a second attack */
 .btn.x.empty { filter: brightness(.55); }

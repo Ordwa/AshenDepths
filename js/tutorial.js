@@ -121,9 +121,6 @@ function tutorialCard(step, ticked) {
   const html = ticked ? `<b class="title">✓ ${step.title}</b>` : `<b class="title">${step.title}</b><span>${step.text()}</span>${part}`;
   if (box.innerHTML !== html) box.innerHTML = html;
   box.classList.toggle('ticked', !!ticked);
-  // the card never moves: an open panel makes room for it
-  const room = ($('stage').getBoundingClientRect().bottom - box.getBoundingClientRect().top) / deskUi + 4;
-  document.body.style.setProperty('--tiph', Math.round(room) + 'px');
 }
 
 let tutLast = null;

@@ -2,7 +2,7 @@
 // The Journal is a diary lying open: two pages for every chapter, ribbons to move between them.
 // The left page is the index, the right one says everything about what is chosen.
 
-const JOURNAL_TABS = [['mobs', 'Creature'], ['biomes', 'Biomi'], ['feats', 'Traguardi']];
+const JOURNAL_TABS = [['mobs', 'Bestiario'], ['biomes', 'Atlante'], ['feats', 'Traguardi']];
 let journalTab = 'mobs', journalTurned = false;
 const journalPick = { mobs: null, biomes: null };
 
@@ -24,7 +24,7 @@ const CREATURE_NOTES = {
   ignar: 'Un cuore senza corpo, o un corpo che è tutto cuore. Brucia anche a guardarlo.',
   stormeye: 'Un occhio solo, grande come una porta. Dove guarda, cade il fulmine.',
 };
-const homesOf = id => BIOMES().filter(k => THEMES[k].mobs.includes(id)).map(k => G.p.biomes?.[k] ? THEMES[k].name : '???');
+const homesOf = id => BIOMES().filter(k => THEMES[k].mobs.includes(id) && G.p.biomes?.[k]).map(k => THEMES[k].name);
 const bossKeys = () => Object.keys(BOSSES);
 const creatureName = id => (MONSTERS[id] || BOSSES[id]).name;
 const creaturePicture = id => BOSSES[id] ? bossSprite(BOSSES[id].shape, 0) : mobSprite(id, 0);
@@ -42,24 +42,19 @@ function creaturePage(id) {
   const p = G.p, n = p.bestiary[id] || 0, boss = BOSSES[id];
   const head = `<h4>${n ? creatureName(id) : '???'}</h4><div class="plate"><canvas width="128" height="112" data-big="${id}"></canvas></div>`;
   if (!n) return head + `<p class="note">Non l'ho ancora ${boss ? 'affrontato' : 'incontrato'}. Lascio la pagina in bianco.</p>`;
-  const resource = MOB_RESOURCE[id];
-  const facts = boss ? [
-    entry('Dimora', THEMES[boss.theme].name), entry('Sconfitto', n),
-    entry('Lascia', 'monete, 2 oggetti, 2 consumabili; di rado il suo cimelio'),
-  ] : [
-    entry('Dove', homesOf(id).join(', ')),
-    entry('Lascia', [...new Set(MONSTER_LOOT[id].map(s => SLOTS[s === 'ring' ? 'ring1' : WPN.includes(s) ? 'weapon' : s].toLowerCase()))].join(', ')),
-    ...(resource ? [entry('Risorsa', `${SUPPLIES[resource].icon} ${SUPPLIES[resource].name}`)] : []),
-    entry('Uccisi', mastered(id) ? `${n} · <b class="up">+${MASTERY_BONUS * 100}% danni</b>` : `${n} di ${MASTERY_KILLS} per la maestria`),
+  const seen = p.seenLoot?.[id] || {}, gear = Object.keys(seen).filter(k => k !== 'res').map(k => SLOTS[k === 'ring' ? 'ring1' : WPN.includes(k) ? 'weapon' : k].toLowerCase());
+  const facts = boss ? [entry('Dimora', THEMES[boss.theme].name), entry('Sconfitto', n)] : [
+    ...(homesOf(id).length ? [entry('Dove', homesOf(id).join(', '))] : []),
+    ...(gear.length ? [entry('Lascia', [...new Set(gear)].join(', '))] : []),
+    ...(seen.res ? [entry('Risorsa', `${SUPPLIES[MOB_RESOURCE[id]].icon} ${SUPPLIES[MOB_RESOURCE[id]].name}`)] : []),
+    entry('Uccisi', mastered(id) ? `${n} · <b class="up">+${MASTERY_BONUS * 100}% danni</b>` : n),
   ];
   return head + `<p class="note">${CREATURE_NOTES[id] || ''}</p>${facts.join('')}`;
 }
 function creatureSpread() {
   const pick = journalPick.mobs || (journalPick.mobs = Object.keys(MONSTERS).find(id => G.p.bestiary[id]) || Object.keys(MONSTERS)[0]);
-  const active = Object.keys(MONSTERS).filter(mastered);
-  return [`<h4>Bestiario</h4><h5>Creature</h5><div class="stamps">${Object.keys(MONSTERS).map(id => stamp(id, id === pick)).join('')}</div>
-    <h5>Guardiani</h5><div class="stamps">${bossKeys().map(id => stamp(id, id === pick)).join('')}</div>
-    <p class="note aside">${active.length ? `Ormai so come prenderli: ${active.map(id => MONSTERS[id].name).join(', ')} (+${MASTERY_BONUS * 100}% danni).` : `Con ${MASTERY_KILLS} creature dello stesso tipo imparo a colpirle meglio.`}</p>`,
+  return [`<h5>Creature</h5><div class="stamps">${Object.keys(MONSTERS).map(id => stamp(id, id === pick)).join('')}</div>
+    <h5>Guardiani</h5><div class="stamps">${bossKeys().map(id => stamp(id, id === pick)).join('')}</div>`,
     creaturePage(pick)];
 }
 
@@ -70,12 +65,12 @@ function biomePage(key) {
   return `<h4>${t.name}</h4><figure class="photo"><canvas width="128" height="112" data-photo="${key}"></canvas></figure><p class="note">${BIOME_LORE[key] || ''}</p>
     ${entry('Guardiano', p.bestiary[biomeBoss(key)[0]] ? biomeBoss(key)[1].name : '???')}
     ${entry('Creature', [...new Set(t.mobs)].map(id => p.bestiary[id] ? MONSTERS[id].name : '???').join(', '))}
-    ${node ? entry('Risorsa', `${SUPPLIES[node.res].icon} ${SUPPLIES[node.res].name} · ${TOOLS[node.tool].name.toLowerCase()}`) : ''}`;
+    ${node && p.dug?.[node.res] ? entry('Risorsa', `${SUPPLIES[node.res].icon} ${SUPPLIES[node.res].name} · ${TOOLS[node.tool].name.toLowerCase()}`) : ''}`;
 }
 function biomeSpread() {
   const p = G.p, keys = BIOMES(), known = keys.filter(k => p.biomes?.[k]);
   const pick = journalPick.biomes || (journalPick.biomes = known[0] || keys[0]);
-  return [`<h4>Atlante</h4><p class="note aside">Luoghi annotati: ${known.length} di ${keys.length}.</p><div class="places">${keys.map(key => p.biomes?.[key]
+  return [`<p class="note aside">Luoghi annotati: ${known.length} di ${keys.length}.</p><div class="places">${keys.map(key => p.biomes?.[key]
     ? `<button class="place ${key === pick ? 'on' : ''}" data-biome="${key}" style="--c:${THEMES[key].mark}"><canvas width="40" height="40" data-boss="${biomeBoss(key)[0]}"></canvas><span>${THEMES[key].name}</span></button>`
     : `<button class="place unknown ${key === pick ? 'on' : ''}" data-biome="${key}"><span>???</span></button>`).join('')}</div>`,
     biomePage(pick)];
@@ -85,7 +80,7 @@ function featSpread() {
   checkAchievements();
   const rows = journalAchievements(), half = Math.ceil(rows.length / 2);
   const count = ACHIEVEMENTS.filter(([id]) => achieved(id)).length;
-  return [`<h4>Traguardi</h4>${rows.slice(0, half).join('')}`, `<h4>${count} di ${ACHIEVEMENTS.length}</h4>${rows.slice(half).join('')}`];
+  return [rows.slice(0, half).join(''), `${rows.slice(half).join('')}<p class="note aside">Segnati: ${count} di ${ACHIEVEMENTS.length}.</p>`];
 }
 
 function paintJournal(root) {
