@@ -80,13 +80,18 @@ function peekItem(it, worn) {
 const peekSimple = (icon, name, text) => `<div class="name">${icon} ${name}</div><div class="sub">${text}</div>`;
 
 // the cells of the bag are as large as the page allows: nine rows high, five wide beside the hero
+// On a phone the letters of the description get smaller until all of it is on the paper.
+function fitPeek(box) {
+  if (document.body.classList.contains('desk')) return;
+  for (let size = 12; size >= 8; size -= .5) { box.style.setProperty('--told', size + 'px'); if (box.scrollHeight <= box.clientHeight) break; }
+}
 function fitBag() {
   const panel = $('panel'), store = panel.querySelector('.store'), grid = panel.querySelector('.bagrid'), cs = getComputedStyle(panel);
   const pad = side => parseFloat(cs['padding' + side]), narrow = panel.clientWidth < 520;
   const gap = parseFloat(getComputedStyle(grid).rowGap) || 3, above = grid.offsetTop - store.offsetTop;
-  const high = (panel.clientHeight - pad('Top') - pad('Bottom') - above - 8 - (narrow ? 104 : 0)) / 9 - gap;
+  const high = (panel.clientHeight - pad('Top') - pad('Bottom') - above - 8) / 9 - gap;
   // on a computer the window grows sideways with the cells, so only the height counts
-  const wide = document.body.classList.contains('desk') ? 99 : (panel.clientWidth - pad('Left') - pad('Right') - (narrow ? 146 : 320) - 26) / 5 - gap;
+  const wide = document.body.classList.contains('desk') ? 99 : (panel.clientWidth - pad('Left') - pad('Right') - (narrow ? 184 : 320) - 26) / 5 - gap;
   panel.style.setProperty('--g', Math.floor(clamp(Math.min(high, wide), 22, 56)) + 'px');
 }
 function renderInventory() {
@@ -153,7 +158,7 @@ function renderInventory() {
   root.querySelectorAll('[data-key]').forEach(el => {
     el.peek = () => {
       const html = peeks.get(el.dataset.key);
-      if (html && box.dataset.of !== el.dataset.key) { box.dataset.of = el.dataset.key; box.innerHTML = html; }
+      if (html && box.dataset.of !== el.dataset.key) { box.dataset.of = el.dataset.key; box.innerHTML = html; fitPeek(box); }
     };
     el.onmouseenter = el.peek;
   });

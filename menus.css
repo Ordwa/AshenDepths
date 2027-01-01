@@ -76,14 +76,32 @@ body.gbc.desk #panel[data-view="stash"] .two .grid { grid-template-columns: repe
 body #panel:is([data-view="stash"],[data-view="craft"],[data-view="quest"]) .head h2 { font: 400 22px/1 var(--pixel) !important; }
 #panel .filters { width: 0; min-width: 100%; }
 #screen .menu.slots { min-width: 290px !important; } #screen:not(.home):not(.side) .menu { min-width: 250px; }
-/* a phone: what is pointed at gets the whole width below, and letters one can read */
+/* a phone: as on a computer, what is pointed at is told under the hero, in all the room that is left */
+body.gbc:not(.desk) #panel[data-view="inv"] { overflow: hidden; }
+body.gbc:not(.desk) #panel[data-view="inv"] .inv2 { height: 100%; grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 6px; }
+body.gbc:not(.desk) #panel[data-view="inv"] .side { display: flex; flex-direction: column; min-height: 0; }
+body.gbc:not(.desk) #panel[data-view="inv"] .side .head { margin: 0 0 3px; gap: 3px; flex: none; } body.gbc:not(.desk) #panel[data-view="inv"] .wornbox { flex: none; }
+body.gbc:not(.desk) #panel[data-view="inv"] .store { align-self: start; }
+body.gbc:not(.desk) #panel[data-view="inv"] #invDetail { flex: 1; min-height: 0; margin-top: 4px; }
+body.gbc:not(.desk) #panel[data-view="inv"] #invDetail .peek { flex: 1; min-height: 0; overflow: hidden; padding: 0 2px; font-size: var(--told, 12px); line-height: 1.2; }
+body.gbc:not(.desk) #panel[data-view="inv"] #invDetail .name { font-size: 1.25em; line-height: 1.05; } body.gbc:not(.desk) #panel[data-view="inv"] #invDetail .sub { font-size: .92em; }
+/* the card of actions takes the place of the description */
+body.gbc:not(.desk) #panel[data-view="inv"] #invDetail .sheet { flex: 1; min-height: 0; margin: 0; overflow: hidden; align-content: center; } body.gbc:not(.desk) #panel[data-view="inv"] #invDetail .sheet ~ .peek, body.gbc:not(.desk) #panel[data-view="inv"] #invDetail:has(.sheet) .peek { display: none; }
+/* how many: small, in the corner, the picture stays in sight */
+body.gbc:not(.desk) #panel[data-view="inv"] .cell b { font-size: clamp(9px, calc(var(--g, 30px) * .36), 13px); right: 2px; bottom: 2px; }
 @media (max-width: 520px) {
-  body.gbc #panel[data-view="inv"] .inv2 { grid-template-columns: minmax(0, 1fr) max-content; grid-template-rows: auto 1fr auto; gap: 3px 6px; }
-  body.gbc #panel[data-view="inv"] .side { display: contents; } body.gbc #panel[data-view="inv"] .side .head { margin: 0; gap: 3px; min-width: 0; }
   body.gbc #panel[data-view="inv"] .head .money.big { padding: 2px 6px; font-size: 12px; } body.gbc #panel[data-view="inv"] .head button { font-size: 11px; }
-  body.gbc #panel[data-view="inv"] .store { grid-column: 2; grid-row: 1 / 3; } body.gbc #panel[data-view="inv"] .wornbox { grid-column: 1; grid-row: 2; align-self: start; }
-  body.gbc #panel[data-view="inv"] #invDetail { grid-column: 1 / -1; grid-row: 3; margin-top: 0; }
-  body.gbc #panel[data-view="inv"] #invDetail .peek { font-size: 12px; min-height: 70px; } body.gbc #invDetail .name { font-size: 16px; } body.gbc #invDetail .sub { font-size: 11px; }
-  body.gbc #panel #invDetail .sheet { margin: 2px 0; } body.gbc #panel #invDetail .sheet button { font-size: 13px; min-width: 76px; }
-  #panel .filters button { border-image-width: 6px !important; border-width: 3px !important; } #panel .filters button img.px { width: 17px !important; height: 17px !important; }
+  body.gbc #panel #invDetail .sheet button { font-size: 12px; min-width: 76px; }
+  #panel .filters button { border-image-width: 6px !important; border-width: 2px !important; padding: 2px 0 !important; } #panel .filters button img.px { width: 17px !important; height: 17px !important; max-width: none !important; flex: none; }
 }
+#panel .filters button img.px { object-fit: contain; max-width: none !important; flex: none; }
+/* the hands between the two columns of gear, not over them: a row less, a row more for the description */
+body.gbc:not(.desk) #panel[data-view="inv"] .wornbox { position: relative; } body.gbc:not(.desk) #panel[data-view="inv"] .hands { position: absolute; left: 0; right: 0; top: 4px; margin: 0; pointer-events: none; } body.gbc:not(.desk) #panel[data-view="inv"] .hands > * { pointer-events: auto; }
+body.gbc:not(.desk) #panel[data-view="inv"] .wornbox .body { align-items: end; }
+body.gbc:not(.desk) #panel[data-view="inv"] .gearrow { margin-top: 2px; padding-top: 2px; } body.gbc:not(.desk) #panel[data-view="inv"] .gearrow .cell { width: calc(var(--s) * .78); height: calc(var(--s) * .78); }
+/* a phone on its side is too low for that: the description stands next to the hero */
+@media (orientation: landscape) {
+  body.gbc:not(.desk) #panel[data-view="inv"] .side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 3px 6px; }
+  body.gbc:not(.desk) #panel[data-view="inv"] .side .head { grid-column: 1 / -1; } body.gbc:not(.desk) #panel[data-view="inv"] .wornbox { align-self: start; } body.gbc:not(.desk) #panel[data-view="inv"] #invDetail { margin: 0; }
+}
+body.gbc:not(.desk) #panel[data-view="inv"] .cell .better { width: 7px; height: 8px; top: 1px; right: 1px; }
