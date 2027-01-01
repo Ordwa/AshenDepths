@@ -90,7 +90,11 @@ function nextSong(step) {
   radio.song = list[(list.indexOf(radio.song) + step + list.length) % list.length];
   if (radio.on) tuneIn(); else radioShown();
 }
-const SILENCE = 'data:audio/wav;base64,UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+// A whole second of it: a few milliseconds going round and round crackle on the iPhone while the tune is made.
+const SILENCE = (() => {
+  const le = (v, n) => Array.from({ length: n }, (_, i) => String.fromCharCode(v >> 8 * i & 255)).join(''), rate = 8000;
+  return 'data:audio/wav;base64,' + btoa('RIFF' + le(36 + rate, 4) + 'WAVEfmt ' + le(16, 4) + le(1, 2) + le(1, 2) + le(rate, 4) + le(rate, 4) + le(1, 2) + le(8, 2) + 'data' + le(rate, 4) + '\x80'.repeat(rate));
+})();
 // with the background turned off it keeps quiet when nobody is looking, and takes up again after
 let radioSlept = false;
 document.addEventListener('visibilitychange', () => {
