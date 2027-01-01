@@ -163,7 +163,7 @@ function skillFx(info, from, target) {
     fxAdd(.5, { air: k => { const [sx, sy] = scr(from.x, from.y), y = sy - 74; ctx.globalAlpha = fade(k); ctx.fillStyle = '#fff7c0'; pixelOval(sx, y, 26, 13 * Math.min(1, k * 5), 0, 0, 7);
             ctx.fill(); ctx.fillStyle = '#2f86bd'; pixelRound(sx, y, 9 * Math.min(1, k * 5), 0, 7); ctx.fill(); dotAt(sx, y, '#140a2a', 4); ctx.globalAlpha = 1; } });
     for (const m of G.zone.mobs.filter(m => m.hp > -1e9 && dist(from, m) < 10).slice(0, 6)) lightning(m.x, m.y, true);
-  } else if (id === 'chain') lightning(from.x, from.y, false);
+  }
   else if (id === 'rain') fallingArrows(at(10).x, at(10).y, r);
 }
 
@@ -177,6 +177,12 @@ function hazardFx(h) {
 }
 function shotFx(s) {
   if (s.info && (s.info.id === 'fireball' || s.info.id === 'explosive')) fireBurst(s.x, s.y, s.explode);
+}
+// what a projectile does on the one foe it strikes
+function shotHit(s) {
+  const id = s.info && s.info.id;
+  if (id === 'spark') burst(s.x, s.y, s.color, 8);
+  else if (id === 'fireball') { sfx('boom'); burst(s.x, s.y, s.color, 14); fireBurst(s.x, s.y, .9); }
 }
 // a burning or glowing trail behind the big projectiles
 function shotTrail(s, sx, sy) {

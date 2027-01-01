@@ -148,13 +148,13 @@ function castSkill(info, target, scale) {
   const at = max => ({ x: p.x + Math.cos(ang) * Math.min(td, max), y: p.y + Math.sin(ang) * Math.min(td, max) });
   const inRadius = (c, r) => z.mobs.filter(m => m.hp > 0 && dist(c, m) < r + m.r);
   const boom = (c, r, color) => { ring(c.x, c.y, r, color, .3); inRadius(c, r).forEach(m => hitMob(m, info, scale)); };
-  const shoot = (spread, opts) => z.shots.push({ x: p.x, y: p.y, vx: Math.cos(ang + spread) * sk.speed, vy: Math.sin(ang + spread) * sk.speed, life: 1.1, r: .2, info, scale, pierce: 0, hit: new Set(), color: ELEM_COLOR[mainElem(info.dmg)], ...opts });
+  const shoot = (spread, opts) => z.shots.push({ x: p.x, y: p.y, vx: Math.cos(ang + spread) * sk.speed, vy: Math.sin(ang + spread) * sk.speed, life: 1.1, r: .2, info, scale, pierce: 0, hit: new Set(), color: ELEM_COLOR[id === 'spark' ? info.elem : mainElem(info.dmg)], ...opts });
   const fan = opts => { for (let i = 0; i < info.proj; i++) shoot((i - (info.proj - 1) / 2) * .17, opts); };
   const later = (c, delay, r, color, extra) => z.hazards.push({ x: c.x, y: c.y, r, delay, t: delay, info, scale, color, ...extra });
 
   if (sk.relic && castRelic(info, target, { scale, at, inRadius, boom, shoot, later })) return;
 
-  switch (sk.relic ? 'chain' : id) {
+  switch (sk.relic ? 'relic' : id) {
     case 'punch': case 'cleave': {
       z.fx.push({ type: 'arc', x: p.x, y: p.y, a: ang, r: info.radius, t: .18, max: .18, color: '#f2e8d0' });
       inRadius(p, info.radius).forEach(m => {
@@ -178,12 +178,18 @@ function castSkill(info, target, scale) {
     }
     case 'warcry': if (!info.ghost) { p.buff = RULES.hero.cryTime; refresh(); } boom(p, info.radius, '#ff6a3a'); sfx('boom'); break;
     case 'whirl': boom(p, info.radius, '#cfd6e0'); sfx('hit'); break;
-    case 'spark': fan({ explode: info.radius, soft: true }); sfx('cast'); break;
+    case 'spark': fan({}); sfx('cast'); break;
     case 'arrow': case 'volley': fan({ arrow: p.cls === 'ranger' }); sfx('cast'); break;
-    case 'fireball': fan({ explode: info.radius, r: .32 }); sfx('cast'); break;
+    case 'fireball': fan({ r: .32 }); sfx('cast'); break;
     case 'explosive': fan({ explode: info.radius, arrow: true }); sfx('cast'); break;
     case 'frostnova': boom(p, info.radius, '#8fdcff'); ring(p.x, p.y, info.radius * .6, '#d8f4ff', .4); burst(p.x, p.y, '#cdefff', 24); sfx('boom'); break;
-    case 'chain': {
+    case 'chain': { // from above, on the foe nearest the aim: it cannot miss
+      const foe = z.mobs.filter(m => m.hp > 0 && dist(p, m) < 10 && lineClear(p, m)).sort((a, b) => dist(target, a) - dist(target, b))[0], spot = foe || at(5);
+      lightning(spot.x, spot.y, true);
+      if (foe) hitMob(foe, info, scale);
+      sfx('cast'); break;
+    }
+    case 'relic': { // a relic with nothing of its own leaps from foe to foe
       let from = { x: p.x, y: p.y };
       let next = z.mobs.filter(m => m.hp > 0 && dist(p, m) < 10 && lineClear(p, m)).sort((a, b) => dist(target, a) - dist(target, b))[0];
       const done = new Set();
@@ -259,13 +265,13 @@ function updateShots(dt) {
         if (m.hp <= 0 || s.hit.has(m) || dist(s, m) > s.r + m.r) continue;
         s.hit.add(m);
         if (s.explode) { impact = true; break; }
-        hitMob(m, s.info, s.scale);
+        hitMob(m, s.info, s.scale); shotHit(s);
         if (s.pierce-- <= 0) { s.life = 0; break; }
       }
       if (impact) {
         if (s.explode) {
-          ring(s.x, s.y, s.explode, s.color, s.soft ? .2 : .3); burst(s.x, s.y, s.color, s.soft ? 8 : 14);
-          if (!s.soft) { sfx('boom'); shotFx(s); } // the plain bolt only crackles
+          ring(s.x, s.y, s.explode, s.color, .3); burst(s.x, s.y, s.color, 14);
+          sfx('boom'); shotFx(s);
           z.mobs.filter(m => m.hp > 0 && dist(s, m) < s.explode + m.r).forEach(m => hitMob(m, s.info, s.scale));
         }
         s.life = 0;

@@ -269,7 +269,7 @@ function drawPlayer(p = G.p) {
     blit(turned, x, y + turned.height * U / 2);
     fist = [x, y];
     if (t !== null && w.slot === 'bow') bowShot(a, t, x, y);
-    if (t !== null && w.slot === 'staff') castFlash(a, t, x, y, ['#c9ff7a', '#c9a8ff', '#fff2b0'][w.baseIdx || 0]);
+    if (t !== null && w.slot === 'staff') castFlash(a, t, x, y, ['#ff9a4a', '#9fe0ff', '#fff2b0'][w.baseIdx || 0]);
   };
   const bowAtRest = resting && !!w && w.slot === 'bow';
   // seen from behind, the body covers what is in front of him

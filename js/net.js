@@ -297,8 +297,9 @@ function replayCast(m, o) {
   const sk = SKILLS[m.skill], z = G.zone;
   if (!sk || !o || !z || o.at !== zoneKey(z) || ![m.x, m.y, m.tx, m.ty].every(Number.isFinite)) return;
   const dmg = { phys: 0, fire: 0, cold: 0, light: 0 };
-  dmg[sk.elem || 'phys'] = .001;
-  const info = { id: m.skill, sk, dmg, ghost: true, radius: sk.radius || 0, proj: sk.count || 1, chains: sk.chains || 0, freeze: 1, stun: 1, leech: 0, crit: 0, critMult: 1 };
+  const elem = skillElem(m.skill, o.equip?.weapon);
+  dmg[elem || 'phys'] = .001;
+  const info = { id: m.skill, sk, dmg, elem, ghost: true, radius: sk.radius || 0, proj: sk.count || 1, chains: sk.chains || 0, freeze: 1, stun: 1, leech: 0, crit: 0, critMult: 1 };
   const actor = { ...o, x: m.x, y: m.y, stats: o.stats };
   asPlayer(actor, z, () => { const from = { x: actor.x, y: actor.y }; castSkill(info, { x: m.tx, y: m.ty }, 1); skillFx(info, from, { x: m.tx, y: m.ty }); });
 }

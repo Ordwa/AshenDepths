@@ -21,6 +21,8 @@ function startGame(cont, name = '') {
   if (owed) p.world.stashBonus = (p.world.stashBonus || 0) + owed;
   if (p.world.stashBonus === 15) p.world.stashBonus = MADE.crateTo; // the reinforced crate used to stop at 45 places
   p.quest = p.quest || newQuestState(0);
+  // the fire unique used to be made on what is now the ice staff
+  for (const it of [p.equip?.weapon, ...(p.inv || []), ...(p.world.stash || [])]) if (it && it.name === 'Lingua di Cenere') it.baseIdx = 0;
   if (p.quest.reward?.stash === 4) p.quest.reward.stash = 5;
   remember(p);
   migrateBag(p);

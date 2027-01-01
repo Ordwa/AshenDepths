@@ -137,6 +137,7 @@ function peekItem(it, worn) {
   return `<div class="name r-${it.rarity}">${esc(it.name)}</div><div class="sub">${esc(it.base)} · ${TIERS[tierOf(it.rarity)].label}</div>
     ${it.dmg ? factLine(`Danno ${it.dmg[0]}–${it.dmg[1]} · ${it.aps}/s`, worn ? delta(damage(it) - damage(worn)) : '') : ''}
     ${keys.map(k => factLine(statLine(k, statOf(it, k)), worn ? delta(statOf(it, k) - statOf(worn, k)) : '')).join('')}
+    ${it.slot === 'staff' ? factLine(`Elemento: ${{ fire: 'fuoco', cold: 'ghiaccio', light: 'fulmine' }[BASES.staff[it.baseIdx || 0].elem]}`) : ''}
     ${WPN.includes(it.slot) && secondaryOf(it) ? factLine(`Secondario: ${SKILLS[secondaryOf(it)].name} · ${SKILLS[secondaryOf(it)].cost} mana`) : ''}
     ${it.skill ? factLine(`✦ ${SKILLS[it.skill].name} · ricarica ${SKILLS[it.skill].cd}s`) : ''}
     ${it.relic && RELICS[it.relic] ? `<div class="sub">Cimelio: ${RELICS[it.relic].desc}</div>` : ''}

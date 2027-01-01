@@ -121,6 +121,9 @@ function refresh() {
   p.es = Math.min(p.es, p.stats.maxEs);
 }
 
+// the element of a skill in that hand: the plain bolt takes the one of the staff that casts it
+const skillElem = (id, w) => (id === 'spark' && w?.slot === 'staff' && BASES.staff[w.baseIdx || 0].elem) || SKILLS[id].elem;
+
 // Effective numbers of a skill. With levels paused, power comes from the equipped items.
 function skillInfo(id, p = G.p) {
   const sk = SKILLS[id], st = p.stats;
@@ -133,7 +136,7 @@ function skillInfo(id, p = G.p) {
     d.fire = v('addFire') * sk.mult; d.cold = v('addCold') * sk.mult; d.light = v('addLight') * sk.mult;
     if (sk.elem) { d[sk.elem] += d.phys; d.phys = 0; }
   } else {
-    d[sk.elem] = RULES.hero.spellBase * power(w ? w.ilvl : 1) * sk.mult;
+    d[skillElem(id, w)] = RULES.hero.spellBase * power(w ? w.ilvl : 1) * sk.mult;
     d.fire += v('addFire') * sk.mult; d.cold += v('addCold') * sk.mult; d.light += v('addLight') * sk.mult;
   }
   let inc = v('dmgPct') + (sk.kind === 'spell' ? v('spellPct') : 0);
@@ -142,7 +145,7 @@ function skillInfo(id, p = G.p) {
   for (const k in d) d[k] *= Math.max(.1, 1 + (inc + v(k + 'Pct')) / 100) * more;
   const spd = sk.kind === 'attack' ? (w ? w.aps : 1.2) / 1.2 * (1 + v('atkSpeed') / 100) : 1 + v('castSpeed') / 100;
   return {
-    id, sk, dmg: d,
+    id, sk, dmg: d, elem: skillElem(id, w),
     avg: d.phys + d.fire + d.cold + d.light,
     time: sk.time / spd,
     cost: Math.round(sk.cost * (id === secondary(p) && hasRelic('ignar', p) ? RULES.relic.ignarCost : 1)),
