@@ -236,11 +236,11 @@ function drawTrees(z, solids) {
     } });
   }
 }
-// the axe in the hero's hands: raised slowly, brought down fast
-function holdAxe(p, sx, sy, a, side, bob) {
+// the axe in the right hand, at (hx, hy): raised slowly over the shoulder, brought down fast
+function holdAxe(p, hx, hy, a, side) {
   const k = (p.chop.t % .6) / .6, swing = k < .65 ? -1.9 * (k / .65) : -1.9 + 2.9 * ((k - .65) / .35);
   const step = Math.round((a + side * swing) * 10) / 10;
   const axe = sprite('axe', () => paint(18, 11, g => { g.r('#8a5a30', 0, 5, 14, 2); g.r('#b9854a', 0, 5, 14, 1); g.p('#aab0bc', [[11, 1], [16, 0], [17, 5], [16, 7], [12, 6]]); g.r('#eef4ff', 16, 1, 1, 5); }));
   const turned = sprite('axe|' + step, () => rotated(axe, step, 3, 6));
-  blit(turned, sx + Math.cos(a) * 12, sy - 18 + turned.height * U / 2, { lift: bob });
+  blit(turned, hx, hy + turned.height * U / 2);
 }

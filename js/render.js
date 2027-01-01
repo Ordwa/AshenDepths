@@ -111,25 +111,18 @@ function drawGust(p, sx, sy, img, flip) {
 
 // With nothing to hit, the weapon rests in the hero's fist: it breathes with him, swings with his
 // steps and now and then shows itself off (a glint on the blade, the light of the staff).
-function holdAtRest(p, w, sx, sy, side, back, phase, bob) {
+function holdAtRest(w, hx, hy, hand, phase) {
   const kind = w.slot, moving = phase >= 0;
   const sway = moving ? [0, 1, 0, -1][phase] : Math.sin(G.t * 2.5);
-  // the fist: where the arm of the sprite ends
-  const hx = sx + side * 13 + (moving ? side * sway * 2 : 0), hy = sy - 9 + bob * U;
   let angle;
-  if (kind === 'sword') angle = -Math.PI / 2 + side * (moving ? .85 + sway * .15 : .6 + sway * .14);
-  else if (kind === 'staff') angle = -Math.PI / 2 + side * (moving ? .25 + sway * .18 : .08 + sway * .05); // planted beside him
-  else angle = (side > 0 ? Math.PI : 0) + side * (.12 + sway * .1); // the bow is carried by its belly, string outwards
+  if (kind === 'sword') angle = -Math.PI / 2 + hand * (moving ? .85 + sway * .15 : .6 + sway * .14);
+  else if (kind === 'staff') angle = -Math.PI / 2 + hand * (moving ? .25 + sway * .18 : .08 + sway * .05); // planted beside him
+  else angle = (hand > 0 ? 0 : Math.PI) + hand * (.15 + sway * .08); // the bow: wood outwards, string towards him
   const turned = weaponSprite(artKey(w), angle);
   // the bow turns round its string: move it so that the wood, not the string, is in the fist
   const reach = kind === 'bow' ? [2, 3, 5][w.baseIdx || 0] * U : 0;
-  blit(turned, hx - Math.cos(angle) * reach, hy - Math.sin(angle) * reach + turned.height * U / 2);
-  if (!back) { // fingers closed round the grip
-    const x = snap(hx - U), y = snap(hy - U);
-    ctx.fillStyle = OUT; ctx.fillRect(x - U, y, 4 * U, 2 * U); ctx.fillRect(x, y - U, 2 * U, 4 * U);
-    ctx.fillStyle = HERO_PAL.s; ctx.fillRect(x, y, 2 * U, 2 * U);
-    ctx.fillStyle = HERO_PAL.S; ctx.fillRect(x, y + U, 2 * U, U);
-  }
+  const low = kind === 'bow' ? 2 * U : 0; // the arm hangs: a long bow stays clear of the face
+  blit(turned, hx - Math.cos(angle) * reach, hy + low - Math.sin(angle) * reach + turned.height * U / 2);
   if (moving) return;
   const along = d => [hx + Math.cos(angle) * d, hy + Math.sin(angle) * d];
   if (kind === 'sword') {
@@ -148,6 +141,12 @@ function holdAtRest(p, w, sx, sy, side, back, phase, bob) {
     }
     ctx.globalAlpha = 1;
   }
+}
+function drawFist(hx, hy) {
+  const x = snap(hx - U), y = snap(hy - U);
+  ctx.fillStyle = OUT; ctx.fillRect(x - U, y, 4 * U, 2 * U); ctx.fillRect(x, y - U, 2 * U, 4 * U);
+  ctx.fillStyle = HERO_PAL.s; ctx.fillRect(x, y, 2 * U, 2 * U);
+  ctx.fillStyle = HERO_PAL.S; ctx.fillRect(x, y + U, 2 * U, U);
 }
 
 // is this character walking? (also works for the other player, who only sends positions)
@@ -195,25 +194,33 @@ function drawPlayer(p = G.p) {
     }
   }
   const w = p.equip.weapon, t = p.act ? clamp(1 - p.act.t / p.act.max, 0, 1) : null;
-  const hold = () => {
-    if (p.chop) return holdAxe(p, sx, sy, a, side, bob);
+  // Everything is held in the right hand: on the left of the screen when the hero faces us, on
+  // the right when we see the back.
+  const hand = back ? 1 : -1;
+  // a small lunge with every attack
+  const lunge = t === null ? 0 : Math.sin(t * Math.PI) * 5, lx = Math.cos(a) * lunge, ly = Math.sin(a) * lunge * .5;
+  const fx = sx + hand * 13 + lx, fy = sy - 9 + bob * U + ly + (p.sitting ? 6 : 0);
+  const resting = !p.chop && t === null && !p.sitting;
+  const weapon = () => {
+    if (p.chop) return holdAxe(p, fx, fy, a, side);
     if (!w) return;
-    if (t === null && !p.sitting) return holdAtRest(p, w, sx, sy, side, back, walking ? phase : -1, bob);
+    if (resting) return holdAtRest(w, fx, fy, hand, walking ? phase : -1);
     let angle = a;
-    if (w.slot === 'sword') angle = t === null ? -Math.PI / 2 + side * .7 : a + side * (-1.7 + 3.1 * Math.min(1, t * 1.6));
+    if (w.slot === 'sword') angle = t === null ? -Math.PI / 2 + hand * .7 : a + 1.7 - 3.1 * Math.min(1, t * 1.6); // swung from the right
     else if (w.slot === 'staff') {
-      const rest = -Math.PI / 2 + side * .35;
+      const rest = -Math.PI / 2 + hand * .35;
       angle = t === null ? rest : rest + Math.atan2(Math.sin(a - rest), Math.cos(a - rest)) * Math.sin(Math.PI * Math.min(1, t * 1.2));
     }
-    const hx = sx + Math.cos(a) * 12 - Math.sin(a) * 9, hy = sy - 17 + Math.sin(a) * 6 + Math.cos(a) * 2 + (p.sitting ? 6 : 0);
     const turned = weaponSprite(artKey(w), angle);
-    blit(turned, hx, hy + turned.height * U / 2, { lift: bob });
+    // an attack reaches out towards the target
+    const out = t === null ? 0 : Math.sin(Math.PI * t) * 8;
+    blit(turned, fx + Math.cos(a) * out, fy + Math.sin(a) * out * .5 + turned.height * U / 2);
   };
-  if (back) hold();
-  // a small lunge with every attack
-  const lunge = t === null ? 0 : Math.sin(t * Math.PI) * 5;
-  blit(img, sx + Math.cos(a) * lunge, sy + Math.sin(a) * lunge * .5, { flip, lift: 2 + bob + (p.sitting ? 3 : 0) });
-  if (!back) hold();
+  if (back) weapon(); // seen from behind, the body covers what is in front of him
+  blit(img, sx + lx, sy + ly, { flip, lift: 2 + bob + (p.sitting ? 3 : 0) });
+  if (!back) weapon();
+  // the fist closed round the grip (from behind, the body hides it; in an attack the hand moves with the blow)
+  if (!back && (p.chop || (w && t === null))) drawFist(fx, fy + (resting && w.slot === 'bow' ? 2 * U : 0));
   if (p.sitting) { ctx.fillStyle = '#6a4228'; ctx.fillRect(sx - 7 * U, sy - 2 * U, 14 * U, 3 * U); }
 }
 
