@@ -153,4 +153,4 @@ Regola delle ricette: 1 Essenza del guardiano + 2 materiali di quel bioma (6 da 
 
 Si getta dall'inventario come qualsiasi oggetto: vicino al falò vola nel fuoco (`throwFragment`), lontano cade a terra. Il Frammento si consuma e cambia l'aspetto dell'accampamento (solo estetica, js/camplook.js). Il bioma resta disponibile per sempre: falò → «Modifica accampamento». In due si vede l'accampamento di chi ospita. Anche il deposito cambia: uno diverso per bioma, stessa posizione e stessa porta (js/huts.js). Al posto dei tronchi ci sono altri sedili (js/seats.js): blocchi di ghiaccio con una pelle, funghi, lastra sospesa, ossa legate, trave di ferro, gogna, roccia lavica, colonna caduta.
 
-Un mostro pericoloso lascia risorse il 40% delle volte se comune, il 50% se blu (deciso).
+Un mostro pericoloso lascia risorse il 15% delle volte se comune, il 25% se blu. Gli altri: 3% bianchi, 10% blu, 50% gialli (abbassati: erano 10-20 risorse a piano).

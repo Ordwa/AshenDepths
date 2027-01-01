@@ -31,4 +31,5 @@ Object.assign(SUPPLIES, {
 for (const id of ['pelt', 'cloth']) SUPPLIES[id].icon = iconImg(id);
 // what a kind of monster carries, and how often
 const MOB_RESOURCE = { hound: 'pelt', raider: 'cloth', archer: 'bone' };
-const MOB_RESOURCE_CHANCE = { normal: .15, magic: .35, rare: 1 };
+// by the kind of creature: the common ones come by the dozen on every floor, so each rarely leaves something
+const MOB_RESOURCE_CHANCE = { normal: .03, magic: .1, rare: .5 };
