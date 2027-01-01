@@ -1,5 +1,5 @@
 'use strict';
-// NOT LOADED YET: a proposal. The mimic is the very chest one opens in the dungeon: its picture is cut at the
+// The mimic is the very chest one opens in the dungeon: its picture is cut at the
 // lid and put back together round a mouth. So chest, monster and the tame one in camp can never drift apart.
 const MIMIC = { w: 40, h: 36, cut: 10 }; // cut: the row where the lid meets the box
 function mimicSprite(pose = 0, tame = false) {

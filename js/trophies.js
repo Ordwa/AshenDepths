@@ -1,5 +1,5 @@
 'use strict';
-// NOT LOADED YET: a proposal. What each achievement gives: a thing to stand in the camp. Drawn with the
+// What each achievement gives: a thing to stand in the camp. Drawn with the
 // same isometric kit as the rest of it. f is the frame, for those that move.
 const TROPHIES = {};
 {
@@ -98,11 +98,13 @@ const TROPHY_AT = {
   guardians: [32.5, 16.5, 1.05], guardian: [36.2, 22.4, .95],
 };
 // what is standing in the camp one is in: a guest sees the host's
+const trophyIds = () => Object.keys(trophiesOut()).filter(id => TROPHY_AT[id] && (NET.home || trophyPaid(id)));
 const trophiesOut = () => NET.home ? NET.hostThings || {} : G.self.campThings || (G.self.campThings = {});
 const trophyPaid = id => TROPHIES[id] && achieved(id, G.self);
+const trophiesWon = () => Object.keys(TROPHIES).filter(trophyPaid);
 function placeTrophies(z) {
   z.decor = z.decor.filter(d => d.type !== 'trophy'); z.blocks = z.blocks.filter(b => !b.trophy);
-  for (const id in TROPHY_AT) if (trophiesOut()[id]) {
+  for (const id of trophyIds()) {
     const [x, y, r] = TROPHY_AT[id], b = [x - r, y - r, x + r, y + r]; b.trophy = id;
     z.decor.push({ type: 'trophy', id, x, y }); z.blocks.push(b);
   }
@@ -114,6 +116,12 @@ function drawTrophy(d) {
   const img = trophySprite(d.id, f), draw = () => blitScenery(img, sx + (o.w / 2 - o.x) * U, sy, d.x + d.y, { lift: o.h - o.y + 1 });
   if (t < 1) squashed(sx, sy, 1 + (1 - t) * .25, t * (1 + Math.sin(t * 3.14) * .2), draw); else draw();
 }
+// what a guest hears of the host's camp
+function trophiesFromHost(ids) {
+  const now = Object.fromEntries((Array.isArray(ids) ? ids : []).filter(id => TROPHY_AT[id]).map(id => [id, true]));
+  if (Object.keys(now).join() === Object.keys(NET.hostThings || {}).join() && G.zone.thingsTold) return;
+  NET.hostThings = now; G.zone.thingsTold = true; placeTrophies(G.zone);
+}
 function toggleTrophy(id) {
   const out = trophiesOut(), z = G.zone, p = G.p; if (!trophyPaid(id)) return;
   if (out[id]) delete out[id]; else out[id] = true;
@@ -123,7 +131,7 @@ function toggleTrophy(id) {
   sfx(d ? 'loot' : 'ok'); save();
 }
 function showTrophies(at) {
-  const mine = Object.keys(TROPHIES).filter(trophyPaid), out = trophiesOut();
+  const mine = trophiesWon(), out = trophiesOut();
   screen(`<h2>Decorazioni</h2><div class="menu things">${mine.map(id => `<button data-thing="${id}" class="thing"><i>${out[id] ? '✓' : ''}</i>${TROPHIES[id].name}</button>`).join('')}<button id="back">Indietro</button></div>`);
   $('back').onclick = useFire;
   $('screen').querySelectorAll('[data-thing]').forEach(b => b.onclick = () => { toggleTrophy(b.dataset.thing); showTrophies(b.dataset.thing); });

@@ -314,6 +314,7 @@ function drawDecor(d) {
   const [sx, sy] = scr(d.x, d.y), look = lookAt(d);
   if (look && ['tree', 'deep', 'bush'].includes(d.type)) drawLookDecor(d, look, sx, sy);
   else if (d.type === 'tree') { const v = Math.floor(noise(d.x, d.y) * 6), side = campSide(d); blitScenery(side > 4 ? WILD.bush('shade', v, 62, 44) : d.size < .9 || side > -3 ? WILD.tree('near', v, 104) : WILD.tree('near', v), sx, sy, d.x + d.y, { lift: 6 }); }
+  else if (d.type === 'trophy') drawTrophy(d);
   else if (d.type === 'deep') blit(WILD.tree('deep', d.v, 132), sx, sy, { lift: 6 });
   else if (d.type === 'bush') blit(WILD.bush(d.shade ? 'shade' : 'near', d.v, 50, 32), sx, sy, { lift: 4 });
   else if (d.type === 'bench') drawBench(d, sx, sy);
@@ -361,7 +362,7 @@ function drawSanctuary(n, sx, sy) {
 function drawNpc(n) {
   const [sx, sy] = scr(n.x, n.y);
   if (n.type === 'fire' || n.type === 'travel') return;
-  if (['captive', 'runaway', 'freed'].includes(n.type)) return drawCaptive(n);
+  if (['captive', 'runaway', 'freed', 'errand'].includes(n.type)) return drawCaptive(n);
   if (n.type === 'craft') return say(n.name, sx, sy - 80, '#e8dcb8');
   if (n.type === 'stash') { const [hx, hy] = scr(CAMP.hut.x, CAMP.hut.y); glow(CAMP.hut.x + .9, CAMP.hut.y + 1.4, 40, 2.4 * flicker(7), '#ffc060', .2); return say(n.name, hx, hy - 166, '#e8dcb8'); }
   if (n.type === 'statue') { drawSanctuary(n, sx, sy); return say(n.used ? 'Santuario spento' : n.name, sx, sy - 162, '#ffe9a0'); }

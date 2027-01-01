@@ -61,11 +61,13 @@ function throwFragment(kind, n = 1) {
 const looksKnown = () => NET.home ? [] : Object.keys(looksOf(G.p).known).filter(isLook);
 function useFire() {
   const sit = () => { sitDown(); sfx('ok'); log('Ti siedi al falò.', 'up'); };
-  if (!looksKnown().length) return sit();
-  screen(`<h2>Falò</h2><div class="menu"><button id="sit">Siediti</button><button id="change">Modifica accampamento</button><button id="back">Annulla</button></div>`);
+  const looks = looksKnown().length, things = !NET.home && trophiesWon().length; // in another's camp one only sits
+  if (!looks && !things) return sit();
+  screen(`<h2>Falò</h2><div class="menu"><button id="sit">Siediti</button>${looks ? '<button id="change">Modifica accampamento</button>' : ''}${things ? '<button id="things">Decorazioni</button>' : ''}<button id="back">Annulla</button></div>`);
   sfx('ok');
   $('sit').onclick = () => { unpause(); sit(); };
-  $('change').onclick = showCampLooks;
+  if (looks) $('change').onclick = showCampLooks;
+  if (things) $('things').onclick = () => showTrophies();
   $('back').onclick = unpause;
 }
 function showCampLooks() {

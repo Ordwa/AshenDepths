@@ -116,7 +116,7 @@ const BY_PORTAL = { x: CAMP.portal.x - 1.3, y: CAMP.portal.y + .8 };
 const AT_GATE = { x: GATE.door, y: GATE.y + 2 }, BY_FIRE = { x: CAMP.fire.x + .4, y: CAMP.fire.y + 1.9 };
 function enterTown(at) {
   const town = makeTown();
-  placeBench(town); dressCamp(town);
+  placeBench(town); placeTrophies(town); dressCamp(town);
   enterZone(town, at);
   if (goWild()) town.campPortal = null;
   endTutorial();

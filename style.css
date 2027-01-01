@@ -250,5 +250,6 @@ body.gbc .compare .tip { font-size: 10px; }
 .toolrow .cell { width: 44px !important; height: 44px !important; aspect-ratio: 1; }
 #panel button.feat { display: flex; width: 100%; align-items: center; gap: 8px; text-align: left; margin-bottom: 4px; padding: 5px 7px; opacity: .75; }
 .feat span { flex: 1; min-width: 0; } .feat b, .feat small { display: block; } .feat b { color: #e0b866; font-family: Georgia, serif; font-size: 12px; } .feat small { font-size: 10px; color: #948b7c; }
-.feat em { font-style: normal; font-size: 11px; color: #7dff8a; } .feat i { font-style: normal; font-size: 11px; color: #f2c94c; white-space: nowrap; }
+.feat em { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 56px; flex: none; text-align: center; line-height: 1.1; font-style: normal; font-size: 11px; color: #7dff8a; } .feat em img { image-rendering: pixelated; width: auto; height: auto; max-width: 48px; max-height: 38px; } .feat .prize { font-style: italic; } .feat i { font-style: normal; font-size: 11px; color: #f2c94c; white-space: nowrap; }
 #panel button.feat.done { opacity: 1; border-color: #7dff8a; }
+#screen .menu button.two { flex-direction: column; align-items: center; gap: 3px; } #screen .menu button.two small { display: block; font-size: 11px; opacity: .85; }

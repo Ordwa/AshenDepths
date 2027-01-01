@@ -74,7 +74,7 @@ function officinaCatalog() {
       S('Falegname · ' + TUNED.def['SIDE_QUEST.title'], [row('SIDE_QUEST.n', 'Alberi da abbattere'), ...words('SIDE_QUEST'), row('SIDE_QUEST.coins', 'Monete oltre al Workbench')]),
       ...Object.keys(BAG_QUESTS).map(k => S(`Borse ${k} · ${TUNED.def[`BAG_QUESTS.${k}.title`]}`, [row(`BAG_QUESTS.${k}.kind`, 'Obiettivo', { type: 'pick', opts: LONG }), row(`BAG_QUESTS.${k}.n`, 'Quanto'), ...words('BAG_QUESTS.' + k), row(`BAG_QUESTS.${k}.coins`, 'Monete oltre alla borsa'), row(`BAGS.${k}.size`, 'Posti della borsa in premio')])),
       S('Goblin mercante', [row('GOBLIN.chance', 'Probabilità per piano %'), row('GOBLIN.gold', 'Monete'), ...words('GOBLIN')]),
-      ...ACHIEVEMENTS.map((a, i) => S(`Traguardo · ${TUNED.def[`ACHIEVEMENTS.${i}.1`]}`, [row(`ACHIEVEMENTS.${i}.3`, 'Quanto'), row(`ACHIEVEMENTS.${i}.5`, 'Monete'), row(`ACHIEVEMENTS.${i}.1`, 'Titolo'), row(`ACHIEVEMENTS.${i}.2`, 'Testo', { long: true })])),
+      ...ACHIEVEMENTS.map((a, i) => S(`Traguardo · ${TUNED.def[`ACHIEVEMENTS.${i}.1`]}`, [row(`ACHIEVEMENTS.${i}.3`, 'Quanto'), row(`ACHIEVEMENTS.${i}.1`, 'Titolo'), row(`ACHIEVEMENTS.${i}.2`, 'Testo', { long: true })])),
     ] },
   ];
 }

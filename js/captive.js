@@ -49,10 +49,22 @@ const CAPTIVE = {
     const way = wayFrom(goal, out); for (const [c, v] of under) z.map[c] = v;
     return way && { type: 'runaway', used: true, x: n.x, y: n.y, out, way, goal, t: 0, wait: .55, dir: 1, trail: 0 };
   };
+  // in camp: off to the dungeon, or back from it, along the same ground
+  const gateFoot = () => ({ x: GATE.door, y: GATE.y + 1.6 });
+  window.errandScene = leaving => {
+    const z = G.zone; if (!z?.town || NET.home) return;
+    z.npcs = z.npcs.filter(n => n.type !== 'freed' && n.type !== 'errand' && n.type !== 'runaway');
+    const from = leaving ? CAPTIVE.at : gateFoot(), goal = leaving ? gateFoot() : CAPTIVE.at, way = wayFrom(goal, from), done = () => settle(z);
+    if (!way) return done();
+    z.npcs.push({ type: 'runaway', used: true, x: from.x, y: from.y, way, goal, t: 0, wait: leaving ? .55 : .1, dir: 1, trail: 0, word: leaving ? 'Vado e torno!' : '', done });
+  };
+  // he stands in his place, or a word there says when he is due
+  const settle = z => { z.npcs = z.npcs.filter(n => n.type !== 'freed' && n.type !== 'errand'); if (NET.home ? NET.hostSkrizzo : skrizzoHome()) z.npcs.push({ ...CAPTIVE.at, name: CAPTIVE.known, type: 'freed' }); else if (!NET.home && errandOut()) z.npcs.push({ ...CAPTIVE.at, type: 'errand', used: true }); return z; };
+  const drawErrand = n => { if (!errandOut() || dist(n, G.p) > 5) return; const [sx, sy] = scr(n.x, n.y); say(`Skrizzo torna tra ${errandLeft()}`, sx, sy - 20, '#e8dcb8'); };
   function stepRunaway(r, dt) {
     const z = G.zone, W = z.w; r.t += dt;
     if (r.t < r.wait) return;
-    if (r.gone !== undefined) { r.gone += dt; if (r.gone > (z.up ? .45 : 0)) { burst(r.x, r.y, '#c8bca8', z.up ? 6 : 18); z.npcs = z.npcs.filter(o => o !== r); } return; }
+    if (r.gone !== undefined) { r.gone += dt; if (r.gone > (z.up ? .45 : 0)) { if (!r.done || errandOut()) burst(r.x, r.y, '#c8bca8', z.up ? 6 : 18); z.npcs = z.npcs.filter(o => o !== r); r.done?.(); } return; }
     let go = CAPTIVE.speed * Math.min(1, .35 + (r.t - r.wait) * 1.6) * dt;
     if (r.out) { const s = Math.min(go, r.out.y - r.y); r.y += s; go -= s; r.dir = -1; if (r.y >= r.out.y - .01) r.out = null; }
     while (go > 0) {
@@ -69,7 +81,7 @@ const CAPTIVE = {
     const climb = r.gone ? r.gone / .45 : 0, [sx, sy] = scr(r.x, r.y), moving = r.t >= r.wait, step = Math.floor(G.t * 16) % 4;
     if (!climb) shadow(r.x, r.y, .3); ctx.globalAlpha = 1 - climb * climb;
     blit(goblinSmall(0, moving ? step : -1, true), sx - climb * 6, sy - climb * 40 - (moving ? (step % 2) * U : Math.abs(Math.sin(r.t * 14)) * 6), { lift: 2, flip: r.dir < 0 }); ctx.globalAlpha = 1;
-    if (r.t < 1.3) say(CAPTIVE.bye, sx, sy - 56, '#d8f0a0');
+    if (r.t < 1.3 && r.word !== '') say(r.word || CAPTIVE.bye, sx, sy - 56, '#d8f0a0');
   };
   // `quiet`: it had already happened before one came here
   function freeCaptive(n, quiet) {
@@ -90,16 +102,16 @@ const CAPTIVE = {
     $('no').onclick = unpause; $('yes').onclick = () => { unpause(); openCage(n); };
   }
   // at camp he speaks only when spoken to: one line each time, in turn; pressing again at once changes nothing
-  function talkGuest(n) { if (n.told !== undefined && G.t - n.told < 1.5) return; n.line = ((n.line ?? -1) + 1) % CAPTIVE.camp.length; n.told = G.t; sfx('ok'); }
+  function talkGuest(n) { if (!NET.home) return talkErrand(n); if (n.told !== undefined && G.t - n.told < 1.5) return; n.line = ((n.line ?? -1) + 1) % CAPTIVE.camp.length; n.told = G.t; sfx('ok'); }
   const drawGuest = n => { const [sx, sy] = scr(n.x, n.y); shadow(n.x, n.y, .3); blit(goblinSmall(Math.floor(G.t * 2) % 2, -1, n.told !== undefined && G.t - n.told < 1), sx, sy, { lift: 2, flip: G.p.x - G.p.y < n.x - n.y }); say(n.told !== undefined && G.t - n.told < 5 ? CAPTIVE.camp[n.line] : n.name, sx, sy - 54, '#e8dcb8'); };
 
-  Object.assign(window, { drawCaptive: n => ({ captive: drawCage, runaway: drawRunaway, freed: drawGuest })[n.type](n), talkCaptive: n => (n.type === 'freed' ? talkGuest : talkCaptive)(n),
-    stepCaptive(dt) { for (const r of G.zone.npcs.filter(n => n.type === 'runaway')) stepRunaway(r, dt); },
+  Object.assign(window, { drawCaptive: n => ({ captive: drawCage, runaway: drawRunaway, freed: drawGuest, errand: drawErrand })[n.type](n), talkCaptive: n => (n.type === 'freed' ? talkGuest : talkCaptive)(n),
+    stepCaptive(dt) { for (const r of G.zone.npcs.filter(n => n.type === 'runaway')) stepRunaway(r, dt); stepErrand(dt); },
     // in the camp, once he is free
-    welcomeCaptive(z, free) { if (free && !z.npcs.some(n => n.type === 'freed')) z.npcs.push({ ...CAPTIVE.at, name: CAPTIVE.known, type: 'freed' }); return z; },
+    welcomeCaptive: z => z.npcs.some(n => n.type === 'runaway') || z.npcs.some(n => n.type === 'freed') === (NET.home ? !!NET.hostSkrizzo : skrizzoHome()) && !errandOut() ? z : settle(z),
     // what the host says of the cage: seen happening, unless it was so on arrival
     captiveFromHost(z, free) { const n = captiveOf(z), first = !z.cageTold; z.cageTold = true; if (n && free) freeCaptive(n, first); },
-    captiveByGuest(z) { G.self.world.captive = true; const n = captiveOf(z); if (n) freeCaptive(n, z !== G.zone); save(); if (G.zone.town) welcomeCaptive(G.zone, true); },
+    captiveByGuest(z) { G.self.world.captive = true; const n = captiveOf(z); if (n) freeCaptive(n, z !== G.zone); save(); if (G.zone.town) welcomeCaptive(G.zone); },
     captiveTest: { flee, stepRunaway } });
 }
 

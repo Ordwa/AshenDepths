@@ -230,7 +230,7 @@ function makeTown() {
   z.npcs.push({ ...CAMP.stash, name: 'Deposito', type: 'stash' });
   z.npcs.push({ ...CAMP.fire, name: '', type: 'fire' });
   z.npcs.push({ ...CAMP.stone, name: '', type: 'travel' });
-  welcomeCaptive(z, NET.home ? NET.hostCaptive : G.self.world.captive);
+  welcomeCaptive(z);
   // the way down: a gate in the rock, on the upper right side of the clearing
   z.portal = { x: GATE.door, y: GATE.y + .5, to: 'entrance', label: 'Ingresso del dungeon' };
   const back = G.p.world.portal;

@@ -124,6 +124,7 @@ function debugRows() {
   if (debugTab === 'progress') return [
     number('Piano più profondo', (w.deepest || 0) + 1, s => setDeepest(Math.max(0, (w.deepest || 0) + s * BOSS_EVERY))),
     number('Incarico di Miriel n°', p.quest.i + 1, s => p.quest = newQuestState(Math.max(0, p.quest.i + s))),
+    action('Skrizzo torna subito', () => { const e = G.self.world.errand; if (e) e.until = 0; }),
     action('Completa incarico di Miriel', () => { p.quest.state = 'done'; p.quest.n = questDef(p.quest.i).n; }),
     number('Falegname', CRAFT_LABELS[craftStep()], s => setCraft((craftStep() + s + CRAFT_STATES.length) % CRAFT_STATES.length)),
     toggle('Tutorial finito', tutorialOver(), setTutorial),
