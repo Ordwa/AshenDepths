@@ -240,7 +240,15 @@ function drawTrees(z, solids) {
 function holdAxe(p, hx, hy, a, side) {
   const k = (p.chop.t % .6) / .6, swing = k < .65 ? -1.9 * (k / .65) : -1.9 + 2.9 * ((k - .65) / .35);
   const step = Math.round((a + side * swing) * 10) / 10;
-  const axe = sprite('axe', () => paint(18, 11, g => { g.r('#8a5a30', 0, 5, 14, 2); g.r('#b9854a', 0, 5, 14, 1); g.p('#aab0bc', [[11, 1], [16, 0], [17, 5], [16, 7], [12, 6]]); g.r('#eef4ff', 16, 1, 1, 5); }));
-  const turned = sprite('axe|' + step, () => rotated(axe, step, 3, 6));
+  // the cutting edge faces the way the blow travels: under the handle swinging one way, over it the other
+  const turned = sprite(`axe|${side}|${step}`, () => {
+    const art = paint(18, 14, g => {
+      const Y = y => side > 0 ? y : 14 - y;
+      const rect = (c, x, y, w, h) => g.r(c, x, side > 0 ? y : 14 - y - h, w, h);
+      g.p('#aab0bc', [[11, Y(5)], [15, Y(5)], [18, Y(12)], [9, Y(12)]]); rect('#eef4ff', 10, 11, 7, 1); rect('#6b6773', 12, 4, 3, 2);
+      rect('#8a5a30', 0, 6, 15, 2); rect('#b9854a', 0, side > 0 ? 6 : 7, 11, 1);
+    });
+    return rotated(art, step, 3, art.height / 2);
+  });
   blit(turned, hx, hy + turned.height * U / 2);
 }

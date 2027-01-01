@@ -109,6 +109,7 @@ function drawGust(p, sx, sy, img, flip) {
   }
 }
 
+const BOW_OUT = 6; // how far from the arm the resting bow is held
 // With nothing to hit, the weapon rests in the hero's fist: it breathes with him, swings with his
 // steps and now and then shows itself off (a glint on the blade, the light of the staff).
 function holdAtRest(w, hx, hy, hand, phase) {
@@ -121,8 +122,9 @@ function holdAtRest(w, hx, hy, hand, phase) {
   const turned = weaponSprite(artKey(w), angle);
   // the bow turns round its string: move it so that the wood, not the string, is in the fist
   const reach = kind === 'bow' ? [2, 3, 5][w.baseIdx || 0] * U : 0;
-  const low = kind === 'bow' ? 2 * U : 0; // the arm hangs: a long bow stays clear of the face
-  blit(turned, hx - Math.cos(angle) * reach, hy + low - Math.sin(angle) * reach + turned.height * U / 2);
+  // the bow is held a little away from the body, and higher up when we see his back
+  const out = kind === 'bow' ? hand * BOW_OUT : 0, up = kind === 'bow' && hand > 0 ? 4 * U : 0;
+  blit(turned, hx + out - Math.cos(angle) * reach, hy - up - Math.sin(angle) * reach + turned.height * U / 2);
   if (moving) return;
   const along = d => [hx + Math.cos(angle) * d, hy + Math.sin(angle) * d];
   if (kind === 'sword') {
@@ -216,11 +218,14 @@ function drawPlayer(p = G.p) {
     const out = t === null ? 0 : Math.sin(Math.PI * t) * 8;
     blit(turned, fx + Math.cos(a) * out, fy + Math.sin(a) * out * .5 + turned.height * U / 2);
   };
-  if (back) weapon(); // seen from behind, the body covers what is in front of him
+  const bowAtRest = resting && !!w && w.slot === 'bow';
+  // seen from behind, the body covers what is in front of him; a resting bow is half behind him anyway
+  const under = back || bowAtRest;
+  if (under) weapon();
   blit(img, sx + lx, sy + ly, { flip, lift: 2 + bob + (p.sitting ? 3 : 0) });
-  if (!back) weapon();
+  if (!under) weapon();
   // the fist closed round the grip (from behind, the body hides it; in an attack the hand moves with the blow)
-  if (!back && (p.chop || (w && t === null))) drawFist(fx, fy + (resting && w.slot === 'bow' ? 2 * U : 0));
+  if (!back && (p.chop || (w && t === null))) drawFist(fx + (bowAtRest ? hand * BOW_OUT : 0), fy);
   if (p.sitting) { ctx.fillStyle = '#6a4228'; ctx.fillRect(sx - 7 * U, sy - 2 * U, 14 * U, 3 * U); }
 }
 
