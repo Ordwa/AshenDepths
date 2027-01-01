@@ -94,7 +94,7 @@ Permanente
 - Provato con due copie del gioco collegate in locale, non ancora con due telefoni veri.
 
 ## Essenze e Frammenti: il bioma dell'accampamento (nel gioco, v3.8)
-Con il Workbench montato ogni guardiano lascia la propria Essenza, una sola volta per giocatore (finché non la si raccoglie resta dovuta; non si vende né si getta; in due ne cade una per ciascuno che ancora non l'ha avuta). Chi ha vinto il guardiano prima del Workbench la trova riaffrontandolo (`ESSENCES` in js/fantasy.js). La Vecchia Ceppaia no: il Bosco è il bioma di partenza.
+Con il Workbench montato ogni guardiano lascia la propria Essenza, una sola volta (finché non la si raccoglie resta dovuta; non si vende né si getta; in due la ottiene solo chi ospita, perché il mondo è suo: l'ospite non la vede). Chi ha vinto il guardiano prima del Workbench la trova riaffrontandolo (`ESSENCES` in js/fantasy.js). La Vecchia Ceppaia no: il Bosco è il bioma di partenza.
 
 Regola delle ricette: 1 Essenza del guardiano + 2 materiali di quel bioma (6 da raccogliere, 3 di una creatura; 1 solo Nucleo). Il progetto compare nella sezione Campo dopo aver vinto il guardiano.
 

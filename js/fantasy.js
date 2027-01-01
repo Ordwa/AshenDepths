@@ -317,14 +317,10 @@ for (const [id, [of, desc, icon]] of Object.entries(ESSENCES)) {
   MOB_RESOURCE[id] = kind;
 }
 MOB_RESOURCE_CHANCE.boss = 1;
-// A guardian gives it only once to each player: who has picked it up never finds another. Left on
-// the floor it is still owed. Being the only one, it cannot be sold, thrown away or lost.
-const ESSENCE_IDS = Object.keys(ESSENCES), essenceOf = kind => ESSENCE_IDS.find(id => MOB_RESOURCE[id] === kind);
-const hadEssence = (id, p) => p.remote ? !!(p.had >> ESSENCE_IDS.indexOf(id) & 1) : !!p.seenLoot?.[id]?.res;
-const essenceMask = p => ESSENCE_IDS.reduce((m, id, i) => m | (hadEssence(id, p) ? 1 << i : 0), 0);
-const owedEssence = (id, p) => (p.remote ? p.bench : benchBuilt(p)) && !hadEssence(id, p);
-// how many a fallen guardian leaves: one for each player on the floor who is still owed it
-const essencesDue = id => [...(hosting() && G.zone === NET.remote ? [] : [G.self]), ...matesIn(G.zone)].filter(p => owedEssence(id, p)).length;
+// A guardian gives it only once, and only to whoever owns the world: guests neither see it nor take
+// it. Left on the floor it is still owed. Being the only one, it cannot be sold, thrown away or lost.
+const essenceOf = kind => Object.keys(ESSENCES).find(id => MOB_RESOURCE[id] === kind);
+const owedEssence = id => !NET.home && benchBuilt(G.self) && !G.self.seenLoot?.[id]?.res;
 // why something only found once stays in the bag, or ''
 const tooDear = kind => essenceOf(kind) ? 'È una sola: meglio tenerla.' : SUPPLIES[kind].frag && (NET.home || !G.zone?.town) ? 'Gettalo stando vicino al falò del tuo accampamento.' : '';
 
