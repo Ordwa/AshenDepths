@@ -92,3 +92,8 @@ Permanente
 - Gli effetti "per quel piano" restano se si esce e si rientra nello stesso piano; finiscono scendendo.
 - **In due** (v3.7): gli oggetti creati li usano tutti, e tutti ne vedono l'effetto. Chi li usa decide dove vanno, chi ospita li applica ai mostri (`shareMade`, `SHOWN`, `FELT`). Campana e Clessidra restano a chi ospita, perché riscrivono il suo dungeon. Le risorse cadono se almeno uno dei presenti ha il Workbench.
 - Provato con due copie del gioco collegate in locale, non ancora con due telefoni veri.
+
+## Proposto: i Tizzoni (bioma dell'accampamento)
+Oggetti della sezione Campo: bruciati nel falò cambiano l'aspetto dell'accampamento, solo estetica. Ricetta: 6 risorse raccolte nel bioma + 3 di una sua creatura (1 solo Nucleo per la Guglia) + 1 Trave; il progetto compare dopo aver sconfitto il guardiano. Il Tizzone si consuma, il bioma resta scelto per sempre al falò. In attesa di approvazione.
+
+Da sistemare: il Minerale non entra in nessuna ricetta (lo userebbe il Tizzone della Fucina); un pericoloso azzurro lascia risorse meno spesso (35%) di uno normale (40%).
