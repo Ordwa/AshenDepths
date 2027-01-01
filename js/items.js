@@ -117,14 +117,16 @@ function randomDrop(ilvl, bonus = 0, pool) {
   return ilvl >= TIERS[1].from && rarity !== 'epic' && rarity !== 'legendary' ? giveActive(it, p.cls) : it;
 }
 
-// what the merchant pays: a coin for the sword one starts with, little for an old bag
-const sellPrice = it => it.slot === 'bag' ? 10 * bagTier(it) : it.starter ? 1 : Math.round(TIERS[tierOf(it.rarity)].price * (1 + it.ilvl * RULES.shop.sellGrowth));
+// what the merchant pays: a coin for the sword one starts with, little for an old bag.
+// RULES.shop.pay lowers or raises everything she buys at once; it is never less than a coin
+const paid = v => Math.max(1, Math.round(v * RULES.shop.pay));
+const sellPrice = it => it.slot === 'bag' ? paid(10 * bagTier(it)) : it.starter ? 1 : paid(TIERS[tierOf(it.rarity)].price * (1 + it.ilvl * RULES.shop.sellGrowth));
 
 // what is worked is worth the wood that went into it
 function supplyPrice(k) {
   const made = RECIPES.find(([id]) => id === k);
   if (made) return Object.entries(made[1]).reduce((a, [id, n]) => a + n * supplyPrice(id), 0);
-  return SUPPLIES[k].sell ? SUPPLIES[k].sell : SUPPLIES[k].material ? RULES.shop.resource : Math.max(1, Math.round(SUPPLIES[k].price * RULES.shop.supply));
+  return paid(SUPPLIES[k].sell || (SUPPLIES[k].material ? RULES.shop.resource : SUPPLIES[k].price * RULES.shop.supply));
 }
 // why a thing in the bag stays there, or '' when she takes it
 const keepsIt = (it, p = G.p) => it.slot === 'bag' ? (bagTier(it) > bagTier(p.equip.bag) ? 'Più grande della tua: indossala' : '') : lastWeapon(it, p.world.stash) ? 'È la tua unica arma' : '';

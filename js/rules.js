@@ -24,7 +24,7 @@ const RULES = {
     supply: { normal: .04, magic: .12, rare: .4 }, item: { normal: .025, magic: .1, rare: .6 },
     boost: { magic: 20, chest: 30, rare: 80, boss: 250 }, ownWeapon: .75, active: .08, uniquePower: .65, relicChance: .05, relicFrom: 12,
   },
-  shop: { weapon: [30, 12], armour: [25, 10], jewel: [30, 12], mysteryRare: .15, sellGrowth: .25, resource: 5, supply: .3 },
+  shop: { weapon: [30, 12], armour: [25, 10], jewel: [30, 12], mysteryRare: .15, sellGrowth: .25, resource: 5, supply: .3, pay: .5 },
   debuff: { forge: .5, swamp: .012, void: .7, bones: .8, ice: .82, blood: .6, lava: 1.2, storm: 1.6 },
   relic: { gorranPool: .35, stormeyeBolt: 1.5, ossanHeal: .04, wormmotherBurst: .9, kargBelow: .4, kargMore: 1.35, ignarCost: .4, vaelithRoll: 1.6 },
 };
