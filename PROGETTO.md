@@ -29,6 +29,8 @@ Deposito a 40 posti con gli incarichi: nel gioco (v3.5).
 ## Stanze evento (in discussione, niente nel gioco)
 Al piano del guardiano, 1 volta su 3, una stanza con un evento proprio del bioma. Ogni evento deve avere una funzione che oggi manca.
 
+**Regola comune** (decisa): la stanza compare 1 volta su 3 per tutti, Conciatore compreso, anche se non si ha ciò che serve (materiali, oggetto raro, borsa da 40): in quel caso ci si va e non si può fare nulla. La stanza resta al suo posto, così ci si può tornare più avanti.
+
 | Bioma | Stanza | Funzione | Stato |
 |---|---|---|---|
 | Bosco Antico | Capanna del conciatore | porta la borsa dal massimo di oggi fino a 50 posti | deciso |
