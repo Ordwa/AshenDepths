@@ -45,7 +45,7 @@ Al piano del guardiano, 1 volta su 3, una stanza con un evento proprio del bioma
 
 **Il piccolo goblin** (deciso): interagendo con la cella lo si libera; dopo il dialogo si vede l'animazione di lui che se ne va. Da quel momento sta nell'accampamento e ci si può parlare. La sua meccanica all'accampamento si definirà e si farà più avanti.
 
-**Infusioni** (js/infuse.js, prototipo non caricato): una sola animazione per tutte le armi. L'elemento scorre sul disegno dell'arma in mano, qualunque sia e a qualsiasi angolo (`charged`), e in combattimento si vede sul nemico colpito (`HURT`), mai sul movimento del colpo. Ogni rituale consuma un oggetto raro.
+**Infusioni** (js/infuse.js, prototipo non caricato): una sola animazione per tutte le armi. L'elemento scorre sul disegno dell'arma in mano, qualunque sia e a qualsiasi angolo (`charged`), e in combattimento si vede sul nemico colpito, mai sul movimento del colpo: bruciando diventa rossastro, congelato diventa biancastro (`afflicted`, niente cristalli né fiamme attorno); il fulmine salta da uno all'altro. Ogni rituale consuma un oggetto raro.
 
 **Le 8 pozioni**: Calura, Miasma, Vuoto, Maledizione, Gelo, Emorragia, Arsura, Elettricità statica. Il Talismano resta diverso: vale contro qualsiasi malus, ma per un piano solo.
 

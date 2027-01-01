@@ -2,7 +2,7 @@
 // NOT LOADED YET: a proposal. Fire, ice and lightning put into a weapon, whatever weapon it is.
 // Nothing here knows a sword from a bow. Two rules make that possible:
 //  - in the hand, the element lives on the pixels of the weapon's own picture (charged), at any angle;
-//  - in a fight, it lives on whoever is struck (HURT), never on the movement of the blow.
+//  - in a fight, it lives on whoever is struck (afflicted, HURT), never on the movement of the blow.
 const INFUSE = {
   fire: { dark: '#a82c14', mid: '#ff7a22', light: '#ffd060', white: '#fff6c8' },
   ice: { dark: '#2c6ca8', mid: '#6cc8f0', light: '#c4f2ff', white: '#ffffff' },
@@ -35,11 +35,20 @@ function charged(img, elem, f = Math.floor(G.t * 10) % INFUSE_FRAMES, how = 1) {
 const infusedSprite = (w, angle) => w.infused ? charged(weaponSprite(artKey(w), angle), w.infused) : weaponSprite(artKey(w), angle);
 
 // ---------- On whoever is struck ----------
+// fire and ice show on the creature itself: it turns red while it burns, white while it is frozen
+// (repainted tone by tone, so that its shadows and its dark outline stay and it never fades into the floor)
+const TINTS = { fire: [[[38, 6, 6], [176, 34, 18], [255, 120, 56], [255, 214, 140]], .78], ice: [[[22, 44, 74], [126, 172, 204], [214, 238, 250], [255, 255, 255]], .88] };
+function afflicted(img, m) { // called by drawCreature on the picture of the moment
+  const elem = suffering(m), t = TINTS[elem]; if (!t) return img;
+  const beat = elem === 'fire' ? Math.floor(G.t * 7) % 3 : 0, all = img.hurt || (img.hurt = {}), key = elem + beat;
+  if (all[key]) return all[key];
+  const c = makeCanvas(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const im = g.getImageData(0, 0, c.width, c.height), d = im.data, [ramp, how] = t, mix = how - beat * .1;
+  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const l = Math.min(.999, Math.pow((d[i] * .35 + d[i + 1] * .5 + d[i + 2] * .15) / 255, .62)) * 3, a = ramp[Math.floor(l)], b = ramp[Math.floor(l) + 1], f = l % 1; for (let k = 0; k < 3; k++) d[i + k] = d[i + k] * (1 - mix) + (a[k] + (b[k] - a[k]) * f) * mix; }
+  g.putImageData(im, 0, 0); c.pad = img.pad; return all[key] = c;
+}
+// lightning runs over it for an instant
 const HURT = {
-  // it burns from the feet up, for as long as the fire lasts
-  fire(m, sx, sy, h) { const { dark, mid, light, white } = INFUSE.fire, w = Math.max(7, Math.round((m.r || .4) * 24)); for (let i = -w; i <= w; i++) { const n = (1 - Math.abs(i) / (w + 1)) * h / U * .95 * (.35 + WILD.rnd(i, Math.floor(G.t * 11), 3) * .8); for (let k = 0; k < n; k++) { if (WILD.rnd(i, k, Math.floor(G.t * 11)) < .42) continue; ctx.fillStyle = k < n * .2 ? white : k < n * .45 ? light : k < n * .75 ? mid : dark; ctx.globalAlpha = .85; ctx.fillRect(snap(sx + i * U), snap(sy - k * U - Math.abs(i) * .4), U, U); } } ctx.globalAlpha = 1; embers(sx, sy - h * .3, 7, w * 3, h); },
-  // ice shuts round its legs: that is what slows it
-  ice(m, sx, sy, h) { const { dark, mid, light, white } = INFUSE.ice, w = Math.max(4, Math.round((m.r || .4) * 13)); for (let i = 0; i < 7; i++) { const x = Math.round((i - 3) / 3 * w), n = Math.round((h / U) * (.16 + WILD.rnd(i, m.id || 1, 4) * .24)), b = Math.round((1 - Math.abs(i - 3) / 3) * 3); for (let k = 0; k < n; k++) { const half = Math.max(0, Math.round(2.4 * (1 - k / n))); for (let d = -half; d <= half; d++) { ctx.fillStyle = k === n - 1 ? white : d < 0 ? light : d ? dark : mid; ctx.globalAlpha = .88; ctx.fillRect(snap(sx + (x + d + (i - 3) * k * .08) * U), snap(sy + (b - k) * U), U, U); } } } ctx.globalAlpha = 1; },
   bolt(m, sx, sy, h) { const { mid, white } = INFUSE.bolt; for (let j = 0; j < 3; j++) { let x = sx + (Math.random() - .5) * m.r * 50, y = sy - Math.random() * h; for (let k = 0; k < 7; k++) { dotAt(x, y, k % 2 ? white : mid); x += rand(-2, 2) * U; y += rand(-2, 2) * U; } } },
 };
 function leap(a, b, t = .28) { // the discharge, from one to the next
