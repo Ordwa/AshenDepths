@@ -163,8 +163,11 @@ const sameAction = (a, b) => !!a && a.supply === b.supply && a.skill === b.skill
 const mapButtons = action => `<div class="maps"><button data-map="y" class="${sameAction(G.p.map.y, action) ? 'active' : ''}">${sameAction(G.p.map.y, action) ? `Togli da ${keyName('y', 'Y')}` : `Assegna a ${keyName('y', 'Y')}`}</button></div>`;
 // Y holds one thing: assigning replaces it, doing it again frees the button.
 function toggleMap(key, action) {
-  const was = sameAction(G.p.map[key], action);
-  delete G.p.map[key];
+  const p = G.p, old = p.map[key], was = sameAction(old, action);
+  // what leaves the slot goes back into the bag: it needs room, unless what goes on frees one
+  const comesBack = old?.supply && p.supplies[old.supply] > 0, leaves = !was && action.supply && p.supplies[action.supply] > 0;
+  if (comesBack && !leaves && bagFull(p)) return log('Borsa piena.');
+  delete p.map[key];
   if (!was) G.p.map[key] = action;
   save(); updateGbc();
 }
@@ -246,7 +249,7 @@ function renderStash() {
   };
   panelShell('Deposito', `<div class="hint">${keyName('x', 'X')}: sposta al volo · ${keyName('a', 'A')}: dettagli</div><div class="two">
     <div><h3>Deposito ${w.stash.length + stacksIn(w.stashSupplies)}/${stashSize()}</h3><div class="grid">${cells(w.stash, w.stashSupplies, 'box', stashSize())}</div></div>
-    <div><h3>Borsa ${bagUsed(p)}/${bagSize(p)}</h3><div class="grid">${cells(p.inv, p.supplies, 'bag', bagSize(p))}</div></div></div>`);
+    <div><h3>Borsa ${bagUsed(p)}/${bagSize(p)}</h3><div class="grid">${cells(p.inv, bagStacks(p), 'bag', bagSize(p))}</div></div></div>`);
   const boxFull = () => w.stash.length + stacksIn(w.stashSupplies) >= stashSize();
   const move = (from, to, i, full) => {
     if (!from[i]) return;

@@ -64,13 +64,13 @@ function renderInventory() {
   const quick = q && q.supply && SUPPLIES[q.supply]
     ? cell(`${SUPPLIES[q.supply].icon}<b>${p.supplies[q.supply] || 0}</b>${ymark(q)}`, 'supply', 'data-quick', peekSimple(SUPPLIES[q.supply].icon, SUPPLIES[q.supply].name, SUPPLIES[q.supply].desc))
     : q && q.skill ? cell(`${SKILLS[q.skill].icon}${ymark(q)}`, 'supply', 'data-quick', peekSimple(SKILLS[q.skill].icon, SKILLS[q.skill].name, SKILLS[q.skill].desc))
-      : cell(iconImg('life'), 'ghost', 'data-quick', peekSimple('', `Slot rapido (${keyName('y', 'Y')})`, 'Assegna una scorta dal suo riquadro.'));
+      : cell(iconImg('life'), 'ghost', 'data-quick', peekSimple('', `Slot rapido (${keyName('y', 'Y')})`, 'Assegna un consumabile dal suo riquadro.'));
 
   // the bag: objects first, then the stock, then the resources
-  const stacks = Object.keys(SUPPLIES).filter(k => p.supplies[k]).sort((a, b) => stockKind(a) === stockKind(b) ? 0 : stockKind(a) === 'stock' ? -1 : 1);
+  const stacks = Object.keys(bagStacks(p)).sort((a, b) => stockKind(a) === stockKind(b) ? 0 : stockKind(a) === 'stock' ? -1 : 1);
   const things = [
     ...p.inv.map((it, i) => [invKind(it), cell(`${itemIcon(it)}${it.skill ? '<i class="gives">✦</i>' : ''}${upgradeMark(it)}`, it.rarity, `data-i="${i}"`, it.slot === 'bag' ? peekSimple(itemIcon(it), it.name, `Borsa da ${BAGS[it.baseIdx].size} posti.`) : peekItem(it, p.equip[equipSlotFor(it)]))]),
-    ...stacks.map(k => { const s = SUPPLIES[k]; return [stockKind(k), cell(`${s.icon}${s.unique ? '' : `<b>${p.supplies[k]}</b>`}${ymark({ supply: k })}`, 'supply', `data-sup="${k}"`, peekSimple(s.icon, s.name, `${s.desc}${s.unique ? '' : ` · ne hai ${p.supplies[k]}`}`))]; })];
+    ...stacks.map(k => { const s = SUPPLIES[k]; return [stockKind(k), cell(`${s.icon}${s.unique ? '' : `<b>${p.supplies[k]}</b>`}`, 'supply', `data-sup="${k}"`, peekSimple(s.icon, s.name, `${s.desc}${s.unique ? '' : ` · ne hai ${p.supplies[k]}`}`))]; })];
   const shown = things.filter(([kind]) => invFilter === 'all' || invFilter === kind).map(x => x[1]);
   const size = bagSize(p), free = Math.max(0, size - things.length);
   const grid = shown.join('') + Array.from({ length: invFilter === 'all' ? free : Math.max(0, size - shown.length) }, () => cell('')).join('')

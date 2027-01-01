@@ -128,9 +128,12 @@ const sellPrice = it => it.starter ? 0 : Math.round(TIERS[tierOf(it.rarity)].pri
 // bagSize is in bags.js
 const stashSize = (p = G.p) => 16 + (p.world.stashBonus || 0);
 const stacksIn = supplies => Object.values(supplies).filter(n => n > 0).length;
-const bagUsed = (p = G.p) => p.inv.length + stacksIn(p.supplies);
+// the stock on Y is worn like a weapon: it is not in the bag and takes no place there
+const onSlot = (kind, p = G.p) => p.map?.y?.supply === kind;
+const bagStacks = (p = G.p) => Object.fromEntries(Object.entries(p.supplies).filter(([k, n]) => n > 0 && !onSlot(k, p)));
+const bagUsed = (p = G.p) => p.inv.length + stacksIn(bagStacks(p));
 const bagFull = (p = G.p) => bagUsed(p) >= bagSize(p);
-const canCarrySupply = (kind, p = G.p) => p.supplies[kind] > 0 || !bagFull(p);
+const canCarrySupply = (kind, p = G.p) => p.supplies[kind] > 0 || onSlot(kind, p) || !bagFull(p);
 
 function randomSupply() {
   // a unique item never drops again once it is owned or lying on the floor
