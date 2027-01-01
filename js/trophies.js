@@ -132,7 +132,7 @@ function toggleTrophy(id) {
 }
 function showTrophies(at) {
   const mine = trophiesWon(), out = trophiesOut();
-  screen(`<h2>Decorazioni</h2><div class="menu things">${mine.map(id => `<button data-thing="${id}" class="thing"><i>${out[id] ? '✓' : ''}</i>${TROPHIES[id].name}</button>`).join('')}<button id="back">Indietro</button></div>`);
+  screen(`<h2>Decorazioni</h2><div class="menu settings">${mine.map(id => settingRow(`data-thing="${id}"`, TROPHIES[id].name, out[id] ? 'sì' : 'no')).join('')}<button id="back">Indietro</button></div>`);
   $('back').onclick = useFire;
   $('screen').querySelectorAll('[data-thing]').forEach(b => b.onclick = () => { toggleTrophy(b.dataset.thing); showTrophies(b.dataset.thing); });
   if (at) $('screen').querySelector(`[data-thing="${at}"]`)?.focus();
