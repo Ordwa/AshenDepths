@@ -104,9 +104,10 @@ function leavePanel() {
   closePanel();
   if (toMenu) showMenu();
 }
+const closeButton = () => panelFromMenu ? '' : '<button id="closeBtn">Chiudi</button>';
 function panelShell(title, body) {
-  $('panel').innerHTML = `<div class="head"><h2>${title}</h2><button id="closeBtn" class="${panelFromMenu ? 'goback' : ''}">${panelFromMenu ? 'Indietro' : 'Chiudi'}</button></div>${body}`;
-  $('closeBtn').onclick = leavePanel;
+  $('panel').innerHTML = `<div class="head"><h2>${title}</h2>${closeButton()}</div>${body}`;
+  if ($('closeBtn')) $('closeBtn').onclick = leavePanel;
 }
 
 const itemIcon = it => iconImg(artKey(it));
@@ -416,7 +417,10 @@ function buySheet({ icon, name, desc, price, room, buy }) {
 }
 
 // ---------- Schermate ----------
-function screen(html, side = false) {
+// where B leads from the screen in front: each screen says it, nothing to press on the page
+let screenBack = null;
+function screen(html, { side = false, back = null } = {}) {
+  screenBack = back;
   $('screen').classList.toggle('side', side);
   $('screen').classList.toggle('over', G.mode === 'menu'); // the first screens lie over the picture
   $('screen').classList.remove('home');
@@ -455,27 +459,25 @@ function areaOf(s) {
 const heroOf = s => cleanName(s.name) || OPTIONS.name || 'Senza nome';
 const onSlots = then => $('screen').querySelectorAll('[data-slot]').forEach(b => b.onclick = () => then(+b.dataset.slot));
 function pickSlot(title, slots, then) {
-  screen(`<h2>${title}</h2><div class="menu slots">${slots.map(slotCard).join('')}<button id="back" class="goback">Indietro</button></div>`);
+  screen(`<h2>${title}</h2><div class="menu slots">${slots.map(slotCard).join('')}</div>`, { back: showTitle });
   onSlots(then);
-  $('back').onclick = showTitle;
 }
 function showSaves() { pickSlot('Salvataggi', SAVE_SLOTS, n => slotPage(n, showSaves)); }
 // what can be done with one save, from the title and from the settings
 function slotPage(n, goBack) {
   const s = saveIn(n), live = G.self && n === saveSlot, again = () => slotPage(n, goBack);
-  const entry = (id, text, icon) => `<button id="${id}" class="${id === 'back' ? 'goback' : ''}">${icon ? iconImg(icon) : ''}${text}</button>`;
+  const entry = (id, text, icon) => `<button id="${id}">${icon ? iconImg(icon) : ''}${text}</button>`;
   screen(`<h2>${s ? esc(heroOf(s)) : 'Salvataggio vuoto'}</h2><div class="menu">${s && !G.self ? entry('play', 'Gioca', 'm_exit') : ''}${s ? entry('exportBtn', 'Esporta', 'floppyOut') : ''}
-    ${entry('importBtn', 'Importa qui', 'floppyIn')}${s && !live ? entry('wipe', 'Cancella', 'm_close') : ''}${entry('back', 'Indietro')}</div>`);
+    ${entry('importBtn', 'Importa qui', 'floppyIn')}${s && !live ? entry('wipe', 'Cancella', 'm_close') : ''}</div>`, { back: goBack });
   const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
   on('play', () => { saveSlot = n; startGame(true); });
   on('exportBtn', () => showExport(n, again));
   on('importBtn', () => askImport(n, again));
   on('wipe', () => {
-    screen(`<h2>Cancellare?</h2><p>${esc(heroOf(s))} sparisce per sempre. Se vuoi tenerne una copia, prima esportalo.</p><button id="yes">Sì, cancella</button><button id="no">Annulla</button>`);
+    screen(`<h2>Cancellare?</h2><p>${esc(heroOf(s))} sparisce per sempre. Se vuoi tenerne una copia, prima esportalo.</p><button id="yes">Sì, cancella</button><button id="no">Annulla</button>`, { back: again });
     $('yes').onclick = () => { try { localStorage.removeItem(saveKey(n)); } catch (e) { /* not available */ } goBack(); };
     $('no').onclick = again;
   });
-  on('back', goBack);
 }
 // the first empty slot; when all three are taken, the player says which one to give up
 function freeSlot(title, then) {
@@ -497,12 +499,12 @@ const RESETS = {
 };
 function showReset() {
   screen(`<h2>Nuova partita</h2><div class="menu">${Object.entries(RESETS).map(([k, r]) => `<button data-reset="${k}">${r.label}</button>`).join('')}
-    <button id="no">Annulla</button></div>`);
+    <button id="no">Annulla</button></div>`, { back: showTitle });
   $('screen').querySelectorAll('[data-reset]').forEach(b => b.onclick = () => confirmReset(RESETS[b.dataset.reset]));
   $('no').onclick = showTitle;
 }
 function confirmReset(r) {
-  screen(`<h2>${r.label}?</h2><p>${r.warn}</p><button id="yes">Sì, procedi</button><button id="no">Annulla</button>`);
+  screen(`<h2>${r.label}?</h2><p>${r.warn}</p><button id="yes">Sì, procedi</button><button id="no">Annulla</button>`, { back: showReset });
   $('yes').onclick = () => {
     if (!r.apply) return newGame();
     G.p = null;
@@ -516,7 +518,7 @@ function confirmReset(r) {
 function showMenu() {
   const items = [['inv', 'Inventario'], ['quest', 'Incarichi'], ['map', 'Mappa'], ['stats', 'Statistiche'], ['bestiary', 'Diario']];
   screen(`<h2>Menu</h2><div class="menu">${items.map(([k, label]) => `<button data-go="${k}">${iconImg('m_' + k)}${label}</button>`).join('')}
-    <button id="options">${iconImg('m_options')}Impostazioni</button><button id="toTitle">${iconImg('m_exit')}Menu principale</button></div>`, true);
+    <button id="options">${iconImg('m_options')}Impostazioni</button><button id="toTitle">${iconImg('m_exit')}Menu principale</button></div>`, { side: true, back: unpause });
   $('screen').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { unpause(); togglePanel(b.dataset.go); panelFromMenu = true; renderPanel(); });
   $('options').onclick = showOptions;
   $('toTitle').onclick = () => { save(); showTitle(); };
@@ -524,7 +526,7 @@ function showMenu() {
 
 // Saves travel as files. Both run from a button release, which browsers require for the file
 // picker and the share sheet.
-const saveNote = (title, message, goBack) => { screen(`<h2>${title}</h2><p>${message}</p><button id="back" class="goback">Indietro</button>`); $('back').onclick = goBack; };
+const saveNote = (title, message, goBack) => { screen(`<h2>${title}</h2><p>${message}</p>`, { back: goBack }); };
 function showExport(n, goBack) {
   const text = exportText(n), s = saveIn(n);
   if (!s) return saveNote('Non riuscito', 'Il browser non lascia leggere questo salvataggio.', goBack);
@@ -547,9 +549,8 @@ function showExport(n, goBack) {
 function askImport(n, goBack) {
   // a controller's buttons are not allowed to open the file picker: a key or a touch is
   if (navigator.userActivation && !navigator.userActivation.isActive) {
-    screen(`<h2>Importa</h2><p>Per scegliere il file premi ${keyName('a', 'A')} dalla tastiera o tocca lo schermo.</p><button id="pick">Scegli il file</button><button id="back" class="goback">Indietro</button>`);
+    screen(`<h2>Importa</h2><p>Per scegliere il file premi ${keyName('a', 'A')} dalla tastiera o tocca lo schermo.</p><button id="pick">Scegli il file</button>`, { back: goBack });
     $('pick').onclick = () => askImport(n, goBack);
-    $('back').onclick = goBack;
     return;
   }
   const input = document.createElement('input');
@@ -564,7 +565,7 @@ function askImport(n, goBack) {
 function confirmImport(data, n, goBack) {
   if (!data.save) return saveNote('File non valido', `${data.why} Scegli un file esportato da Ashen Depths.`, goBack);
   const old = saveIn(n), s = data.save;
-  screen(`<h2>Importare?</h2><p>${iconImg('floppyIn')} ${esc(heroOf(s))}, ${esc(areaOf(s))}.<br>${old ? `Prende il posto di ${esc(heroOf(old))}.` : 'Va nel salvataggio vuoto.'}</p><button id="yes">Sì, importa</button><button id="no">Annulla</button>`);
+  screen(`<h2>Importare?</h2><p>${iconImg('floppyIn')} ${esc(heroOf(s))}, ${esc(areaOf(s))}.<br>${old ? `Prende il posto di ${esc(heroOf(old))}.` : 'Va nel salvataggio vuoto.'}</p><button id="yes">Sì, importa</button><button id="no">Annulla</button>`, { back: goBack });
   $('yes').onclick = () => {
     const live = G.self && n === saveSlot;
     if (!importData(data, n)) return saveNote('Non riuscito', 'Il browser non ha spazio o non permette di salvare. Il file va bene: riprova dopo aver liberato spazio o fuori dalla navigazione privata.', showTitle);
@@ -614,7 +615,7 @@ function settingsPage() {
 function showOptions() {
   screen(`<h2>Impostazioni</h2>
     <div class="tabs">${SETTING_TABS.map(([id, label]) => `<button data-tab="${id}" class="${id === settingsTab ? 'on' : ''}">${label}</button>`).join('')}</div>
-    <div class="menu settings">${settingsPage()}<button id="back" class="goback">Indietro</button></div>`);
+    <div class="menu settings">${settingsPage()}</div>`, { back: showMenu });
   const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
   $('screen').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { settingsTab = b.dataset.tab; showOptions(); });
   $('screen').querySelectorAll('[data-key]').forEach(b => b.onclick = () => { rebinding = { action: b.dataset.key, done: showOptions }; showOptions(); });
@@ -629,7 +630,6 @@ function showOptions() {
   $('screen').querySelectorAll('[data-song]').forEach(b => b.onclick = () => toggleRadio());
   $('screen').querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { toggleOption(b.dataset.opt); showOptions(); });
   $('screen').querySelectorAll('[data-shell]').forEach(b => b.onclick = () => { setOption('shell', b.dataset.shell); showOptions(); });
-  $('back').onclick = showMenu;
 }
 function changeVolume(key, step, wrap) {
   const v = OPTIONS[key] + step;
@@ -644,7 +644,7 @@ function confirmGate(kind) {
   const what = s.gate === 'rebuild'
     ? 'Il dungeon verrà generato da capo: piani nuovi, forzieri e santuari nuovi. Il tuo portale svanisce. Il deposito resta.'
     : 'Tutti i mostri, guardiani compresi, e i materiali raccolti ricompaiono in ogni piano. I piani restano come sono.';
-  screen(`<h2>${s.icon} ${s.name}</h2><p>${what}</p><button id="yes">Usa</button><button id="no">Annulla</button>`);
+  screen(`<h2>${s.icon} ${s.name}</h2><p>${what}</p><button id="yes">Usa</button><button id="no">Annulla</button>`, { back: unpause });
   $('yes').onclick = () => { unpause(); applyGate(kind); };
   $('no').onclick = unpause;
 }

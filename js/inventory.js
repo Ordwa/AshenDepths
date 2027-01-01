@@ -207,7 +207,7 @@ function bagHalf({ cell, item, stock }) {
 // pointing at a cell writes its description; written only when it changes, or the menu would redraw forever
 function bindPage(peeks) {
   const root = $('panel'), box = root.querySelector('#invDetail .peek');
-  $('closeBtn').onclick = leavePanel;
+  if ($('closeBtn')) $('closeBtn').onclick = leavePanel;
   fitBag();
   if (root.querySelector('.depot')) root.querySelectorAll('button, .cell').forEach(el => {
     const thing = el.matches('[data-i], [data-sup], [data-box], [data-box-sup]');
@@ -224,7 +224,7 @@ function bindPage(peeks) {
   });
   root.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { carried = null; invFilter = b.dataset.filter; sfx('move'); renderPanel(); });
 }
-const wayOut = title => `<div class="head"><span class="money big">${title}</span><button id="closeBtn" class="${panelFromMenu ? 'goback' : ''}">${panelFromMenu ? 'Indietro' : 'Chiudi'}</button></div>`;
+const wayOut = title => `<div class="head"><span class="money big">${title}</span>${closeButton()}</div>`;
 
 function renderInventory() {
   const p = G.p, st = p.stats, page = pageCells(), { peeks, cell } = page;

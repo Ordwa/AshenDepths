@@ -148,9 +148,7 @@ function navBack() {
   if (navLayer.key === 'sheet') return navLayer.el.remove();
   if (carried) return putBack(); // what was being moved
   if (openPanel && !$('screen').firstChild) return leavePanel();
-  const back = $('no') || $('back') || $('resume');
-  if (back) back.click();
-  else if ($('travelStatus') || $('screen').classList.contains('side')) unpause(); // pages with no button of their own to leave
+  screenBack?.(); // the title and the death screen lead nowhere
 }
 
 // ---------- Comandi ----------

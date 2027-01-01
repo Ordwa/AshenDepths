@@ -98,7 +98,7 @@ const CAPTIVE = {
     G.self.world.captive = true; save();
   }
   function talkCaptive(n) {
-    screen(`<h2>${n.name}</h2><div class="menu"><p class="hint">${CAPTIVE.plea}</p><button id="yes">Apri la gabbia</button><button id="no">Non ora</button></div>`);
+    screen(`<h2>${n.name}</h2><div class="menu"><p class="hint">${CAPTIVE.plea}</p><button id="yes">Apri la gabbia</button><button id="no">Non ora</button></div>`, { back: unpause });
     $('no').onclick = unpause; $('yes').onclick = () => { unpause(); openCage(n); };
   }
   // at camp he speaks only when spoken to: one line each time, in turn; pressing again at once changes nothing

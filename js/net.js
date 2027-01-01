@@ -621,7 +621,7 @@ function showTravel() {
   const body = NET.role === 'host' ? (linked ? `<p>${n} ${n === 1 ? 'viaggiatore' : 'viaggiatori'} su ${MAX_GUESTS} nel tuo mondo.</p>` : '') + codeBox + `<button id="stop">Chiudi il mondo</button>`
     : NET.role === 'guest' ? (linked ? `<p>Sei nel mondo di un altro.</p><button id="stop">Scollega</button>` : `<button id="stop">Annulla</button>`)
       : `<button id="host">Apri il mio mondo</button><button id="join">Entra in un mondo</button><button id="name">Nome: ${esc(myName() || 'da impostare')}</button>`;
-  screen(`<h2>Pietra del Viaggio</h2><div class="menu">${body}<div class="hint" id="travelStatus">${esc(NET.status)}</div>${NET.diag ? `<div class="diag">${esc(NET.diag)}</div>` : ''}</div>`); // no button to leave: B does it
+  screen(`<h2>Pietra del Viaggio</h2><div class="menu">${body}<div class="hint" id="travelStatus">${esc(NET.status)}</div>${NET.diag ? `<div class="diag">${esc(NET.diag)}</div>` : ''}</div>`, { back: unpause }); // no button to leave: B does it
   if ($('host')) $('host').onclick = () => hostGame();
   if ($('name')) $('name').onclick = () => { askName(); showTravel(); };
   if ($('join')) $('join').onclick = () => {
@@ -634,7 +634,7 @@ function showTravel() {
 
 // A new code with somebody inside sends them away: ask first.
 function confirmNewCode() {
-  screen(`<h2>Nuovo codice?</h2><p>Chi è nel tuo mondo verrà scollegato.</p><button id="yes">Sì, cambia</button><button id="no">Annulla</button>`);
+  screen(`<h2>Nuovo codice?</h2><p>Chi è nel tuo mondo verrà scollegato.</p><button id="yes">Sì, cambia</button><button id="no">Annulla</button>`, { back: showTravel });
   $('yes').onclick = changeCode;
   $('no').onclick = showTravel;
 }

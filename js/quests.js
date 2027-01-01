@@ -188,7 +188,7 @@ function talkGoblin(npc) {
   if (!left) return log('«Già fatto pulizia? Peccato, ti avrei pagato.»');
   const max = q ? Math.max(q.max, left) : left;
   const card = q ? goblinBlock({ state: 'active', n: max - left, max }, `<span class="count">Ne restano ${left}.</span>`) : goblinBlock({ state: 'offer', n: 0, max }, '');
-  screen(`<h2>Goblin mercante</h2><div class="menu">${card}${q ? '' : '<button id="yes">Accetta incarico</button>'}<button id="no">${q ? 'Chiudi' : 'Non ora'}</button></div>`);
+  screen(`<h2>Goblin mercante</h2><div class="menu">${card}${q ? '' : '<button id="yes">Accetta incarico</button>'}<button id="no">${q ? 'Chiudi' : 'Non ora'}</button></div>`, { back: unpause });
   sfx('ok');
   $('no').onclick = unpause;
   if (!q) $('yes').onclick = () => { unpause(); goblins()[z.idx] = { max, n: 0 }; sfx('ok'); log('Incarico: ripulisci il piano e torna dal goblin.', 'up'); save(); };

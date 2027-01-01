@@ -202,7 +202,7 @@ function enterGate(gate) {
   if (gate.to !== 'entrance' || !G.zone.town || !G.p.equip.weapon || ahead || deepest < BOSS_EVERY) return travelTogether(gate);
   const starts = [];
   for (let i = 0; i <= deepest; i += BOSS_EVERY) starts.push(i);
-  screen(`<h2>Da dove scendi?</h2><div class="menu">${starts.map(i => `<button data-floor="${i}">Piano ${i + 1} · ${zoneMeta(i).name}</button>`).join('')}<button id="back">Annulla</button></div>`);
+  screen(`<h2>Da dove scendi?</h2><div class="menu">${starts.map(i => `<button data-floor="${i}">Piano ${i + 1} · ${zoneMeta(i).name}</button>`).join('')}<button id="back">Annulla</button></div>`, { back: unpause });
   $('screen').querySelectorAll('[data-floor]').forEach(b => b.onclick = () => { unpause(); travelTogether({ ...gate, join: +b.dataset.floor }); });
   $('back').onclick = unpause;
 }

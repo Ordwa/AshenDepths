@@ -63,7 +63,7 @@ function useFire() {
   const sit = () => { sitDown(); sfx('ok'); log('Ti siedi al falò.', 'up'); };
   const looks = looksKnown().length, things = !NET.home && trophiesWon().length; // in another's camp one only sits
   if (!looks && !things) return sit();
-  screen(`<h2>Falò</h2><div class="menu"><button id="sit">Siediti</button>${looks ? '<button id="change">Modifica accampamento</button>' : ''}${things ? '<button id="things">Decorazioni</button>' : ''}<button id="back">Annulla</button></div>`);
+  screen(`<h2>Falò</h2><div class="menu"><button id="sit">Siediti</button>${looks ? '<button id="change">Modifica accampamento</button>' : ''}${things ? '<button id="things">Decorazioni</button>' : ''}<button id="back">Annulla</button></div>`, { back: unpause });
   sfx('ok');
   $('sit').onclick = () => { unpause(); sit(); };
   if (looks) $('change').onclick = showCampLooks;
@@ -72,8 +72,7 @@ function useFire() {
 }
 function showCampLooks() {
   const now = campLook(), places = [[null, THEMES.forest.name], ...looksKnown().map(k => [k, THEMES[k].name])];
-  screen(`<h2>Accampamento</h2><div class="menu">${places.map(([k, name]) => `<button data-look="${k || ''}">${name}${k === now ? ' ✓' : ''}</button>`).join('')}<button id="back" class="goback">Indietro</button></div>`);
-  $('back').onclick = useFire;
+  screen(`<h2>Accampamento</h2><div class="menu">${places.map(([k, name]) => `<button data-look="${k || ''}">${name}${k === now ? ' ✓' : ''}</button>`).join('')}</div>`, { back: useFire });
   $('screen').querySelectorAll('[data-look]').forEach(b => b.onclick = () => { unpause(); wearLook(b.dataset.look || null); });
 }
 function wearLook(biome) {

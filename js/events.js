@@ -59,8 +59,8 @@ const costText = cost => Object.entries(cost).map(([k, n]) => `<span class="${ow
 
 // ---------- The menus ----------
 function eventMenu(title, hint, buttons, back) {
-  screen(`<h2>${title}</h2><div class="menu event">${hint ? `<p class="hint">${hint}</p>` : ''}${buttons.map((b, i) => `<button class="two" data-do="${i}"${b.off ? ' disabled' : ''}><span>${b.text}</span>${b.small ? `<small>${b.small}</small>` : ''}</button>`).join('')}<button id="back" class="${back ? 'goback' : ''}">${back ? 'Indietro' : 'Esci'}</button></div>`);
-  $('back').onclick = back || unpause;
+  screen(`<h2>${title}</h2><div class="menu event">${hint ? `<p class="hint">${hint}</p>` : ''}${buttons.map((b, i) => `<button class="two" data-do="${i}"${b.off ? ' disabled' : ''}><span>${b.text}</span>${b.small ? `<small>${b.small}</small>` : ''}</button>`).join('')}${back ? '' : '<button id="back">Esci</button>'}</div>`, { back: back || unpause });
+  if (!back) $('back').onclick = unpause;
   $('screen').querySelectorAll('[data-do]').forEach(b => b.onclick = () => buttons[+b.dataset.do].go());
 }
 const itemName = it => `<span class="r-${it.rarity}">${itemIcon(it)} ${esc(it.name)}${it.plus ? ` +${it.plus}` : ''}</span>`;
@@ -140,7 +140,7 @@ function sacrifice(n, three) {
   if (!it) { let slot = pick(['weapon', 'weapon', 'helmet', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring', 'belt']); if (slot === 'weapon') slot = CLASSES[p.cls].weapon && Math.random() < RULES.loot.ownWeapon ? CLASSES[p.cls].weapon : pick(WPN); it = makeItem({ slot, ilvl, rarity: to === 'unique' ? 'legendary' : to }); }
   p.inv = p.inv.filter(o => !three.includes(o)); p.inv.push(it);
   eventDone(n, `Il Re accetta. Ricevuto: ${it.name}.`, '#8ae0d0');
-  screen(`<h2>Il Re accetta</h2><div class="menu">${itemTip(it)}<button id="back">Prendi</button></div>`); $('back').onclick = unpause;
+  screen(`<h2>Il Re accetta</h2><div class="menu">${itemTip(it)}<button id="back">Prendi</button></div>`, { back: unpause }); $('back').onclick = unpause;
 }
 
 // ---------- Rituals ----------
