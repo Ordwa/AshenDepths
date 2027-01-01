@@ -14,6 +14,9 @@ const SHELLS = {
   legno:    { name: 'Falegname',  kind: 'wood',  hue: ['#a8744a', '#7c5030', '#48291a'], ink: '#f6dca4', keys: ['#c8503c', '#e0a840', '#5a8ab0', '#789a4c'], cap: '#3a2218' },
   abisso:   { name: 'Abisso',     kind: 'stone', hue: ['#666478', '#454456', '#25242f'], ink: '#a8f0e4', keys: ['#58d0c0', '#8a78d8', '#58d0c0', '#8a78d8'], cap: '#1e1d28' },
 };
+// every see-through body also comes in full colour, same buttons
+for (const k of ['viola', 'blu', 'verde', 'rosso', 'ghiaccio']) SHELLS[k + 'Pieno'] = { ...SHELLS[k], kind: 'solid' };
+const SHELL_GROUPS = [['Trasparenti', ['clear']], ['Piene', ['solid']], ['Speciali', ['wood', 'stone']]];
 const shellOf = key => SHELLS[key] || SHELLS.viola;
 const toned = (hex, k) => { const n = parseInt(hex.slice(1), 16), to = k < 0 ? 0 : 255, m = Math.abs(k); return `rgb(${[16, 8, 0].map(s => Math.round(((n >> s) & 255) * (1 - m) + to * m))})`; };
 const KEY_SPOTS = { x: [74, 12], y: [59, 30], a: [89, 30], b: [74, 48] };

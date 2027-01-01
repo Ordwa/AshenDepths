@@ -656,8 +656,8 @@ function settingsPage() {
     + '<div class="hint">Destra e sinistra per regolare.</div>';
   if (settingsTab === 'game') return Object.entries(OPTION_LABELS).map(([k, label]) => settingRow(`data-opt="${k}"`, label, OPTIONS[k] ? 'sì' : 'no')).join('')
     + settingRow('id="nameBtn"', 'Il tuo nome', esc(myName() || 'da impostare')) + settingRow('id="debugBtn"', 'Debug Mode', '›');
-  if (settingsTab === 'look') return '<div class="hint">La scocca della console</div><div class="shells">'
-    + Object.keys(SHELLS).map(k => `<button data-shell="${k}" class="${k === OPTIONS.shell ? 'on' : ''}"><img alt="" src="${shellThumb(k)}"><span>${SHELLS[k].name}</span></button>`).join('') + '</div>';
+  if (settingsTab === 'look') return SHELL_GROUPS.map(([title, kinds]) => `<div class="hint">${title}</div><div class="shells">`
+    + Object.keys(SHELLS).filter(k => kinds.includes(SHELLS[k].kind)).map(k => `<button data-shell="${k}" class="${k === OPTIONS.shell ? 'on' : ''}"><img alt="" src="${shellThumb(k)}"><span>${SHELLS[k].name}</span></button>`).join('') + '</div>').join('');
   if (settingsTab === 'save') return '<button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>';
   const keys = onDesk() ? `<div class="keys">${KEY_ACTIONS.map(([action, what]) => settingRow(`data-key="${action}"`, what, rebinding && rebinding.action === action ? 'premi un tasto…' : keyBinds[action].label)).join('')}</div>
     <div class="hint">Scegli una voce, premi ${keyName('a', 'A')} e poi il nuovo tasto (Esc annulla).</div><button id="keyResetBtn">Tasti predefiniti</button>` : '';
