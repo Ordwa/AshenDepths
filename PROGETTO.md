@@ -36,9 +36,9 @@ Al piano del guardiano, 1 volta su 3, una stanza con un evento proprio del bioma
 | Fucina Sepolta | La Forgia | potenzia arma o armatura: +1, +2, +3 | proposta |
 | Guglia del Vuoto | Tavolo degli incantamenti | alza di un grado la rarità di un oggetto, che resta lo stesso (non comune, raro, epico…) | deciso |
 | Ossario del Re | Altare del Re | 3 oggetti della stessa rarità ne danno 1 nuovo, a caso, di rarità superiore | deciso |
-| Abisso di Ghiaccio | Cripta congelata | sposta un'abilità da un oggetto a un altro | proposta |
+| Abisso di Ghiaccio | Fonte del Gelo | immergi l'arma: i colpi rallentano e a volte congelano (gemella della Fonte del Fuoco) | proposta |
 | Gabbie | Prigioniero in cella | un piccolo goblin: ci parli, lo liberi e va al tuo accampamento | deciso |
-| Cuore del Vulcano | Patto del Diavoletto | più danni, meno vita, per 3 piani | proposta |
+| Cuore del Vulcano | Fonte del Fuoco | immergi l'arma: i colpi incendiano (gemella della Fonte del Gelo); passata in entrambe l'arma è Temprata e ha tutti e due gli effetti | proposta |
 | Vetta della Tempesta | Parafulmine | danno da fulmine permanente sull'arma | proposta |
 
 **Il piccolo goblin** (deciso): interagendo con la cella lo si libera; dopo il dialogo si vede l'animazione di lui che se ne va. Da quel momento sta nell'accampamento e ci si può parlare. La sua meccanica all'accampamento si definirà e si farà più avanti.
