@@ -71,8 +71,8 @@ function creaturePage(id) {
   const met = known(id), head = `<h4>${met ? creatureName(id) : '???'}</h4><div class="plate"><canvas width="128" height="112" data-big="${id}"></canvas></div>`;
   if (!met) return head + `<p class="note">Non l'ho ancora ${boss ? 'affrontato' : 'incontrato'}. Lascio la pagina in bianco.</p>`;
   const home = homeOf(id);
-  return head + `<p class="note">${CREATURE_NOTES[id] || ''}</p>${entry('Bioma', home ? THEMES[home].name : 'Più di uno')}
-    ${entry(boss ? 'Sconfitto' : 'Uccisi', !boss && mastered(id) ? `${n} · <b class="up">+${RULES.hero.masteryBonus * 100}% danni</b>` : n)}${dropList(id)}`;
+  return head + `<p class="note">${CREATURE_NOTES[id] || ''}</p><div class="facts">${entry('Bioma', home ? THEMES[home].name : 'Più di uno')}
+    ${entry(boss ? 'Sconfitto' : 'Uccisi', !boss && mastered(id) ? `${n} · <b class="up">+${RULES.hero.masteryBonus * 100}% danni</b>` : n)}</div>${dropList(id)}`;
 }
 function creatureSpread() {
   const pick = journalPick.mobs || (journalPick.mobs = Object.keys(MONSTERS).find(id => known(id)) || Object.keys(MONSTERS)[0]);
@@ -106,7 +106,18 @@ function featSpread() {
   return [rows.slice(0, half).join(''), `${rows.slice(half).join('')}<p class="note aside">Segnati: ${count} di ${ACHIEVEMENTS.length}.</p>`];
 }
 
+// nothing on the right page can be pointed at, so nothing there may lie below its edge:
+// the picture gives up its room first, then the words get smaller
+function fitPage(leaf) {
+  for (const c of ['', 'snug', 'snug tiny']) {
+    leaf.className = 'leaf right ' + c;
+    const plate = leaf.querySelector('.plate');
+    if (leaf.scrollHeight <= leaf.clientHeight + 1 && !(plate && plate.clientHeight < 64)) return;
+  }
+}
 function paintJournal(root) {
+  const leaf = root.matches('.leaf.right') ? root : root.querySelector('.leaf.right');
+  if (journalTab !== 'feats') fitPage(leaf);
   root.querySelectorAll('[data-beast]').forEach(b => paintCreature(b.querySelector('canvas'), b.dataset.beast));
   root.querySelectorAll('canvas[data-big]').forEach(c => paintCreature(c, c.dataset.big));
   root.querySelectorAll('canvas[data-boss]').forEach(c => paintCreature(c, c.dataset.boss));

@@ -108,7 +108,7 @@ body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .gearrow { 
 #panel .row.kept { opacity: .62; } #panel .row.kept small { font-size: 11px; }
 /* the bestiary: what a creature leaves */
 .leaf h5.dropt { font: 700 13px/1 var(--pixel); letter-spacing: 1px; color: var(--wood); border-top: 1px dotted rgba(90,55,20,.4); padding-top: 5px; margin: 3px 0 4px; }
-.drops { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 3px 6px; }
+.drops { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 6px; }
 .drop { display: flex; align-items: center; gap: 5px; min-width: 0; font: 400 12px/1.05 var(--pixel); color: var(--ink); } .drop img.px { width: 22px; height: 22px; flex: none; }
 .drop i { flex: none; width: 20px; height: 20px; margin: 1px; display: flex; align-items: center; justify-content: center; font: 400 14px/1 var(--pixel); color: #8a7348; box-shadow: inset 0 0 0 1px #b59c68; background: rgba(120,90,40,.12); } .drop.unseen { opacity: .7; }
 
@@ -138,6 +138,11 @@ body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .gearrow { 
   body.gbc.touch-pad:not(.on-pad) .orb { left: calc(22px + var(--pl)); }
   body.gbc.touch-pad:not(.on-pad) #tip { left: calc(10px + var(--pl)); right: calc(10px + var(--pr)); }
   body.gbc.touch-pad:not(.on-pad) #screen.side { right: var(--pr); }
+  /* a window opens between the controls, never under them */
+  body.gbc.desk.touch-pad:not(.on-pad) #panel[data-view] { width: min(var(--w), calc(100vw / var(--ui) - var(--pl) - var(--pr) - 8px)); translate: calc((var(--pl) - var(--pr)) / 2) 0; }
+  body.gbc.desk.touch-pad:not(.on-pad) #panel[data-view]:is([data-view="inv"],[data-view="stash"]) { width: max-content; }
+  body.gbc.desk.touch-pad:not(.on-pad) #panel[data-view="inv"] .inv2 { grid-template-columns: 262px max-content; }
+  body.gbc.desk.touch-pad:not(.on-pad) #panel[data-view="journal"] .stamps { grid-template-columns: repeat(6, 1fr); gap: 4px; }
   body.gbc.touch-pad:not(.on-pad) #bossBar { left: calc(150px + var(--pl)); right: calc(68px + var(--pr)); }
 }
 /* in the shop the card of a thing covers the counter, never more than the window */
@@ -165,3 +170,15 @@ body.gbc:not(.desk) #panel[data-view="stash"] .inv2.depot { grid-template-column
   #panel .depot #invDetail .peek { border-width: 3px !important; border-image-width: 6px !important; padding: 0 !important; }
   .depot .count { margin: 0 2px 2px !important; }
 }
+/* the right page never scrolls: the picture takes whatever the writing leaves */
+.leaf.right:has(.plate), .leaf.right:has(.photo) { display: flex; flex-direction: column; overflow: hidden; }
+.leaf.right > * { flex: none; }
+.leaf.right > .plate { flex: 0 1 auto; min-height: 34px; } .leaf.right > .plate canvas { height: 100%; object-fit: contain; object-position: 50% 100%; }
+.leaf.right > .photo { flex: 0 1 auto; min-height: 50px; overflow: hidden; }
+.facts { display: grid; grid-template-columns: 1.35fr 1fr; column-gap: 8px; } .facts .entry { flex-direction: column; gap: 0; } .facts .entry i { width: auto; }
+.leaf.snug .note { margin: 3px 0; line-height: 1.25; } .leaf.snug h4 { margin-bottom: 2px; } .leaf.snug h5.dropt { margin: 1px 0 2px; padding-top: 3px; } .leaf.snug .drops { gap: 1px 4px; }
+.leaf.snug .drop { font-size: 11px; gap: 3px; } .leaf.snug .drop img.px { width: 18px; height: 18px; } .leaf.snug .drop i { width: 16px; height: 16px; font-size: 12px; }
+.leaf.tiny .note { font-size: 9px; } .leaf.tiny .entry { font-size: 9px; padding: 1px 0; } .leaf.tiny .drop { font-size: 10px; } .leaf.tiny .drop img.px { width: 16px; height: 16px; }
+/* on a narrow screen the whole index of creatures is in sight */
+@media (max-width: 520px) { body #panel[data-view="journal"] .stamps { grid-template-columns: repeat(5, 1fr); gap: 3px; } }
+@media (max-width: 380px) { .leaf .feat { padding: 2px 0; } .leaf .places { gap: 2px; } }
