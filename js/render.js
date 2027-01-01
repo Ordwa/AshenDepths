@@ -300,7 +300,9 @@ function drawMob(m) {
 const TENTS = { '#8a4b33': ['#b05c3a', '#7a3c28', '#d8805a'], '#3f5f78': ['#4a7496', '#2e4c68', '#6a98b8'] };
 function drawDecor(d) {
   const [sx, sy] = scr(d.x, d.y);
-  if (d.type === 'tree') blitScenery(swayed(prop('tree', Math.floor(noise(d.x, d.y) * 3)), d.x, d.y), sx, sy, d.x + d.y, { lift: 3 });
+  if (d.type === 'tree') { const v = Math.floor(noise(d.x, d.y) * 6), side = d.x + d.y - 26.5; blitScenery(side > 4 ? WILD.bush('shade', v, 62, 44) : d.size < .9 || side > -3 ? WILD.tree('near', v, 104) : WILD.tree('near', v), sx, sy, d.x + d.y, { lift: 6 }); }
+  else if (d.type === 'deep') blit(WILD.tree('deep', d.v, 132), sx, sy, { lift: 6 });
+  else if (d.type === 'bush') blit(WILD.bush(d.shade ? 'shade' : 'near', d.v, 50, 32), sx, sy, { lift: 4 });
   else if (d.type === 'bench') drawBench(d, sx, sy);
   else if (d.type === 'tent') { shadow(d.x, d.y, .9); blitScenery(prop('tent', TENTS[d.color] || TENTS['#8a4b33']), sx, sy, d.x + d.y, { lift: 6 }); }
   else if (d.type === 'hut') { shadow(d.x, d.y, 1.9); blitScenery(prop('hut'), sx, sy, d.x + d.y, { lift: 27 }); } // the storehouse, see campart.js
@@ -424,7 +426,7 @@ function render() {
   const R = Math.ceil(VW / TW + VH / TH) / 2 + 3;
   const x0 = Math.max(0, Math.floor(p.x - R)), x1 = Math.min(z.w - 1, Math.ceil(p.x + R));
   const y0 = Math.max(0, Math.floor(p.y - R)), y1 = Math.min(z.h - 1, Math.ceil(p.y + R));
-  const solids = [], floors = [];
+  const solids = [], floors = [], wild = WILD.ground(z); deepWood(z, solids, x0, x1, y0, y1);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const [sx, sy] = scr(tx + .5, ty + .5);
     if (sx < -TW || sx > VW + TW || sy < -TH || sy > VH + 60) continue;
@@ -434,7 +436,7 @@ function render() {
       // outdoors the clearing fades into darker ground under the trees
       const clearing = !z.town || Math.hypot(tx + .5 - 13, ty + .5 - 13.5) < 9.5;
       const base = (clearing ? z.theme.floor : z.theme.wild)[shade];
-      blit(floorTile(themeKey(z), z.theme, base, Math.floor(noise(tx + 1, ty + 2) * 12)), sx, sy + TH / 2);
+      if (!wild) blit(floorTile(themeKey(z), z.theme, base, Math.floor(noise(tx + 1, ty + 2) * 12)), sx, sy + TH / 2);
       if (!z.town) floors.push([tx, ty, sx, sy]);
     } else if (!z.town) {
       // disegna solo i muri che confinano con un pavimento

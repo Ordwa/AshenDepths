@@ -42,15 +42,12 @@ function gateSprite(flame) {
 }
 
 function drawGate(o) {
-  const [ax, ay] = scr(GATE.x, GATE.y), img = gateSprite(Math.floor(G.t * 8) % 3);
+  const [ax, ay] = scr(GATE.x, GATE.y), img = WILD.gate(Math.floor(G.t * 7) % 4);
   const entering = !!(G.trans && G.trans.from && G.trans.gate.to === 'entrance');
-  // the two torches
-  glow(GATE.door - 1, GATE.y + .6, 50, 2.6 * flicker(1), '#ff9a3a', entering ? .32 : .15); glow(GATE.door + 1.3, GATE.y + .6, 50, 2.6 * flicker(2), '#ff9a3a', entering ? .32 : .15);
+  glow(GATE.door, GATE.y + .9, 34, 5.4 * flicker(1), '#ff7a26', .3, 1); glow(GATE.door, GATE.y + 1.6, 0, 3 * flicker(2), '#ff9a3a', .18, .8);
   // the sprite's face starts at pixel (6, 61) of the outlined image
-  blitScenery(img, ax - 6 * U + img.width * U / 2, ay - 61 * U + img.height * U, GATE.x + GATE.y);
-  // pebbles on the trodden path
-  ctx.fillStyle = '#6f6a78';
-  for (const [dx, dy, r] of [[-.8, .15, .14], [-.35, .55, .09], [.7, .25, .12], [.95, .7, .08], [.15, .9, .07]]) { groundEllipse(GATE.door + dx, GATE.y + dy, r); ctx.fill(); }
+  blitScenery(img, ax - 16 * U + img.width * U / 2, ay - 76 * U + img.height * U, GATE.x + GATE.y);
+  embers(...scr(GATE.door, GATE.y), 12, 40, 190, ['#ffbc50', '#f07a26', '#b8401e']);
   const [lx, ly] = scr(GATE.door, GATE.y);
   if (!entering) say(o.label, lx, ly - 176, '#ffe2a8', '13px Georgia');
 }

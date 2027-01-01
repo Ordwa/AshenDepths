@@ -20,6 +20,6 @@ function paintMirel(g, x, y, f = 0) {
   g.r(C[1], X + 1, Y + 8, 10, 2); g.r(C[2], X + 1, Y + 8, 4, 1); g.r(C[0], X + 8, Y + 9, 3, 1); g.r('#48d8c0', X + 5, Y + 9, 2, 2); g.r('#d0fff4', X + 5, Y + 9); // shawl and brooch
   folkHead(g, X, Y, { shut: false }); g.r('#e07a68', X + 3, Y + 6); g.r('#e07a68', X + 8, Y + 6); g.r('#a8443a', X + 5, Y + 6, 2, 1);
   g.r(hair[1], X + 1, Y, 10, 3); g.r(hair[2], X + 2, Y, 5, 1); g.r(hair[2], X + 3, Y + 3, 2, 1); g.r(hair[1], X + 1, Y + 3, 2, 2); g.r(hair[0], X + 9, Y + 3, 2, 3);
-  g.r('#40c8b8', X + 1, Y + 1, 10, 1); g.r('#90f0e0', X + 2, Y + 1, 4, 1); g.r('#40c8b8', X - 1, Y + 2, 2, 2); // kerchief, knotted on the side
+  g.r(C[1], X + 1, Y - 2, 10, 2); g.r(C[2], X + 2, Y - 2, 5, 1); g.r(C[1], X - 1, Y, 2, 8); g.r(C[2], X - 1, Y + 1, 1, 5); g.r(C[0], X + 11, Y, 2, 9); g.r(C[1], X, Y - 1, 2, 2); g.r(C[0], X + 9, Y - 1, 3, 2); // the hood, thrown wide
   for (let i = 0; i < 3; i++) { g.r(hair[2], X + (i % 2), Y + 5 + i * 2, 2, 1); g.r(hair[1], X + (i % 2 ? 0 : 1), Y + 6 + i * 2, 2, 1); } g.r('#40c8b8', X, Y + 11, 2, 1);
 }

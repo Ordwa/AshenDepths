@@ -131,13 +131,7 @@ function gather(t) {
 
 // ---------- How they look: each one made of what lies around it ----------
 // a marked-out tree is no different from the others but for being a little apart
-function treeSprite() {
-  return sprite('node|forest', () => paint(34, 54, g => {
-    g.p('#6b4422', [[13, 52], [14, 26], [20, 26], [22, 52]]); g.p('#8a5a30', [[13, 52], [14, 26], [17, 26], [16, 52]]);
-    g.l('#4f311a', [[13, 52], [9, 53]], 2); g.l('#4f311a', [[21, 52], [25, 53]], 2); g.l('#4f311a', [[18, 44], [19, 36]]);
-    for (const [x, y, rx] of [[17, 12, 12], [8, 22, 8], [26, 21, 8], [17, 24, 9]]) { g.e('#2f5c28', x, y, rx, rx * .75); g.e('#4c8238', x - 1, y - 1, rx * .75, rx * .5); g.e('#74ac52', x - 3, y - 3, rx * .35, rx * .25); }
-  }));
-}
+const treeSprite = () => WILD.tree('ripe', 2, 88);
 const boulder = (g, [dark, mid, light]) => { g.p(mid, [[2, 27], [4, 14], [11, 6], [20, 8], [28, 17], [29, 27], [16, 31]]); g.p(dark, [[20, 8], [28, 17], [29, 27], [16, 31], [18, 18]]); g.p(light, [[4, 14], [11, 6], [20, 8], [14, 15]]); g.l(dark, [[9, 18], [13, 24], [11, 28]]); };
 const NODE_ART = {
   forge: g => { boulder(g, ['#3c271d', '#54382a', '#6d5443']); for (const [x, y] of [[9, 13], [21, 19], [13, 22], [17, 11]]) { g.r('#c8743a', x, y, 3, 2); g.r('#ffb060', x, y, 1, 1); } },
@@ -149,7 +143,7 @@ const NODE_ART = {
   lava: g => { boulder(g, ['#221009', '#33170f', '#4a2418']); for (const [x, y, r] of [[10, 13, 4], [21, 20, 4], [13, 23, 3]]) { g.e('#b89410', x, y, r, r * .7); g.e('#f2d230', x - 1, y - 1, r * .6, r * .4); } g.r('#fff08a', 9, 12, 2, 1); },
   storm: g => { boulder(g, ['#3d466a', '#59648a', '#8793b5']); g.l('#1c2036', [[15, 7], [12, 15], [19, 18], [15, 29]], 2); g.l('#ffe95c', [[15, 8], [13, 15], [19, 18], [16, 27]]); },
 };
-const nodeSprite = theme => theme === 'forest' ? treeSprite() : sprite('node|' + theme, () => paint(32, 33, NODE_ART[theme]));
+const nodeSprite = theme => theme === 'forest' ? treeSprite() : sprite('node|' + theme, () => WILD.aged(paint(32, 33, NODE_ART[theme]), { cool: .2 }));
 // what is left behind: a stump, or a scattering of chips
 const remains = theme => sprite('left|' + theme, () => theme === 'forest'
   ? paint(16, 12, g => { g.p('#6b4422', [[2, 11], [3, 4], [13, 4], [14, 11]]); g.e('#e8c890', 8, 4, 5, 3); g.e('#a8743c', 8, 4, 2, 1); })

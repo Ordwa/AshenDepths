@@ -19,50 +19,6 @@ function Board(w, h) {
 // the hero seen from behind, cape in the wind; L is the light that catches his edge
 const HERO = ['.......hh.h.......', '......hHHhHhL.....', '.....hHHHHHHL.....', '.....hHhHHHHL.....', '.....hHHHhHHL.....', '......hHHHHL......', '.......hhhL.......', '.....rrRRRrrL.....', '....rRRRRRRRrL....', '....rRRrRRRRRL....', '...rRRRrRRRRRrL...', '...rRRrRRRRrRrL...', '..rRRRrRRRRrRrL...', '..rRRrRRRRRrRrLs..', '.rRRRrRRRRRrRr.sS.', '.rRRrRRRRRrRRr.sS.', 'rRRRrRRRRRrRrL..sS', 'rRRrrRRRRrRRrL..sS', '.rr.rRRRRrRRr....s', '.....rRRrrRrL.....', '......rr.rrL......', '......bb..bL......', '......bb..bL......', '.....BBB..BBB.....'];
 const HPAL = { h: '#2a1216', H: '#4a221e', L: '#ffb45e', r: '#3a0c1c', R: '#6e1826', s: '#8a7a88', S: '#f0d8b8', b: '#1a1020', B: '#341a20' };
-function deadTree(P, x, y, len, a, cols, s, thick) { // branches that fork and crook
-  const grow = (x, y, a, l, t, n) => { for (let i = 0; i < l; i++) { a += (rnd(i, n, s) - .5) * .34; x += Math.cos(a); y += Math.sin(a); const r = Math.max(0, t * (1 - i / l * .45)); for (let k = -Math.floor(r); k <= Math.floor(r); k++) { P.set(x + k, y, k === Math.floor(r) && r >= 1 && rnd(i, n, 3) > .3 ? cols[1] : cols[0]); } if (n < 6 && i > l * .28 && rnd(i, n * 7, s) > .9 - n * .012) grow(x, y, a + (rnd(i, n, 9) > .5 ? 1 : -1) * (.5 + rnd(i, n, 5) * .5), l * (.42 + rnd(i, n, 4) * .2), t * .5, n + 1 + i % 3); } if (n < 6 && l > 7) { grow(x, y, a - .45, l * .55, t * .5, n + 1); grow(x, y, a + .5, l * .5, t * .5, n + 2); } };
-  grow(x, y, a, len, thick, 0);
-}
-// the hill under the ash moon
-function moon(w, h, floor = h) {
-  const P = Board(w, h), tall = h > w, cx = Math.round(w * .5), u = tall ? h / 262 : h / 175, up = Math.max(0, Math.round(h * (tall ? .735 : .86) + 4 * u - floor)), my = Math.round(h * (tall ? .4 : .45) - up * .7), mr = Math.round((tall ? 41 : 40) * u);
-  const SKY = ['#06050f', '#0a0818', '#130b22', '#220e2e', '#3a1236', '#5c1a38', '#8a2a36', '#bc4a34', '#e47c3e'], MOON = ['#d8703c', '#f09a4c', '#ffc468', '#ffe29a', '#fff4cc'];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const dx = (x - cx) / u, dy = (y - my) / u * 1.15, d = Math.hypot(dx, dy), wx = fbm(x / 34 / u, y / 15 / u, 5, 3), n = fbm(x / 26 / u + wx * 2.4, y / 8 / u + wx * 1.6, 1, 5);
-    const lit = Math.exp(-Math.max(0, d - 36) / 46); let v = .05 + lit * .72 + (n - .5) * (.38 + lit * .75) - Math.max(0, 1 - y / h * 4) * .08;
-    let c = P.pick(SKY, Math.max(0, Math.min(1, v)), x, y);
-    if (Math.hypot(x - cx, y - my) < mr + .3) { // the moon: seas and craters, and clouds that cross it
-      const q = fbm(x / 9 / u + 3, y / 9 / u, 21, 4), edge = Math.hypot(x - cx + 6 * u, y - my + 8 * u) / mr; c = P.pick(MOON, Math.max(0, Math.min(1, 1.12 - edge * .55 - (q > .54 ? .3 : 0) - (q > .62 ? .14 : 0))), x, y, .5);
-      const band = fbm(x / 30 / u + wx * 2, y / 4.5 / u, 33, 4) + (y - my) / mr * .2; if (band > .66) c = P.pick(['#bc4a34', '#8a2a36', '#5c1a38'], Math.min(1, (band - .66) * 6), x, y); }
-    P.set(x, y, c); }
-  for (let i = 0; i < w * h / 480; i++) { const x = rnd(i, 1, 77) * w, y = rnd(1, i, 77) * h * .3; if (Math.abs(x - cx) > mr * 1.3 || y < h * .08) P.set(x, y, rnd(i, 2) > .8 ? '#d8b8b0' : '#5a4258'); }
-  // three ridges, each darker; the side towards the moon catches light in broken clusters; mist at their feet
-  const ridge = (base, amp, step, seed, cols, mist, sharp) => { const H = []; for (let x = -1; x <= w; x++) { const t = x / step / u, i = Math.floor(t); let v = 0; for (let k = i - 1; k <= i + 2; k++) { const px = k + rnd(k, seed) * .8, ph = .35 + rnd(seed, k) * .65; v = Math.max(v, ph - Math.abs(t - px) * sharp * (.8 + rnd(k, seed, 4) * .5)); } const away = Math.min(1, Math.abs(x - cx) / (w * .36)); H.push(base - amp * u * (v * (.35 + .75 * away) + (fbm(x / 7 / u, seed, 3, 3) - .5) * .28)); }
-    for (let x = 0; x < w; x++) { const top = Math.round(H[x + 1]), slope = H[x] - H[x + 2] ; for (let y = top; y < h; y++) { const dep = (y - top) / u, facing = (x < cx ? 1 : -1) * slope, n = fbm(x / 5 / u + y / 9 / u, y / 11 / u - x / 14 / u, seed + 40, 3); let c = cols[0]; if (dep < 2 && facing < .6 && rnd(x, y, seed) > .25) c = cols[2]; else if (n + (facing < 0 ? .1 : -.06) - dep / 130 > .56) c = cols[1]; const m = (y - (base - amp * u * .1)) / (16 * u); if (m > 0 && Math.min(.8, m) > P.dith(x, y)) c = mist; P.set(x, y, c); } } return H; };
-  const hz = h * (tall ? .6 : .68) - up * .8;
-  ridge(hz, 62, 17, 3, ['#4a1634', '#64203a', '#a03a38'], '#5c1a38', 1.1);
-  const mid = ridge(hz + 9 * u, 50, 24, 9, ['#260e2a', '#3a1432', '#74283a'], '#3a1236', 1.3);
-  // a ruined keep on the ridge, a light still on
-  const keep = (x, y, hh, ww, s) => { for (let i = 0; i < ww; i++) { const cut = Math.round(rnd(i >> 1, s) * 5 + (i % 4 < 2 ? 0 : 2)); for (let j = cut; j < hh + 14; j++) P.set(x + i, y - hh + j, i > ww - 2 && x < cx || i < 1 && x > cx ? '#74283a' : rnd(x + i >> 1, j >> 1, s) > .84 ? '#3a1432' : '#1e0b24'); } };
-  for (const [fx, hh, ww, s] of [[.13, 34, 9, 1], [.16, 22, 15, 2], [.215, 27, 6, 3], [.845, 24, 8, 4], [.875, 38, 7, 5]]) { const x = Math.round(w * fx), y = Math.round(mid[x + 1]) + 6; keep(x, y, Math.round(hh * u), Math.round(ww * u), s); if (s !== 2) { const q = Math.round(ww * u / 2), yy = y - Math.round(hh * u * .62); P.set(x + q, yy, '#ffb84a'); P.set(x + q, yy + 1, '#e87a2c'); } }
-  // pines: a ragged mass, trunk by trunk
-  const pines = (base, hh, gap, s, cols) => { for (let i = -1; i < w / gap / u + 1; i++) { const x = (i + rnd(i, s) * .8) * gap * u, t = hh * u * (.55 + rnd(s, i) * .7) * (.72 + .5 * Math.min(1, Math.abs(x - cx) / (w * .35))), top = base - t; for (let y = top; y < base + 30 * u; y++) { const q = (y - top) / t, saw = ((y - top) / u % 5) / 5, ww = Math.min(1, q) * t * .27 * (.5 + saw * .62); for (let k = -Math.ceil(ww); k <= ww; k++) if (Math.abs(k) < ww - rnd(x + k, y, s) * 2.2 || Math.abs(k) < .6) P.set(x + k, y, (x < cx ? k > ww * .35 : k < -ww * .35) && rnd(x + k, y, s + 2) > .55 && saw > .45 ? cols[1] : cols[0]); } } for (let y = Math.round(base); y < h; y++) for (let x = 0; x < w; x++) P.set(x, y, cols[0]); };
-  pines(hz + 24 * u, 27, 7, 13, ['#180a20', '#3e1630']); pines(hz + 40 * u, 40, 13, 17, ['#0e0716', '#2a1026']);
-  // the cliff where he stands, and under it the way down, still burning
-  const top = Math.round(my + mr * .72), half = y => (7 + Math.pow(Math.max(0, y - top) / u, .8) * (tall ? .8 : 1.15) + (fbm(y / 6 / u, 2, 61, 3) - .5) * 13) * u, cave = Math.round(h * (tall ? .735 : .86)) - up, cw = 11 * u, chh = 21 * u;
-  for (let y = top; y < h; y++) { const l = cx - half(y) - (rnd(1, y >> 1, 62) * 2), r = cx + half(y) * 1.12 + (fbm(y / 7 / u, 9, 67, 3) - .5) * 15 * u + rnd(2, y >> 1, 63) * 2;
-    for (let x = Math.round(l); x <= r; x++) { const e = Math.min(x - l, r - x) / u, dep = (y - top) / u, n = fbm(x / 6 / u, y / 12 / u + fbm(x / 9 / u, y / 30 / u, 3, 2) * 2, 71, 4), c0 = Math.hypot((x - cx) / cw, (y - cave) / chh * (y > cave ? 2.6 : 1)); const fire = Math.max(0, 1.5 - c0 * .46);
-      let c = '#0b0612'; if (n > .55) c = '#1a0c1e'; if (n > .63) c = '#2c1226'; if ((e < 2.2 && rnd(x, y, 64) > .3) || (dep < 2 && rnd(x, y, 65) > .2)) c = dep < 46 ? '#a84434' : '#5a1e30'; else if (e < 5 && n > .5) c = '#4a1a2c';
-      if (fire > 0 && n + fire * .3 > .66 + P.dith(x, y) * .16) c = fire > .78 ? '#c8502c' : fire > .48 ? '#7e2a2a' : '#45182a'; P.set(x, y, c); } }
-  for (let y = Math.round(cave - chh); y < cave + 2 * u; y++) { const q = (cave - y) / chh, hw = cw * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, q), 2.6))) + (rnd(y >> 1, 4, 66) - .5) * 3; for (let x = Math.round(cx - hw); x <= cx + hw; x++) { const v = 1 - Math.hypot((x - cx) / cw, (y - cave) / chh * .9), n = fbm(x / 3 / u, y / 5 / u, 91, 2); P.set(x, y, P.pick(['#30101e', '#7a2222', '#d4501e', '#ff8e2c', '#ffcf62', '#fff2b4'], Math.max(0, Math.min(1, v * 1.15 + (n - .5) * .3)), x, y)); } }
-  for (let i = 0; i < 5; i++) for (let x = Math.round(cx - cw * (.7 + i * .17)); x <= cx + cw * (.7 + i * .17); x++) { const y = cave + Math.round((i * 2.6 - 3) * u); for (let k = 0; k < 2.6 * u; k++) P.set(x, y + k, k < 1 ? ['#ffb04a', '#e8782e', '#b84a2a', '#7c2c2a', '#4a1a28'][i] : ['#7a2c20', '#5a1e20', '#3e1620', '#28101c', '#180a18'][i]); }
-  // foreground: ground, grass, a bare tree each side
-  for (let x = 0; x < w; x++) { const away = Math.abs(x - cx) / (w / 2), y0 = h * (tall ? .87 : .955) - Math.pow(away, 2) * (tall ? 42 : 30) * u - fbm(x / 13 / u, 5, 81, 3) * 9 * u; for (let y = Math.round(y0); y < h; y++) P.set(x, y, rnd(x >> 1, y, 82) > .93 ? '#160a18' : '#06040c'); const t = rnd(x, 1, 83) * 6 * u; for (let k = 0; k < t; k++) P.set(x + (rnd(x, 2, 84) - .5) * k * .8, y0 - k, k > t - 2 && rnd(x, 3) > .6 ? '#4a1a2c' : '#06040c'); }
-  deadTree(P, w * (tall ? -.02 : .055), h * (tall ? .78 : .86), (tall ? 46 : 58) * u, -1.35, ['#06040c', '#4e1a2c'], 5, 4 * u); deadTree(P, w * (tall ? 1.02 : .955), h * (tall ? .82 : .88), 46 * u, -1.85, ['#06040c', '#3e1528'], 8, 3.2 * u);
-  for (const [bx, by] of [[-58, -20], [-50, -25], [-66, -27], [50, -30], [59, -25]]) { const x = cx + bx * u, y = my + by * u; for (const [a, b] of [[-3, -1], [-2, -2], [-1, -1], [0, 0], [1, -1], [2, -2], [3, -1]]) P.set(x + a, y + b, '#12081a'); }
-  P.art(HERO, HPAL, cx - 9, top - 22);
-  return Object.assign(P.done(), { fire: [cx, cave - 7 * u, 30 * u], wide: 24 * u, high: 100 * u });
-}
 // the gate in the old wood
 function wood(w, h, floor = h) {
   const P = Board(w, h), tall = h > w, cx = Math.round(w * .5), u = tall ? h / 262 : h / 175, gy = Math.round(Math.min(h * (tall ? .71 : .76), floor - 11 * u)), ly = h * .3;
@@ -96,9 +52,9 @@ function wood(w, h, floor = h) {
   for (let x = 0; x < w; x++) { const away = Math.abs(x - cx) / (w / 2), y0 = h * 1.01 - away * away * 20 * u - fbm(x / 10 / u, 3, 51, 3) * 7 * u, t = rnd(x, 7, 83) * 9 * u; for (let y = Math.round(y0); y < h; y++) P.set(x, y, '#04090d'); for (let k = 0; k < t; k++) P.set(x + (rnd(x, 2, 52) - .5) * k, y0 - k, '#04090d'); }
   return Object.assign(P.done(), { fire: [cx, base - 16 * u, 46 * u], wide: 34 * u, high: 76 * u, flies: 26 });
 }
-return { wood, moon };
+return wood;
 })();
-const SPLASH = { el: null, size: '', made: new Map(), scene: 'wood', floor: undefined };
+const SPLASH = { el: null, size: '', made: new Map(), floor: undefined };
 
 function drawSplash() {
   const el = SPLASH.el || (SPLASH.el = $('splash')), on = G.mode === 'menu';
@@ -107,11 +63,11 @@ function drawSplash() {
   const box = el.parentElement, W = box.clientWidth, H = box.clientHeight, px = Math.max(2, Math.round(Math.min(W / 190, H / 210)));
   const first = document.querySelector('#screen.home button'); // the picture stays clear of the title's buttons
   if (first) SPLASH.floor = Math.round((first.getBoundingClientRect().top - box.getBoundingClientRect().top) / px);
-  const w = Math.ceil(W / px), h = Math.ceil(H / px), size = `${SPLASH.scene}|${w}x${h}|${SPLASH.floor}`;
+  const w = Math.ceil(W / px), h = Math.ceil(H / px), size = `${w}x${h}|${SPLASH.floor}`;
   if (!W || !H) return;
   if (size !== SPLASH.size) {
     SPLASH.size = size; el.width = w; el.height = h; el.style.width = w * px + 'px'; el.style.height = h * px + 'px';
-    if (!SPLASH.made.has(size)) { if (SPLASH.made.size > 3) SPLASH.made.clear(); SPLASH.made.set(size, SPLASH_ART[SPLASH.scene](w, h, SPLASH.floor)); }
+    if (!SPLASH.made.has(size)) { if (SPLASH.made.size > 3) SPLASH.made.clear(); SPLASH.made.set(size, SPLASH_ART(w, h, SPLASH.floor)); }
   }
   const art = SPLASH.made.get(size), g = el.getContext('2d'), t = performance.now() / 1000, [fx, fy, fr] = art.fire;
   const dot = (color, x, y, a = 1) => { g.globalAlpha = a; g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), 1, 1); };

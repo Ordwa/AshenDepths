@@ -197,11 +197,13 @@ function makeTown() {
     const a = i / 54 * Math.PI * 2, r = 10.2 + (i % 3) * .9 + (Math.cos(a) + Math.sin(a) > .3 ? 1.9 : 0);
     z.decor.push({ type: 'tree', x: 13 + Math.cos(a) * r, y: 13.5 + Math.sin(a) * r, size: .85 + (i * 7 % 5) * .09 });
   }
+  for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, back = Math.cos(a) + Math.sin(a) < 0, r = 13.4 + (i % 3) * 1.1; if (back) z.decor.push({ type: 'deep', v: i % 5, x: 13 + Math.cos(a) * r, y: 13.5 + Math.sin(a) * r }); }
+  for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2 + .06, side = Math.cos(a) + Math.sin(a), r = side > .3 ? 11.6 + (i % 3) * .8 : 9.9 + (i % 3) * .4; z.decor.push({ type: 'bush', v: i % 12, shade: side > .5, x: 13 + Math.cos(a) * r, y: 13.5 + Math.sin(a) * r }); }
   z.decor.forEach(d => { if (d.solid) z.map[Math.floor(d.y) * 26 + Math.floor(d.x)] = 0; });
   for (let y = 7; y < 10; y++) for (let x = 8; x < 11; x++) z.map[y * 26 + x] = 0; // the dais of the Travel Stone
   // the dungeon gate takes the ground it is built on, and no tree grows against it
   for (let y = GATE.y - GATE.depth; y < GATE.y; y++) for (let x = GATE.x; x < GATE.x + GATE.w; x++) z.map[y * 26 + x] = 0;
-  z.decor = z.decor.filter(d => d.type !== 'tree' || Math.hypot(d.x - GATE.door, d.y - GATE.y + 1) > 4);
+  z.decor = z.decor.filter(d => !['tree', 'bush'].includes(d.type) || Math.hypot(d.x - GATE.door, d.y - GATE.y + 1) > (d.type === 'bush' ? 2.6 : 3));
   // upper left (facing the gate): merchant and storage
   z.npcs.push({ ...CAMP.merchant, name: 'Mirel, mercante', type: 'vendor' });
   z.npcs.push({ ...CAMP.stash, name: 'Deposito', type: 'stash' });

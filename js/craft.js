@@ -82,7 +82,7 @@ function placeBench(z) {
   if (!z.npcs.some(n => n.type === 'craft')) z.npcs.push({ ...BENCH, name: 'Workbench', type: 'craft' });
 }
 function benchSprite() {
-  return sprite('bench', () => paint(52, 44, g => {
+  return sprite('bench', () => WILD.aged(paint(52, 44, g => {
     const at = (u, v, h) => [22 + (u - v) * 12, 24 + (u + v) * 6 - h];
     const slab = (u0, v0, u1, v1, h0, h1, top, side, end) => {
       g.p(side, [at(u0, v1, h0), at(u1, v1, h0), at(u1, v1, h1), at(u0, v1, h1)]);
@@ -99,7 +99,7 @@ function benchSprite() {
     g.l('#8a8894', [at(.8, .7, 16), at(1.55, .45, 16)]); g.l('#7a3c28', [at(1.55, .45, 18), at(1.8, .37, 19)], 3);
     g.l('#8a5a30', [at(.9, .95, 16), at(1.6, .95, 16)], 2); slab(1.55, .82, 1.75, 1.08, 15, 19, '#aab0bc', '#6b6773', '#4a4650'); // hammer
     const [lx, ly] = at(1.85, .15, 15); g.r('#4a4650', lx - 2, ly - 6, 5, 6); g.r('#ffd24a', lx - 1, ly - 5, 3, 4); g.r('#4a4650', lx - 1, ly - 8, 3, 2); // lantern
-  }));
+  })));
 }
 function drawBench(d, sx, sy) {
   shadow(d.x, d.y, 1);

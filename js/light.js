@@ -19,7 +19,7 @@ const halo = color => sprite('halo|' + color, () => {
 
 const LIGHT_CELL = 16, dark = document.createElement('canvas'), tint = document.createElement('canvas');
 // how deep the dark is, and its colour
-const DUSK = { town: ['#050a24', .5], forest: ['#04120c', .42], ice: ['#04101c', .34], lava: ['#140402', .46], storm: ['#04061a', .46] };
+const DUSK = { town: ['#03121a', .5], forest: ['#03131a', .34], ice: ['#04101c', .34], lava: ['#140402', .46], storm: ['#04061a', .46] };
 function drawLights(z) {
   const w = Math.ceil(VW / LIGHT_CELL), h = Math.ceil(VH / LIGHT_CELL), [shadeOf, depth] = DUSK[z.town ? 'town' : z.themeKey] || ['#06040c', .44];
   for (const c of [dark, tint]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }

@@ -149,7 +149,7 @@ const RARE_MODS = {
 // One theme per boss: the floors leading to a boss share its look and monsters.
 // bg = backdrop, deco = floor pattern, air = drifting particles.
 const THEMES = {
-  camp: { name: 'Accampamento', floor: ['#27351f', '#2c3b23'], wild: ['#131f14', '#162417'], deco: 'grass', mark: '#52703a', bg: ['#0b1230', '#05070f'], air: { color: '#e8ff8a', dy: -4, n: 16 }, night: true },
+  camp: { name: 'Accampamento', floor: ['#27351f', '#2c3b23'], wild: ['#131f14', '#162417'], deco: 'grass', mark: '#52703a', bg: ['#0a1e26', '#04090f'], air: { color: '#e8f08a', dy: -4, n: 22 }, night: false },
   forge:  { name: 'Fucina Sepolta', zones: ['Cunicoli del Carbone', 'Sala delle Incudini', 'Forgia di Gorran'], mobs: ['raider', 'raider', 'brute', 'archer'],
     bg: ['#1c0f08', '#070403'], floor: ['#33291f', '#3a2e22'], wall: ['#7a5638', '#4f3826', '#3f2c1e'], deco: 'bricks', mark: '#1d160f', air: { color: '#ff9a3c', dy: -18, n: 26 } },
   swamp:  { name: 'Palude Livida', zones: ['Rive Marce', 'Bosco Annegato', 'Nido dei Vermi'], mobs: ['skitter', 'skitter', 'hound', 'bloat'],

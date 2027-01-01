@@ -338,15 +338,8 @@ function biomePhoto(c, key) {
   g.imageSmoothingEnabled = false;
   const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, t.bg[0]); sky.addColorStop(1, t.bg[1]);
   g.fillStyle = sky; g.fillRect(0, 0, W, H);
-  for (let i = -6; i < 9; i++) for (let j = -6; j < 9; j++) {
-    const x = W / 2 + (i - j) * 12 - 12, y = 30 + (i + j) * 6;
-    if (i < -2 || j < -2 || y > H) continue;
-    g.drawImage(floorTile(key, t, t.floor[(i * 7 + j * 13 + 70) % 5 < 2 ? 1 : 0], (i * 5 + j * 3 + 60) % 12), x, y);
-  }
-  [[2, 'back'], [22, 'tall'], [44, 'back'], [68, 'back'], [92, 'tall'], [112, 'back']].forEach(([x, kind], n) => {
-    const v = n * 7 + 3, img = sprite(`scene|${key}|${kind}|${v}`, () => paint(24, SCENE_H, pen => { seedR = v; KIT[key][kind](pen, SCENE_H - 1, v); }));
-    g.drawImage(img, x - 8, 52 + Math.abs(x - 58) * -.25 - img.height + 14);
-  });
+  for (let y = 24; y < H; y++) for (let x = 0; x < W; x++) if (y > 24 + Math.abs(x - W / 2) / 2 + WILD.N(x * .8, 3) * 5) { g.fillStyle = WILD.soil(key, x, y); g.fillRect(x, y, 1, 1); }
+  [[62, 'tall'], [40, 'back'], [84, 'back'], [18, 'tall'], [106, 'tall'], [0, 'back'], [124, 'back']].forEach(([x, kind], n) => { const img = WILD_EDGE[key](kind, n * 7 + 3); g.drawImage(img, Math.round(x - img.width / 2), Math.round(36 + Math.abs(x - W / 2) / 2 - img.height)); });
   const put = (img, x, y) => { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y - 2, img.width / 4, 3, 0, 0, 7); g.fill(); g.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height)); };
   const [bossId, boss] = biomeBoss(key), shape = (id, img) => G.p.bestiary[id] ? img : tinted(img, '#0b0910');
   put(shape(bossId, bossSprite(boss.shape, 0)), W / 2, H - 24);
