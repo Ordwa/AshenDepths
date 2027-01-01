@@ -52,3 +52,6 @@ Il salvataggio è legato al browser: cancellando i dati di navigazione si perde 
 
 ## Al computer
 Solo tastiera (i tasti si cambiano in Impostazioni > Comandi): WASD o frecce per muoversi, Invio attacca o parla, Shift schiva (tenuto: corsa) e nei menu torna indietro, Spazio attacco secondario, Q quick slot, I inventario, M mappa, T portale, Esc o Tab menu.
+
+## Raccolta
+Ogni bioma ha un nodo (al massimo 2 per piano, nessuno dal guardiano) che dà 1 risorsa. Servono accetta, piccone o pala, in vendita da Mirel. Vedi `js/gather.js`.

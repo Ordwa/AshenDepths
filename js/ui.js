@@ -149,7 +149,8 @@ function renderInventory() {
   for (let i = 0; i < Math.max(p.inv.length, bagSize(p) - supplies.length); i++) grid += cell(p.inv[i], `data-i="${i}"`);
   panelShell(`Inventario <span class="money">${p.gold} ${COIN}</span>`, `<div class="cols">
     <div><div class="equip doll">${DOLL}${equip}</div></div>
-    <div><div class="hint">Borsa ${bagUsed(p)}/${bagSize(p)} · ${keyName('x', 'X')}: usa o equipaggia · ${keyName('a', 'A')}: dettagli</div><div class="grid">${grid}</div></div>
+    <div><div class="hint">Borsa ${bagUsed(p)}/${bagSize(p)} · ${keyName('x', 'X')}: usa o equipaggia · ${keyName('a', 'A')}: dettagli</div><div class="grid">${grid}</div>
+      <div class="hint">Attrezzi: ${Object.entries(TOOLS).filter(([k]) => hasTool(k)).map(([k, t]) => `${toolIcon(k)} ${t.name}`).join(' · ') || 'nessuno, li vende Mirel'}</div></div>
   </div>`);
 
   // A opens the card, Z acts at once: use a consumable, wear or take off an item
@@ -411,7 +412,7 @@ function biomePhoto(c, key) {
 function diaryPage(key) {
   const p = G.p, t = THEMES[key];
   if (!p.biomes?.[key]) return log('Non hai ancora esplorato questo bioma.');
-  const materials = WOODY[key] && woodUnlocked(p) ? ['wood'] : [];
+  const materials = NODES[key] ? [NODES[key].res] : [];
   openSheet(`<div class="page"><h3>${t.name}</h3>
     <div class="spread"><figure><canvas width="128" height="112"></canvas></figure><p>${BIOME_LORE[key]}</p></div>
     <div class="materials"><b>Materiali</b> ${materials.length ? materials.map(k => `<span>${SUPPLIES[k].icon} ${SUPPLIES[k].name}</span>`).join('') : '<span>nessuno conosciuto</span>'}</div></div>
@@ -465,6 +466,7 @@ function renderVendor() {
   const side = p.craft && (p.craft.state === 'offer' || p.craft.state === 'done');
   const buying = () => `<div class="shop">
     ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
+    ${Object.entries(TOOLS).filter(([k]) => !hasTool(k)).map(([k, t]) => row(`data-tool="${k}"`, toolIcon(k), t.name, t.price)).join('')}
     ${offers.map((o, i) => row(`data-off="${i}"`, iconImg('mystery'), o[0], o[1])).join('')}</div>`;
   const sold = p.sold || [];
   const itemRow = (it, attr, poor) => `<button class="row ${poor ? 'poor' : ''}" ${attr}><span>${itemIcon(it)} <span class="r-${it.rarity}">${esc(it.name)}</span></span><b>${sellPrice(it)} ${COIN}</b></button>`;
@@ -516,6 +518,15 @@ function renderVendor() {
       icon: s.icon, name: s.name, desc: `${s.desc}. Ne hai ${p.supplies[kind] || 0}.`, price: s.price,
       room: s.unique ? 1 : canCarrySupply(kind, p) ? Infinity : 0,
       buy: n => { p.supplies[kind] = (p.supplies[kind] || 0) + n; log(`Comprato: ${n} × ${s.name}`, 'up'); },
+    });
+  });
+  root.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => {
+    const k = b.dataset.tool, t = TOOLS[k];
+    openSheet(`<div class="tip"><div class="name">${toolIcon(k)} ${t.name}</div><div class="sub">Attrezzo ${t.desc}. Non occupa posto nella borsa.</div></div>
+      ${p.gold < t.price ? '<div class="down">Non hai abbastanza monete.</div>' : ''}
+      <div class="acts">${p.gold < t.price ? '' : `<button data-a="buy">Compra · ${t.price} ${COIN}</button>`}<button data-a="x">Annulla</button></div>`, data => {
+      if (data.a !== 'buy' || p.gold < t.price || hasTool(k)) return;
+      p.gold -= t.price; (p.tools || (p.tools = {}))[k] = true; log(`Comprato: ${t.name}`, 'up'); sfx('coin'); save(); renderPanel();
     });
   });
   root.querySelectorAll('[data-off]').forEach(b => b.onclick = () => {

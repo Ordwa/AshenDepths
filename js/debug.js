@@ -128,6 +128,7 @@ function debugRows() {
   ];
   if (debugTab === 'items') return [
     ...Object.entries(SUPPLIES).map(([k, s]) => action(`${s.name} (${p.supplies[k] || 0})`, () => giveSupply(k, s.material ? 10 : s.unique ? 1 : 5))),
+    ...Object.entries(TOOLS).map(([k, t]) => toggle(t.name, hasTool(k), on => { (p.tools || (p.tools = {}))[k] = on; })),
     action('Oggetto unico a caso', () => giveItem(makeUnique(debugLevel(), p.cls))),
     action('Cimelio di un guardiano', () => {
       const free = Object.keys(RELICS).filter(id => !ownsRelic(id));

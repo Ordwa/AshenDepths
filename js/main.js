@@ -64,7 +64,7 @@ function enterZone(z, at) {
   p.atCamp = !!z.town;
   G.zone = z;
   p.x = (at || z.start).x; p.y = (at || z.start).y;
-  p.act = null; p.chop = null; p.leap = null; p.roll = null; p.sitting = false; p.running = false; p.inv_t = 1.2;
+  p.act = null; p.work = null; p.leap = null; p.roll = null; p.sitting = false; p.running = false; p.inv_t = 1.2;
   G.flowT = 0;
   if (openPanel) closePanel();
 }
@@ -176,8 +176,8 @@ function interact() {
   }
   const d = z.drops.filter(d => dist(d, p) < 2.5 && (d.type === 'item' || d.dropped)).sort((a, b) => dist(a, p) - dist(b, p))[0];
   if (d) return takeDrop(d);
-  const tree = nearTree();
-  if (tree) startChop(tree);
+  const node = nearNode();
+  if (node) startWork(node);
 }
 
 // The gate leads to the first floor of any biome already reached: a biome is always done whole.
@@ -242,7 +242,7 @@ function update(dt) {
   for (const k in p.cds) p.cds[k] -= dt;
   if (p.buff > 0) { p.buff -= dt; if (p.buff <= 0) refresh(); }
   if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; }
-  stepChop(dt);
+  stepWork(dt);
   stepLeap(dt);
   const weak = debuff();
   p.life = Math.min(st.maxLife, p.life + st.lifeRegen * dt);

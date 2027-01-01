@@ -202,9 +202,9 @@ function drawPlayer(p = G.p) {
   // a small lunge with every attack
   const lunge = t === null ? 0 : Math.sin(t * Math.PI) * 5, lx = Math.cos(a) * lunge, ly = Math.sin(a) * lunge * .5;
   const fx = sx + hand * 13 + lx, fy = sy - 9 + bob * U + ly + (p.sitting ? 6 : 0);
-  const resting = !p.chop && t === null && !p.sitting;
+  const resting = !p.work && t === null && !p.sitting;
   const weapon = () => {
-    if (p.chop) return holdAxe(p, fx, fy, a, side);
+    if (p.work) return holdTool(p, fx, fy, a, side);
     if (!w) return;
     if (resting) return holdAtRest(w, fx, fy, hand, walking ? phase : -1);
     let angle = a;
@@ -225,7 +225,7 @@ function drawPlayer(p = G.p) {
   blit(img, sx + lx, sy + ly, { flip, lift: 2 + bob + (p.sitting ? 3 : 0) });
   if (!under) weapon();
   // the fist closed round the grip (from behind, the body hides it; in an attack the hand moves with the blow)
-  if (!back && (p.chop || (w && t === null))) drawFist(fx + (bowAtRest ? hand * BOW_OUT : 0), fy);
+  if (!back && (p.work || (w && t === null))) drawFist(fx + (bowAtRest ? hand * BOW_OUT : 0), fy);
   if (p.sitting) { ctx.fillStyle = '#6a4228'; ctx.fillRect(sx - 7 * U, sy - 2 * U, 14 * U, 3 * U); }
 }
 
@@ -327,8 +327,8 @@ function interactTarget() {
   if (gate) return { o: gate };
   const drop = z.drops.find(d => (d.type === 'item' || d.dropped) && dist(d, p) < 2.5);
   if (drop) return { o: drop };
-  const tree = nearTree();
-  return tree ? { o: tree } : null;
+  const node = nearNode();
+  return node ? { o: node } : null;
 }
 const currentTarget = () => G.mode === 'play' && !openPanel && !G.p.sitting && !$('screen').firstChild && interactTarget();
 
@@ -429,7 +429,7 @@ function render() {
   drawHighlight();
   if (z.town) { drawFireLight(z); z.decor.forEach(d => solids.push({ d: d.x + d.y, f: () => drawDecor(d) })); }
   if (!z.town) drawDoors(z, solids);
-  if (!z.town) { drawRemains(z, solids); drawTrees(z, solids); }
+  if (!z.town) { drawRemains(z, solids); drawNodes(z, solids); }
   for (const o of [z.up, z.out]) if (o && explored(z, o)) drawUpStairs(z, solids, o);
   if (z.portal && z.portal.to === 'next') { if (explored(z, z.portal)) stairPosts(z, solids); }
   else if (z.portal) solids.push(z.portal.to === 'entrance' ? { d: GATE.x + GATE.y, f: () => drawGate(z.portal) } : { d: z.portal.x + z.portal.y, f: () => drawPortal(z.portal) });

@@ -94,7 +94,7 @@ function intoStairs(e, x, y) {
   // the wagon and what is left of the camp are solid too
   if (ups.some(s => toCamp(z, s) && arrived(s) && onWagon(z, s, x, y) && !onWagon(z, s, e.x, e.y))) return true;
   if (campRemains(z).some(d => d.r && Math.hypot(x - d.x, y - d.y) < d.r + .15 && Math.hypot(e.x - d.x, e.y - d.y) >= d.r + .15)) return true;
-  if (treeBlocks(e, x, y)) return true;
+  if (nodeBlocks(e, x, y)) return true;
   return [o && o.to === 'next' && o, ...ups.filter(s => !toCamp(z, s))].some(s => {
     const inside = (px, py) => Math.abs(px - s.x) < half && Math.abs(py - s.y) < half;
     return !!s && inside(x, y) && !inside(e.x, e.y);
