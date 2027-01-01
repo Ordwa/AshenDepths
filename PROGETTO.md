@@ -29,7 +29,7 @@ Deposito a 40 posti con gli incarichi: nel gioco (v3.5).
 ## Stanze evento (in discussione, niente nel gioco)
 Al piano del guardiano, sempre, una stanza con un evento proprio del bioma. Ogni evento deve avere una funzione che oggi manca.
 
-**Regola comune** (decisa): la stanza c'è sempre al piano del guardiano, per tutti, Conciatore compreso, anche se non si ha ciò che serve (materiali, oggetto raro, borsa da 40): in quel caso ci si va e non si può fare nulla. La stanza resta al suo posto, così ci si può tornare più avanti.
+**Regola comune** (decisa): la stanza c'è sempre al piano del guardiano, per tutti, Conciatore compreso, anche se non si ha ciò che serve (materiali, oggetto raro, borsa da 40): in quel caso ci si va e non si può fare nulla. La stanza resta al suo posto, così ci si può tornare più avanti. Ci si torna dal portone, che fa già scegliere da quale gruppo di 3 piani ripartire (1, 4, 7…): la stanza è due piani sotto.
 
 | Bioma | Stanza | Funzione | Stato |
 |---|---|---|---|
