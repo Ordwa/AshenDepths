@@ -105,7 +105,7 @@ function leavePanel() {
   if (toMenu) showMenu();
 }
 function panelShell(title, body) {
-  $('panel').innerHTML = `<div class="head"><h2>${title}</h2><button id="closeBtn">${panelFromMenu ? 'Indietro' : 'Chiudi'}</button></div>${body}`;
+  $('panel').innerHTML = `<div class="head"><h2>${title}</h2><button id="closeBtn" class="${panelFromMenu ? 'goback' : ''}">${panelFromMenu ? 'Indietro' : 'Chiudi'}</button></div>${body}`;
   $('closeBtn').onclick = leavePanel;
 }
 
@@ -455,7 +455,7 @@ function areaOf(s) {
 const heroOf = s => cleanName(s.name) || OPTIONS.name || 'Senza nome';
 const onSlots = then => $('screen').querySelectorAll('[data-slot]').forEach(b => b.onclick = () => then(+b.dataset.slot));
 function pickSlot(title, slots, then) {
-  screen(`<h2>${title}</h2><div class="menu slots">${slots.map(slotCard).join('')}<button id="back">Indietro</button></div>`);
+  screen(`<h2>${title}</h2><div class="menu slots">${slots.map(slotCard).join('')}<button id="back" class="goback">Indietro</button></div>`);
   onSlots(then);
   $('back').onclick = showTitle;
 }
@@ -463,7 +463,7 @@ function showSaves() { pickSlot('Salvataggi', SAVE_SLOTS, n => slotPage(n, showS
 // what can be done with one save, from the title and from the settings
 function slotPage(n, goBack) {
   const s = saveIn(n), live = G.self && n === saveSlot, again = () => slotPage(n, goBack);
-  const entry = (id, text, icon) => `<button id="${id}">${icon ? iconImg(icon) : ''}${text}</button>`;
+  const entry = (id, text, icon) => `<button id="${id}" class="${id === 'back' ? 'goback' : ''}">${icon ? iconImg(icon) : ''}${text}</button>`;
   screen(`<h2>${s ? esc(heroOf(s)) : 'Salvataggio vuoto'}</h2><div class="menu">${s && !G.self ? entry('play', 'Gioca', 'm_exit') : ''}${s ? entry('exportBtn', 'Esporta', 'floppyOut') : ''}
     ${entry('importBtn', 'Importa qui', 'floppyIn')}${s && !live ? entry('wipe', 'Cancella', 'm_close') : ''}${entry('back', 'Indietro')}</div>`);
   const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
@@ -524,7 +524,7 @@ function showMenu() {
 
 // Saves travel as files. Both run from a button release, which browsers require for the file
 // picker and the share sheet.
-const saveNote = (title, message, goBack) => { screen(`<h2>${title}</h2><p>${message}</p><button id="back">Indietro</button>`); $('back').onclick = goBack; };
+const saveNote = (title, message, goBack) => { screen(`<h2>${title}</h2><p>${message}</p><button id="back" class="goback">Indietro</button>`); $('back').onclick = goBack; };
 function showExport(n, goBack) {
   const text = exportText(n), s = saveIn(n);
   if (!s) return saveNote('Non riuscito', 'Il browser non lascia leggere questo salvataggio.', goBack);
@@ -547,7 +547,7 @@ function showExport(n, goBack) {
 function askImport(n, goBack) {
   // a controller's buttons are not allowed to open the file picker: a key or a touch is
   if (navigator.userActivation && !navigator.userActivation.isActive) {
-    screen(`<h2>Importa</h2><p>Per scegliere il file premi ${keyName('a', 'A')} dalla tastiera o tocca lo schermo.</p><button id="pick">Scegli il file</button><button id="back">Indietro</button>`);
+    screen(`<h2>Importa</h2><p>Per scegliere il file premi ${keyName('a', 'A')} dalla tastiera o tocca lo schermo.</p><button id="pick">Scegli il file</button><button id="back" class="goback">Indietro</button>`);
     $('pick').onclick = () => askImport(n, goBack);
     $('back').onclick = goBack;
     return;
@@ -614,7 +614,7 @@ function settingsPage() {
 function showOptions() {
   screen(`<h2>Impostazioni</h2>
     <div class="tabs">${SETTING_TABS.map(([id, label]) => `<button data-tab="${id}" class="${id === settingsTab ? 'on' : ''}">${label}</button>`).join('')}</div>
-    <div class="menu settings">${settingsPage()}<button id="back">Indietro</button></div>`);
+    <div class="menu settings">${settingsPage()}<button id="back" class="goback">Indietro</button></div>`);
   const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
   $('screen').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { settingsTab = b.dataset.tab; showOptions(); });
   $('screen').querySelectorAll('[data-key]').forEach(b => b.onclick = () => { rebinding = { action: b.dataset.key, done: showOptions }; showOptions(); });

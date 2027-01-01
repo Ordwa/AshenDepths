@@ -72,7 +72,7 @@ function useFire() {
 }
 function showCampLooks() {
   const now = campLook(), places = [[null, THEMES.forest.name], ...looksKnown().map(k => [k, THEMES[k].name])];
-  screen(`<h2>Accampamento</h2><div class="menu">${places.map(([k, name]) => `<button data-look="${k || ''}">${name}${k === now ? ' ✓' : ''}</button>`).join('')}<button id="back">Indietro</button></div>`);
+  screen(`<h2>Accampamento</h2><div class="menu">${places.map(([k, name]) => `<button data-look="${k || ''}">${name}${k === now ? ' ✓' : ''}</button>`).join('')}<button id="back" class="goback">Indietro</button></div>`);
   $('back').onclick = useFire;
   $('screen').querySelectorAll('[data-look]').forEach(b => b.onclick = () => { unpause(); wearLook(b.dataset.look || null); });
 }

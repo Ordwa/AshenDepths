@@ -155,7 +155,7 @@ function showDebug() {
   const rows = debugRows();
   screen(`<h2>Debug</h2>
     <div class="tabs">${DEBUG_TABS.map(([id, label]) => `<button data-debugtab="${id}" class="${id === debugTab ? 'on' : ''}">${label}</button>`).join('')}</div>
-    <div class="menu settings debug">${rows.map((r, i) => typeof r === 'string' ? `<div class="hint">${r}</div>` : settingRow(`data-debug="${i}"`, r[0], r[1])).join('')}<button id="back">Indietro</button></div>`);
+    <div class="menu settings debug">${rows.map((r, i) => typeof r === 'string' ? `<div class="hint">${r}</div>` : settingRow(`data-debug="${i}"`, r[0], r[1])).join('')}<button id="back" class="goback">Indietro</button></div>`);
   // an action may leave this screen (travel, the goblin): then it is not drawn again
   const run = fn => { fn(); save(); if ($('screen').querySelector('[data-debug]')) showDebug(); };
   $('screen').querySelectorAll('[data-debugtab]').forEach(b => b.onclick = () => { debugTab = b.dataset.debugtab; showDebug(); });

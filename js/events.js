@@ -59,7 +59,7 @@ const costText = cost => Object.entries(cost).map(([k, n]) => `<span class="${ow
 
 // ---------- The menus ----------
 function eventMenu(title, hint, buttons, back) {
-  screen(`<h2>${title}</h2><div class="menu event">${hint ? `<p class="hint">${hint}</p>` : ''}${buttons.map((b, i) => `<button class="two" data-do="${i}"${b.off ? ' disabled' : ''}><span>${b.text}</span>${b.small ? `<small>${b.small}</small>` : ''}</button>`).join('')}<button id="back">${back ? 'Indietro' : 'Esci'}</button></div>`);
+  screen(`<h2>${title}</h2><div class="menu event">${hint ? `<p class="hint">${hint}</p>` : ''}${buttons.map((b, i) => `<button class="two" data-do="${i}"${b.off ? ' disabled' : ''}><span>${b.text}</span>${b.small ? `<small>${b.small}</small>` : ''}</button>`).join('')}<button id="back" class="${back ? 'goback' : ''}">${back ? 'Indietro' : 'Esci'}</button></div>`);
   $('back').onclick = back || unpause;
   $('screen').querySelectorAll('[data-do]').forEach(b => b.onclick = () => buttons[+b.dataset.do].go());
 }

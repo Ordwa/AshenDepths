@@ -108,6 +108,7 @@ function navMove(dx, dy) {
   if (dx && navEl && navEl.dataset.song) return nextSong(dx);
   if (dx && navEl && navEl.adjust) return navEl.adjust(dx);
   const items = navItems(navLayer);
+  if (!items.length) { navLayer.el.scrollTop += dy * 80; return; } // a page only to be read
   if (!navEl || !items.includes(navEl)) return setFocus(items[0]);
   const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   const [x, y] = mid(navEl);
