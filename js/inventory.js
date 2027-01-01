@@ -85,7 +85,7 @@ function renderInventory() {
   $('panel').innerHTML = `<div class="inv2">
     <div class="side"><div class="head"><span class="money big">${COIN} ${p.gold}</span><button id="closeBtn">${panelFromMenu ? 'Indietro' : 'Chiudi'}</button></div><div class="wornbox">
         <div class="hands">${slot('weapon')}${quick}</div>
-        <div class="body"><div class="col">${['helmet', 'chest', 'gloves', 'boots'].map(slot).join('')}</div><canvas width="16" height="16"></canvas><div class="col">${['amulet', 'ring1', 'ring2', 'belt'].map(slot).join('')}</div></div>
+        <div class="body"><div class="col">${['helmet', 'chest', 'gloves', 'boots'].map(slot).join('')}</div><canvas width="18" height="18"></canvas><div class="col">${['amulet', 'ring1', 'ring2', 'belt'].map(slot).join('')}</div></div>
         <div class="vitals"><span>Vita <b>${st.maxLife}</b></span><span>Danno <b>${Math.round(skillInfo(CLASSES[p.cls].skills[0]).avg)}</b></span><span>Mana <b>${st.maxMana}</b></span><span>Armatura <b>${st.armour}</b></span></div>
         <div class="gearrow">${tools}<i></i>${bags}</div>
       </div><div id="invDetail"><div class="peek"><div class="sub">Scegli un oggetto.</div></div></div></div>
@@ -97,7 +97,7 @@ function renderInventory() {
   const root = $('panel');
   // the hero as he is dressed now
   const g = root.querySelector('.body canvas').getContext('2d'), img = heroSprite(lookOf(p), false, 0);
-  g.imageSmoothingEnabled = false; g.drawImage(img, 8 - img.width / 2, 16 - img.height);
+  g.imageSmoothingEnabled = false; g.drawImage(img, 9 - img.width / 2, 18 - img.height);
   // pointing at a cell writes its description; written only when it changes, or the menu would redraw forever
   const box = root.querySelector('#invDetail .peek');
   root.querySelectorAll('[data-key]').forEach(el => {

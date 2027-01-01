@@ -19,19 +19,6 @@ function stepSit() {
   p.x = p.satFrom.x + (p.seat.x - p.satFrom.x) * e; p.y = p.satFrom.y + (p.seat.y - p.satFrom.y) * e;
 }
 
-// head and chest as they are dressed, with the legs folded
-function sitSprite([head, body], back) {
-  return sprite(`sit:${head}:${body}:${back}`, () => {
-    const h = HEADS[head] || HEADS.none, b = BODIES[body] || BODIES.none, side = back ? 'back' : 'front';
-    const legs = back ? ['....PPPPPP....', '...PPP..PPP...', '...BB....BB...'] : ['....PPPPPPP...', '....PPPPPPPPP.', '.........PPP..', '........BBBBB.'];
-    const parts = [[h[side], h.pal], [b[side].slice(0, 5), b.pal], [legs, b.pal]];
-    return paint(14, parts.reduce((n, [rows]) => n + rows.length, 0), g => {
-      let y = 0;
-      for (const [rows, pal] of parts) for (const row of rows) { [...row].forEach((ch, x) => { const color = pal[ch] || HERO_PAL[ch]; if (color) g.r(color, x, y); }); y++; }
-    });
-  });
-}
-
 function drawSitting(p, sx, sy) {
   const fire = campFire() || { x: p.x + 1, y: p.y };
   const fx = isoX(fire.x - p.x, fire.y - p.y), fy = isoY(fire.x - p.x, fire.y - p.y);
@@ -39,8 +26,8 @@ function drawSitting(p, sx, sy) {
   const since = p.satAt === undefined ? 99 : G.t - p.satAt;
   // still standing while walking over
   if (since < SIT_TIME * .8) return blit(heroSprite(lookOf(p), back, 1 + Math.floor(G.t * 8) % 2), sx, sy, { flip, lift: 2 });
-  const img = sitSprite(lookOf(p), back), settle = since < SIT_TIME * 1.6 ? 2 * (1 - (since - SIT_TIME * .8) / (SIT_TIME * .8)) : 0;
   const dozing = since > 9 && (since % 9) > 3.5;
+  const img = sitSprite(lookOf(p), back, dozing), settle = since < SIT_TIME * 1.6 ? 2 * (1 - (since - SIT_TIME * .8) / (SIT_TIME * .8)) : 0;
   const breath = Math.sin(G.t * (dozing ? 1.1 : 2)) > .35 ? 1 : 0, flicker = Math.sin(G.t * 11) * .5 + Math.sin(G.t * 23) * .3;
   // the weapon, stuck in the ground on the side away from the flames
   const w = p.equip.weapon;
@@ -51,11 +38,9 @@ function drawSitting(p, sx, sy) {
   blit(img, sx, y - breath * U, { flip, lift: 1 });
   // arms stretched to the warmth, rubbed together every so often
   if (!back && !dozing) {
-    const rub = (since % 5) > 3.6 ? (Math.floor(G.t * 10) % 2) * U : 0, hy = y - 5 * U - breath * U;
-    const arm = (x0, y0, x1, y1) => { ctx.strokeStyle = OUT; ctx.lineWidth = U * 2.4; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.strokeStyle = (BODIES[lookOf(p)[1]] || BODIES.none).pal.C; ctx.lineWidth = U * 1.2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
-    const handX = sx + dir * (20 + rub), handY = hy + 2 * U + rub;
-    arm(sx + dir * 7, hy, handX, handY);
-    ctx.fillStyle = OUT; ctx.fillRect(snap(handX - U), snap(handY - U), 3 * U, 3 * U); ctx.fillStyle = HERO_PAL.s; ctx.fillRect(snap(handX - U / 2), snap(handY - U / 2), 2 * U, 2 * U);
+    const rub = (since % 5) > 3.6 ? (Math.floor(G.t * 10) % 2) * U : 0, hx = sx + dir * (22 + rub), hy = y - 6 * U - breath * U + rub;
+    drawSleeve(sx + dir * 12, y - 7 * U - breath * U, hx, hy, (BODIES[lookOf(p)[1]] || BODIES.none).body, -dir);
+    drawFist(hx, hy);
   }
   if (dozing) for (let i = 0; i < 3; i++) { // dozing off
     const q = (G.t * .45 + i / 3) % 1;

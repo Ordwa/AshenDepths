@@ -109,7 +109,7 @@ function drawGust(p, sx, sy, img, flip) {
   }
 }
 
-const BOW_OUT = 6; // how far from the arm the resting bow is held
+const BOW_OUT = 6 + 3 * U; // how far from the arm the resting bow is held
 // With nothing to hit, the weapon rests in the hero's fist: it breathes with him, swings with his
 // steps and now and then shows itself off (a glint on the blade, the light of the staff).
 function holdAtRest(w, hx, hy, hand, phase) {
@@ -144,6 +144,13 @@ function holdAtRest(w, hx, hy, hand, phase) {
     ctx.globalAlpha = 1;
   }
 }
+// an arm two art pixels wide, drawn in steps so that it stays on the pixel grid
+function drawSleeve(ax, ay, hx, hy, [dark, mid, light], hand) {
+  const at = []; for (let i = 0; i <= 8; i++) at.push([snap(ax + (hx - ax) * i / 8) - U, snap(ay + (hy - ay) * i / 8) - U]);
+  ctx.fillStyle = OUT; at.forEach(([x, y], i) => { ctx.fillRect(x - U, y, 4 * U, 2 * U); ctx.fillRect(x, y - (i ? U : 0), 2 * U, (i ? 4 : 3) * U); });
+  ctx.fillStyle = mid; for (const [x, y] of at) ctx.fillRect(x, y, 2 * U, 2 * U);
+  ctx.fillStyle = hand < 0 ? light : dark; for (const [x, y] of at) ctx.fillRect(hand < 0 ? x : x + U, y, U, U);
+}
 function drawFist(hx, hy) {
   const x = snap(hx - U), y = snap(hy - U);
   ctx.fillStyle = OUT; ctx.fillRect(x - U, y, 4 * U, 2 * U); ctx.fillRect(x, y - U, 2 * U, 4 * U);
@@ -167,7 +174,9 @@ function drawPlayer(p = G.p) {
   const back = Math.sin(a) < -.2, flip = Math.cos(a) < 0, side = flip ? -1 : 1;
   const walking = stepping(p) && !p.sitting, phase = Math.floor(G.t * (p.running ? 13 : 8)) % 4;
   const legs = walking ? [1, 0, 2, 0][phase] : 0;
-  const img = heroSprite(lookOf(p), back, legs);
+  const w = p.equip.weapon, busy = !!w || !!p.work;
+  // the arm with the weapon is drawn apart, over it; the other swings as he walks. He blinks when still.
+  const img = heroSprite(lookOf(p), back, legs, !walking && G.t % 3.1 < .13, busy ? (back !== flip ? 1 : -1) : 0, busy && !back);
   if (p.leap) { // in the air: fading images trail behind, the shadow stays on the floor
     const k = Math.min(1, p.leap.t / LEAP.time);
     for (let i = 4; i >= 1; i--) {
@@ -196,14 +205,15 @@ function drawPlayer(p = G.p) {
       ctx.beginPath(); ctx.moveTo(sx - dx * 16 - dy * side, sy - 18 - dy * 16 + dx * side); ctx.lineTo(sx - dx * (16 + len) - dy * side, sy - 18 - dy * (16 + len) + dx * side); ctx.stroke();
     }
   }
-  const w = p.equip.weapon, t = p.act ? clamp(1 - p.act.t / p.act.max, 0, 1) : null;
+  const t = p.act ? clamp(1 - p.act.t / p.act.max, 0, 1) : null;
   // Everything is held in the right hand: on the left of the screen when the hero faces us, on
   // the right when we see the back.
   const hand = back ? 1 : -1;
   // the body goes with the blow: into an attack, and with every stroke of work
   const lunge = p.work ? workLean(p) : t === null ? 0 : Math.sin(t * Math.PI) * (w && w.slot === 'bow' ? -3 : 5);
   const lx = Math.cos(a) * lunge, ly = Math.sin(a) * lunge * .5;
-  const fx = sx + hand * 13 + lx, fy = sy - 9 + bob * U + ly + (p.sitting ? 6 : 0);
+  const fx = sx + hand * (back ? 11 : 12) + lx, fy = sy - 12 + bob * U + ly;
+  let fist = [fx, fy]; // where the hand ends up, moving with the blow
   const resting = !p.work && t === null && !p.sitting;
   const weapon = () => {
     if (p.work) return holdTool(p, fx, fy, a, side);
@@ -220,6 +230,7 @@ function drawPlayer(p = G.p) {
     if (w.slot === 'sword' && t !== null) swingTrail(a, t, x, y);
     const turned = weaponSprite(artKey(w), angle);
     blit(turned, x, y + turned.height * U / 2);
+    fist = [x, y];
     if (t !== null && w.slot === 'bow') bowShot(a, t, x, y);
     if (t !== null && w.slot === 'staff') castFlash(a, t, x, y, ['#c9ff7a', '#c9a8ff', '#fff2b0'][w.baseIdx || 0]);
   };
@@ -227,10 +238,13 @@ function drawPlayer(p = G.p) {
   // seen from behind, the body covers what is in front of him; a resting bow is half behind him anyway
   const under = back || bowAtRest;
   if (under) weapon();
-  blit(img, sx + lx, sy + ly, { flip, lift: 2 + bob + (p.sitting ? 3 : 0) });
+  blit(img, sx + lx, sy + ly, { flip, lift: 2 + bob });
   if (!under) weapon();
-  // the fist closed round the grip (from behind, the body hides it; in an attack the hand moves with the blow)
-  if (!back && (p.work || (w && t === null))) drawFist(fx + (bowAtRest ? hand * BOW_OUT : 0), fy);
+  // the sleeve from the shoulder to the grip, over the weapon, then the fist (from behind the body hides them)
+  if (back || !busy) return;
+  if (bowAtRest) fist[0] += hand * BOW_OUT;
+  drawSleeve(sx + lx + hand * 11, sy + ly + bob * U - 19, ...fist, (BODIES[lookOf(p)[1]] || BODIES.none).body, hand);
+  drawFist(...fist);
 }
 
 function drawMob(m) {
