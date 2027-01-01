@@ -91,6 +91,7 @@ function closePanel() {
 }
 function renderPanel() {
   if (!openPanel) return;
+  $('panel').dataset.view = openPanel; // each one has its own look, see skin.css
   $('panel').classList.toggle('shopview', openPanel === 'vendor');
   $('panel').classList.toggle('craftview', openPanel === 'craft');
   ({ inv: renderInventory, stats: renderStats, vendor: renderVendor, stash: renderStash, bestiary: renderBestiary, map: renderMap, quest: renderQuest, craft: renderCraft })[openPanel]();
@@ -259,14 +260,19 @@ function renderMap() {
 
 function renderStats() {
   const p = G.p, st = p.stats;
-  const rows = [['Vita', st.maxLife], ['Scudo energetico', st.maxEs], ['Mana', st.maxMana], ['Forza / Des / Int', `${st.str} / ${st.dex} / ${st.int}`],
-    ['Danno attacco base', Math.round(skillInfo(CLASSES[p.cls].skills[0]).avg)], ['Critico', (st.critChance * 100).toFixed(1) + '%'], ['Armatura', st.armour], ['Evasione', st.evasion],
-    ['Res. fuoco', st.fireRes + '%'], ['Res. gelo', st.coldRes + '%'], ['Res. fulmine', st.lightRes + '%'], ['Vel. movimento', '+' + st.moveSpeed + '%'],
-    ['Potenza schivata', '+' + Math.round((rollPower() - 1) * 100) + '%'], ['Rarità oggetti', '+' + (st.rarity || 0) + '%'], ['Uccisioni', p.kills], ['Morti', p.deaths]];
-  panelShell('Statistiche', `<div class="stats">${rows.map(r => `<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>`);
+  const blocks = [
+    ['Vigore', [['Vita', st.maxLife], ['Mana', st.maxMana], ['Scudo', st.maxEs], ['Forza', st.str], ['Destrezza', st.dex], ['Intelligenza', st.int]]],
+    ['Attacco', [['Danno base', Math.round(skillInfo(CLASSES[p.cls].skills[0]).avg)], ['Critico', (st.critChance * 100).toFixed(1) + '%'], ['Rarità oggetti', '+' + (st.rarity || 0) + '%']]],
+    ['Difesa', [['Armatura', st.armour], ['Evasione', st.evasion], ['Res. fuoco', st.fireRes + '%'], ['Res. gelo', st.coldRes + '%'], ['Res. fulmine', st.lightRes + '%']]],
+    ['Viaggio', [['Movimento', '+' + st.moveSpeed + '%'], ['Schivata', '+' + Math.round((rollPower() - 1) * 100) + '%'], ['Uccisioni', p.kills], ['Morti', p.deaths], ['Piano più fondo', (p.world.deepest || 0) + 1]]]];
+  panelShell('Statistiche', `<div class="charsheet"><div class="who"><canvas width="36" height="36"></canvas><b>${esc(p.name || 'Senza nome')}</b><small>${CLASSES[p.cls].name}</small></div>
+    <div class="pages">${blocks.map(([title, rows]) => `<div class="block"><h4>${title}</h4>${rows.map(r => `<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>`).join('')}</div></div>`);
+  // the hero as he is dressed now, weapon in hand
+  const g = $('panel').querySelector('.who canvas').getContext('2d'), img = heroSprite(lookOf(p), false, 0), w = p.equip.weapon;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, 18 - img.width / 2, 33 - img.height);
+  if (w) { const held = weaponSprite(artKey(w), -Math.PI / 2 - .5); g.drawImage(held, 13 - held.width / 2, 27 - held.height / 2); }
 }
-
-// ---------- Storage hut ----------
 function renderStash() {
   const p = G.p, w = p.world;
   const cells = (items, supplies, side, size) => {
@@ -478,6 +484,7 @@ function renderVendor() {
   const itemRow = (it, attr, poor) => `<button class="row ${poor ? 'poor' : ''}" ${attr}><span>${itemIcon(it)} <span class="r-${it.rarity}">${esc(it.name)}</span></span><b>${sellPrice(it)} ${COIN}</b></button>`;
   const selling = () => `<div class="shop">${p.inv.map((it, i) => it.starter ? '' : itemRow(it, `data-sell="${i}"`)).join('') || '<div class="hint">Non hai oggetti da vendere.</div>'}
     <div class="hint">${keyName('x', 'X')}: vendi subito</div>
+    ${Object.entries(p.supplies).some(([k, n]) => n > 0 && SUPPLIES[k].material) ? `<h3>Risorse</h3>${Object.entries(p.supplies).filter(([k, n]) => n > 0 && SUPPLIES[k].material).map(([k, n]) => `<button class="row" data-res="${k}"><span>${SUPPLIES[k].icon} ${SUPPLIES[k].name} ×${n}</span><b>${RESOURCE_PRICE} ${COIN}</b></button>`).join('')}` : ''}
     ${sold.length ? `<h3>Riacquista (ultimi venduti)</h3>${sold.map((it, i) => itemRow(it, `data-back="${i}"`, p.gold < sellPrice(it))).join('')}` : ''}</div>`;
   // the quest tab calls for attention when there is something to take or to hand in
   const mark = q.state === 'offer' || q.state === 'done' || side ? ' <i class="news">!</i>' : '';
@@ -525,6 +532,19 @@ function renderVendor() {
       room: s.unique ? 1 : canCarrySupply(kind, p) ? Infinity : 0,
       buy: n => { p.supplies[kind] = (p.supplies[kind] || 0) + n; log(`Comprato: ${n} × ${s.name}`, 'up'); },
     });
+  });
+  const sellResource = (k, n) => {
+    n = Math.min(n, p.supplies[k] || 0);
+    if (!n) return;
+    p.supplies[k] -= n; if (!p.supplies[k]) delete p.supplies[k];
+    p.gold += n * RESOURCE_PRICE; sfx('coin'); log(`Venduto: ${n} × ${SUPPLIES[k].name}`, 'up'); save(); renderPanel();
+  };
+  root.querySelectorAll('[data-res]').forEach(b => {
+    const k = b.dataset.res;
+    b.quick = () => sellResource(k, 1);
+    b.onclick = () => openSheet(`<div class="tip"><div class="name">${SUPPLIES[k].icon} ${SUPPLIES[k].name}</div><div class="sub">Ne hai ${p.supplies[k]}.</div></div>
+      <div class="acts"><button data-a="one">Vendi 1 · ${RESOURCE_PRICE} ${COIN}</button><button data-a="all">Vendi tutto · ${RESOURCE_PRICE * p.supplies[k]} ${COIN}</button><button data-a="x">Annulla</button></div>`,
+      data => { if (data.a === 'one') sellResource(k, 1); else if (data.a === 'all') sellResource(k, p.supplies[k]); });
   });
   root.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => {
     const k = b.dataset.tool, t = TOOLS[k];
@@ -582,10 +602,13 @@ function showTitle() {
   G.p = G.self = null; // so the autosave cannot write this character into another slot
   $('hud').classList.add('hidden');
   const any = SAVE_SLOTS.some(saveIn);
-  screen(`<h1>ASHEN DEPTHS</h1>
+  screen(`<h1>ASHEN DEPTHS</h1><canvas id="titleArt" width="64" height="30"></canvas>
     <div class="menu">${any ? '<button id="contBtn">Continua</button>' : ''}<button id="newBtn">Nuova partita</button>
     <button id="importBtn">Importa salvataggio</button></div>
     <div class="hint">V ${VERSION}</div>`);
+  const art = $('titleArt').getContext('2d'), hero = heroSprite(['none', 'none'], false, 0), fire = prop('fire', 0);
+  art.imageSmoothingEnabled = false;
+  art.drawImage(hero, 14, 29 - hero.height); art.drawImage(fire, 32, 29 - fire.height);
   if (any) $('contBtn').onclick = () => pickSlot('Quale salvataggio?', SAVE_SLOTS.filter(saveIn), n => { saveSlot = n; startGame(true); });
   $('newBtn').onclick = () => freeSlot('Quale vuoi sovrascrivere?', taken => taken ? showReset() : newGame());
   $('importBtn').onclick = () => freeSlot('Quale vuoi sostituire?', () => askImport(showTitle));
@@ -639,8 +662,8 @@ function confirmReset(r) {
 // The list of sections, on the right like in Pokémon. Each one opens alone, full screen.
 function showMenu() {
   const items = [['inv', 'Inventario'], ['quest', 'Incarichi'], ['map', 'Mappa'], ['stats', 'Statistiche'], ['bestiary', 'Journal']];
-  screen(`<h2>Menu</h2><div class="menu">${items.map(([k, label]) => `<button data-go="${k}">${label}</button>`).join('')}
-    <button id="options">Impostazioni</button><button id="toTitle">Menu principale</button><button id="resume">Chiudi</button></div>`, true);
+  screen(`<h2>Menu</h2><div class="menu">${items.map(([k, label]) => `<button data-go="${k}">${iconImg('m_' + k)}${label}</button>`).join('')}
+    <button id="options">${iconImg('m_options')}Impostazioni</button><button id="toTitle">${iconImg('m_exit')}Menu principale</button><button id="resume">${iconImg('m_close')}Chiudi</button></div>`, true);
   $('screen').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { unpause(); togglePanel(b.dataset.go); panelFromMenu = true; renderPanel(); });
   $('options').onclick = showOptions;
   $('toTitle').onclick = () => { save(); showTitle(); };

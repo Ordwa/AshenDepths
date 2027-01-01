@@ -38,6 +38,6 @@ function journalAchievements() {
   checkAchievements();
   const p = G.p, count = ACHIEVEMENTS.filter(([id]) => achieved(id)).length;
   return `<h3>Traguardi: ${count} di ${ACHIEVEMENTS.length}</h3>` + ACHIEVEMENTS.map(([id, title, text, goal, progress, gold]) =>
-    `<button class="feat ${achieved(id) ? 'done' : ''}"><span><b>${title}</b><small>${text}</small></span>
+    `<button class="feat ${achieved(id) ? 'done' : ''}"><span><b>${title}</b><small>${text}</small><u style="--k:${achieved(id) ? 1 : Math.min(1, progress(p) / goal)}"></u></span>
     <em>${achieved(id) ? '✓' : `${Math.min(goal, progress(p))}/${goal}`}</em><i>${gold} ${COIN}</i></button>`).join('');
 }

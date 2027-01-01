@@ -1,0 +1,105 @@
+/* The look of the menus: parchment, wood and leather, like the merchant's counter and the diary.
+   Loaded last; each panel says which one it is with data-view. */
+:root { --paper: #e8d9b4; --paper2: #f3e8c9; --ink: #3a2410; --ink2: #6a4e2a; --edge: #8a6a3a; --wood: #4a2e17; --gold: #e0b866;
+  --grain: repeating-linear-gradient(180deg, #5a3a20 0 22px, #4e321b 22px 24px);
+  --stain: radial-gradient(circle at 18% 22%, rgba(150,105,45,.16), transparent 34%), radial-gradient(circle at 84% 70%, rgba(150,105,45,.2), transparent 38%), radial-gradient(circle at 55% 100%, rgba(120,80,30,.2), transparent 45%); }
+
+/* ---------- parchment pages: journal, character sheet, map ---------- */
+#panel[data-view="bestiary"], #panel[data-view="stats"], #panel[data-view="map"] { background: var(--stain), var(--paper); color: var(--ink); border: 3px solid var(--wood); box-shadow: inset 0 0 40px rgba(120,80,30,.45), 0 10px 40px #000; }
+#panel[data-view="bestiary"] h2, #panel[data-view="stats"] h2, #panel[data-view="map"] h2, #panel[data-view="bestiary"] h3 { color: var(--wood); font-weight: 700; }
+#panel[data-view="bestiary"] h3 { font-size: 13px; text-align: center; margin: 8px 0 6px; display: flex; align-items: center; gap: 8px; }
+#panel[data-view="bestiary"] h3::before, #panel[data-view="bestiary"] h3::after { content: ''; flex: 1; border-top: 2px solid var(--edge); border-bottom: 1px solid var(--edge); height: 4px; }
+body.gbc #panel[data-view="bestiary"] .head, body.gbc #panel[data-view="stats"] .head, body.gbc #panel[data-view="map"] .head { background: var(--paper); border-bottom: 2px solid var(--edge); }
+#panel[data-view="bestiary"] button, #panel[data-view="stats"] button, #panel[data-view="map"] button { background: var(--paper2); color: var(--ink); border: 1px solid var(--edge); box-shadow: 0 2px 0 rgba(90,55,20,.35); }
+#panel[data-view="bestiary"] .tabs button.on { background: var(--wood); color: #fff3d6; border-color: var(--wood); box-shadow: none; }
+.passives { color: var(--ink2); text-align: center; border: 1px dashed var(--edge); border-radius: 4px; padding: 4px; }
+#panel .passives b { color: var(--wood); } #panel[data-view="bestiary"] .up { color: #2c6a2c; }
+/* creatures: an ink plate in a round vignette */
+#panel .beast canvas { background: radial-gradient(circle, #fff8e6 40%, #d8c292 72%, transparent 74%); border-radius: 50%; }
+#panel[data-view="bestiary"] .beast b { font-family: Georgia, serif; } #panel[data-view="bestiary"] .beast small { color: var(--ink2); }
+/* biomes: postcards, each with the ribbon of its own colour */
+#panel[data-view="bestiary"] button.biome { border-top-width: 6px; background: linear-gradient(180deg, #fff8ea, var(--paper2)); }
+#panel[data-view="bestiary"] .biome b { color: var(--wood); }
+#panel[data-view="bestiary"] button.biome.unknown { background: repeating-linear-gradient(45deg, #d9c79b 0 6px, #d2bd8c 6px 12px); border-style: dashed; opacity: .75; }
+/* achievements: entries of a ledger, sealed in wax once done */
+#panel[data-view="bestiary"] button.feat { position: relative; overflow: hidden; opacity: 1; background: var(--paper2); padding-right: 44px; }
+#panel .feat b { color: var(--wood); } #panel .feat small { color: var(--ink2); } #panel .feat em { color: var(--ink2); } #panel .feat i { color: #7a5208; font-weight: 700; }
+.feat u { display: block; height: 4px; margin-top: 3px; background: linear-gradient(90deg, #7a9a3a calc(var(--k) * 100%), rgba(90,55,20,.18) 0); border-radius: 2px; text-decoration: none; }
+#panel[data-view="bestiary"] button.feat.done { border-color: #7a5208; background: linear-gradient(90deg, #f7e9b8, var(--paper2)); }
+.feat.done::after { content: '★'; position: absolute; right: 8px; top: 50%; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #ffd9c8; background: radial-gradient(circle at 35% 30%, #d8503e, #8e1f16); box-shadow: 0 0 0 3px #a82c20, 0 2px 4px rgba(0,0,0,.5); }
+/* the character sheet */
+.charsheet { display: flex; gap: 10px; align-items: flex-start; }
+.who { flex: none; width: 112px; text-align: center; background: #fff8ea; padding: 7px 5px 9px; box-shadow: 0 2px 7px rgba(0,0,0,.45); transform: rotate(-1.5deg); }
+.who canvas { display: block; width: 100%; image-rendering: pixelated; background: radial-gradient(ellipse at 50% 90%, #6a7a44, #2c3a28 60%, #1a2230); }
+.who b { display: block; font: 700 14px Georgia, serif; color: var(--wood); margin-top: 5px; } .who small { font-size: 10px; color: var(--ink2); }
+.pages { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.block { border: 1px solid var(--edge); border-radius: 4px; background: rgba(255,248,234,.65); padding: 3px 7px 5px; }
+.block h4 { font: 700 11px Georgia, serif; color: var(--wood); text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid var(--edge); margin-bottom: 2px; }
+.block div { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; border-bottom: 1px dotted rgba(90,55,20,.35); } .block div span:last-child { font-weight: 700; white-space: nowrap; }
+body.gbc:not(.desk) .charsheet { flex-direction: column; align-items: stretch; } body.gbc:not(.desk) .who { align-self: center; }
+/* the map: a chart set in a wooden frame */
+#panel[data-view="map"] #bigMap { background: radial-gradient(ellipse, #2a2418, #14110c); border: 6px solid var(--wood); border-radius: 4px; box-shadow: 0 0 0 2px var(--edge), inset 0 0 20px #000; }
+
+/* ---------- the notice board: jobs pinned to planks ---------- */
+#panel[data-view="quest"] { background: var(--grain); border: 4px solid #2e1c10; }
+#panel[data-view="quest"] h2 { color: #f3e0b0; } body.gbc #panel[data-view="quest"] .head { background: #4e321b; }
+#panel[data-view="quest"] .quest { position: relative; background: var(--stain), var(--paper2); color: var(--ink); border: none; border-radius: 2px; padding: 16px 12px 10px; margin: 6px 4px 14px; box-shadow: 0 5px 10px rgba(0,0,0,.55); transform: rotate(-.6deg); }
+#panel[data-view="quest"] .quest:nth-of-type(even) { transform: rotate(.7deg); }
+#panel[data-view="quest"] .quest::before { content: ''; position: absolute; top: 4px; left: 50%; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a7a, #9a1f16); box-shadow: 0 3px 3px rgba(0,0,0,.45); }
+#panel[data-view="quest"] .quest b { color: var(--wood); font-size: 14px; text-align: center; } #panel[data-view="quest"] .quest .goal i { color: var(--ink2); }
+#panel[data-view="quest"] .quest .prize, #panel[data-view="quest"] .quest .count { color: #7a5208; font-weight: 700; }
+#panel[data-view="quest"] .quest.done { box-shadow: 0 0 0 3px #7a9a3a, 0 5px 10px rgba(0,0,0,.55); }
+#panel[data-view="quest"] .hint { color: var(--paper); text-align: center; }
+
+/* ---------- the satchel: inventory ---------- */
+#panel[data-view="inv"] { background: radial-gradient(ellipse at 30% 20%, #7a4e2c, #4a2c17 55%, #33200f); border: 3px solid #24140a; outline: 2px dashed rgba(232,200,140,.45); outline-offset: -8px; padding: 14px; }
+body.gbc #panel[data-view="inv"] { padding: 11px; }
+body.gbc #panel[data-view="inv"] .head { position: static; background: none; }
+#panel .money.big { display: inline-block; background: rgba(20,10,4,.6); border: 2px solid #c9a45c; border-radius: 14px; padding: 2px 14px 2px 8px; color: #ffe08a; }
+#panel[data-view="inv"] .head button { background: var(--paper); color: var(--ink); border: 2px solid var(--edge); }
+#panel[data-view="inv"] .cols > div { background: rgba(20,10,4,.42); border: 1px solid #8a6a3a; border-radius: 8px; padding: 7px; box-shadow: inset 0 2px 8px rgba(0,0,0,.6); }
+#panel[data-view="inv"] .hint { margin: 0 0 6px; text-align: center; color: var(--paper); font: 700 12px Georgia, serif; letter-spacing: 1px; }
+#panel[data-view="inv"] .doll svg { fill: #3a2416; stroke: #a8834c; }
+#panel .toolrow { border-top: 1px dashed #a8834c; padding-top: 6px; }
+
+/* ---------- the chest: storage ---------- */
+#panel[data-view="stash"] { background: var(--grain); border: 4px solid #2e1c10; }
+#panel[data-view="stash"] h2, #panel[data-view="stash"] h3 { color: #f3e0b0; text-align: center; } body.gbc #panel[data-view="stash"] .head { background: #4e321b; }
+#panel[data-view="stash"] .two > div { background: rgba(20,10,4,.55); border: 2px solid #8a8894; border-radius: 6px; padding: 5px; box-shadow: inset 0 3px 10px rgba(0,0,0,.65); }
+#panel[data-view="stash"] .hint { color: var(--paper); text-align: center; margin: 0 0 6px; }
+
+/* pockets for objects, wherever they are */
+#panel .cell { background: radial-gradient(circle at 50% 35%, #3a2a1c, #1d140d); border: 1px solid #7a5a34; box-shadow: inset 0 2px 6px rgba(0,0,0,.7); }
+#panel .cell.supply { border-color: #6f8f5a; background: radial-gradient(circle at 50% 35%, #2a3a22, #141c10); }
+#panel .cell.magic { border-color: #46c95c; background: radial-gradient(circle at 50% 35%, #22502c, #102014); }
+#panel .cell.rare { border-color: #4a8ff0; background: radial-gradient(circle at 50% 35%, #254070, #101a30); }
+#panel .cell.epic { border-color: #a866f0; background: radial-gradient(circle at 50% 35%, #432a68, #1c1030); }
+#panel .cell.legendary { border-color: #f0c23a; background: radial-gradient(circle at 50% 35%, #5a4616, #261e0a); }
+#panel .cell.unique { border-color: #ef4444; background: radial-gradient(circle at 50% 35%, #641f1f, #2a0e0e); }
+
+/* ---------- a card over a panel: always a slip of parchment ---------- */
+#panel .sheet:not(.diary) { background: var(--stain), #f1e5c4; color: var(--ink); border: 3px solid var(--wood); border-bottom: none; box-shadow: 0 -6px 18px rgba(0,0,0,.55); }
+#panel .sheet:not(.diary) .tip { background: rgba(255,248,234,.6); border-color: var(--edge); color: var(--ink); }
+#panel .sheet:not(.diary) .tip .sub, #panel .sheet:not(.diary) .hint { color: var(--ink2); }
+#panel .sheet:not(.diary) .tip .mod { color: #2f3fa8; } #panel .sheet:not(.diary) .tip .imp { color: #5a4020; } #panel .sheet:not(.diary) .tip .flavor, #panel .sheet:not(.diary) .tip .relic { color: #8a4a10; }
+#panel .sheet:not(.diary) .tip hr { border-color: #b79c66; }
+#panel .sheet:not(.diary) .up { color: #1c7a30; } #panel .sheet:not(.diary) .down { color: #a3261c; }
+#panel .sheet .r-normal { color: #3a2410; } #panel .sheet .r-magic { color: #1c7a30; } #panel .sheet .r-rare { color: #1d4fa8; } #panel .sheet .r-epic { color: #6b2aa8; } #panel .sheet .r-legendary { color: #8a6200; } #panel .sheet .r-unique { color: #b01818; }
+#panel .sheet:not(.diary) .acts button { background: var(--wood); color: #fff3d6; border: 1px solid #2e1c10; box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+
+/* ---------- wooden signs: the menu, the settings, every question ---------- */
+#screen button { background: linear-gradient(180deg, #6b4526, #4a2e17); color: #f7e8c4; border: 2px solid #2e1c10; border-radius: 6px; box-shadow: inset 0 1px 0 rgba(255,230,180,.25), 0 3px 0 rgba(0,0,0,.45); font-family: Georgia, serif; letter-spacing: .5px; }
+#screen h2 { background: var(--stain), var(--paper); color: var(--wood); font-weight: 700; padding: 3px 22px; border-radius: 3px; border: 2px solid var(--edge); box-shadow: 0 4px 8px rgba(0,0,0,.5); }
+#screen .tabs button.on { background: var(--paper); color: var(--ink); border-color: var(--gold); box-shadow: none; }
+#screen .menu.settings, #screen .menu:has(.quest) { background: var(--grain); border: 3px solid #2e1c10; border-radius: 8px; padding: 9px; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+#screen .menu .hint { color: var(--paper); }
+#screen .quest { background: var(--paper2); color: var(--ink); } #screen .quest b { color: var(--wood); } #screen .quest .goal i { color: var(--ink2); } #screen .quest .prize, #screen .quest .count { color: #7a5208; font-weight: 700; }
+body.gbc #screen.side { background: var(--grain); border-left: 5px solid #2e1c10; }
+#screen.side button { display: flex; align-items: center; gap: 8px; text-align: left; }
+#screen.side button img.px { width: 22px; height: 22px; }
+#screen h1 { font-weight: 700; letter-spacing: 4px; color: #ffd98a; text-shadow: 0 2px 0 #8a4a10, 0 4px 0 #3a1c06, 0 0 24px rgba(255,130,40,.65); }
+#titleArt { width: 192px; max-width: 60%; image-rendering: pixelated; }
+.roomcode { background: var(--paper); color: var(--wood); border-radius: 4px; padding: 3px 12px; }
+
+/* the selection must stand out on light paper too */
+body.gbc #panel[data-view="bestiary"] .focus, body.gbc #panel[data-view="stats"] .focus, body.gbc #panel[data-view="map"] .focus, body.gbc #panel .sheet .focus { outline-color: #c8362a !important; }

@@ -211,7 +211,8 @@ function dropLoot(x, y, ilvl, kind, type) {
     z.drops.push({ x: nx, y: ny, from: { x, y }, born: G.t, uid: newUid(), ...o });
   };
   const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic', chest = kind === 'chest';
-  if (ilvl <= TUT_FLOORS) { // the wood: monsters carry gold and nothing else
+  if (MOB_RESOURCE[type] && !inTutorial() && Math.random() < (MOB_RESOURCE_CHANCE[kind] || 0)) put({ type: 'supply', kind: MOB_RESOURCE[type] });
+  if (ilvl <= TUT_FLOORS) { // the wood: monsters carry gold and resources, nothing else
     if (!chest) return put({ type: 'gold', amount: Math.round(rand(3, 9) * (boss ? 8 : 1)) });
     if (tutorialChest(put)) return;
   }
