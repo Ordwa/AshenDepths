@@ -29,7 +29,7 @@ const RIFT = (() => {
   const gate = f => sprite('rift:gate:' + f, () => {
     const P = board(W, H), put = (u, v, w, c) => P.set(OX + u + w, OY + Math.floor(u / 2) - v - UP - Math.floor(w / 2), c);
     // the thickness of the wall, then its face
-    for (let w = DEEP; w > 0; w--) for (let u = -2; u < 51; u++) for (let v = 0; v < 58; v++) if (stands(u, v) && arch(u - C, v) >= 1) put(u, v, w, v % 6 < 1 || (w + Math.floor(v / 6) % 2 * 3) % 7 < 1 ? '#0c1519' : !stands(u, v + 1) ? (N(u * 2, w * 2, 3) > .45 ? '#4f7c3a' : '#56686a') : N(w * 2, v * 2, 5) > .55 ? '#1a282c' : '#142024');
+    for (let w = DEEP; w > 0; w--) for (let u = -2; u < 51; u++) for (let v = 0; v < 58; v++) if (stands(u, v) && arch(u - C, v) >= 1) for (const k of [1, 0]) put(u, v - k, w, v % 6 < 1 || (w + Math.floor(v / 6) % 2 * 3) % 7 < 1 ? '#0c1519' : !stands(u, v + 1) ? (N(u * 2, w * 2, 3) > .45 ? '#4f7c3a' : '#56686a') : N(w * 2, v * 2, 5) > .55 ? '#1a282c' : '#142024');
     for (let u = -2; u < 51; u++) for (let v = 0; v < 58; v++) { const x = u - C, a = arch(x, v);
       if (a < 1) { put(u, v, 0, colour(x / GW, v / GH, f, u, v)); continue; }
       if (!stands(u, v)) continue; let c = stone(u + 20, v);
@@ -41,7 +41,7 @@ const RIFT = (() => {
     for (let i = 0; i < 9; i++) { const u = 1 + Math.floor(rnd(i, 1, 71) * 46), n = 6 + rnd(i, 2, 71) * 15; let v = 57; while (v > 0 && !stands(u, v)) v--; for (let k = 0; k < n; k++) if (arch(u - C, v - k) > 1.08) put(u, v - k, 0, k % 3 ? '#2f5a34' : '#6a9444'); }
     // the steps: three, short, each wider than the one above, lit by what burns over them
     for (let i = 2; i >= 0; i--) { const half = GW + 3 + i * 3, high = UP - i * 2, from = i * 4, to = from + 4; for (let u = Math.round(C - half); u <= C + half; u++) { const near = 1 - Math.abs(u - C) / (half + 9);
-      for (let q = from; q < to; q++) P.set(OX + u - q, OY + Math.floor(u / 2) + Math.floor(q / 2) - high, tone(['#3a201c', '#8e3e24', '#d8682a', '#ffbc50'], near * (1 - i * .2) + (N(u * 2, q * 3, i) - .5) * .35, u, q));
+      for (let q = from; q < to; q++) for (const k of [1, 0]) P.set(OX + u - q, OY + Math.floor(u / 2) + Math.floor(q / 2) - high + k, tone(['#3a201c', '#8e3e24', '#d8682a', '#ffbc50'], near * (1 - i * .2) + (N(u * 2, q * 3, i) - .5) * .35, u - q, (u + q) >> 1)); // twice: the slant would leave holes
       const X = OX + u - to + 1, Y = OY + Math.floor(u / 2) + Math.floor((to - 1) / 2) - high; P.set(X, Y, near > .45 ? ['#ffbc50', '#f07a26', '#b8501e'][i] : '#6a2a1c'); for (let k = 1; k <= 2; k++) P.set(X, Y + k, k > 1 ? '#1c1216' : near > .4 ? '#5a241a' : '#2c1a1a'); } }
     // what fell from the arch
     for (const [x, y, r, s] of [[14, 101, 6, 1], [9, 97, 4, 4], [80, 128, 6, 2], [90, 120, 5, 3]]) P.area(Array.from({ length: 7 }, (_, i) => [x + Math.cos(i * .9) * r * (.8 + rnd(i, s) * .4), y - r * .3 + Math.sin(i * .9) * r * .7]), (X, Y) => tone(['#131e22', '#22302f', '#3a4a4c', '#56686a', '#37602e'], .55 - (Y - y + r * .3) / r * .4 + (N(X * 2, Y * 2, s) - .5) * .6, X, Y), 1, s);
