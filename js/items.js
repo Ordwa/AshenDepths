@@ -257,7 +257,7 @@ function dropLoot(x, y, ilvl, kind, type) {
   if (boss || rare || chest || Math.random() < RULES.loot.goldChance) put({ type: 'gold', amount: Math.round(rand(...RULES.loot.gold) * (1 + ilvl * RULES.loot.goldGrowth) * (boss ? RULES.loot.goldBoss : rare || chest ? RULES.loot.goldRare : 1)) });
   const chance = p => Math.random() < p ? 1 : 0;
   const hungry = chest && p.hungry && !inTutorial(); if (hungry) { p.hungry = false; if (!p.remote) log('La chiave affamata ha trovato un secondo oggetto.', 'up'); }
-  let n = boss ? 2 : chest ? 1 + hungry : chance(RULES.loot.item[kind] ?? RULES.loot.item.normal);
+  let n = boss ? 2 : chest ? 1 + !!hungry : chance(RULES.loot.item[kind] ?? RULES.loot.item.normal);
   for (let i = 0; i < n; i++) {
     let it = randomDrop(ilvl, RULES.loot.boost[kind] || 0, !boss && !chest ? MONSTER_LOOT[type] : null);
     // a guardian's first item is as good as the depth allows, up to blue (rarely a unique)
