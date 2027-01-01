@@ -218,13 +218,13 @@ function stepMade(dt) {
 
 // ---------- The weaver's thread ----------
 // for every tile, the next one towards the goal
-function wayFrom(goal) {
+function wayFrom(goal, from = G.p) {
   const z = G.zone, W = z.w, next = new Int32Array(z.map.length).fill(-1), at = o => Math.floor(o.y) * W + Math.floor(o.x);
   let s = at(goal);
   if (z.map[s] !== 1) { s = -1; for (let dy = -2; dy <= 2 && s < 0; dy++) for (let dx = -2; dx <= 2 && s < 0; dx++) { const c = (Math.floor(goal.y) + dy) * W + Math.floor(goal.x) + dx; if (z.map[c] === 1) s = c; } if (s < 0) return null; }
   const todo = [s]; next[s] = s;
   for (let i = 0; i < todo.length; i++) for (const d of [1, -1, W, -W]) { const n = todo[i] + d; if (z.map[n] === 1 && next[n] < 0) { next[n] = todo[i]; todo.push(n); } }
-  return next[at(G.p)] < 0 ? null : next;
+  return next[at(from)] < 0 ? null : next;
 }
 function drawThread() {
   const th = G.zone.thread; if (!th) return;

@@ -246,7 +246,7 @@ function dropLoot(x, y, ilvl, kind, type) {
   const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic', chest = kind === 'chest';
   if (boss && ESSENCES[type]) { if (owedEssence(type)) put({ type: 'supply', kind: MOB_RESOURCE[type] }); }
   else if (MOB_RESOURCE[type] && benchHere() && // of no use before there is a bench
-     Math.random() < (MOB_RESOURCE_CHANCE[kind] || 0)) { put({ type: 'supply', kind: MOB_RESOURCE[type] }); }
+     Math.random() < (MOB_RESOURCE_CHANCE[magic && MONSTERS[type].threat === 'big' ? 'bigMagic' : kind] || 0)) { put({ type: 'supply', kind: MOB_RESOURCE[type] }); }
   if (inWood(ilvl - 1)) { // the wood: monsters carry gold and resources, nothing else
     if (!chest && !boss && !inTutorial() && Math.random() >= RULES.loot.goldChance) return;
     if (!chest) return put({ type: 'gold', amount: Math.round(rand(...RULES.loot.gold) * (boss ? RULES.loot.goldBoss : 1)) });

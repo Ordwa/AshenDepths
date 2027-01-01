@@ -45,7 +45,7 @@ Al piano del guardiano, sempre, una stanza con un evento proprio del bioma. Ogni
 
 **Ordine dei biomi** (già così nel gioco): finito il tutorial il dungeon si ridisegna e il primo bioma è a caso. I nove biomi, Bosco compreso, escono tutti una volta ogni 27 piani. Nel primo giro il Bosco è sempre entro il piano 9, perché il carpentiere ha bisogno dei suoi alberi.
 
-**Il piccolo goblin** (deciso): interagendo con la cella lo si libera; dopo il dialogo si vede l'animazione di lui che se ne va. Da quel momento sta nell'accampamento e ci si può parlare. Si libera una volta sola: poi la cella resta vuota e aperta. In due va nell'accampamento di chi ospita. La sua meccanica all'accampamento si definirà e si farà più avanti.
+**Il piccolo goblin** (deciso): interagendo con la cella lo si libera; dopo il dialogo si vede l'animazione di lui che se ne va. Da quel momento sta nell'accampamento e ci si può parlare. Si libera una volta sola: poi la cella resta vuota e aperta. In due va nell'accampamento di chi ospita. Uscito dalla gabbia corre via per le stanze e i corridoi, senza mai attraversare le pareti, abbastanza veloce da non poterlo seguire, fino alla scala che sale al piano precedente; se il piano non ha quella scala corre comunque da quella parte e poi sparisce di colpo. Parlandoci all'accampamento dice due o tre battute e basta. La sua meccanica all'accampamento si definirà e si farà più avanti.
 
 **Infusioni** (js/infuse.js, prototipo non caricato): una sola animazione per tutte le armi. L'elemento scorre sul disegno dell'arma in mano, qualunque sia e a qualsiasi angolo (`charged`), e in combattimento si vede sul nemico colpito, mai sul movimento del colpo: bruciando diventa rossastro, congelato diventa biancastro (`afflicted`, niente cristalli né fiamme attorno); il fulmine salta da uno all'altro. Ogni arma tiene una sola infusione, per sempre; una nuova prende il posto della vecchia (deciso). Ogni rituale consuma una risorsa rara, circa 1 volta su 20, che si può trovare più volte: Cuore di brace (Orco, Vulcano), Lacrima di gelo (Bruto, Abisso di Ghiaccio), Seme di folgore (Golem, Vetta).
 
@@ -60,7 +60,7 @@ Al piano del guardiano, sempre, una stanza con un evento proprio del bioma. Ogni
 
 Da chiarire:
 - La borsa più grande oggi ha 40 posti (45 è il deposito con la Cassa rinforzata) e si ottiene con tutti gli 8 guardiani del profondo, quindi dopo il primo giro completo (piano 27). Il Conciatore resta nel Bosco: serve dal secondo giro in poi.
-- L'aspetto delle nove stanze: prima le anteprime, poi si costruiscono. I goblin sono decisi (js/goblins.js: mercante già nel gioco, piccolo prigioniero pronto).
+- L'aspetto delle nove stanze: prima le anteprime, poi si costruiscono. Le Gabbie sono in js/captive.js (proposta non caricata). I goblin sono decisi (js/goblins.js: mercante già nel gioco, piccolo prigioniero pronto).
 
 ## Ingresso del dungeon (nel gioco, v3.9.2)
 js/rift.js: l'arco del bosco e il glitch, anche nella splash page. js/gates.js: gli altri otto, uno per accampamento.
@@ -71,7 +71,7 @@ js/rift.js: l'arco del bosco e il glitch, anche nella splash page. js/gates.js: 
 - **Banco da conciatore**, o altre postazioni per lavorare le risorse dei mostri, e una **forgia** per il minerale ("per ora non abbiamo una forgia").
 - **Traguardi**: "ci devo ancora pensare come gestirli" nel Journal.
 - **Nome ufficiale** per gli oggetti con cui si interagisce: oggi li chiamiamo "nodi" solo tra noi.
-- **Gioco in due**: quando i due telefoni non si collegano direttamente serve un server di passaggio (TURN, per esempio di Cloudflare). Proposto in una chat precedente, mai deciso. Inoltre le ultime versioni non sono state provate in due.
+- **Gioco in due**: il server di passaggio (TURN) è scartato. Le ultime versioni non sono state provate in due.
 - **Prova su un telefono vero** dell'interfaccia unica.
 - **Slot dell'inventario**: l'equipaggiamento potrà avere nuovi slot.
 
@@ -150,4 +150,4 @@ Regola delle ricette: 1 Essenza del guardiano + 2 materiali di quel bioma (6 da 
 
 Si getta dall'inventario come qualsiasi oggetto: vicino al falò vola nel fuoco (`throwFragment`), lontano cade a terra. Il Frammento si consuma e cambia l'aspetto dell'accampamento (solo estetica, js/camplook.js). Il bioma resta disponibile per sempre: falò → «Modifica accampamento». In due si vede l'accampamento di chi ospita. Anche il deposito cambia: uno diverso per bioma, stessa posizione e stessa porta (js/huts.js). Al posto dei tronchi ci sono altri sedili (js/seats.js): blocchi di ghiaccio con una pelle, funghi, lastra sospesa, ossa legate, trave di ferro, gogna, roccia lavica, colonna caduta.
 
-Da decidere: un pericoloso azzurro lascia risorse meno spesso (35%) di uno comune (40%); proposta: 50%.
+Un mostro pericoloso lascia risorse il 40% delle volte se comune, il 50% se blu (deciso).

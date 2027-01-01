@@ -282,7 +282,7 @@ Object.assign(MOB_RESOURCE, {
   goblin: 'rivet', skeleton: 'bone', werewolf: 'fang', orc: 'hide', zombie: 'bile', spider: 'silk', mimic: 'lockjaw', golem: 'core', imp: 'horn', spectre: 'essence',
   cinder: 'rivet', brute: 'hide', skitter: 'bile', harpy: 'feather', salamander: 'sulfur', warden: 'scrap', rime: 'frost', cultist: 'shard', bramble: 'wood', bloat: 'shroom',
 });
-MOB_RESOURCE_CHANCE.big = .4; // who is dangerous is worth the trouble
+Object.assign(MOB_RESOURCE_CHANCE, { big: .4, bigMagic: .5 }); // who is dangerous is worth the trouble
 
 // ---------- What a guardian leaves ----------
 // His essence: a tongue of his own colour, torn at the top, with his sign held inside. Always one.
