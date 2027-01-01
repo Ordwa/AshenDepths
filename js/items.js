@@ -52,12 +52,24 @@ function nameItem(it) {
   else if (it.rarity !== 'unique') it.name = base;
 }
 
+// what a base gives on a piece of that level: flat numbers grow by a tenth a level, the damage of the armour families by less
+const ARMOUR_SLOTS = ['helmet', 'chest', 'gloves', 'boots'], ARMOUR_DAMAGE = ['physPct', 'projPct', 'spellPct'];
+function impAt(slot, stat, value, ilvl) {
+  const each = ['armour', 'evasion', 'es', 'life', 'addPhys'].includes(stat) ? .1 : ARMOUR_SLOTS.includes(slot) && ARMOUR_DAMAGE.includes(stat) ? .06 : 0;
+  return Math.round(value * (1 + (ilvl - 1) * each));
+}
+// armour made before the families gave anything more receives it now; what it already has stays as it is
+function completeArmour(it) {
+  if (!it || !ARMOUR_SLOTS.includes(it.slot)) return;
+  const base = BASES[it.slot][it.baseIdx || 0].imp;
+  for (const s in base) if (!(s in (it.imp || (it.imp = {})))) it.imp[s] = impAt(it.slot, s, base[s], it.ilvl || 1);
+}
 function makeItem({ slot, ilvl = 1, rarity = 'normal', baseIdx }) {
   if (baseIdx === undefined) baseIdx = randi(0, WPN.includes(slot) ? Math.min(2, Math.floor(ilvl / 4)) : BASES[slot].length - 1);
   const base = BASES[slot][baseIdx];
   const it = { uid: newUid(), slot, baseIdx, ilvl, rarity, mods: {}, imp: {} };
   const k = 1 + (ilvl - 1) * .1;
-  for (const s in base.imp || {}) it.imp[s] = ['armour', 'evasion', 'es', 'life', 'addPhys'].includes(s) ? Math.round(base.imp[s] * k) : base.imp[s];
+  for (const s in base.imp || {}) it.imp[s] = impAt(slot, s, base.imp[s], ilvl);
   if (base.dmg) {
     const w = power(ilvl);
     it.dmg = [Math.round(base.dmg[0] * w), Math.round(base.dmg[1] * w)];
