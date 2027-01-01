@@ -344,7 +344,8 @@ function generateFloor(idx, meta) {
   }
   if (groupOf(idx) >= HARD_GROUP && (meta.boss || Math.random() < RULES.packs.sanctuary)) {
     const r = rooms[randi(1, rooms.length - 2)];
-    z.npcs.push({ x: r.cx - 1.5, y: r.cy + 1.5, name: 'Santuario', type: 'statue' });
+    const n = { x: r.cx - 1.5, y: r.cy + 1.5, name: 'Santuario', type: 'statue' };
+    z.npcs.push(n); (z.blocks || (z.blocks = [])).push(around(n, -.6, -.6, .6, .6)); // solid, like the camp's structures
   }
   return z;
 }
