@@ -45,6 +45,7 @@ La scocca della console (trasparente, piena, di legno, di pietra) si sceglie da 
 - L'ingresso principale parte dal primo piano di un bioma già raggiunto (1, 4, 7…), a tua scelta; il tuo portale ti riporta dov'eri
 - Journal nel menu: creature, biomi esplorati e passive (500 uccisioni di un tipo: +10% di danni contro quel tipo)
 - Le abilità secondarie delle armi costano mana e non hanno ricarica; quelle date dagli oggetti indossati (tasto Y) hanno solo la ricarica
+- Le creature hanno tre taglie rispetto all'eroe: più basse (non pericolose), alte come lui (normali), più alte (pericolose). In una stanza c'è al massimo un pericoloso, sempre accompagnato. Ogni stanza ha un budget che cresce con il piano (`fillRoom` in `js/world.js`, numeri in `RULES.packs`): più si scende, più normali e pericolosi prendono il posto dei piccoli
 - Ogni bioma ha una creatura sua (`js/natives.js`), le altre vivono in più biomi. Il bestiario mostra il bioma dopo il primo incontro e ogni tipo di oggetto lasciato dopo averlo raccolto una volta
 - Dalla mercante: X (Spazio al computer) vende subito, e gli ultimi 3 oggetti venduti si possono riacquistare
 - Borsa di 12 posti, deposito di 30 (ogni oggetto e ogni tipo di consumabile occupa un posto)

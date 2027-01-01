@@ -15,8 +15,16 @@ const CLAY = (() => {
     hide: mat(['#1a2018', '#343e2c', '#545f44', '#7c8660', '#aab088'], skin, .6), flesh: mat(['#2e1412', '#5c2a22', '#8c4838', '#b87058', '#dca080'], skin, .5), bull: mat(['#1e0a0a', '#421818', '#6c2a24', '#944438', '#bc7258'], hair, .7, .25), pale: mat(['#2c3a50', '#5a7290', '#8ca8c0', '#bcd4e2', '#eaf6fa'], skin, .3), rot: mat(['#1e260c', '#3c4a18', '#627428', '#8e9e42', '#c4cc74'], skin, .7), grub: mat(['#2e2c14', '#5a5628', '#8a8648', '#b8b270', '#e2dca4'], skin, .6), chitin: mat(['#12180e', '#26321a', '#445428', '#6c7e3a', '#a4b260'], rough, .6),
     rock: mat(['#0e0a0c', '#201719', '#382a2a', '#544240', '#7c6660'], rough, .9), ice: mat(['#12304e', '#245a82', '#458cb4', '#86c2dc', '#dcf6fc'], rough, .6), bark: mat(['#15110d', '#2c231a', '#4a3a2a', '#6c5840', '#96805e'], (x, y, s) => N(x * 1.5, y * .3, s), .9, .3), leaf: mat(['#0c2022', '#123a34', '#225a46', '#40805a', '#84ae70'], rough, 1, .7), cloud: mat(['#12162a', '#222a44', '#384464', '#586888', '#8ea0b8'], skin, .9, .5), plume: mat(['#0e0a1e', '#22163c', '#3c2860', '#62468c', '#9878bc'], hair, .8, .2), wood: mat(['#1e140e', '#3c281a', '#604228', '#86623e', '#ae8a5c'], (x, y, s) => N(x * .4, y * 1.3, s), .5), white: mat(['#5c5348', '#948874', '#c8bda0', '#e4dcc4', '#f8f4e6'], flat, .1),
   };
+  function sized(g, k) {
+    const at = p => p.map(([x, y]) => [x * k, y * k]), cut = o => o && { ...o, ...(o.cut !== undefined && { cut: o.cut * k }), ...(o.end !== undefined && { end: o.end * k }) }, thin = v => Math.max(.62, v * k), n = v => Math.max(1, Math.round(v * k));
+    return { ...g, blob: (m, x, y, rx, ry = rx, o) => g.blob(m, x * k, y * k, thin(rx), thin(ry), cut(o)), limb: (m, p, a, b = a, o) => g.limb(m, at(p), thin(a), thin(b), o), slab: (m, p, o) => g.slab(m, at(p), o),
+      line: (c, p, w = 1) => g.line(c, at(p), n(w)), px: (c, x, y, w = 1, h = 1) => g.px(c, x * k, y * k, n(w), n(h)), fringe: (m, a, b, y, l, s) => g.fringe(m, a * k, b * k, y * k, l * k, s), flame: (x, y, r, c, s) => g.flame(x * k, y * k, r * k, c, s) };
+  }
   // pad: free rows above, for what is raised over the head
-  function clay(w, h, make, pad = 0) {
+  // size: the same drawing made smaller or larger. The shapes are drawn again at that size, so a pixel
+  // stays as big as everywhere else in the world
+  function clay(w, h, make, pad = 0, size = 1) {
+    if (size !== 1) { const draw = make; make = g => draw(sized(g, size)); w = Math.ceil(w * size); h = Math.ceil(h * size); pad = Math.ceil(pad * size); }
     const P = board(w, h + pad), late = [], set = P.set, has = P.has, shift = on => { P.set = on ? (x, y, c) => set(x, y + pad, c) : set; P.has = on ? (x, y) => has(x, y + pad) : has; };
     h += pad; shift(true);
     const dab = (m, x, y, v, s) => P.set(x, y, pick(m.p, v + (m.t(x, y, s) - .5) * m.k, x, y, .5));
@@ -160,7 +168,7 @@ const CLAY = (() => {
     }],
   };
   for (const k in MOBS) { const [w, h, art] = MOBS[k]; MOB_SIZE[k] = [w, h]; MOB_ART[k] = art; }
-  mobSprite = (type, pose = 0, back = false) => sprite(`beast:${type}:${pose}:${back}`, () => clay(...MOB_SIZE[type], g => MOB_ART[type](g, poseOf(pose), back), MOB_PAD[type] || 0));
+  mobSprite = (type, pose = 0, back = false) => sprite(`beast:${type}:${pose}:${back}`, () => clay(...MOB_SIZE[type], g => MOB_ART[type](g, poseOf(pose), back), MOB_PAD[type] || 0, MONSTERS[type].size));
 
   // ---------- The guardians ----------
   const wave = (f, a) => [0, a, 0, -a][f];

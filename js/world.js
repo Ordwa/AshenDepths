@@ -54,7 +54,7 @@ const BOSS_EVERY = 3, SUMMONED = 100000;
 // Floors are built from the world seed, so a floor seen once stays the same. The save only
 // keeps what changed: dead monsters, opened chests, prayers, the return portal and the stash.
 const newSeed = () => (Math.random() * 2147483647) | 0;
-const WORLD_LAYOUT = 5; // 5: twice the rooms on a floor
+const WORLD_LAYOUT = 6; // 6: rooms filled by threat
 const newWorld = () => ({ layout: WORLD_LAYOUT, seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {}, ground: {}, seen: {}, doors: {}, chopped: {}, goblin: {} });
 
 // ---------- What lies on the floor ----------
@@ -315,11 +315,8 @@ function generateFloor(idx, meta) {
 
   rooms.forEach((r, n) => {
     if (n === 0 || (meta.boss && n === rooms.length - 1)) return;
-    if (inWood(idx)) { if (n % 2 && n <= 5) spawnPack(z, r, 2); return; } // three small groups
-    // more monsters the deeper you go
-    // (with more rooms further down, not every one of them is crowded)
-    const packs = (r.w * r.h > 165 + wider * 30 && z.level >= 3 ? 2 : 1) + (z.level >= 10 && Math.random() < .5 ? 1 : 0) + (playersOnFloor() - 1);
-    for (let k = 0; k < packs; k++) spawnPack(z, r);
+    if (inWood(idx)) { if (n % 2 && n <= 5) fillRoom(z, r, 2); return; } // three small groups
+    fillRoom(z, r);
   });
   // forziere in una stanza a caso (nel bosco: nella seconda, per non mancarlo)
   const any = rooms[randi(1, rooms.length - 2)], cr = inWood(idx) ? rooms[1] : any;
@@ -336,27 +333,48 @@ function generateFloor(idx, meta) {
   return z;
 }
 
-function spawnPack(z, r, few) {
-  const roll = Math.random();
-  const deeper = Math.min(.15, (z.level - 1) * RULES.packs.rareDeeper);
-  // no rare packs on floor 1
-  const rare = z.level === 1 || few ? 0 : (RULES.packs.rareChance + deeper) * ramp(z.level, .2), magic = RULES.packs.magicChance * ramp(z.level, .4);
-  const rank = roll < rare ? 'rare' : roll < rare + magic ? 'magic' : 'normal';
-  const type = pick(z.theme.mobs);
-  const full = randi(...(Array.isArray(RULES.packs[type]) ? RULES.packs[type] : RULES.packs.usual));
-  const count = few || Math.max(1, Math.round(full * ramp(z.level, .6)));
-  const px = rand(r.x + 2, r.x + r.w - 2), py = rand(r.y + 2, r.y + r.h - 2);
-  const mods = rank === 'normal' ? [] : [pick(Object.keys(RARE_MODS))];
-  for (let i = 0; i < count; i++) {
-    let x = px + rand(-1.8, 1.8), y = py + rand(-1.8, 1.8), tries = 0;
-    const rad = Math.min(MONSTERS[type].r, .45);
-    while (!zoneFits(z, x, y, rad) && tries++ < 20) { x = rand(r.x + 1, r.x + r.w - 1); y = rand(r.y + 1, r.y + r.h - 1); }
-    if (!zoneFits(z, x, y, rad)) continue;
-    if (rank === 'rare' && i === 0) {
-      const m2 = mods.concat(pick(Object.keys(RARE_MODS).filter(k => !mods.includes(k))));
-      spawnMob(z, type, x, y, 'rare', null, m2);
-    } else spawnMob(z, type, x, y, rank === 'rare' ? 'normal' : rank, null, rank === 'magic' ? mods : []);
+// Who waits in a room. A room has a budget that grows with the floor and a little with its size, and
+// every creature costs as much as it is dangerous. First comes the chance of one dangerous creature, never
+// two; the rest of the budget goes to normal and harmless ones, and the deeper the floor the more the
+// normal ones take the place of the harmless. One kind for each size, so that a room reads at a glance.
+const threatShare = (L, R = RULES.packs) => {
+  const big = L < R.bigFrom ? 0 : Math.min(R.bigMax, R.bigChance + (L - R.bigFrom) * R.bigDeeper);
+  return { big, even: Math.min(R.evenMax, R.evenChance + (L - 1) * R.evenDeeper) };
+};
+function planRoom(level, area, mobs) {
+  const R = RULES.packs, share = threatShare(level), plan = [], count = {};
+  // who is at home here is drawn twice as often; of the normal ones there may be two kinds
+  const draw = (t, not) => pick([mobs[0], ...mobs].filter(k => MONSTERS[k].threat === t && k !== not)), big = draw('big'), small = draw('small'), even = draw('even'), other = draw('even', even) || even;
+  let left = Math.min(R.budgetMax, R.budget + (level - 1) * R.budgetDeeper) * clamp(area / 190, .8, 1.25) * rand(.85, 1.15) * (1 + .6 * (playersOnFloor() - 1));
+  const add = (t, kind) => { plan.push(kind); count[t] = (count[t] || 0) + 1; left -= R.cost[t]; };
+  // whoever is dangerous is never alone: at least two others stand with it
+  if (big && Math.random() < share.big) { add('big', big); left = Math.max(left, 2 * R.cost.small); }
+  while (left >= .5 && plan.length < R.crowd) {
+    const room = left >= R.cost.even + (count.big && plan.length < 2 ? R.cost.small : 0);
+    if (even && (count.even || 0) < R.evenCrowd && (!small || room && Math.random() < share.even)) add('even', (count.even || 0) % 3 === 2 ? other : even);
+    else if (small) add('small', small); else break;
   }
+  return plan;
+}
+function fillRoom(z, r, few) {
+  const R = RULES.packs, L = z.level, plan = few ? Array(few).fill(pick(z.theme.mobs.filter(k => MONSTERS[k].threat !== 'big'))) : planRoom(L, r.w * r.h, z.theme.mobs);
+  const led = plan.some(k => MONSTERS[k].threat === 'big'), roll = Math.random();
+  // a yellow creature leads the rooms where there is nobody dangerous; none on floor 1
+  const rare = L === 1 || few || led ? 0 : (R.rareChance + Math.min(.15, (L - 1) * R.rareDeeper)) * 1.5 * ramp(L, .2), magic = R.magicChance * ramp(L, .4);
+  const rank = roll < rare ? 'rare' : roll < rare + magic ? 'magic' : 'normal', mods = rank === 'normal' ? [] : [pick(Object.keys(RARE_MODS))];
+  // in a blue room one kind is blue, never the dangerous one; the yellow one is the strongest there
+  const groups = [...new Set(plan)], blue = pick(groups.filter(k => MONSTERS[k].threat !== 'big')), chief = plan.findIndex(k => MONSTERS[k].threat === 'even');
+  // each kind keeps together, the dangerous one in the middle of the room
+  const spots = new Map(groups.map(k => [k, MONSTERS[k].threat === 'big' ? [r.cx + .5, r.cy + .5] : [rand(r.x + 2, r.x + r.w - 2), rand(r.y + 2, r.y + r.h - 2)]]));
+  plan.forEach((type, n) => {
+    const [px, py] = spots.get(type), rad = Math.min(MONSTERS[type].r, .45);
+    let x = px + rand(-1.8, 1.8), y = py + rand(-1.8, 1.8), tries = 0;
+    while (!zoneFits(z, x, y, rad) && tries++ < 20) { x = rand(r.x + 1, r.x + r.w - 1); y = rand(r.y + 1, r.y + r.h - 1); }
+    if (!zoneFits(z, x, y, rad)) return;
+    if (rank === 'rare' && n === Math.max(0, chief)) spawnMob(z, type, x, y, 'rare', null, mods.concat(pick(Object.keys(RARE_MODS).filter(k => !mods.includes(k)))));
+    else if (rank === 'magic' && type === blue) spawnMob(z, type, x, y, 'magic', null, mods);
+    else spawnMob(z, type, x, y, 'normal');
+  });
 }
 const zoneFits = (z, x, y, r) => [[-r, -r], [r, -r], [-r, r], [r, r]].every(([a, b]) => z.map[Math.floor(y + b) * z.w + Math.floor(x + a)] === 1);
 

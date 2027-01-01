@@ -134,21 +134,25 @@ const UNIQUES = [
 ];
 
 // ---- Mostri ----
+// threat: how tall a creature stands beside the hero, and so how dangerous it is. 'small' is shorter than
+// the hero and harmless alone, 'even' is as tall as he is, 'big' towers over him: never two of these in a room.
+// size: how large its picture is drawn (1 = as in beasts.js and natives.js). See fillRoom in world.js.
+const THREATS = { small: 'Non pericoloso', even: 'Normale', big: 'Pericoloso' };
 const MONSTERS = {
-  raider:  { name: 'Razziatore', hp: 26, dmg: 7, spd: 2.7, r: .38, color: '#b5654a', h: 30, ai: 'melee', range: 1.1, wind: .45 },
-  skitter: { name: 'Zampettante', hp: 13, dmg: 4, spd: 4.1, r: .28, color: '#8a9a4a', h: 17, ai: 'melee', range: .9, wind: .3 },
-  archer:  { name: 'Arciere d\'Ossa', hp: 19, dmg: 7, spd: 2.3, r: .34, color: '#d8d2bd', h: 30, ai: 'ranged', range: 8, wind: .6, pspd: 8, elem: 'phys' },
-  cultist: { name: 'Cultista', hp: 23, dmg: 9, spd: 2.1, r: .36, color: '#8d4fb5', h: 33, ai: 'ranged', range: 7, wind: .8, pspd: 6, elem: 'fire' },
-  brute:   { name: 'Bruto', hp: 90, dmg: 18, spd: 1.8, r: .65, color: '#7d5b46', h: 48, ai: 'slam', range: 1.9, wind: 1 },
-  bloat:   { name: 'Gonfio', hp: 22, dmg: 16, spd: 3, r: .45, color: '#9fbf3f', h: 26, ai: 'bomb', range: 1.3, wind: .65, elem: 'fire' },
-  hound:   { name: 'Segugio', hp: 30, dmg: 10, spd: 3.1, r: .4, color: '#5f6f8f', h: 22, ai: 'lunge', range: 5, wind: .5 },
+  raider:  { name: 'Razziatore', threat: 'even', size: 0.66, hp: 26, dmg: 7, spd: 2.7, r: .33, color: '#b5654a', h: 21, ai: 'melee', range: 1.1, wind: .45 },
+  skitter: { name: 'Zampettante', threat: 'small', size: 0.74, hp: 13, dmg: 4, spd: 4.1, r: .26, color: '#8a9a4a', h: 15, ai: 'melee', range: .9, wind: .3 },
+  archer:  { name: 'Arciere d\'Ossa', threat: 'even', size: 0.66, hp: 19, dmg: 7, spd: 2.3, r: .3, color: '#d8d2bd', h: 21, ai: 'ranged', range: 8, wind: .6, pspd: 8, elem: 'phys' },
+  cultist: { name: 'Cultista', threat: 'even', size: 0.6, hp: 23, dmg: 9, spd: 2.1, r: .32, color: '#8d4fb5', h: 23, ai: 'ranged', range: 7, wind: .8, pspd: 6, elem: 'fire' },
+  brute:   { name: 'Bruto', threat: 'big', size: 1, hp: 90, dmg: 18, spd: 1.8, r: .65, color: '#7d5b46', h: 48, ai: 'slam', range: 1.9, wind: 1 },
+  bloat:   { name: 'Gonfio', threat: 'even', size: 0.64, hp: 22, dmg: 16, spd: 3, r: .36, color: '#9fbf3f', h: 19, ai: 'bomb', range: 1.3, wind: .65, elem: 'fire' },
+  hound:   { name: 'Segugio', threat: 'small', size: 0.6, hp: 16, dmg: 6, spd: 3.1, r: .3, color: '#5f6f8f', h: 16, ai: 'lunge', range: 5, wind: .5 },
   // at home in one biome only (drawn in natives.js)
-  bramble: { name: 'Rovo', hp: 28, dmg: 7, spd: 2.3, r: .42, color: '#5c8a4a', h: 34, ai: 'melee', range: 1.4, wind: .55 },
-  cinder:  { name: 'Forgiato', hp: 42, dmg: 11, spd: 2.1, r: .46, color: '#e0702a', h: 36, ai: 'melee', range: 1.35, wind: .65 },
-  rime:    { name: 'Pellegrino del Gelo', hp: 24, dmg: 8, spd: 2, r: .38, color: '#8fdcff', h: 36, ai: 'ranged', range: 7, wind: .8, pspd: 6.5, elem: 'cold' },
-  warden:  { name: 'Carceriere', hp: 40, dmg: 11, spd: 2.5, r: .46, color: '#a03c30', h: 36, ai: 'melee', range: 1.7, wind: .6 },
-  salamander: { name: 'Salamandra', hp: 28, dmg: 10, spd: 3.2, r: .42, color: '#ff7a24', h: 22, ai: 'lunge', range: 5, wind: .5, elem: 'fire' },
-  harpy:   { name: 'Arpia', hp: 21, dmg: 8, spd: 3, r: .38, color: '#9cb8dc', h: 38, ai: 'ranged', range: 7.5, wind: .65, pspd: 8, elem: 'light' },
+  bramble: { name: 'Rovo', threat: 'even', size: 0.55, hp: 28, dmg: 7, spd: 2.3, r: .34, color: '#5c8a4a', h: 23, ai: 'melee', range: 1.4, wind: .55 },
+  cinder:  { name: 'Forgiato', threat: 'big', size: 1, hp: 82, dmg: 16, spd: 2.1, r: .56, color: '#e0702a', h: 42, ai: 'melee', range: 1.35, wind: .65 },
+  rime:    { name: 'Pellegrino del Gelo', threat: 'even', size: 0.55, hp: 24, dmg: 8, spd: 2, r: .32, color: '#8fdcff', h: 23, ai: 'ranged', range: 7, wind: .8, pspd: 6.5, elem: 'cold' },
+  warden:  { name: 'Carceriere', threat: 'big', size: 1, hp: 78, dmg: 16, spd: 2.5, r: .56, color: '#a03c30', h: 44, ai: 'melee', range: 1.7, wind: .6 },
+  salamander: { name: 'Salamandra', threat: 'small', size: 0.56, hp: 16, dmg: 6, spd: 3.2, r: .32, color: '#ff7a24', h: 16, ai: 'lunge', range: 5, wind: .5, elem: 'fire' },
+  harpy:   { name: 'Arpia', threat: 'even', size: 0.55, hp: 21, dmg: 8, spd: 3, r: .34, color: '#9cb8dc', h: 24, ai: 'ranged', range: 7.5, wind: .65, pspd: 8, elem: 'light' },
 };
 // What each kind of monster can leave behind: it fits what it is. Bows come only from archers,
 // harpies and brambles, staves only from cultists and pilgrims. Guardians, chests and the merchant have no such limit.
@@ -174,24 +178,25 @@ const RARE_MODS = {
 
 // One theme per boss: the floors leading to a boss share its look and monsters.
 // bg = backdrop, deco = floor pattern, air = drifting particles.
-// The first of `mobs` lives only there; the others are shared.
+// The first of `mobs` lives only there and is met twice as often as the others of its size; the others
+// are shared. Every place has at least one creature of each threat.
 const THEMES = {
   camp: { name: 'Accampamento', floor: ['#27351f', '#2c3b23'], wild: ['#131f14', '#162417'], deco: 'grass', mark: '#52703a', bg: ['#0a1e26', '#04090f'], air: { color: '#e8f08a', dy: -4, n: 22 }, night: false },
-  forge:  { name: 'Fucina Sepolta', deep: true, mobs: ['cinder', 'cinder', 'raider', 'brute'],
+  forge:  { name: 'Fucina Sepolta', deep: true, mobs: ['cinder', 'raider', 'skitter', 'hound'],
     bg: ['#1c0f08', '#070403'], floor: ['#33291f', '#3a2e22'], wall: ['#7a5638', '#4f3826', '#3f2c1e'], deco: 'bricks', mark: '#1d160f', air: { color: '#ff9a3c', dy: -18, n: 26 } },
-  swamp:  { name: 'Palude Livida', deep: true, mobs: ['bloat', 'bloat', 'skitter', 'hound'],
+  swamp:  { name: 'Palude Livida', deep: true, mobs: ['bloat', 'skitter', 'hound', 'brute'],
     bg: ['#10210f', '#040804'], floor: ['#20301f', '#263823'], wall: ['#4c6b3c', '#31482a', '#27391f'], deco: 'puddles', mark: '#4c6e22', air: { color: '#bfe36a', dy: -7, n: 22 } },
-  void:   { name: 'Guglia del Vuoto', deep: true, mobs: ['cultist', 'cultist', 'brute', 'hound'],
+  void:   { name: 'Guglia del Vuoto', deep: true, mobs: ['cultist', 'hound', 'brute'],
     bg: ['#1a0d33', '#05030c'], floor: ['#241f3d', '#2b2447'], wall: ['#6a55a8', '#463878', '#382c62'], deco: 'runes', mark: '#8f6cff', air: { color: '#cbb6ff', dy: 0, n: 40 } },
-  bones:  { name: 'Ossario del Re', deep: true, mobs: ['archer', 'archer', 'raider', 'skitter'],
+  bones:  { name: 'Ossario del Re', deep: true, mobs: ['archer', 'raider', 'skitter', 'brute'],
     bg: ['#1d1a12', '#080704'], floor: ['#4a4436', '#524b3c'], wall: ['#b3a98c', '#7d745c', '#665e4a'], deco: 'bones', mark: '#d8d0b4', air: { color: '#cfc6a8', dy: 5, n: 18 } },
-  ice:    { name: 'Abisso di Ghiaccio', deep: true, mobs: ['rime', 'rime', 'hound', 'skitter'],
+  ice:    { name: 'Abisso di Ghiaccio', deep: true, mobs: ['rime', 'hound', 'skitter', 'brute'],
     bg: ['#123248', '#050d16'], floor: ['#4d7289', '#57809a'], wall: ['#c4ecff', '#79b4d6', '#5c94b8'], deco: 'cracks', mark: '#d9f4ff', air: { color: '#ffffff', dy: 26, n: 60 } },
-  blood:  { name: 'Gabbie', deep: true, mobs: ['warden', 'warden', 'brute', 'raider'],
+  blood:  { name: 'Gabbie', deep: true, mobs: ['warden', 'raider', 'hound', 'skitter'],
     bg: ['#2a0808', '#0a0202'], floor: ['#3b2224', '#432628'], wall: ['#8c3a34', '#5e2522', '#4a1c1a'], deco: 'stains', mark: '#7d1410', air: { color: '#d0453a', dy: 40, n: 14 } },
-  lava:   { name: 'Cuore del Vulcano', deep: true, mobs: ['salamander', 'salamander', 'brute', 'raider'],
+  lava:   { name: 'Cuore del Vulcano', deep: true, mobs: ['salamander', 'raider', 'brute'],
     bg: ['#3a1202', '#100300'], floor: ['#241512', '#2b1915'], wall: ['#5a2a1c', '#3a1a12', '#2c130d'], deco: 'lava', mark: '#ff6a14', air: { color: '#ffb12a', dy: -34, n: 40 } },
-  storm:  { name: 'Vetta della Tempesta', deep: true, mobs: ['harpy', 'harpy', 'hound', 'skitter'],
+  storm:  { name: 'Vetta della Tempesta', deep: true, mobs: ['harpy', 'hound', 'skitter', 'brute'],
     bg: ['#1b2440', '#06080f'], floor: ['#333c55', '#3b4561'], wall: ['#8793b5', '#59648a', '#465073'], deco: 'bolts', mark: '#ffe95c', air: { color: '#a9c4ff', dy: 260, n: 70, rain: true } },
 };
 

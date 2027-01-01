@@ -235,6 +235,7 @@ function sawLoot(type, what) {
 }
 function dropLoot(x, y, ilvl, kind, type) {
   const z = G.zone, p = G.p;
+  if (kind === 'normal' && MONSTERS[type]?.threat === 'big') kind = 'big'; // who is dangerous is worth the trouble
   const put = o => {
     let nx = x + rand(-1.1, 1.1), ny = y + rand(-1.1, 1.1);
     if (!walkable(nx, ny)) { nx = x; ny = y; }

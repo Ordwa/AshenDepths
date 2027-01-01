@@ -72,6 +72,7 @@ function creaturePage(id) {
   if (!met) return head + `<p class="note">Non l'ho ancora ${boss ? 'affrontato' : 'incontrato'}. Lascio la pagina in bianco.</p>`;
   const home = homeOf(id);
   return head + `<p class="note">${CREATURE_NOTES[id] || ''}</p><div class="facts">${entry('Bioma', home ? THEMES[home].name : 'Più di uno')}
+    ${boss ? '' : entry('Minaccia', THREATS[MONSTERS[id].threat])}
     ${entry(boss ? 'Sconfitto' : 'Sconfitti', !boss && mastered(id) ? `${n} · <b class="up">+${RULES.hero.masteryBonus * 100}% danni</b>` : n)}</div>${dropList(id)}`;
 }
 function creatureSpread() {
