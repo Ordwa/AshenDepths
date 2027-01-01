@@ -3,29 +3,50 @@
 
 // ---------- Heroes ----------
 const HERO_PAL = { e: '#241418', s: '#f2c29a', S: '#d89c74', B: '#3a2418', b: '#6a4426', m: '#e8eef8' };
-const HEROES = {
-  none: {
-    pal: { H: '#6a4024', C: '#9a907c', c: '#6e6656', L: '#b8ae98', T: '#8a6a3c', P: '#4a4258' },
-    front: ['....HHHHHH....', '...HHHHHHHH...', '...HHssssHH...', '...HsessesH...', '....ssSSss....', '...LCCTTCCL...', '..LLCCCCCCLL..', '..sCCCCCCCCs..', '..s.CCCCCC.s..', '..s.TTTTTT.s..', '....CCCCCC....'],
-    back: ['....HHHHHH....', '...HHHHHHHH...', '...HHHHHHHH...', '...HHHHHHHH...', '....HHHHHH....', '...LCCCCCCL...', '..LLccccccLL..', '..scccccccCs..', '..s.cccccc.s..', '..s.TTTTTT.s..', '....cccccc....'],
-  },
-  warrior: {
-    pal: { H: '#7a4a28', C: '#d4562c', c: '#8e3218', L: '#f08a50', T: '#f0c850', P: '#44384e', A: '#b8c0d0', a: '#7c869a' },
-    front: ['....HHHHHH....', '...HHHHHHHH...', '...AAAAAAAA...', '...HsessesH...', '....ssSSss....', '..AAACTTCAAA..', '.AaACCCCCCAaA.', '..sCCCTTCCCs..', '..a.CCTTCC.a..', '..s.bbTTbb.s..', '....CCccCC....'],
-    back: ['....HHHHHH....', '...HHHHHHHH...', '...AAAAAAAA...', '...HHHHHHHH...', '....HHHHHH....', '..AAAccccAAA..', '.AaAccccccAaA.', '..sccccccccs..', '..a.cccccc.a..', '..s.cccccc.s..', '....cccccc....'],
-  },
-  sorcerer: {
-    pal: { H: '#3450b8', C: '#4a78e0', c: '#2c4490', L: '#7aa4f8', T: '#f0d060', P: '#2c3466' },
-    front: ['.......HH.....', '......HHH.....', '.....HHHH.....', '....HHHHHH....', '..HHTTTTTTHH..', '....sessse....', '....ssSSss....', '...LCCTTCCL...', '..LCCCTTCCCL..', '..sCCCTTCCCs..', '...CCCTTCCC...', '..cCCCTTCCCc..', '..cCCCTTCCCc..'],
-    back: ['.......HH.....', '......HHH.....', '.....HHHH.....', '....HHHHHH....', '..HHTTTTTTHH..', '....HHHHHH....', '....cHHHHc....', '...LCccccCL...', '..LCccccccCL..', '..scccccccCs..', '...cccccccc...', '..cccccccccc..', '..cccccccccc..'],
-    robe: true,
-  },
-  ranger: {
-    pal: { H: '#2e7a40', C: '#4aa854', c: '#2c6a38', L: '#78cc70', T: '#d8b060', P: '#5a4632', q: '#8a5a30' },
-    front: ['.....HHHH.....', '...HHHHHHHH...', '..HHHssssHHH..', '..HHsessesHH..', '..HHcsSSscHH..', '...HTTTTTTH...', '..LCCCCCqCCL..', '..sCCCCqCCCs..', '..s.CCqCCC.s..', '..s.bbbbbb.s..', '....CC..CC....'],
-    back: ['.....HHHH.....', '...HHHHHHHH...', '..HHHHHHHHHH..', '..HHHHHHHHHH..', '..HHHHHHHHHH..', '..mqHHHHHHH...', '..mqqcccccCL..', '..scqqccccCs..', '..s.cqqccc.s..', '..s.bbqqbb.s..', '....cc..cc....'],
-  },
+// The hero is put together from what is worn: the head from the helmet, the body from the armour.
+// Keys are the ones of the item pictures (artKey); with nothing on, plain hair and plain clothes.
+const HAIR = '#6a4024';
+const plate = (top, mid) => ({
+  front: ['..AAACTTCAAA..', '.AaA' + top + 'AaA.', '..s' + mid + 's..', '..a.CCTTCC.a..', '..s.bbTTbb.s..', '....CCccCC....'],
+  back: ['..AAAccccAAA..', '.AaAccccccAaA.', '..sccccccccs..', '..a.cccccc.a..', '..s.cccccc.s..', '....cccccc....'],
+});
+const HEADS = {
+  none: { pal: { H: HAIR },
+    front: ['....HHHHHH....', '...HHHHHHHH...', '...HHssssHH...', '...HsessesH...', '....ssSSss....'],
+    back: ['....HHHHHH....', '...HHHHHHHH...', '...HHHHHHHH...', '...HHHHHHHH...', '....HHHHHH....'] },
+  helmet0: { pal: { H: '#8d96aa', A: '#b8c0d0', a: '#7c869a', T: '#f0c850' },
+    front: ['......TT......', '...AAAAAAAA...', '..AAAAAAAAAA..', '..AasessesaA..', '...a.sSSs.a...'],
+    back: ['......TT......', '...AAAAAAAA...', '..AAAAAAAAAA..', '..AaaaaaaaaA..', '...aaaaaaaa...'] },
+  helmet1: { pal: { H: '#9a6236', L: '#9a6236', D: '#5a331b' },
+    front: ['.....LLLL.....', '...LLLLLLLL...', '..LLDssssDLL..', '..LDsessesDL..', '..LDDsSSsDDL..'],
+    back: ['.....LLLL.....', '...LLLLLLLL...', '..LLLLLLLLLL..', '..LLLDLLDLLL..', '..LLLLDDLLLL..'] },
+  helmet2: { pal: { H: '#8a74c4', h: HAIR, V: '#8a74c4', W: '#eef4ff', F: '#79c8ee' },
+    front: ['......WW......', '...WWWFFWWW...', '..VVhsssshVV..', '..VVsessesVV..', '..VV.sSSs.VV..'],
+    back: ['......WW......', '...WWWWWWWW...', '..VVVVVVVVVV..', '..VVVVVVVVVV..', '..VVVVVVVVVV..'] },
+  u_corona: { pal: { H: '#3f968c', h: HAIR, D: '#3f968c', l: '#9ae0d0', G: '#647c38' },
+    front: ['..l...ll...l..', '..DD.DDDD.DD..', '..DDDDlDDDDD..', '..GhsessesHG..', '..G.ssSSss.G..'],
+    back: ['..l...ll...l..', '..DD.DDDD.DD..', '..DDDDlDDDDD..', '..GhhhhhhhhG..', '..G.hhhhhh.G..'] },
+  relic_ossan: { pal: { H: '#d8d0b4', h: HAIR, O: '#f7f2e0', o: '#d8d0b4', k: '#1c1418' },
+    front: ['..O...OO...O..', '..oO.OOOO.Oo..', '..oOOkOOkOOo..', '...hsessesh...', '....ssSSss....'],
+    back: ['..O...OO...O..', '..oO.OOOO.Oo..', '..oOOOOOOOOo..', '...hhhhhhhh...', '....hhhhhh....'] },
 };
+const BODIES = {
+  none: { pal: { C: '#9a907c', c: '#6e6656', L: '#b8ae98', T: '#8a6a3c', P: '#4a4258' },
+    front: ['...LCCTTCCL...', '..LLCCCCCCLL..', '..sCCCCCCCCs..', '..s.CCCCCC.s..', '..s.TTTTTT.s..', '....CCCCCC....'],
+    back: ['...LCCCCCCL...', '..LLccccccLL..', '..scccccccCs..', '..s.cccccc.s..', '..s.TTTTTT.s..', '....cccccc....'] },
+  chest0: { pal: { C: '#a9b7d1', c: '#6b7690', A: '#eef4ff', a: '#8d99b4', T: '#f0c850', P: '#44384e' }, ...plate('CCCCCC', 'CCCTTCCC') },
+  chest1: { pal: { C: '#9a6236', c: '#5a331b', L: '#cf9458', G: '#647c38', T: '#e8b42c', P: '#3a4a22' },
+    front: ['..GGLCCCCLGG..', '..LGCCccCCCL..', '..sCGCccCCCs..', '..s.CGccCC.s..', '..s.cccTcc.s..', '....CCccCC....'],
+    back: ['..GGLCCCCLGG..', '..LGCCCCCCCL..', '..sCGCCCCCCs..', '..s.CGCCCC.s..', '..s.cccccc.s..', '....CCccCC....'] },
+  chest2: { robe: true, pal: { C: '#8a74c4', c: '#4a3a7a', L: '#d0c0f4', T: '#f0d060', P: '#2c2450' },
+    front: ['...LCCTTCCL...', '..LCCCTTCCCL..', '..sCCCTTCCCs..', '...CCCTTCCC...', '..cCCCTTCCCc..', '..cCCCTTCCCc..', '..cCCCTTCCCc..'],
+    back: ['...LCccccCL...', '..LCccccccCL..', '..scccccccCs..', '...cccccccc...', '..cccccccccc..', '..cccccccccc..', '..cccccccccc..'] },
+  u_fornace: { pal: { C: '#54464a', c: '#2a2228', A: '#8a767a', a: '#54464a', T: '#ff8a2a', O: '#ffd24a', P: '#2a2228' }, ...plate('CCTTCC', 'CCTOOTCC') },
+  relic_brina: { pal: { C: '#79c8ee', c: '#2f86bd', A: '#eefaff', a: '#bfefff', T: '#ffffff', P: '#1d4f7a' }, ...plate('CCTTCC', 'CCCTTCCC') },
+};
+// what someone looks like: [head, body]. The other player only sends these two keys.
+const worn = (it, looks) => { const key = it ? artKey(it) : 'none'; return looks[key] ? key : 'none'; };
+const lookOf = p => p.look || [worn(p.equip.helmet, HEADS), worn(p.equip.chest, BODIES)];
 // legs: standing, one foot up, the other
 const LEGS = [
   ['....PP..PP....', '....PP..PP....', '...BBB..BBB...'],
@@ -37,18 +58,20 @@ const ROBE_LEGS = [
   ['.cCCCCTTCCCc..', '..BB.....BB...'],
   ['..cCCCTTCCCCc.', '...BB.....BB..'],
 ];
-function heroSprite(cls, back, legs) {
-  return sprite(`hero:${cls}:${back}:${legs}`, () => {
-    const h = HEROES[cls] || HEROES.none;
-    const rows = (back ? h.back : h.front).concat((h.robe ? ROBE_LEGS : LEGS)[legs]);
-    return art(rows, { ...HERO_PAL, ...h.pal });
+function heroSprite([head, body], back, legs) {
+  return sprite(`hero:${head}:${body}:${back}:${legs}`, () => {
+    const h = HEADS[head] || HEADS.none, b = BODIES[body] || BODIES.none, side = back ? 'back' : 'front';
+    const top = h[side], rest = b[side].concat((b.robe ? ROBE_LEGS : LEGS)[legs]);
+    // head and body each keep their own colours
+    return paint(14, top.length + rest.length, g => [[top, h.pal, 0], [rest, b.pal, top.length]].forEach(([rows, pal, at]) =>
+      rows.forEach((row, y) => [...row].forEach((ch, x) => { const color = pal[ch] || HERO_PAL[ch]; if (color) g.r(color, x, at + y); }))));
   });
 }
 // the tucked ball of the tumble, in eight turns
-function rollSprite(cls, step) {
-  return sprite(`roll:${cls}:${step}`, () => {
-    const h = HEROES[cls] || HEROES.none, pal = h.pal;
-    const ball = paint(12, 12, g => { g.e(pal.C, 5.5, 5.5, 5.5, 5.5); g.e(pal.c, 5.5, 8, 4, 2); g.e(pal.H, 5.5, 2.5, 3.5, 2.5); g.r(HERO_PAL.s, 8, 4, 2, 2); g.r(HERO_PAL.B, 1, 6, 3, 2); g.r(pal.T, 3, 6, 6, 1); });
+function rollSprite([head, body], step) {
+  return sprite(`roll:${head}:${body}:${step}`, () => {
+    const pal = (BODIES[body] || BODIES.none).pal, hair = (HEADS[head] || HEADS.none).pal.H;
+    const ball = paint(12, 12, g => { g.e(pal.C, 5.5, 5.5, 5.5, 5.5); g.e(pal.c, 5.5, 8, 4, 2); g.e(hair, 5.5, 2.5, 3.5, 2.5); g.r(HERO_PAL.s, 8, 4, 2, 2); g.r(HERO_PAL.B, 1, 6, 3, 2); g.r(pal.T, 3, 6, 6, 1); });
     return rotated(ball, step * Math.PI / 4, ball.width / 2, ball.height / 2);
   });
 }

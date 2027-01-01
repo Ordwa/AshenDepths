@@ -125,7 +125,7 @@ function drawPlayer(p = G.p) {
   const back = Math.sin(a) < -.2, flip = Math.cos(a) < 0, side = flip ? -1 : 1;
   const walking = stepping(p) && !p.sitting, phase = Math.floor(G.t * (p.running ? 13 : 8)) % 4;
   const legs = walking ? [1, 0, 2, 0][phase] : 0;
-  const img = heroSprite(p.cls, back, legs);
+  const img = heroSprite(lookOf(p), back, legs);
   if (p.leap) { // in the air: fading images trail behind, the shadow stays on the floor
     const k = Math.min(1, p.leap.t / LEAP.time);
     for (let i = 4; i >= 1; i--) {
@@ -142,7 +142,7 @@ function drawPlayer(p = G.p) {
   if (style === 'blink') return drawBlink(p, sx, sy);
   if (style === 'roll') {
     const step = (Math.floor((.28 - p.roll.t) / .28 * 8) % 8 + 8) % 8;
-    return blit(rollSprite(p.cls, p.roll.spin < 0 ? (8 - step) % 8 : step), sx, sy - 4, { lift: 3 });
+    return blit(rollSprite(lookOf(p), p.roll.spin < 0 ? (8 - step) % 8 : step), sx, sy - 4, { lift: 3 });
   }
   if (style === 'gust') drawGust(p, sx, sy, img, flip);
   if (p.running && walking) { // streaks behind, and a red glint: running leaves you exposed
