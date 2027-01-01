@@ -69,7 +69,7 @@ const CLAY = (() => {
     // a brigand under a bear skin: the hood low over two pale eyes, a beard, a notched axe
     raider: [40, 32, (g, q, back) => {
       const X = 14, B = 30, b = q.f, [fa, fb, ua, ub] = walk(q), lean = q.hit ? 2 : q.wind ? -1 : 0, [hx, hy, a] = q.wind ? [X + 8, 9, -2.3] : q.hit ? [X + 13, 20, .5] : [X + 11, 19 + b, -1.2];
-      const axe = () => { const P = hang(hx, hy, a); g.line('#2a1a10', [P(-5, .6), P(11, .6)], 2); g.line('#7c5836', [P(-5, 0), P(11, 0)]); g.slab(M.steel, [P(6, -1), P(5, -6), P(9, -7.5), P(13, -6), P(12, -1)], { v: -.1 }); g.line('#dfe8f0', [P(5, -6.5), P(9, -7.5), P(13, -6.4)]); g.px('#141820', ...P(9, -7)); g.slab(M.iron, [P(7, 1), P(8, 4), P(11, 1)]); g.px('#6a1c16', ...P(7, -5)); g.px('#6a1c16', ...P(8, -6)); };
+      const axe = () => { const P = hang(hx, hy, a), H = (u, v) => P(u, -v); g.line('#2a1a10', [P(-5, .6), P(11, .6)], 2); g.line('#7c5836', [P(-5, 0), P(11, 0)]); g.slab(M.steel, [H(6, -1), H(5, -6), H(9, -7.5), H(13, -6), H(12, -1)], { v: -.1 }); g.line('#dfe8f0', [H(5, -6.5), H(9, -7.5), H(13, -6.4)]); g.px('#141820', ...H(9, -7)); g.slab(M.iron, [H(7, 1), H(8, 4), H(11, 1)]); g.px('#6a1c16', ...H(7, -5)); g.px('#6a1c16', ...H(8, -6)); }; // the edge is on the side the blow travels
       if (back || q.wind) axe();
       for (const [x, f, u] of [[X - 3, fa, ua], [X + 3, fb, ub]]) { g.limb(M.leather, [[x, 21], [x + f * .5, 25], [x + f, 27 - u]], 2.4, 2); g.blob(M.soot, x + f + .6, 28 - u, 2.8, 1.8, { rag: 0 }); }
       g.slab(M.rag, [[X - 6, 15], [X + 6, 15], [X + 7, 23], [X + 3, 25], [X, 23], [X - 4, 25], [X - 7, 23]]); g.px('#120c0a', X - 6, 20 + b, 13, 2); g.px('#a87c34', X + 1, 20 + b, 2, 2);
