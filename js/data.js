@@ -30,7 +30,7 @@ const SKILLS = {
   volley:   { name: 'Salva', icon: '🎯', kind: 'attack', mult: .85, cost: 24, cd: 0, time: .6, tags: ['proj'], speed: 15, count: 5, desc: 'Ventaglio di cinque frecce.' },
   explosive:{ name: 'Freccia Esplosiva', icon: '🧨', kind: 'attack', mult: 2.2, cost: 28, cd: 0, time: .7, tags: ['proj', 'area'], speed: 12, radius: 1.9, elem: 'fire', desc: 'Converte il danno in fuoco ed esplode.' },
   rain:     { name: 'Pioggia di Frecce', icon: '🌧️', kind: 'attack', mult: .55, cost: 35, cd: 4, time: .5, tags: ['area'], radius: 2.8, desc: 'Bersaglia una zona per 2 secondi.' },
-  vault:    { name: 'Balzo di Brina', icon: '🦘', kind: 'attack', mult: 1.3, cost: 24, cd: 4, time: .25, tags: ['area'], radius: 2.8, elem: 'cold', freeze: 3, desc: 'Salta all\'indietro lasciando un\'esplosione gelida.' },
+  vault:    { name: 'Balzo di Brina', icon: '🦘', kind: 'attack', mult: 1.3, cost: 24, cd: 4, time: .25, tags: ['area'], radius: 2.8, elem: 'cold', freeze: 3, desc: 'Balza in avanti lasciando un\'esplosione gelida dove eri.' },
 };
 
 // Consumables: found in the dungeon, used from the inventory. Only those with a price are sold.

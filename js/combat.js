@@ -129,6 +129,9 @@ function useAbility(id, target) {
     p.mana -= info.cost;
   }
   if (info.cd && !G.god) p.cds[id] = info.cd;
+  // where the hero is going (or looking, standing still), noted before he turns to the target
+  const [mx, my] = moveInput(), len = Math.hypot(mx, my);
+  p.heading = len ? [mx / len, my / len] : [Math.cos(p.face), Math.sin(p.face)];
   p.face = Math.atan2(target.y - p.y, target.x - p.x);
   if (otherIn(G.zone)) netSend({ t: 'cast', skill: id, x: p.x, y: p.y, tx: target.x, ty: target.y });
   p.act = { t: info.time, max: info.time, mobile: info.sk.mobile };
@@ -199,13 +202,13 @@ function castSkill(info, target, scale) {
     case 'vault': {
       boom(p, info.radius, '#8fdcff'); burst(p.x, p.y, '#cdefff', 18);
       // the blast stays where the hero stood; the hero flies out of it (see stepLeap)
-      if (!info.ghost) { p.leap = { t: 0, dx: -Math.cos(ang), dy: -Math.sin(ang) }; p.act = { t: LEAP.time, max: LEAP.time }; p.inv_t = Math.max(p.inv_t, LEAP.time + .1); }
+      if (!info.ghost) { const [dx, dy] = p.heading; p.leap = { t: 0, dx, dy }; p.face = Math.atan2(dy, dx); p.act = { t: LEAP.time, max: LEAP.time }; p.inv_t = Math.max(p.inv_t, LEAP.time + .1); }
       sfx('boom'); sfx('dodge'); break;
     }
   }
 }
 
-// Balzo di Brina: an arc backwards, long enough to be followed with the eye
+// Balzo di Brina: an arc forwards, long enough to be followed with the eye
 const LEAP = { time: .55, length: 4.8, height: 46 };
 function stepLeap(dt) {
   const p = G.p, l = p.leap;
