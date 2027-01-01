@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '3.7';
+const VERSION = '3.8';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -168,7 +168,7 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft', 'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'met', 'bagAccepted', 'bagStep', 'tutorial', 'life', 'mana', 'order', 'boons', 'hungry', 'rests'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft', 'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'met', 'bagAccepted', 'bagStep', 'tutorial', 'life', 'mana', 'order', 'boons', 'hungry', 'rests', 'campLook'];
 // Y keeps only what can be used: a skill goes with the thing that gives it, a stock with its last piece
 function tidySlot(p) {
   const m = p.map?.y;

@@ -433,7 +433,7 @@ function sendZones() {
     const mate = NET.mates.get(link.id);
     if (!mate || lineBusy(link.conn)) continue;
     const z = hostZone(mate.at);
-    const msg = { t: 'zone', at: mate.at, hostPortal: w.portal, cleansed: w.cleansed, deepest: w.deepest };
+    const msg = { t: 'zone', at: mate.at, hostPortal: w.portal, cleansed: w.cleansed, deepest: w.deepest, look: G.self.campLook?.on || null };
     if (z) {
       const drops = z.drops.map(({ born, asked, refused, ...d }) => d);
       // the list of things on the floor is heavier: only when it changes, and now and then
@@ -492,7 +492,9 @@ const GUEST_MESSAGES = {
     NET.hostPortal = m.hostPortal && Number.isFinite(m.hostPortal.x) ? m.hostPortal : null;
     p.world.cleansed = m.cleansed || {};
     p.world.deepest = Math.max(0, m.deepest | 0);
+    NET.hostLook = m.look;
     if (!z || zoneKey(z) !== m.at) return;
+    if (z.town && z.look !== campLook()) changeCamp();
     if (m.drops) {
       // what was already there stays put; what is new falls, except on first sight of the map
       const fresh = z.gotDrops ? G.t : G.t - 10;

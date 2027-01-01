@@ -101,7 +101,7 @@ function drawSplashes(floors) {
   }
 }
 
-const themeKey = z => z.town ? 'camp' : z.themeKey;
+const themeKey = z => z.town ? z.look || 'camp' : z.themeKey;
 
 
 function shadow(x, y, r) { ctx.fillStyle = 'rgba(0,0,0,.4)'; groundEllipse(x, y, r); ctx.fill(); }
@@ -311,8 +311,9 @@ function drawMob(m) {
 // ---------- Camp scenery ----------
 const TENTS = { '#8a4b33': ['#b05c3a', '#7a3c28', '#d8805a'], '#3f5f78': ['#4a7496', '#2e4c68', '#6a98b8'] };
 function drawDecor(d) {
-  const [sx, sy] = scr(d.x, d.y);
-  if (d.type === 'tree') { const v = Math.floor(noise(d.x, d.y) * 6), side = (d.x + d.y - CAMP.x - CAMP.y) * .66; blitScenery(side > 4 ? WILD.bush('shade', v, 62, 44) : d.size < .9 || side > -3 ? WILD.tree('near', v, 104) : WILD.tree('near', v), sx, sy, d.x + d.y, { lift: 6 }); }
+  const [sx, sy] = scr(d.x, d.y), look = lookAt(d);
+  if (look && ['tree', 'deep', 'bush'].includes(d.type)) drawLookDecor(d, look, sx, sy);
+  else if (d.type === 'tree') { const v = Math.floor(noise(d.x, d.y) * 6), side = (d.x + d.y - CAMP.x - CAMP.y) * .66; blitScenery(side > 4 ? WILD.bush('shade', v, 62, 44) : d.size < .9 || side > -3 ? WILD.tree('near', v, 104) : WILD.tree('near', v), sx, sy, d.x + d.y, { lift: 6 }); }
   else if (d.type === 'deep') blit(WILD.tree('deep', d.v, 132), sx, sy, { lift: 6 });
   else if (d.type === 'bush') blit(WILD.bush(d.shade ? 'shade' : 'near', d.v, 50, 32), sx, sy, { lift: 4 });
   else if (d.type === 'bench') drawBench(d, sx, sy);
@@ -320,8 +321,8 @@ function drawDecor(d) {
   else if (d.type === 'hut') { shadow(d.x, d.y, 1.9); blitScenery(prop('hut'), sx, sy, d.x + d.y, { lift: 27 }); } // the storehouse, see campart.js
   else if (d.type === 'log') { for (const k of [-.6, 0, .6]) shadow(d.x, d.y + k, .5); blit(prop('log', d.x > CAMP.fire.x ? 1 : 0), sx, sy, { lift: 9 }); }
   else if (d.type === 'fire') {
-    smoke(sx, sy - 62, 5, 90); blit(prop('fire', Math.floor(G.t * 8) % 4), sx, sy, { lift: 8 }); embers(sx, sy - 30, 14, 34, 110);
-    glow(d.x, d.y, 10, 7.5 * flicker(), '#ff6420', .2, 1); glow(d.x, d.y, 16, 3.4 * flicker(3), '#ff7a30', .12, .6);
+    smoke(sx, sy - 62, 5, 90); const c = look && CAMP_LOOKS[look].fire, f = Math.floor(G.t * 8) % 4; blit(c ? lookFire(look, f) : prop('fire', f), sx, sy, { lift: 8 }); embers(sx, sy - 30, 14, 34, 110, c ? [c[2], c[1], c[0]] : undefined);
+    glow(d.x, d.y, 10, 7.5 * flicker(), c ? c[1] : '#ff6420', .2, 1); glow(d.x, d.y, 16, 3.4 * flicker(3), c ? c[2] : '#ff7a30', .12, .6);
   }
   else if (d.type === 'waystone') drawWaystone(d, sx, sy);
 }
@@ -449,7 +450,7 @@ function render() {
       const clearing = !z.town || inClearing(tx, ty);
       const base = (clearing ? z.theme.floor : z.theme.wild)[shade];
       if (!wild) blit(floorTile(themeKey(z), z.theme, base, Math.floor(noise(tx + 1, ty + 2) * 12)), sx, sy + TH / 2);
-      if (!z.town) floors.push([tx, ty, sx, sy]);
+      if (clearing) floors.push([tx, ty, sx, sy]);
     } else if (!z.town) {
       // disegna solo i muri che confinano con un pavimento
       let near = false;
@@ -461,8 +462,9 @@ function render() {
     }
   }
 
-  if (!z.town) { explore(z, p); drawFloorScenery(z, floors); if (z.theme.air.rain) drawSplashes(floors); if (z.portal && explored(z, z.portal)) drawStairs(z); }
+  if (!z.town) { explore(z, p); drawFloorScenery(z, floors); if (z.portal && explored(z, z.portal)) drawStairs(z); }
 
+  if (z.theme.air.rain) drawSplashes(floors);
   // decalcomanie a terra: pericoli, onde, avvisi
   for (const h of z.hazards) {
     if (h.pool) { // it simmers: bubbles in a poison, tongues of flame in a fire

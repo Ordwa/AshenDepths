@@ -146,6 +146,7 @@ function debugRows() {
     action('Uccidi i mostri del piano', killFloor),
     action('Rigenera mostri e materiali', () => { w.dead = {}; w.chopped = {}; if (!G.zone.town) { unpause(); enterFloor(G.zone.idx); } }),
     action('Chiama il goblin qui', summonGoblin),
+    ...Object.keys(CAMP_LOOKS).map(k => toggle(`Campo: ${THEMES[k].name}`, !!looksOf(p).known[k], on => { if (on) looksOf(p).known[k] = true; else { delete looksOf(p).known[k]; if (p.campLook.on === k) { p.campLook.on = null; changeCamp(); } } })),
   ];
 }
 

@@ -284,6 +284,40 @@ Object.assign(MOB_RESOURCE, {
 });
 MOB_RESOURCE_CHANCE.big = .4; // who is dangerous is worth the trouble
 
+// ---------- What a guardian leaves ----------
+// His essence: a tongue of his own colour, torn at the top, with his sign held inside. Always one.
+const essenceIcon = (dark, mid, lit, pale, sign) => g => {
+  g.p(dark, [[11, 0], [15, 5], [17, 3], [22, 11], [20, 18], [13, 23], [10, 23], [3, 18], [1, 12], [5, 5], [7, 7]]);
+  g.p(mid, [[11, 3], [15, 8], [17, 6], [20, 12], [18, 17], [13, 21], [10, 21], [5, 17], [3, 12], [5, 8], [8, 10]]);
+  g.l(lit, [[4, 17], [4, 12], [6, 9]]); g.l(lit, [[10, 6], [11, 4]]); g.r(pale, 4, 11, 1, 2); g.r(lit, 2, 2, 1, 2); g.r(pale, 20, 1, 1, 2); g.r(lit, 22, 6, 1, 1);
+  sign(g);
+};
+const ESSENCES = {
+  gorran: ['di Gorran', 'Odora di ferro caldo. A tenerla vicino all\'orecchio si sente ancora il martello.',
+    essenceIcon('#3a1408', '#9c3c14', '#f48a3a', '#ffe0a0', g => { g.r('#14080a', 6, 10, 12, 6); g.r('#c8d0dc', 7, 11, 10, 4); g.r('#f4f8fc', 7, 11, 10, 1); g.r('#14080a', 10, 15, 4, 6); g.r('#d8a050', 11, 15, 2, 5); })],
+  wormmother: ['della Madre dei Vermi', 'Si muove piano, come se cercasse i suoi piccoli.',
+    essenceIcon('#1c260c', '#4c6420', '#9cc444', '#e8f8a8', g => { g.l('#141c08', [[7, 19], [7, 14], [12, 14], [12, 18], [17, 18], [17, 11]], 5); g.l('#e8d4a0', [[7, 18], [7, 14], [12, 14], [12, 18], [17, 18], [17, 11]], 3); g.r('#7a3038', 16, 10, 3, 2); for (const [x, y] of [[7, 16], [10, 14], [14, 18], [17, 15]]) g.r('#a88858', x, y, 1, 2); })],
+  vaelith: ['di Vaelith', 'È fredda solo quando non la guardi.',
+    essenceIcon('#180c34', '#4a2490', '#9a62f0', '#e8d4ff', g => { g.p('#080410', [[11, 8], [13, 8], [18, 14], [13, 20], [11, 20], [6, 14]]); g.p('#e8d4ff', [[12, 9], [14, 13], [17, 14], [14, 15], [12, 19], [10, 15], [7, 14], [10, 13]]); g.r('#080410', 11, 13, 2, 3); })],
+  ossan: ['di Ossan', 'Pretende ancora che ci si inchini. Un poco pesa, infatti.',
+    essenceIcon('#2c2820', '#7c7460', '#c8be9c', '#fffbe8', g => { g.p('#1c140c', [[5, 9], [9, 12], [12, 8], [15, 12], [19, 9], [18, 20], [6, 20]]); g.p('#e0b040', [[6, 11], [9, 14], [12, 10], [15, 14], [18, 11], [17, 18], [7, 18]]); g.r('#fff0a0', 7, 15, 9, 1); g.r('#98261c', 11, 16, 2, 2); g.r('#1c140c', 8, 16, 1, 1); g.r('#1c140c', 15, 16, 1, 1); })],
+  brina: ['di Brina', 'Non si scioglie. Le lacrime di una vedova non si sciolgono.',
+    essenceIcon('#10283c', '#2c6c94', '#86d4f0', '#ffffff', g => { g.p('#0c1c2c', [[12, 7], [15, 13], [18, 11], [17, 20], [7, 20], [6, 11], [9, 13]]); g.p('#c8f0fc', [[12, 9], [14, 19], [10, 19]]); g.p('#8fdcff', [[7, 13], [10, 19], [8, 19]]); g.p('#5cb0d8', [[17, 13], [16, 19], [14, 19]]); g.l('#ffffff', [[12, 10], [11, 18]]); })],
+  karg: ['di Karg', 'Ha fame. Meglio non tenerla accanto alle provviste.',
+    essenceIcon('#2c0608', '#7c1818', '#d8443c', '#ffc0a8', g => { g.p('#140406', [[5, 8], [17, 8], [18, 16], [9, 16], [5, 14]]); g.p('#b8c2d0', [[6, 9], [16, 9], [16, 14], [10, 14], [6, 13]]); g.r('#f4f8fc', 6, 9, 10, 1); g.r('#140406', 7, 10, 2, 2); g.r('#d8443c', 11, 13, 4, 1); g.p('#140406', [[14, 14], [18, 14], [18, 21], [14, 21]]); g.r('#8a5a30', 15, 15, 2, 5); })],
+  ignar: ['di Ignar', 'Batte. Più lentamente della tua, ma batte.',
+    essenceIcon('#3c0c04', '#b43010', '#ff8a2a', '#fff0a0', g => { g.p('#280604', [[7, 9], [10, 9], [12, 11], [14, 9], [17, 9], [19, 13], [12, 21], [5, 13]]); g.p('#ffb43c', [[7, 10], [10, 10], [12, 13], [14, 10], [17, 10], [17, 13], [12, 19], [7, 13]]); g.p('#fff6c0', [[8, 11], [10, 12], [12, 16], [9, 14]]); g.l('#b43010', [[14, 11], [13, 14], [15, 15]]); })],
+  stormeye: ['dell\'Occhio della Tempesta', 'Ti guarda. Anche quando la giri dall\'altra parte.',
+    essenceIcon('#101c38', '#34548c', '#7ca8e0', '#f0f8ff', g => { g.p('#080c1c', [[3, 13], [8, 8], [15, 8], [20, 13], [15, 18], [8, 18]]); g.p('#f4f8fc', [[5, 13], [9, 10], [14, 10], [18, 13], [14, 16], [9, 16]]); g.p('#e0a820', [[11, 9], [13, 9], [15, 13], [13, 17], [11, 17], [9, 13]]); g.r('#ffe95c', 10, 11, 2, 3); g.r('#080c1c', 12, 10, 1, 7); })],
+};
+for (const [id, [of, desc, icon]] of Object.entries(ESSENCES)) {
+  const kind = 'essence_' + id;
+  ICONS[kind] = icon;
+  SUPPLIES[kind] = { ...raw('Essenza ' + of, desc), rarity: 'rare', icon: iconImg(kind) };
+  MOB_RESOURCE[id] = kind;
+}
+MOB_RESOURCE_CHANCE.boss = 1;
+
 Object.assign(CREATURE_NOTES, {
   goblin: 'Ruba rivetti e chiodi, uno alla volta. Il sacco pesa più di lui, e non lo molla nemmeno quando scappa.',
   skeleton: 'Fa ancora la guardia a un re che lo ha portato con sé. Il rosso sulle spalle è l\'unica cosa che ricorda.',

@@ -196,6 +196,7 @@ const restOf = kind => Math.max(G.p.cds['use:' + kind] || 0, SUPPLIES[kind].keep
 function whyNot(id) {
   const s = SUPPLIES[id], p = G.p, w = p.world, extra = w.stashBonus || 0;
   if (s.camp) return extra >= MADE.crateTo ? 'Fatto' : extra < MADE.crateFrom ? `Deposito a ${stashSize()} posti: portalo a 40 con gli incarichi.` : null;
+  if (s.frag) return p.campLook?.known[s.frag] ? 'Fatto' : (p.supplies[id] || 0) + (w.stashSupplies[id] || 0) > 0 ? 'Ne hai già uno' : null;
   return s.single && ((p.supplies[id] || 0) + (w.stashSupplies[id] || 0)) > 0 ? 'Ne hai già uno' : null;
 }
 function buildCrate() { G.p.world.stashBonus = MADE.crateTo; sfx('fanfare'); log('Il deposito ora ha 45 posti.', 'up'); }

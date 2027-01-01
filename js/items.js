@@ -213,6 +213,7 @@ function useSupply(kind) {
   if (s.material) { log('Mettilo nel deposito: serve al banco da lavoro.'); return false; }
   if (s.gate && NET.home) { log('Nel mondo di un altro lo può usare solo chi ospita.'); return false; }
   if (s.home) return useAsh(kind);
+  if (s.frag) return useFragment(kind);
   if (s.use) return useMade(kind);
   if (s.gate) return useAtEntrance(kind);
   if (!(s.life && p.life < st.maxLife) && !(s.mana && p.mana < st.maxMana)) { log('Non ti serve adesso.'); return false; }
@@ -307,6 +308,7 @@ function takeDrop(d, given = false) {
       if (!d.refused) log(`Borsa piena: ${SUPPLIES[d.kind].name} resta a terra.`);
       d.refused = true; return;
     }
+    if (d.by && MOB_RESOURCE[d.by] === d.kind) sawLoot(d.by, 'res');
     p.supplies[d.kind] = (p.supplies[d.kind] || 0) + (d.n || 1);
     log(`Raccolto: ${SUPPLIES[d.kind].name}${d.n > 1 ? ` ×${d.n}` : ''}`, 'up');
     sfx('loot');

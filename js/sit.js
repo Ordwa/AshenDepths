@@ -34,7 +34,7 @@ function drawSitting(p, sx, sy) {
   if (w && !p.remote) { const held = weaponSprite(artKey(w), w.slot === 'bow' ? 0 : Math.PI / 2 - dir * .18), wx = sx - dir * 24; shadow(p.x - .3, p.y + .3, .18); blit(held, wx, sy - 12 + held.height * U / 2); }
   const y = sy - settle * U + (dozing ? U : 0);
   // the fire along the edge turned to it
-  blit(tinted(img, '#ff9a3a'), sx + dir * U, y - breath * U, { flip, lift: 1, alpha: .55 + flicker * .15 });
+  blit(tinted(img, G.zone.look ? CAMP_LOOKS[G.zone.look].fire[1] : '#ff9a3a'), sx + dir * U, y - breath * U, { flip, lift: 1, alpha: .55 + flicker * .15 });
   blit(img, sx, y - breath * U, { flip, lift: 1 });
   // arms stretched to the warmth, rubbed together every so often
   if (!back && !dozing) {

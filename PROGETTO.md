@@ -93,7 +93,22 @@ Permanente
 - **In due** (v3.7): gli oggetti creati li usano tutti, e tutti ne vedono l'effetto. Chi li usa decide dove vanno, chi ospita li applica ai mostri (`shareMade`, `SHOWN`, `FELT`). Campana e Clessidra restano a chi ospita, perché riscrivono il suo dungeon. Le risorse cadono se almeno uno dei presenti ha il Workbench.
 - Provato con due copie del gioco collegate in locale, non ancora con due telefoni veri.
 
-## Proposto: i Tizzoni (bioma dell'accampamento)
-Oggetti della sezione Campo: bruciati nel falò cambiano l'aspetto dell'accampamento, solo estetica. Ricetta: 6 risorse raccolte nel bioma + 3 di una sua creatura (1 solo Nucleo per la Guglia) + 1 Trave; il progetto compare dopo aver sconfitto il guardiano. Il Tizzone si consuma, il bioma resta scelto per sempre al falò. In attesa di approvazione.
+## Essenze e Frammenti: il bioma dell'accampamento (nel gioco, v3.8)
+Con il Workbench montato ogni guardiano lascia sempre la propria Essenza (`ESSENCES` in js/fantasy.js). La Vecchia Ceppaia no: il Bosco è il bioma di partenza.
 
-Da sistemare: il Minerale non entra in nessuna ricetta (lo userebbe il Tizzone della Fucina); un pericoloso azzurro lascia risorse meno spesso (35%) di uno normale (40%).
+Regola delle ricette: 1 Essenza del guardiano + 2 materiali di quel bioma (6 da raccogliere, 3 di una creatura; 1 solo Nucleo). Il progetto compare nella sezione Campo dopo aver vinto il guardiano.
+
+| Frammento | Essenza | Da raccogliere | Da una creatura |
+|---|---|---|---|
+| della Fucina | di Gorran | 6 Minerali | 3 Rivetti |
+| della Palude | della Madre dei Vermi | 6 Funghi | 3 Fiele |
+| della Guglia | di Vaelith | 6 Schegge | 1 Nucleo |
+| dell'Ossario | di Ossan | 6 Ossi | 3 Zanne |
+| del Ghiaccio | di Brina | 6 Ghiaccio | 3 Sete |
+| delle Gabbie | di Karg | 6 Ferraglie | 3 Pelli |
+| del Vulcano | di Ignar | 6 Zolfo | 3 Corni |
+| della Tempesta | dell'Occhio | 6 Selci | 3 Piume |
+
+Gettato nel falò, il Frammento si consuma e cambia l'aspetto dell'accampamento (solo estetica, js/camplook.js). Il bioma resta scelto per sempre dal menu del falò. In due si vede l'accampamento di chi ospita.
+
+Da decidere: un pericoloso azzurro lascia risorse meno spesso (35%) di uno comune (40%); proposta: 50%.

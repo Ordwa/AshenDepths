@@ -73,7 +73,7 @@ function killMob(m) {
   if (hosting()) sendToMap(z, { t: 'kill', type: m.type, rank: m.rank, boss: m.def.id, x: m.x, y: m.y });
   if (m.rank !== 'boss') sfx('kill');
   fallApart(m);
-  dropLoot(m.x, m.y, z.level, m.rank, m.type);
+  dropLoot(m.x, m.y, z.level, m.rank, m.rank === 'boss' ? m.def.id : m.type);
   if (mine && m.rank !== 'boss' && !z.mobs.some(o => o.hp > 0 && o.rank !== 'boss')) tutorialFlask(m);
   if (m.rank === 'boss') dropRelic(m);
   if (mine) relicsOnKill(m);

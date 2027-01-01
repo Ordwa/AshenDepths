@@ -86,6 +86,8 @@ const WILD = (() => {
   const slab = (x, y, size) => { const a = (x + .5) / 12, b = (y + .5) / 6, v = (b - a) / 2 / size, row = Math.floor(v), u = (a + b) / 2 / size + (row & 1) * .5, e = .045 / size, fu = u - Math.floor(u), fv = v - row; return fu < e || fv < e ? -1 : rnd(Math.floor(u), row, 41); };
   const GROUND = {
     wood(x, y, k) { const n = N(x * .75, y * 2.6) + (N(x * .11, y * .2, 4) - .5) * .9; return pick(['#0f282a', '#163634', '#1f473e', '#2e5d48', '#40744f'], n * .74 - k * .22, x, y, .8); },
+    // the camp under snow: drifts with blue hollows, bare ice only here and there
+    snow(x, y, k) { const n = N(x * .3, y * .9) * .6 + N(x * .09, y * .2, 4) * .5, w = N(x * .2, y * .55, 9); if (w > .74) return pick(['#2c6080', '#4488a4', '#7cb8cc'], (w - .74) * 7, x, y); if (rnd(x, y, 63) > .996) return '#ffffff'; return pick(['#5c8cac', '#84b0c8', '#acd0de', '#d0e8f0', '#ecf8fc'], n + .12 - k * .2, x, y, .8); },
     ice(x, y, k) { const n = N(x * .4, y * 1.2) * .7 + N(x * .1, y * .22, 4) * .6, c = N(x * .5 + y * .4, y * .9 - x * .2, 7), w = N(x * .28, y * .8, 9); if (Math.abs(c - .5) < .018 && w < .6) return '#a8dce8'; if (w > .74) return pick(['#4a7f98', '#8cc0cf', '#d0eef0'], (w - .74) * 6, x, y); return pick(['#10283e', '#183c54', '#22526c', '#357088'], n - .18 - k * .2, x, y, .8); },
     swamp(x, y, k) { const w = N(x * .2, y * .5, 9) + (N(x * .9, y * 2.2, 3) - .5) * .16; if (w > .6) { const s = N(x * .5, y * 3.2, 5); return w < .625 ? '#56702e' : s > .78 ? '#a8c452' : pick(['#101c18', '#182c22', '#2a4428'], s * .8 + (N(x * .8, y * 1.6, 8) > .66 ? .5 : 0), x, y); } return pick(['#161c14', '#22291a', '#303a20', '#465026'], N(x * .75, y * 2.3) * .5 + N(x * .11, y * .2, 4) * .4 - k * .22, x, y, .8); },
     bones(x, y, k) { const c = Math.abs(N(x * .5 + y * .3, y - x * .15, 7) - .5); return pick(['#17140f', '#272219', '#3a3326', '#524936', '#746848'], N(x * .7, y * 2.1) * .5 + N(x * .1, y * .2, 4) * .5 - (c < .014 ? .3 : 0) - k * .22, x, y, .8); },
@@ -108,12 +110,12 @@ const WILD = (() => {
     return z.far = { at: (u, v) => { u += 7.5; v += 7.5; const a = Math.floor(u), b = Math.floor(v), p = u - a, q = v - b, g = (i, j) => a + i < 0 || b + j < 0 || a + i >= W || b + j >= W ? 9 : d[(b + j) * W + a + i]; return (g(0, 0) * (1 - p) + g(1, 0) * p) * (1 - q) + (g(0, 1) * (1 - p) + g(1, 1) * p) * q; } };
   }
   function square(z, cx, cy) {
-    const key = z.town ? 'camp' : z.themeKey, kind = KINDS[key] || key, P = board(CELL, CELL), paintAt = GROUND[kind], D = far(z), X0 = cx * CELL, Y0 = cy * CELL; let any = false;
+    const key = z.town ? z.look || 'camp' : z.themeKey, kind = z.look === 'ice' ? 'snow' : KINDS[key] || key, P = board(CELL, CELL), paintAt = GROUND[kind], D = far(z), X0 = cx * CELL, Y0 = cy * CELL; let any = false;
     const where = (x, y) => { const a = (x + .5) / 12, b = (y + .5) / 6; return [(a + b) / 2, (b - a) / 2]; };
     for (let j = 0; j < CELL; j++) for (let i = 0; i < CELL; i++) { const x = X0 + i, y = Y0 + j, [u, v] = where(x, y), d = D.at(u, v); if (d > 5.5) continue;
       const k = Math.max(0, d - .5); if (k / 5 + (N(x * .5, y, 2) - .5) * .5 > .25 + dith(x, y) * .7) continue; any = true;
       let c = paintAt(x, y, k * .5);
-      if (key === 'camp' && d < .9) { const w = toWay(u, v) + (N(x * .6, y * 1.2, 6) - .5) * 1.5; if (w < .5 + dith(x, y) * .35) c = pick(SOIL, N(x * .9, y * 2.4, 8) * .75 + (w < 0 ? .12 : 0), x, y); }
+      if (z.town && d < .9) { const w = toWay(u, v) + (N(x * .6, y * 1.2, 6) - .5) * 1.5; if (w < .5 + dith(x, y) * .35) c = pick(z.look ? CAMP_LOOKS[z.look].path : SOIL, N(x * .9, y * 2.4, 8) * .75 + (w < 0 ? .12 : 0), x, y); }
       P.set(i, j, c); }
     if (any && kind === 'wood') for (let gy = Math.floor(Y0 / 4) - 1; gy <= (Y0 + CELL) / 4 + 3; gy++) for (let gx = Math.floor(X0 / 5) - 1; gx <= (X0 + CELL) / 5 + 1; gx++) { // blades, leaves, small flowers
       const q = rnd(gx, gy, 31), x = Math.floor(gx * 5 + rnd(gx, gy, 32) * 5), y = Math.floor(gy * 4 + rnd(gx, gy, 33) * 4), [u, v] = where(x, y), d = D.at(u, v), m = N(x * .11, y * .2, 4); if (d > 2.5 || (key === 'camp' && toWay(u, v) < .8)) continue;
@@ -162,7 +164,7 @@ const WILD = (() => {
   // ---------- Light that falls off in dithered steps, as in the title picture ----------
   const veil = makeCanvas(1, 1); let sheet = null, cells = null; const FALL = [1, .95, .82, .64, .45, .28, .14, .05, 0];
   function lights(z) {
-    const C = 4, w = Math.ceil(VW / U) + 2, h = Math.ceil(VH / U) + 2, cw = Math.ceil(w / C) + 2, ch = Math.ceil(h / C) + 2, [shadeOf, depth] = DUSK[z.town ? 'town' : z.themeKey] || ['#06040c', .44], sh = [1, 3, 5].map(i => parseInt(shadeOf.slice(i, i + 2), 16));
+    const C = 4, w = Math.ceil(VW / U) + 2, h = Math.ceil(VH / U) + 2, cw = Math.ceil(w / C) + 2, ch = Math.ceil(h / C) + 2, [shadeOf, depth] = DUSK[z.town ? z.look || 'town' : z.themeKey] || ['#06040c', .44], sh = [1, 3, 5].map(i => parseInt(shadeOf.slice(i, i + 2), 16));
     const ox = Math.floor(-camX / U), oy = Math.floor(-camY / U);
     if (!sheet || veil.width !== w || veil.height !== h) { veil.width = w; veil.height = h; sheet = veil.getContext('2d').createImageData(w, h); cells = new Float32Array(cw * ch * 4); }
     for (let i = 0; i < cells.length; i += 4) { cells[i] = 1; cells[i + 1] = cells[i + 2] = cells[i + 3] = 0; }

@@ -116,7 +116,7 @@ const BY_PORTAL = { x: CAMP.portal.x - 1.3, y: CAMP.portal.y + .8 };
 const AT_GATE = { x: GATE.door, y: GATE.y + 2 }, BY_FIRE = { x: CAMP.fire.x + .4, y: CAMP.fire.y + 1.9 };
 function enterTown(at) {
   const town = makeTown();
-  placeBench(town);
+  placeBench(town); dressCamp(town);
   enterZone(town, at);
   if (goWild()) town.campPortal = null;
   endTutorial();
@@ -163,7 +163,7 @@ function interact() {
     if (npc.type === 'vendor') return togglePanel('vendor');
     if (npc.type === 'stash') return togglePanel('stash');
     if (npc.type === 'craft') return togglePanel('craft');
-    if (npc.type === 'fire') { sitDown(); sfx('ok'); return log('Ti siedi al falò.', 'up'); }
+    if (npc.type === 'fire') return useFire();
     if (npc.type === 'statue') return pray(npc);
     if (npc.type === 'goblin') return talkGoblin(npc);
     if (npc.type === 'travel') {
