@@ -38,10 +38,10 @@ Al piano del guardiano, 1 volta su 3, una stanza con un evento proprio del bioma
 | Fucina Sepolta | La Forgia | potenzia arma o armatura: +1, +2, +3; ogni potenziamento consuma materiali | deciso (materiali e quantità da definire) |
 | Guglia del Vuoto | Tavolo degli incantamenti | alza di un grado la rarità di un oggetto, che resta lo stesso (non comune, raro, epico…) | deciso |
 | Ossario del Re | Altare del Re | 3 oggetti della stessa rarità ne danno 1 nuovo, a caso, di rarità superiore | deciso |
-| Abisso di Ghiaccio | Altare di ghiaccio | si incastona l'arma nel ghiaccio: i colpi rallentano il nemico | deciso, in anteprima |
+| Abisso di Ghiaccio | Altare di ghiaccio | si incastona l'arma nel ghiaccio: i colpi rallentano il nemico | deciso, effetti in combattimento approvati |
 | Gabbie | Prigioniero in cella | un piccolo goblin: ci parli, lo liberi e va al tuo accampamento | deciso |
-| Cuore del Vulcano | Vasca di lava | si intinge l'arma nella lava: i colpi bruciano il nemico | deciso, in anteprima |
-| Vetta della Tempesta | Cerchio dei fulmini | si alza l'arma al cielo e un fulmine la colpisce: la scarica rimbalza tra i nemici | deciso, in anteprima |
+| Cuore del Vulcano | Vasca di lava | si intinge l'arma nella lava: i colpi bruciano il nemico | deciso, effetti in combattimento approvati |
+| Vetta della Tempesta | Cerchio dei fulmini | si alza l'arma al cielo e un fulmine la colpisce: la scarica rimbalza tra i nemici | deciso, effetti in combattimento approvati |
 
 **Ordine dei biomi** (già così nel gioco): finito il tutorial il dungeon si ridisegna e il primo bioma è a caso. I nove biomi, Bosco compreso, escono tutti una volta ogni 27 piani. Nel primo giro il Bosco è sempre entro il piano 9, perché il carpentiere ha bisogno dei suoi alberi.
 
