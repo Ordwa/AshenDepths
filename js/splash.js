@@ -10,7 +10,7 @@ const hx = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 function Board(w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data, z = {};
   const col = s => z[s] || (z[s] = hx(s));
-  const P = { set(x, y, s) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h || !s) return; const k = (y * w + x) * 4, q = col(s); d[k] = q[0]; d[k + 1] = q[1]; d[k + 2] = q[2]; d[k + 3] = 255; },
+  const P = { is(x, y, s) { const k = (y * w + x) * 4, q = col(s); return d[k] === q[0] && d[k + 1] === q[1] && d[k + 2] === q[2]; }, set(x, y, s) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h || !s) return; const k = (y * w + x) * 4, q = col(s); d[k] = q[0]; d[k + 1] = q[1]; d[k + 2] = q[2]; d[k + 3] = 255; },
     dith: (x, y) => B4[(y & 3) * 4 + (x & 3)], pick(pal, v, x, y, amt = .6) { const q = v * (pal.length - 1), i = Math.floor(q), f = q - i, t = .5 + (P.dith(x, y) - .5) * amt; return pal[Math.max(0, Math.min(pal.length - 1, i + (f > t ? 1 : 0)))]; },
     art(rows, pal, x, y, flip) { rows.forEach((r, j) => [...r].forEach((k, i) => { if (pal[k]) P.set(x + (flip ? r.length - 1 - i : i), y + j, pal[k]); })); },
     done() { g.putImageData(im, 0, 0); return c; } };
@@ -33,10 +33,10 @@ function wood(w, h, floor = h) {
   trunks(17, 2.2, gy - 15 * u, 3, ['#1e4a4a', '#2a5a54', '#4a7c68'], 15); ground(gy - 13 * u, 4, ['#1e4a4a', '#2c5c54']); leaves(32, 11, ['#1e4a4a', '#2c5c54'], 9);
   trunks(30, 4.4, gy - 5 * u, 7, ['#0f2a32', '#17393e', '#37695d'], 30); ground(gy - 4 * u, 5, ['#0f2a32', '#17393e']); leaves(40, 23, ['#0f2a32', '#17393e'], 8);
   // the old gate: broken arch of blocks, moss, fire behind it
-  const gw = 20 * u, gh = 46 * u, base = gy + 3 * u, FIRE = ['#2a1014', '#6a1e1c', '#b8401e', '#f07a26', '#ffbc50', '#fff0b0'];
+  const hole = [], gw = 20 * u, gh = 46 * u, base = gy + 3 * u, FIRE = ['#2a1014', '#6a1e1c', '#b8401e', '#f07a26', '#ffbc50', '#fff0b0'];
   const arch = (x, y, k) => { const q = (base - y) / (gh * k); return q < .58 ? Math.abs(x - cx) / (gw * k) : Math.hypot((x - cx) / (gw * k), (q - .58) / .42); };
   for (let y = Math.round(base - gh * 1.5); y < base; y++) for (let x = Math.round(cx - gw * 2); x <= cx + gw * 2; x++) { const a = arch(x, y, 1), dx = Math.abs(x - cx) / u, up = (base - y) / u;
-    if (a < 1) { const v = 1.05 - Math.hypot((x - cx) / gw * .8, (y - base + 7 * u) / gh * 1.1), n = fbm(x / 4 / u, y / 7 / u, 31, 3); P.set(x, y, P.pick(FIRE, Math.max(0, Math.min(1, v + (n - .5) * .35)), x, y)); continue; }
+    if (a < 1) { const v = 1.05 - Math.hypot((x - cx) / gw * .8, (y - base + 7 * u) / gh * 1.1), n = fbm(x / 4 / u, y / 7 / u, 31, 3); const c = P.pick(FIRE, Math.max(0, Math.min(1, v + (n - .5) * .35)), x, y); P.set(x, y, c); if (x >= 0 && x < w && y >= 0 && y < h) hole.push([x, y, (x - cx) / gw, (base - y) / gh, c]); continue; }
     const top = 56 - Math.abs(x - cx) * .04 / u - rnd((x / 5 / u) | 0, 5, 33) * 8; if (dx > 33 - (rnd(1, up / 6 | 0, 34) * 5) || up > top) continue;
     const row = Math.floor(up / 6.5), bx = Math.floor((x / u + (row % 2) * 5) / 10), ix = ((x / u + (row % 2) * 5) % 10 + 10) % 10, iy = up % 6.5, n = rnd(bx, row, 35), ring = a < 1.24; let c = n > .66 ? '#3a4a4c' : n > .3 ? '#2c3a3f' : '#22302f';
     if (ring) c = a < 1.07 ? '#e07a34' : (Math.floor(Math.atan2(y - base + gh * .5, x - cx) * 5) % 2 ? '#4a5654' : '#3c484a'); else if (ix < 1 || iy < 1) c = '#131e22'; else if (iy > 5.4 || (x < cx ? ix > 8.6 : ix < 2)) c = '#56686a';
@@ -50,7 +50,7 @@ function wood(w, h, floor = h) {
   // the nearest trees frame it in black; fireflies
   trunks(tall ? 74 : 92, 11, h * 1.02, 15, ['#04090d', '#091519', '#123138'], tall ? 62 : 74); leaves(52, 41, ['#04090d', '#0a181c'], 7);
   for (let x = 0; x < w; x++) { const away = Math.abs(x - cx) / (w / 2), y0 = h * 1.01 - away * away * 20 * u - fbm(x / 10 / u, 3, 51, 3) * 7 * u, t = rnd(x, 7, 83) * 9 * u; for (let y = Math.round(y0); y < h; y++) P.set(x, y, '#04090d'); for (let k = 0; k < t; k++) P.set(x + (rnd(x, 2, 52) - .5) * k, y0 - k, '#04090d'); }
-  return Object.assign(P.done(), { fire: [cx, base - 16 * u, 46 * u], wide: 34 * u, high: 76 * u, flies: 26 });
+  return Object.assign(P.done(), { hole: hole.filter(([x, y, , , c]) => P.is(x, y, c)), fire: [cx, base - 16 * u, 46 * u], wide: 34 * u, high: 76 * u, flies: 26 });
 }
 return wood;
 })();
@@ -71,7 +71,7 @@ function drawSplash() {
   }
   const art = SPLASH.made.get(size), g = el.getContext('2d'), t = performance.now() / 1000, [fx, fy, fr] = art.fire;
   const dot = (color, x, y, a = 1) => { g.globalAlpha = a; g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
-  g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.drawImage(art, 0, 0);
+  g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.drawImage(art, 0, 0); if (typeof RIFT !== 'undefined') RIFT.splash(g, art, t);
   // the fire breathes
   const beat = .5 + .22 * Math.sin(t * 7.3) + .16 * Math.sin(t * 12.7 + 1) + .12 * Math.sin(t * 2.1);
   g.globalCompositeOperation = 'lighter';

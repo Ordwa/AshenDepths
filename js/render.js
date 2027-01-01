@@ -319,7 +319,7 @@ function drawDecor(d) {
   else if (d.type === 'bench') drawBench(d, sx, sy);
   else if (d.type === 'tent') { shadow(d.x, d.y, .9); blitScenery(prop('tent', TENTS[d.color] || TENTS['#8a4b33']), sx, sy, d.x + d.y, { lift: 6 }); }
   else if (d.type === 'hut') { shadow(d.x, d.y, 1.9); if (look) drawLookHut(d, look, sx, sy); else blitScenery(prop('hut'), sx, sy, d.x + d.y, { lift: 27 }); } // the storehouse, see campart.js
-  else if (d.type === 'log') { for (const k of [-.6, 0, .6]) shadow(d.x, d.y + k, .5); blit(prop('log', d.x > CAMP.fire.x ? 1 : 0), sx, sy, { lift: 9 }); }
+  else if (d.type === 'log') { for (const k of [-.6, 0, .6]) shadow(d.x, d.y + k, .5); if (look) drawSeat(d, look, sx, sy); else blit(prop('log', d.x > CAMP.fire.x ? 1 : 0), sx, sy, { lift: 9 }); }
   else if (d.type === 'fire') {
     smoke(sx, sy - 62, 5, 90); const c = look && CAMP_LOOKS[look].fire, f = Math.floor(G.t * 8) % 4; blit(c ? lookFire(look, f) : prop('fire', f), sx, sy, { lift: 8 }); embers(sx, sy - 30, 14, 34, 110, c ? [c[2], c[1], c[0]] : undefined);
     glow(d.x, d.y, 10, 7.5 * flicker(), c ? c[1] : '#ff6420', .2, 1); glow(d.x, d.y, 16, 3.4 * flicker(3), c ? c[2] : '#ff7a30', .12, .6);
