@@ -111,13 +111,15 @@ function navMove(dx, dy) {
   if (!navEl || !items.includes(navEl)) return setFocus(items[0]);
   const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   const [x, y] = mid(navEl);
+  // left and right stay on their row: what is only a few pixels aside, above or below, comes last
+  const box = navEl.getBoundingClientRect(), offRow = e => { const r = e.getBoundingClientRect(); return !!dx && (r.bottom <= box.top || r.top >= box.bottom); };
   let best = null, score = Infinity;
   for (const e of items) {
     if (e === navEl) continue;
     const [ex, ey] = mid(e);
     const ahead = (ex - x) * dx + (ey - y) * dy, side = Math.abs((ex - x) * dy) + Math.abs((ey - y) * dx);
     if (ahead < 4) continue;
-    const s = ahead + side * 2.5;
+    const s = ahead + side * 2.5 + (offRow(e) ? 1e5 : 0);
     if (s < score) { score = s; best = e; }
   }
   if (!best && dy) {
@@ -277,6 +279,8 @@ function setupGbc() {
   }, () => btnHeld[1] = false);
   // Y: what the player assigned from the inventory
   bind('y', con.querySelector('.btn.y'), () => {
+    // in the bag and the storehouse Y picks an object up to move it, and again puts it down
+    if (navLayer) { if (carried) navConfirm(); else if (navEl?.carry) navEl.carry(); return; }
     if (!playing()) return;
     slotHeld = true;
     pressSlot();
