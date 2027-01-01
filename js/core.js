@@ -5,7 +5,7 @@
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
 const GOD_DAMAGE = 10;
-const VERSION = '2.64';
+const VERSION = '2.65';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];

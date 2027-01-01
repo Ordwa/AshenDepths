@@ -22,13 +22,14 @@ const RECIPES = [['plank', { wood: 2 }], ['pole', { wood: 3 }], ['beam', { plank
 
 // ---------- The side quest ----------
 const SIDE_QUEST = {
-  title: 'Il banco del falegname', n: 10,
+  title: 'Il banco del falegname', n: 4, // one descent of a wood: 2 floors with 2 trees each
   text: 'Con tutto quello che hai visto là sotto, è ora di costruire qualcosa. Portami il mestiere nelle braccia: abbatti gli alberi segnati dal nastro rosso. Quelli del campo no, ci dormo sotto.',
 };
 const BIOMES = () => Object.keys(THEMES).filter(k => THEMES[k].zones);
 const allBiomesSeen = p => BIOMES().every(k => p.biomes && p.biomes[k]);
 // offered once every biome has been walked at least once
 function offerSideQuest(p = G.p) {
+  if (p.craft && p.craft.state === 'active' && p.craft.n >= SIDE_QUEST.n) Object.assign(p.craft, { state: 'done', n: SIDE_QUEST.n });
   if (p.craft || NET.home || !allBiomesSeen(p)) return;
   p.craft = { state: 'offer', n: 0 };
   log('Mirel ha un nuovo incarico per te.', 'up');
@@ -129,12 +130,12 @@ function renderCraft() {
 
 // ---------- Trees to fell ----------
 const WOODY = { forest: true, swamp: true };
-const TREES_PER_FLOOR = 6, CHOP_TIME = 1.8, FALL = .7;
+const TREES_PER_FLOOR = 2, CHOP_TIME = 1.8, FALL = .7;
 // Trees grow against the sides of the rooms, never in the open nor across a way through. The two
 // far sides come first: there the hero is never hidden behind them.
 // Always the same places on the same floor: they are chosen from the map itself.
 function treesOf(z) {
-  if (!z || z.town || !WOODY[z.themeKey] || NET.home) return [];
+  if (!z || z.town || !WOODY[z.themeKey] || NET.home || z.idx % BOSS_EVERY === BOSS_EVERY - 1) return []; // none in the guardian's floor
   if (z.trees) return z.trees;
   const at = (x, y) => z.map[y * z.w + x];
   const spots = [];
