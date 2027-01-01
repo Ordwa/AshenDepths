@@ -278,7 +278,7 @@ function drawDecor(d) {
   else if (d.type === 'bench') drawBench(d, sx, sy);
   else if (d.type === 'tent') { shadow(d.x, d.y, .9); blitScenery(prop('tent', TENTS[d.color] || TENTS['#8a4b33']), sx, sy, d.x + d.y, { lift: 6 }); }
   else if (d.type === 'hut') { shadow(d.x, d.y, 1.9); blitScenery(prop('hut'), sx, sy, d.x + d.y, { lift: 27 }); } // the storehouse, see campart.js
-  else if (d.type === 'log') { shadow(d.x, d.y, .6); blit(prop('log'), sx, sy, { lift: 1 }); }
+  else if (d.type === 'log') { for (const k of [-.6, 0, .6]) shadow(d.x, d.y + k, .5); blit(prop('log', d.x > 12 ? 1 : 0), sx, sy, { lift: 9 }); }
   else if (d.type === 'fire') blit(prop('fire', Math.floor(G.t * 8) % 4), sx, sy, { lift: 8 });
   else if (d.type === 'waystone') drawWaystone(d, sx, sy);
 }

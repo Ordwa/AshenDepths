@@ -35,9 +35,29 @@ const PROPS = {
     g.p('#160e0c', [[7, 26], [14, 10], [19, 29]]); g.p('#3a2418', [[14, 10], [19, 29], [21, 29]]);
     g.r('#e8c050', 15, 0, 3, 2); g.l('#8a6a40', [[23, 30], [27, 31]]);
   }),
-  log: () => paint(24, 13, g => {
-    g.p('#4a2c1c', [[1, 6], [17, 1], [20, 6], [4, 12]]); g.p('#7a4c30', [[1, 5], [17, 0], [19, 3], [3, 9]]); g.l('#a8704a', [[2, 5], [16, 1]]); g.l('#3a2014', [[6, 8], [12, 6]]); g.l('#3a2014', [[10, 4], [14, 3]]);
-    g.e('#8a5a30', 19, 4, 3, 4); g.e('#d8a468', 19, 4, 2, 3); g.e('#a87840', 19, 4, 1, 1.5); g.r('#f0cc94', 18, 2); g.e('#6a9a3c', 6, 4, 2, 1); g.r('#98c45c', 5, 3, 2, 1);
+  // a bench hewn from a trunk, lying along the floor's own y axis: bark below, the top planed flat to sit on
+  log: v => paint(40, 29, g => {
+    const r = 5.5, cut = r * .5, L = 23, bark = ['#3a2014', '#5a3420', '#7a4c30', '#98643c'], wood = ['#b07c46', '#d8a868', '#f0cc90'];
+    // (x, h) across the trunk, t along it: 0 the far end, 1 the near one
+    const at = (x, h, t) => [30 - t * L + x, 6 + t * L / 2 + x / 2 - h + r];
+    const put = (c, x, h, t, w = 1) => { const [a, b] = at(x, h, t); g.r(c, a, b, w, 1); };
+    for (const t of [.16, .84]) for (const x of [-4, 3]) { const [a, b] = at(x, -r, t); g.r('#3a2014', a - 1, b - 1, 3, 3); } // the wedges that keep it still
+    for (let n = 0; n <= 60; n++) {
+      const t = n / 60;
+      for (let k = -30; k <= 60; k++) { // the bark, darker the further down the side
+        const a = k / 60 * Math.PI, x = Math.cos(a) * r, h = Math.sin(a) * r;
+        if (h > cut) continue;
+        const furrow = (Math.floor((k + 30) / 9) + Math.floor(t * 5 + v)) % 4 === 0 && noise(Math.floor(t * 12), Math.floor((k + 30) / 9) + v) > .35;
+        put(furrow ? bark[0] : h < -r * .55 ? bark[0] : h < -r * .05 ? bark[1] : h < cut - 1.3 ? bark[2] : bark[3], x, h, t);
+      }
+      const half = Math.sqrt(r * r - cut * cut); // the seat, with its grain
+      for (let x = -half; x <= half; x += .5) put(Math.abs(x + 2.2 + Math.sin(t * 7 + v) * .6) < .3 || Math.abs(x - 2) < .3 ? wood[0] : x < -half + 1.2 ? wood[2] : wood[1], x, cut, t);
+    }
+    // the sawn end, ring by ring
+    for (let x = -r; x <= r; x += .5) for (let h = -r; h <= cut; h += .5) { const d = Math.hypot(x, h) / r; if (d <= 1) put(d > .84 ? bark[1] : d > .62 ? wood[0] : d > .46 ? wood[1] : d > .28 ? wood[0] : wood[2], x, h, 1); }
+    // a stub of branch and some moss, never in the same place on the two benches
+    const [bx, by] = at(r * .9, 0, v ? .3 : .55); g.r(bark[1], bx - 1, by - 2, 4, 4); g.r(wood[1], bx + 1, by - 1, 2, 2);
+    const [mx, my] = at(r - 1, -2, v ? .72 : .8).map(Math.round); g.r('#4c7a2c', mx - 3, my, 6, 2); g.r('#4c7a2c', mx - 2, my - 1, 4, 4); g.r('#86b84c', mx - 2, my - 1, 3, 1); g.r('#86b84c', mx - 3, my, 2, 1);
   }),
   fire: f => paint(32, 31, g => {
     for (let i = 0; i < 10; i++) { const a = i * .628 - 1.6, x = 16 + Math.cos(a) * 12.5, y = 23 + Math.sin(a) * 5; if (Math.sin(a) < .2) ball(g, ['#4c4856', '#7c7888', '#b0acba'], x, y, 3, 2.3); }
