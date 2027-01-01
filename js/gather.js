@@ -79,7 +79,7 @@ const hasTool = (k, p = G.p) => !!(p.tools && p.tools[k]);
 
 // ---------- Where the nodes are ----------
 // They stand against the sides of the rooms, never in the open nor across a way through; the two
-// far sides come first, so the hero is never hidden behind them. At most four a floor, none where
+// far sides come first, so the hero is never hidden behind them. One to four a floor, none where
 // the guardian is. Always the same places on the same floor: they are chosen from the map itself.
 function nodesOf(z) {
   if (!z || z.town || !NODES[z.themeKey] || NET.home || z.idx % BOSS_EVERY === BOSS_EVERY - 1) return [];
@@ -102,8 +102,9 @@ function nodesOf(z) {
   spots.sort((a, b) => a.k - b.k);
   const avoid = [z.start, z.exit, ...z.npcs.filter(n => n.type !== 'goblin')];
   z.nodes = [];
+  const many = seeded(700000 + z.idx, () => randi(1, RULES.packs.nodes)); // the same every time the floor is entered
   for (const s of spots) {
-    if (z.nodes.length >= RULES.packs.nodes) break;
+    if (z.nodes.length >= many) break;
     if (avoid.some(o => o && dist(o, s) < 2.8) || z.nodes.some(t => dist(t, s) < 14)) continue;
     z.nodes.push({ x: s.x, y: s.y, i: z.nodes.length, node: true });
   }
