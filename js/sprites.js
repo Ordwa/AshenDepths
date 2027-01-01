@@ -83,8 +83,8 @@ const WEAPON_ART = {
   bow: { px: 3, py: 7, make: () => paint(7, 13, g => { g.l('#a87040', [[1, 0], [4, 2], [5, 6], [4, 10], [1, 12]], 2); g.l('#e8e2d0', [[1, 0], [1, 12]]); }) },
 };
 const weaponSprite = (slot, angle) => {
-  const step = (Math.round(angle / (Math.PI / 8)) % 16 + 16) % 16;
-  return sprite(`weapon:${slot}:${step}`, () => { const w = WEAPON_ART[slot]; return rotated(w.make(), step * Math.PI / 8, w.px, w.py); });
+  const step = (Math.round(angle / (Math.PI / 16)) % 32 + 32) % 32;
+  return sprite(`weapon:${slot}:${step}`, () => { const w = WEAPON_ART[slot]; return rotated(w.make(), step * Math.PI / 16, w.px, w.py); });
 };
 
 // ---------- Camp and dungeon objects ----------

@@ -109,6 +109,47 @@ function drawGust(p, sx, sy, img, flip) {
   }
 }
 
+// With nothing to hit, the weapon rests in the hero's fist: it breathes with him, swings with his
+// steps and now and then shows itself off (a glint on the blade, the light of the staff).
+function holdAtRest(p, w, sx, sy, side, back, phase, bob) {
+  const kind = w.slot, moving = phase >= 0;
+  const sway = moving ? [0, 1, 0, -1][phase] : Math.sin(G.t * 2.5);
+  // the fist: where the arm of the sprite ends
+  const hx = sx + side * 13 + (moving ? side * sway * 2 : 0), hy = sy - 9 + bob * U;
+  let angle;
+  if (kind === 'sword') angle = -Math.PI / 2 + side * (moving ? .85 + sway * .15 : .6 + sway * .14);
+  else if (kind === 'staff') angle = -Math.PI / 2 + side * (moving ? .25 + sway * .18 : .08 + sway * .05); // planted beside him
+  else angle = (side > 0 ? Math.PI : 0) + side * (.12 + sway * .1); // the bow is carried by its belly, string outwards
+  const turned = weaponSprite(artKey(w), angle);
+  // the bow turns round its string: move it so that the wood, not the string, is in the fist
+  const reach = kind === 'bow' ? [2, 3, 5][w.baseIdx || 0] * U : 0;
+  blit(turned, hx - Math.cos(angle) * reach, hy - Math.sin(angle) * reach + turned.height * U / 2);
+  if (!back) { // fingers closed round the grip
+    const x = snap(hx - U), y = snap(hy - U);
+    ctx.fillStyle = OUT; ctx.fillRect(x - U, y, 4 * U, 2 * U); ctx.fillRect(x, y - U, 2 * U, 4 * U);
+    ctx.fillStyle = HERO_PAL.s; ctx.fillRect(x, y, 2 * U, 2 * U);
+    ctx.fillStyle = HERO_PAL.S; ctx.fillRect(x, y + U, 2 * U, U);
+  }
+  if (moving) return;
+  const along = d => [hx + Math.cos(angle) * d, hy + Math.sin(angle) * d];
+  if (kind === 'sword') {
+    const k = (G.t % 3.2) / .45; // a spark of light runs up the blade
+    if (k < 1) {
+      const [x, y] = along(8 + k * 30), s = k > .2 && k < .8 ? 2 : 1;
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(snap(x - s * U), snap(y), (2 * s + 1) * U, U); ctx.fillRect(snap(x), snap(y - s * U), U, (2 * s + 1) * U);
+    }
+  } else if (kind === 'staff') {
+    const [x, y] = along(30), color = w.baseIdx === 0 ? '#c9ff7a' : w.baseIdx === 1 ? '#c9a8ff' : '#fff2b0';
+    ctx.fillStyle = color;
+    ctx.globalAlpha = .18 + .12 * Math.sin(G.t * 3); ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.fill();
+    for (let i = 0; i < 3; i++) { // motes rising from the head of the staff
+      const q = (G.t * .7 + i / 3) % 1;
+      ctx.globalAlpha = 1 - q; ctx.fillRect(snap(x + Math.sin((q + i) * 7) * 7), snap(y - q * 20), U, U);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
 // is this character walking? (also works for the other player, who only sends positions)
 function stepping(p) {
   const last = p.gait || (p.gait = { x: p.x, y: p.y, t: -1 });
@@ -157,6 +198,7 @@ function drawPlayer(p = G.p) {
   const hold = () => {
     if (p.chop) return holdAxe(p, sx, sy, a, side, bob);
     if (!w) return;
+    if (t === null && !p.sitting) return holdAtRest(p, w, sx, sy, side, back, walking ? phase : -1, bob);
     let angle = a;
     if (w.slot === 'sword') angle = t === null ? -Math.PI / 2 + side * .7 : a + side * (-1.7 + 3.1 * Math.min(1, t * 1.6));
     else if (w.slot === 'staff') {
