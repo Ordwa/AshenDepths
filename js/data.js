@@ -23,10 +23,10 @@ const SKILLS = {
   warcry:   { name: 'Grido di Guerra', icon: '📣', kind: 'attack', mult: .8, cost: 0, cd: 14, time: .4, tags: ['area'], radius: 4, stun: 1, desc: 'Onda d\'urto. Per 6s: +35% danno e +60% armatura.' },
   whirl:    { name: 'Vortice d\'Acciaio', icon: '🌪️', kind: 'attack', mult: .6, cost: 2, cd: 0, time: .24, tags: ['melee', 'area'], radius: 2.4, mobile: true, desc: 'Ruota colpendo tutto intorno mentre ti muovi.' },
 
-  spark:    { name: 'Dardo Arcano', icon: '✨', kind: 'spell', mult: .9, elem: 'light', cost: 0, cd: 0, time: .42, tags: ['spell', 'proj'], speed: 13, desc: 'Dardo nell\'elemento del bastone: colpisce un solo nemico. Non costa mana.' },
-  fireball: { name: 'Palla di Fuoco', icon: '🔥', kind: 'spell', mult: 1.8, elem: 'fire', cost: 16, cd: 0, time: .7, tags: ['spell', 'proj'], speed: 11, desc: 'Una palla di fuoco su un solo nemico, che prende fuoco.' },
+  spark:    { name: 'Dardo Arcano', icon: '✨', kind: 'spell', mult: 1.6, elem: 'light', cost: 0, cd: 0, time: .42, tags: ['spell', 'proj'], speed: 13, desc: 'Dardo nell\'elemento del bastone: colpisce un solo nemico. Non costa mana.' },
+  fireball: { name: 'Palla di Fuoco', icon: '🔥', kind: 'spell', mult: 4.5, elem: 'fire', cost: 16, cd: 0, time: .7, tags: ['spell', 'proj'], speed: 11, desc: 'Una palla di fuoco su un solo nemico, che prende fuoco.' },
   frostnova:{ name: 'Nova di Gelo', icon: '❄️', kind: 'spell', mult: 1.2, elem: 'cold', cost: 16, cd: 0, time: .5, tags: ['spell', 'area'], radius: 3.6, freeze: 2.5, desc: 'Anello di gelo intorno a te: rallenta e congela.' },
-  chain:    { name: 'Fulmine', icon: '⚡', kind: 'spell', mult: 1.5, elem: 'light', cost: 16, cd: 0, time: .6, tags: ['spell'], desc: 'Un fulmine cade dall\'alto sul nemico: non manca mai.' },
+  chain:    { name: 'Fulmine', icon: '⚡', kind: 'spell', mult: 2, elem: 'light', cost: 16, cd: 0, time: .6, tags: ['spell'], desc: 'Un fulmine cade dall\'alto sul nemico: non manca mai.' },
   meteor:   { name: 'Meteora', icon: '☄️', kind: 'spell', mult: 6, elem: 'fire', cost: 0, cd: 14, time: .7, tags: ['spell', 'area'], radius: 3, stun: 2, desc: 'Dopo un istante, devastazione sul bersaglio.' },
 
   arrow:    { name: 'Freccia', icon: '🏹', kind: 'attack', mult: 1.4, cost: 0, cd: 0, time: .46, tags: ['proj'], speed: 16, desc: 'Tiro rapido e forte su un solo bersaglio. Non costa mana.' },
