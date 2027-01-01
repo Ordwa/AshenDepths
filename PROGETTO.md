@@ -51,9 +51,16 @@ Al piano del guardiano, sempre, una stanza con un evento proprio del bioma. Ogni
 
 **Le 8 pozioni**: Calura, Miasma, Vuoto, Maledizione, Gelo, Emorragia, Arsura, Elettricità statica. Il Talismano resta diverso: vale contro qualsiasi malus, ma per un piano solo.
 
+**Costi** (decisi). Le stanze contano i materiali dell'inventario e quelli nel deposito dell'accampamento.
+- Forgia, +10% a danno o difesa per livello: +1 4 Minerali e 2 Rivetti; +2 8 Minerali e 4 Rivetti; +3 12 Minerali, 6 Rivetti e 1 Nucleo.
+- Tavolo degli incantamenti: non comune 2 Schegge; raro 4 Schegge; epico 6 Schegge e 1 Nucleo; leggendario 8 Schegge e 3 Nuclei.
+- Calderone, 1 Fungo più: Calura 2 Zolfo; Miasma 2 Fiele; Vuoto 2 Schegge; Maledizione 2 Ossi; Gelo 2 Ghiaccio; Emorragia 2 Ferraglie; Arsura 2 Corni; Elettricità statica 2 Piume.
+- Conciatore: 12 Pelli e 8 Cuoi spessi, una volta sola, borsa da 40 a 50.
+- Altare del Re: solo i tre oggetti sacrificati. Rituali: 1 risorsa rara.
+
 Da chiarire:
 - La borsa più grande oggi ha 40 posti (45 è il deposito con la Cassa rinforzata) e si ottiene con tutti gli 8 guardiani del profondo, quindi dopo il primo giro completo (piano 27). Il Conciatore resta nel Bosco: serve dal secondo giro in poi.
-- Materiali e quantità di Forgia, Calderone, Tavolo degli incantamenti e Conciatore.
+- L'aspetto dei goblin (js/goblins.js, proposta non caricata): nemico, mercante e piccolo prigioniero con la stessa pelle, orecchie, naso e denti.
 
 ## Ingresso del dungeon (nel gioco, v3.9.2)
 js/rift.js: l'arco del bosco e il glitch, anche nella splash page. js/gates.js: gli altri otto, uno per accampamento.
