@@ -32,20 +32,24 @@ Al piano del guardiano, 1 volta su 3, una stanza con un evento proprio del bioma
 | Bioma | Stanza | Funzione | Stato |
 |---|---|---|---|
 | Bosco Antico | Capanna del conciatore | porta la borsa dal massimo di oggi fino a 50 posti | deciso |
-| Palude Livida | Calderone della strega | pozioni temporanee di resistenza agli effetti del dungeon | deciso |
-| Fucina Sepolta | La Forgia | potenzia arma o armatura: +1, +2, +3 | proposta |
+| Palude Livida | Calderone della strega | 8 pozioni, una per ogni malus dei biomi: annulla del tutto quel malus per 10 minuti (se serve si bilancia più avanti) | deciso |
+| Fucina Sepolta | La Forgia | potenzia arma o armatura: +1, +2, +3; ogni potenziamento consuma materiali | deciso (materiali e quantità da definire) |
 | Guglia del Vuoto | Tavolo degli incantamenti | alza di un grado la rarità di un oggetto, che resta lo stesso (non comune, raro, epico…) | deciso |
 | Ossario del Re | Altare del Re | 3 oggetti della stessa rarità ne danno 1 nuovo, a caso, di rarità superiore | deciso |
-| Abisso di Ghiaccio | Fonte del Gelo | immergi l'arma: i colpi rallentano e a volte congelano (gemella della Fonte del Fuoco) | proposta |
+| Abisso di Ghiaccio | Altare di ghiaccio | si incastona l'arma nel ghiaccio: i colpi rallentano il nemico | deciso, in anteprima |
 | Gabbie | Prigioniero in cella | un piccolo goblin: ci parli, lo liberi e va al tuo accampamento | deciso |
-| Cuore del Vulcano | Fonte del Fuoco | immergi l'arma: i colpi incendiano (gemella della Fonte del Gelo); passata in entrambe l'arma è Temprata e ha tutti e due gli effetti | proposta |
-| Vetta della Tempesta | Parafulmine | danno da fulmine permanente sull'arma | proposta |
+| Cuore del Vulcano | Vasca di lava | si intinge l'arma nella lava: i colpi bruciano il nemico | deciso, in anteprima |
+| Vetta della Tempesta | Cerchio dei fulmini | si alza l'arma al cielo e un fulmine la colpisce: la scarica rimbalza tra i nemici | deciso, in anteprima |
 
 **Il piccolo goblin** (deciso): interagendo con la cella lo si libera; dopo il dialogo si vede l'animazione di lui che se ne va. Da quel momento sta nell'accampamento e ci si può parlare. La sua meccanica all'accampamento si definirà e si farà più avanti.
 
+**Infusioni** (js/infuse.js, prototipo non caricato): una sola animazione per tutte le armi. L'elemento scorre sul disegno dell'arma in mano, qualunque sia e a qualsiasi angolo (`charged`), e in combattimento si vede sul nemico colpito (`HURT`), mai sul movimento del colpo. Ogni rituale consuma un oggetto raro.
+
+**Le 8 pozioni**: Calura, Miasma, Vuoto, Maledizione, Gelo, Emorragia, Arsura, Elettricità statica. Il Talismano resta diverso: vale contro qualsiasi malus, ma per un piano solo.
+
 Da chiarire:
 - La borsa più grande oggi ha 40 posti (45 è il deposito con la Cassa rinforzata) e si ottiene con tutti gli 8 guardiani; il Bosco però si attraversa solo nel tutorial: lì nessuno può averla.
-- Gli effetti esistenti: Calura, Miasma, Vuoto, Maledizione, Gelo, Emorragia, Arsura, Elettricità, più i danni da fuoco, gelo e fulmine. Il Talismano toglie già il malus del bioma per un piano: le pozioni devono essere diverse.
+- Quale oggetto raro serve per i tre rituali (fuoco, ghiaccio, fulmine) e chi lo lascia; se un'arma tiene una sola infusione.
 
 ## Ingresso del dungeon (nel gioco, v3.9.2)
 js/rift.js: l'arco del bosco e il glitch, anche nella splash page. js/gates.js: gli altri otto, uno per accampamento.
