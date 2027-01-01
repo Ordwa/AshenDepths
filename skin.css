@@ -238,9 +238,7 @@ body #panel[data-view="inv"] .filters button { flex: 1; min-width: 0; max-width:
 body #panel[data-view="inv"] .filters button img.px { width: 20px; height: 20px; max-width: 100%; }
 .inv2 .count { display: flex; justify-content: space-between; } .inv2 .count b { font-style: normal; }
 
-/* ---------- on a computer: a window for each page, sized for it, and a mouse that works ---------- */
-body.gbc.desk #stage #panel, body.gbc.desk #stage #panel *, body.gbc.desk #stage #screen, body.gbc.desk #stage #screen * { pointer-events: auto !important; }
-body.gbc.desk #panel button, body.gbc.desk #panel .cell, body.gbc.desk #screen button { cursor: pointer; }
+/* ---------- on a computer: a window for each page, sized for it (keyboard or controller only) ---------- */
 /* sizes are in interface units; the window never gets smaller than the page, which scrolls if it must */
 body.gbc.desk #panel[data-view] { --w: 700px; --h: 500px; width: min(var(--w), calc(100vw / var(--ui) - 30px)); height: min(var(--h), calc(100vh / var(--ui) - 24px)); max-width: none; max-height: none; }
 body.gbc.desk #panel[data-view="inv"] { --w: 700px; --h: 524px; --s: 41px; padding: 14px 18px; }

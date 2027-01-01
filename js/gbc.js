@@ -294,12 +294,6 @@ function setupGbc() {
     if (!G.p.supplies.gem) return log('Non hai la Gemma del Portale.');
     useSupply('gem');
   });
-  // on a computer the menus also answer the mouse: the highlight follows the pointer
-  for (const id of ['panel', 'screen']) $(id).addEventListener('mouseover', e => {
-    if (!document.body.classList.contains('desk') || !navLayer) return;
-    const el = e.target.closest('button, .cell, .class');
-    if (el && el !== navEl && navLayer.el.contains(el)) setFocus(el);
-  });
   const watch = new MutationObserver(navSync);
   watch.observe($('screen'), { childList: true, subtree: true });
   watch.observe($('panel'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
