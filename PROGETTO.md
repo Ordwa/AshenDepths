@@ -37,7 +37,7 @@ Al piano del guardiano, 1 volta su 3, una stanza con un evento proprio del bioma
 | Guglia del Vuoto | Tavolo degli incantamenti | alza di un grado la rarità di un oggetto, che resta lo stesso (non comune, raro, epico…) | deciso |
 | Ossario del Re | Altare del Re | 3 oggetti della stessa rarità ne danno 1 nuovo, a caso, di rarità superiore | deciso |
 | Abisso di Ghiaccio | Cripta congelata | sposta un'abilità da un oggetto a un altro | proposta |
-| Gabbie | Prigioniero in cella | un alleato fino alla fine del piano | proposta |
+| Gabbie | Prigioniero in cella | il prigioniero è un piccolo goblin (deciso); liberato, combatte con te fino alla fine del piano (proposta) | in parte |
 | Cuore del Vulcano | Patto del Diavoletto | più danni, meno vita, per 3 piani | proposta |
 | Vetta della Tempesta | Parafulmine | danno da fulmine permanente sull'arma | proposta |
 
