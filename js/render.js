@@ -26,9 +26,10 @@ function resize() {
 }
 // writes on the sharp layer, in game units
 function say(text, x, y, color, font = '12px Georgia') {
+  font = font.replace(/Georgia|sans-serif/, PIXEL);
   // names are part of the interface: on a computer they grow a bit more than the world
   octx.font = deskUi > 1 ? font.replace(/(\d+)px/, (m, n) => Math.round(n * Math.min(1.4, deskUi * .55)) + 'px') : font; octx.textAlign = 'center';
-  octx.fillStyle = 'rgba(0,0,0,.75)'; octx.fillText(text, x + 1, y + 1);
+  octx.lineWidth = 3; octx.lineJoin = 'round'; octx.strokeStyle = 'rgba(18,10,16,.85)'; octx.strokeText(text, x, y + .5);
   octx.fillStyle = color; octx.fillText(text, x, y);
 }
 window.addEventListener('resize', resize);
@@ -51,13 +52,12 @@ function diamond(sx, sy, w = TW, h = TH) {
 // cerchio sul terreno: in proiezione diventa un'ellisse
 function groundEllipse(x, y, r) {
   const [sx, sy] = scr(x, y);
-  ctx.beginPath();
-  ctx.ellipse(sx, sy, r * TW / Math.SQRT2, r * TH / Math.SQRT2, 0, 0, Math.PI * 2);
+  pixelOval(sx, sy, r * TW / Math.SQRT2, r * TH / Math.SQRT2);
 }
 
 function drawBackdrop(theme) {
   const mix = k => '#' + [1, 3, 5].map(i => Math.round(parseInt(theme.bg[0].slice(i, i + 2), 16) * (1 - k) + parseInt(theme.bg[1].slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
-  for (let i = 0; i < 6; i++) { ctx.fillStyle = mix(i / 5); ctx.fillRect(0, i * VH / 6, VW, VH / 6 + U); }
+  const sky = ctx.createLinearGradient(0, 0, 0, VH); sky.addColorStop(0, mix(0)); sky.addColorStop(1, mix(1)); ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
   if (!theme.night) return;
   for (let i = 0; i < 70; i++) {
     ctx.fillStyle = `rgba(235,240,255,${.35 + .35 * Math.sin(G.t * 1.5 + i * 7)})`;
@@ -67,18 +67,36 @@ function drawBackdrop(theme) {
 
 // Small repeatable randomness: depends only on the two numbers, so things stay put.
 const noise = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
-// Embers, snow, rain...: positions are derived from time, nothing to store.
-function drawAir(air) {
-  ctx.fillStyle = ctx.strokeStyle = air.color; ctx.lineWidth = 1;
-  ctx.globalAlpha = .6;
+// Embers, snow, rain...: positions are derived from time, nothing to store. They belong to the
+// place, not to the screen: as the hero walks they stay behind, the far ones more slowly.
+const wrap = (v, n) => ((v % n) + n) % n;
+function drawAir(air, key) {
+  const flies = key === 'camp' || key === 'forest', hot = key === 'forge' || key === 'lava';
   for (let i = 0; i < air.n; i++) {
-    const x = (noise(i, 1) * VW + Math.sin(G.t + i) * 10 + (air.rain ? -G.t * 60 : 0)) % VW;
-    const y = (noise(i, 2) * VH + G.t * air.dy * (.6 + noise(i, 3))) % VH;
-    const px = x < 0 ? x + VW : x, py = y < 0 ? y + VH : y;
-    if (air.rain) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 3, py + 12); ctx.stroke(); }
-    else { const s = (noise(i, 4) > .75 ? 2 : 1) * U; ctx.fillRect(Math.floor(px / U) * U, Math.floor(py / U) * U, s, s); }
+    const near = .6 + noise(i, 6) * .5, sway = Math.sin(G.t * (.6 + noise(i, 7)) + i) * (flies ? 26 : 10);
+    const px = wrap(noise(i, 1) * VW + camX * near + sway + (air.rain ? -G.t * 60 : 0), VW + 20) - 10;
+    const py = wrap(noise(i, 2) * VH + camY * near + G.t * air.dy * (.6 + noise(i, 3)), VH + 20) - 10;
+    ctx.fillStyle = air.color; ctx.globalAlpha = .35 + near * .3;
+    if (air.rain) { ctx.globalAlpha = .4; for (let k = 0; k < 4; k++) ctx.fillRect(snap(px - (k >> 1) * U), snap(py + k * U), U, U); continue; }
+    const s = (noise(i, 4) > .75 ? 2 : 1) * U;
+    if (flies) { // fireflies, lit by turns
+      const lit = Math.max(0, Math.sin(G.t * (1 + noise(i, 9)) + i * 2.3)); if (lit < .05) continue;
+      ctx.globalAlpha = lit * .16; pixelRound(px + U / 2, py + U / 2, 3 * U); ctx.fill(); ctx.globalAlpha = lit; ctx.fillRect(snap(px), snap(py), U, U); continue;
+    }
+    if (hot) ctx.globalAlpha = .35 + .55 * Math.abs(Math.sin(G.t * 5 + i * 1.7));
+    ctx.fillRect(snap(px), snap(py), s, s);
   }
   ctx.globalAlpha = 1;
+}
+// drops breaking on the stones
+function drawSplashes(floors) {
+  ctx.fillStyle = 'rgba(190,210,255,.6)';
+  for (const [tx, ty, sx, sy] of floors) {
+    const t = G.t * 3 + noise(tx, ty) * 9, n = Math.floor(t), k = t - n;
+    if (noise(tx + n, ty - n) > .2) continue;
+    const x = sx + (noise(n, tx) - .5) * 30, y = sy + (noise(ty, n) - .5) * 12, d = (1 + Math.floor(k * 3)) * U;
+    ctx.fillRect(snap(x - d), snap(y - (k < .5 ? U : 0)), U, U); ctx.fillRect(snap(x + d), snap(y - (k < .5 ? U : 0)), U, U); if (k < .3) ctx.fillRect(snap(x), snap(y), U, U);
+  }
 }
 
 const themeKey = z => z.town ? 'camp' : z.themeKey;
@@ -176,7 +194,8 @@ function drawPlayer(p = G.p) {
   const legs = walking ? [1, 0, 2, 0][phase] : 0;
   const w = p.equip.weapon, busy = !!w || !!p.work;
   // the arm with the weapon is drawn apart, over it; the other swings as he walks. He blinks when still.
-  const img = heroSprite(lookOf(p), back, legs, !walking && G.t % 3.1 < .13, busy ? (back !== flip ? 1 : -1) : 0, busy && !back);
+  const plain = heroSprite(lookOf(p), back, legs, !walking && G.t % 3.1 < .13, busy ? (back !== flip ? 1 : -1) : 0, busy && !back);
+  const img = p.hurtT > 2.86 ? tinted(plain, '#ff5040', .6) : plain;
   if (p.leap) { // in the air: fading images trail behind, the shadow stays on the floor
     const k = Math.min(1, p.leap.t / LEAP.time);
     for (let i = 4; i >= 1; i--) {
@@ -258,7 +277,14 @@ function drawMob(m) {
     ctx.lineWidth = 2; groundEllipse(m.x, m.y, m.r + .15); ctx.stroke();
   }
   const wob = m.wind > 0 ? Math.sin(G.t * 40) * 1.5 : 0;
-  const h = drawCreature(m, sx + wob, sy);
+  // struck, it gives way: pushed off and pressed down, then back; called by a guardian, it springs up
+  if (m.flash > 0 && !(G.t - m.hitAt < .16)) m.hitAt = G.t;
+  const q = clamp((G.t - (m.hitAt ?? -9)) / .2, 0, 1), give = q < 1 ? Math.sin(q * Math.PI) * (m.rank === 'boss' ? .35 : 1) : 0;
+  if (m.shownAt === undefined) m.shownAt = m.id >= SUMMONED ? G.t : -9;
+  const grow = popIn(G.t - m.shownAt, .35), [hx, hy] = give ? scr(G.p.x, G.p.y) : [sx, sy], far = Math.hypot(sx - hx, sy - hy) || 1;
+  let h = 0;
+  squashed(sx, sy, grow * (1 + give * .14), grow * (1 - give * .16), () => { h = drawCreature(m, sx + wob + (sx - hx) / far * give * 7, sy + (sy - hy) / far * give * 4); });
+  if (m.rank === 'boss') glow(m.x, m.y, 50, 4.5, ELEM_COLOR[m.def.elem] || '#ffffff', .1 + (m.wind > 0 ? .14 : 0), .7);
   if (m.wind > 0 && m.def.ai !== 'slam') say('!', sx, sy - h - 10, '#ff5030', 'bold 16px Georgia');
   if (m.shock > 0) say('⚡', sx + m.r * 24 + 3, sy - h + 6, '#ffe95c', '12px sans-serif');
   if (m.rank !== 'boss' && (m.hp < m.maxHp || m.rank !== 'normal')) {
@@ -274,12 +300,15 @@ function drawMob(m) {
 const TENTS = { '#8a4b33': ['#b05c3a', '#7a3c28', '#d8805a'], '#3f5f78': ['#4a7496', '#2e4c68', '#6a98b8'] };
 function drawDecor(d) {
   const [sx, sy] = scr(d.x, d.y);
-  if (d.type === 'tree') blitScenery(prop('tree', Math.floor(noise(d.x, d.y) * 3)), sx, sy, d.x + d.y, { lift: 3 });
+  if (d.type === 'tree') blitScenery(swayed(prop('tree', Math.floor(noise(d.x, d.y) * 3)), d.x, d.y), sx, sy, d.x + d.y, { lift: 3 });
   else if (d.type === 'bench') drawBench(d, sx, sy);
   else if (d.type === 'tent') { shadow(d.x, d.y, .9); blitScenery(prop('tent', TENTS[d.color] || TENTS['#8a4b33']), sx, sy, d.x + d.y, { lift: 6 }); }
   else if (d.type === 'hut') { shadow(d.x, d.y, 1.9); blitScenery(prop('hut'), sx, sy, d.x + d.y, { lift: 27 }); } // the storehouse, see campart.js
   else if (d.type === 'log') { for (const k of [-.6, 0, .6]) shadow(d.x, d.y + k, .5); blit(prop('log', d.x > 12 ? 1 : 0), sx, sy, { lift: 9 }); }
-  else if (d.type === 'fire') blit(prop('fire', Math.floor(G.t * 8) % 4), sx, sy, { lift: 8 });
+  else if (d.type === 'fire') {
+    smoke(sx, sy - 62, 5, 90); blit(prop('fire', Math.floor(G.t * 8) % 4), sx, sy, { lift: 8 }); embers(sx, sy - 30, 14, 34, 110);
+    glow(d.x, d.y, 10, 7.5 * flicker(), '#ff6420', .2, 1); glow(d.x, d.y, 16, 3.4 * flicker(3), '#ff7a30', .12, .6);
+  }
   else if (d.type === 'waystone') drawWaystone(d, sx, sy);
 }
 
@@ -291,13 +320,13 @@ function drawWaystone(d, sx, sy) {
   ctx.strokeStyle = `rgba(${ringColor},${guest || lit ? .45 + .25 * Math.sin(G.t * 2) : .35})`; ctx.lineWidth = U;
   groundEllipse(d.x, d.y, 1.15); ctx.stroke(); groundEllipse(d.x, d.y, .85); ctx.stroke();
   blitScenery(prop('menhirs', lit || guest), sx, sy, d.x + d.y, { lift: 22 });
+  if (guest || lit) glow(d.x, d.y, 50, 4, guest ? '#ff9a3a' : '#8a62f4', .26 + .05 * Math.sin(G.t * 2));
   if (guest) {
     blit(prop('portal', [true, Math.floor(G.t * 9) % 12]), sx, sy - 8, { scale: .8 });
     return say('Torna al tuo mondo', sx, sy - 148, '#ffdcae');
   }
   const gem = prop('crystal');
   if (lit) {
-    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(120,80,255,${.14 + .06 * Math.sin(G.t * 3)})`; ctx.beginPath(); ctx.ellipse(sx, sy - 58, 30, 44, 0, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
     blit(gem, sx, sy - 28 + Math.sin(G.t * 2.4) * 5);
     for (let i = 0; i < 5; i++) { const q = (G.t * .35 + i / 5) % 1; ctx.globalAlpha = 1 - q; ctx.fillStyle = '#d8c0ff'; ctx.fillRect(snap(sx + Math.sin(i * 2.5 + q * 4) * 26), snap(sy - q * 110), U, U); } // motes rising
     ctx.globalAlpha = 1;
@@ -306,37 +335,42 @@ function drawWaystone(d, sx, sy) {
   say('Pietra del Viaggio', sx, sy - 148, lit ? '#d9ccff' : '#a29db0');
 }
 
-// warm light around the campfire, in three soft rings
-function drawFireLight(z) {
-  const f = z.decor.find(d => d.type === 'fire'), r = 3.6 + Math.sin(G.t * 9) * .08 + Math.sin(G.t * 23) * .05;
-  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(120,56,8,.17)';
-  for (const k of [1, .68, .4]) { groundEllipse(f.x, f.y, r * k); ctx.fill(); }
-  ctx.globalCompositeOperation = 'source-over';
-}
-
 function drawSanctuary(n, sx, sy) {
   // a lit circle on the floor round the obelisk
-  ctx.fillStyle = `rgba(255,230,150,${n.used ? .06 : .16 + .05 * Math.sin(G.t * 3)})`; groundEllipse(n.x, n.y, 1.8); ctx.fill();
+  if (!n.used) glow(n.x, n.y, 40, 4 + .15 * Math.sin(G.t * 2), '#ffd97a', .28);
+  ctx.strokeStyle = `rgba(255,230,150,${n.used ? .1 : .4 + .15 * Math.sin(G.t * 3)})`; ctx.lineWidth = U; groundEllipse(n.x, n.y, 1.7); ctx.stroke();
   blit(prop('statue', n.used), sx, sy, { lift: 10 });
+  if (!n.used) embers(sx, sy - 10, 8, 70, 110, ['#fff2c0', '#ffe08a', '#ffd24a']);
 }
 
 function drawNpc(n) {
   const [sx, sy] = scr(n.x, n.y);
   if (n.type === 'fire' || n.type === 'travel') return;
   if (n.type === 'craft') return say(n.name, sx, sy - 80, '#e8dcb8');
-  if (n.type === 'stash') { const [hx, hy] = scr(CAMP.hut.x, CAMP.hut.y); return say(n.name, hx, hy - 166, '#e8dcb8'); }
+  if (n.type === 'stash') { const [hx, hy] = scr(CAMP.hut.x, CAMP.hut.y); glow(CAMP.hut.x + .9, CAMP.hut.y + 1.4, 40, 2.4 * flicker(7), '#ffc060', .2); return say(n.name, hx, hy - 166, '#e8dcb8'); }
   if (n.type === 'statue') { drawSanctuary(n, sx, sy); return say(n.used ? 'Santuario spento' : n.name, sx, sy - 162, '#ffe9a0'); }
   shadow(n.x, n.y, .45);
+  if (n.type === 'vendor') glow(n.x + .8, n.y, 110, 3 * flicker(6), '#ffc060', .22);
   if (n.type === 'vendor') blitScenery(prop('merchant', Math.floor(G.t * 3) % 2), sx, sy, n.x + n.y, { lift: 22, flip: true }); // the counter faces the fire
   else if (n.type === 'goblin') blit(prop('goblin', Math.floor(G.t * 3) % 2), sx, sy, { lift: 3 });
-  else blit(prop('chest', !!n.open), sx, sy, { lift: 3 });
+  else { // thrown open: it jumps, and the gold inside lights it
+    const t = since(n, 'open', !!n.open), j = t < .4 ? Math.sin(t / .4 * Math.PI) : 0;
+    if (t < .02 && !n.cheered) { n.cheered = true; burst(n.x, n.y, '#ffd24a', 22); puff(n.x, n.y, '#c8bca8', 3); }
+    if (n.open) glow(n.x, n.y, 18, 2 + j, '#ffc84a', .16 + j * .3);
+    squashed(sx, sy, 1 - j * .12, 1 + j * .2, () => blit(prop('chest', !!n.open), sx, sy - j * 6, { lift: 3 }));
+    if (!n.open && (G.t + n.x) % 4 < .35) { const k = Math.floor((G.t + n.x) % 4 / .12); dotAt(sx - 14 + k * 5, sy - 34 - k * 2, '#fff8d0', k === 1 ? 2 : 1); } // a glint
+  }
   if (!n.open) say(n.name, sx, sy - ({ vendor: 222, goblin: 52 }[n.type] || 52), '#e8dcb8');
 }
 
 function drawPortal(o) {
   const [sx, sy] = scr(o.x, o.y);
   const camp = o.to === 'town' || o.to === 'return';
-  blit(prop('portal', [camp, Math.floor(G.t * 9) % 12]), sx, sy, { lift: 2 });
+  if (o.shownAt === undefined) o.shownAt = G.t;
+  const size = popIn(G.t - o.shownAt, .5);
+  glow(o.x, o.y, 50, 3.4 * size, camp ? '#ff8a2a' : '#4ab0ff', .3);
+  shadow(o.x, o.y, .5); blit(prop('portal', [camp, Math.floor(G.t * 9) % 12]), sx, sy - (1 - size) * 50 - Math.sin(G.t * 2) * 2, { lift: 0, scale: size });
+  embers(sx, sy - 14, 7, 60, 90, camp ? ['#ffd9a0', '#ff9a3a', '#d0601c'] : ['#d0f4ff', '#58c0ff', '#2a78c8']);
   say(o.label, sx, sy - 104, camp ? '#ffdcae' : '#bfe8ff', '13px Georgia');
 }
 
@@ -375,6 +409,7 @@ function drawPrompt() {
 }
 
 function render() {
+  LIGHTS = [];
   ctx.setTransform(S / U, 0, 0, S / U, 0, 0);
   ctx.imageSmoothingEnabled = false;
   octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, ov.width, ov.height);
@@ -412,29 +447,35 @@ function render() {
     }
   }
 
-  if (!z.town) { explore(z, p); drawFloorScenery(z, floors); if (z.portal && explored(z, z.portal)) drawStairs(z); }
+  if (!z.town) { explore(z, p); drawFloorScenery(z, floors); if (z.theme.air.rain) drawSplashes(floors); if (z.portal && explored(z, z.portal)) drawStairs(z); }
 
   // decalcomanie a terra: pericoli, onde, avvisi
   for (const h of z.hazards) {
-    if (h.pool) { ctx.fillStyle = h.tint ? `rgba(${h.tint},${.26 + .1 * Math.sin(G.t * 9)})` : h.mine ? `rgba(255,130,30,${.3 + .12 * Math.sin(G.t * 12)})` : 'rgba(130,200,50,.3)'; groundEllipse(h.x, h.y, h.r); ctx.fill(); continue; }
+    if (h.pool) { // it simmers: bubbles in a poison, tongues of flame in a fire
+      const fire = h.mine || h.elem === 'fire', c = h.tint ? `rgb(${h.tint})` : fire ? '#ff8a1e' : '#82c832', [sx, sy] = scr(h.x, h.y);
+      ctx.fillStyle = c; ctx.globalAlpha = .28; groundEllipse(h.x, h.y, h.r); ctx.fill(); ctx.globalAlpha = .22; groundEllipse(h.x, h.y, h.r * (.66 + .05 * Math.sin(G.t * 4))); ctx.fill();
+      for (let i = 0; i < 9; i++) { const q = (G.t * (fire ? 1.6 : .8) + noise(i, 4)) % 1, a = i * 2.4, d = h.r * 40 * Math.sqrt(noise(i, 2)), x = sx + Math.cos(a) * d, y = sy + Math.sin(a) * d / 2; ctx.globalAlpha = .8 * (1 - q); ctx.fillStyle = i % 2 ? paler(h.tint ? '#ffffff' : c) : c; if (fire) ctx.fillRect(snap(x), snap(y - q * 22), U * (q < .5 ? 2 : 1), U * 2); else { pixelRound(x, y - q * 10, U * (1 + q)); ctx.fill(); } }
+      ctx.globalAlpha = 1; glow(h.x, h.y, 6, h.r * 1.6, h.tint ? '#ffffff' : c, .14, .6); continue;
+    }
     const col = h.enemy ? '255,70,40' : '255,200,110';
     ctx.fillStyle = `rgba(${col},.14)`; groundEllipse(h.x, h.y, h.r); ctx.fill();
-    ctx.strokeStyle = `rgba(${col},.8)`; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = `rgba(${col},.8)`; ctx.lineWidth = U; ctx.stroke(); glow(h.x, h.y, 0, h.r * 1.5, h.enemy ? '#ff4628' : '#ffc86e', .03 + .05 * clamp(1 - h.t / h.delay, 0, 1), .3);
     ctx.fillStyle = `rgba(${col},.28)`; groundEllipse(h.x, h.y, h.r * clamp(1 - h.t / h.delay, 0, 1)); ctx.fill();
   }
   for (const f of z.fx) {
-    if (f.type === 'anim') { if (f.ground) f.ground(1 - f.t / f.max); continue; }
+    if (f.light) glow(f.light.x, f.light.y, 14, f.light.r, f.light.c, f.light.p * f.t / f.max, f.t / f.max);
+    if (f.type === 'anim') { if (f.ground) f.ground(1 - f.t / f.max); if (f.solid) solids.push({ d: f.at || 1e8, f: () => f.solid(1 - f.t / f.max) }); continue; }
     if (f.type === 'ring') {
-      ctx.globalAlpha = f.t / f.max; ctx.strokeStyle = f.color; ctx.lineWidth = 4;
+      ctx.globalAlpha = f.t / f.max; ctx.strokeStyle = f.color; ctx.lineWidth = U * (f.t > f.max * .5 ? 2 : 1); if (/^#\w{6}$/.test(f.color)) glow(f.x, f.y, 4, f.r * 1.5, f.color, .2 * f.t / f.max, .5);
       groundEllipse(f.x, f.y, f.r * (1 - .6 * f.t / f.max)); ctx.stroke(); ctx.globalAlpha = 1;
     } else if (f.type === 'warn') { ctx.fillStyle = 'rgba(255,70,40,.25)'; groundEllipse(f.x, f.y, f.r); ctx.fill(); }
     else if (f.type === 'arc') {
       const k = 1 - f.t / f.max, head = f.a + 1.25 - Math.min(1, k * 2.2) * 2.5, tail = f.a + 1.25 - clamp(k * 2.2 - .8, 0, 1) * 2.5;
       const at = (q, r) => scr(f.x + Math.cos(q) * r, f.y + Math.sin(q) * r);
-      ctx.globalAlpha = clamp(f.t / f.max * 1.6, 0, 1) * .6; ctx.fillStyle = f.color; ctx.beginPath();
-      for (let i = 0; i <= 10; i++) ctx[i ? 'lineTo' : 'moveTo'](...at(tail + (head - tail) * i / 10, f.r));
-      for (let i = 10; i >= 0; i--) ctx.lineTo(...at(tail + (head - tail) * i / 10, f.r * (.95 - .4 * i / 10)));
-      ctx.fill(); ctx.globalAlpha = 1;
+      ctx.globalAlpha = clamp(f.t / f.max * 1.6, 0, 1) * .6; const edge = [];
+      for (let i = 0; i <= 10; i++) edge.push(at(tail + (head - tail) * i / 10, f.r));
+      for (let i = 10; i >= 0; i--) edge.push(at(tail + (head - tail) * i / 10, f.r * (.95 - .4 * i / 10)));
+      pixelPoly(edge, f.color); ctx.globalAlpha = 1;
     }
   }
   for (const d of z.drops) {
@@ -445,6 +486,11 @@ function render() {
     const [sx, gy0] = scr(at.x, at.y), sy = gy0 - air;
     const name = d.type === 'supply' ? d.kind : d.type === 'gold' ? 'coins' : artKey(d.item);
     if (d.type === 'item') { ctx.fillStyle = RARITY_COLOR[d.item.rarity]; ctx.globalAlpha = .3; groundEllipse(at.x, at.y, .45); ctx.fill(); ctx.globalAlpha = 1; }
+    if (d.type === 'item' && tierOf(d.item.rarity) >= tierOf('legendary') && k >= 1) { // the rarest stand under a shaft of light
+      const c = RARITY_COLOR[d.item.rarity]; ctx.fillStyle = c;
+      for (let i = 0; i < 14; i++) { ctx.globalAlpha = .34 * (1 - i / 14) * (.8 + .2 * Math.sin(G.t * 3)); ctx.fillRect(snap(sx - 3 * U), snap(sy - (i + 1) * 3 * U), 6 * U, 3 * U); ctx.fillRect(snap(sx - U), snap(sy - (i + 1) * 3 * U), 2 * U, 3 * U); }
+      ctx.globalAlpha = 1; glow(d.x, d.y, 10, 2.2, c, .3); embers(sx, sy, 6, 26, 90, [paler(c), c, c]);
+    }
     // drawn finer than the world around, so they keep their detail at about the same size
     const coins = name === 'coins';
     if (coins || air > 0) shadow(at.x, at.y, .34);
@@ -454,7 +500,7 @@ function render() {
   }
 
   drawHighlight();
-  if (z.town) { drawFireLight(z); z.decor.forEach(d => solids.push({ d: d.x + d.y, f: () => drawDecor(d) })); }
+  if (z.town) { z.decor.forEach(d => solids.push({ d: d.x + d.y, f: () => drawDecor(d) })); }
   if (!z.town) drawDoors(z, solids);
   if (!z.town) { drawRemains(z, solids); drawNodes(z, solids); }
   for (const o of [z.up, z.out]) if (o && explored(z, o)) drawUpStairs(z, solids, o);
@@ -484,38 +530,47 @@ function render() {
       say(mateName(other.id), ox, oy - 58 - other.id * 3, ['#ffe2a8', '#9fe8ff', '#c8ff9a'][other.id] || '#9fe8ff');
     } });
   }
+  if (G.mode === 'dead') { // the hero goes down on his side
+    const q = Math.min(1, (performance.now() - G.fellAt) / 350), [sx, sy] = scr(p.x, p.y), flip = Math.cos(p.face) - Math.sin(p.face) < 0;
+    solids.push({ d: p.x + p.y, f: () => { shadow(p.x, p.y, .5); ctx.save(); ctx.translate(sx, sy - 4 * q); ctx.rotate((flip ? 1 : -1) * q * q * 1.5); blit(heroSprite(lookOf(p), false, 0, true), 0, 0, { flip, lift: 2 }); ctx.restore(); } });
+  }
   solids.sort((a, b) => a.d - b.d).forEach(s => s.f());
 
   for (const s of z.shots) {
     const [sx, sy] = scr(s.x, s.y);
+    if (!s.arrow && /^#\w{6}$/.test(s.color)) glow(s.x, s.y, 18, 2.2, s.color, .24, .7);
     shotTrail(s, sx, sy);
     const vx = isoX(s.vx, s.vy), vy = isoY(s.vx, s.vy), vl = Math.hypot(vx, vy) || 1;
     if (s.arrow) drawArrowShot(s, sx, sy, vx / vl, vy / vl);
     else if (s.info && s.info.id === 'spark') drawBoltShot(s, sx, sy, vx / vl, vy / vl);
     else {
-      ctx.fillStyle = s.color;
-      ctx.globalAlpha = .35; ctx.beginPath(); ctx.arc(sx, sy - 18, s.r * 36, 0, 7); ctx.fill();
-      ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(sx, sy - 18, s.r * 19, 0, 7); ctx.fill();
+      // a ball of light with a tail of its own colour
+      for (let i = 4; i >= 1; i--) { ctx.globalAlpha = .5 - i * .1; ctx.fillStyle = s.color; pixelRound(sx - vx / vl * i * 7 + Math.sin(G.t * 20 + i) * 2, sy - 18 - vy / vl * i * 7, s.r * (22 - i * 3)); ctx.fill(); }
+      ctx.globalAlpha = 1; shadow(s.x, s.y, s.r * .7); ball3(sx, sy - 18, s.r * 22 * (1 + .08 * Math.sin(G.t * 22)), s.color, paler(s.color));
     }
   }
   for (const f of z.fx) {
     if (f.type === 'anim') { if (f.air) f.air(1 - f.t / f.max); }
-    else if (f.type === 'dot') { const [sx, sy] = scr(f.x, f.y); ctx.fillStyle = f.color; ctx.globalAlpha = clamp(f.t / f.max * 2, 0, 1); ctx.fillRect(sx - 2, sy - f.z - 2, 4, 4); ctx.globalAlpha = 1; }
+    else if (f.type === 'dot' || f.type === 'puff') drawParticle(f);
     else if (f.type === 'bolt') {
       const [ax, ay] = scr(f.a.x, f.a.y), [bx, by] = scr(f.b.x, f.b.y);
       const pts = [[ax, ay - 20]];
       for (let i = 1; i < 7; i++) pts.push([ax + (bx - ax) * i / 7 + rand(-11, 11), ay + (by - ay) * i / 7 - 20 + rand(-11, 11)]);
       pts.push([bx, by - 20]);
+      glow(f.b.x, f.b.y, 18, 3, '#ffe95c', .35);
       stroke2(pts, 'rgba(255,233,92,.4)', 10); stroke2(pts, '#ffe95c', 4); stroke2(pts, '#ffffff', 1.5);
       for (let i = 0; i < 6; i++) dotAt(bx + rand(-16, 16), by - 20 + rand(-16, 16), '#fff7c0', 2);
     }
   }
 
-  drawAir(z.theme.air);
+  drawAir(z.theme.air, themeKey(z));
+  // everyone carries a little light
+  for (const o of [p, ...matesIn(z)]) if (!o.down) glow(o.x, o.y, 18, 6.5, '#ffdcae', .07, .95);
+  drawLights(z);
 
-  // alone di luce
+  // the corners stay darker
   const g = ctx.createRadialGradient(VW / 2, VH / 2, VH * .22, VW / 2, VH / 2, Math.max(VW, VH) * .65);
-  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.72)');
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.5)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
   if (p.hurtT > 2.7 || p.life < p.stats.maxLife * .3) {
     ctx.strokeStyle = `rgba(200,20,20,${p.hurtT > 2.7 ? .5 : .3})`; ctx.lineWidth = 18; ctx.strokeRect(0, 0, VW, VH);
@@ -580,15 +635,15 @@ function drawDescent() {
   // the card: floor number, place and the three steps towards the guardian
   const W = ov.width, H = ov.height, u = DPR * (deskUi > 1 ? deskUi * .7 : 1), z = G.zone, step = z.idx % BOSS_EVERY;
   octx.textAlign = 'center';
-  octx.fillStyle = '#e0b866'; octx.font = `${30 * u}px Georgia`; octx.fillText(`Piano ${z.idx + 1}`, W / 2, H * .42);
-  octx.fillStyle = '#c0b8a8'; octx.font = `${15 * u}px Georgia`; octx.fillText(z.name, W / 2, H * .42 + 26 * u);
+  octx.fillStyle = '#e0b866'; octx.font = `${30 * u}px ${PIXEL}`; octx.fillText(`Piano ${z.idx + 1}`, W / 2, H * .42);
+  octx.fillStyle = '#c0b8a8'; octx.font = `${15 * u}px ${PIXEL}`; octx.fillText(z.name, W / 2, H * .42 + 26 * u);
   for (let i = 0; i < BOSS_EVERY; i++) {
     const x = W / 2 + (i - (BOSS_EVERY - 1) / 2) * 56 * u, y = H * .6;
     octx.lineWidth = 3 * u; octx.strokeStyle = '#6a5838';
     if (i < BOSS_EVERY - 1) { octx.beginPath(); octx.moveTo(x + 12 * u, y); octx.lineTo(x + 44 * u, y); octx.stroke(); }
     octx.fillStyle = i < step ? '#6fdc7a' : i === step ? '#e0b866' : '#2a2430';
     octx.beginPath(); octx.arc(x, y, (i === step ? 13 : 10) * u, 0, 7); octx.fill(); octx.stroke();
-    octx.fillStyle = i < step || i === step ? '#120c14' : '#b0a8b8'; octx.font = `bold ${12 * u}px Georgia`;
+    octx.fillStyle = i < step || i === step ? '#120c14' : '#b0a8b8'; octx.font = `bold ${12 * u}px ${PIXEL}`;
     octx.fillText(i < step ? '✓' : i === BOSS_EVERY - 1 ? '☠' : String(z.idx - step + i + 1), x, y + 4 * u);
   }
 }
@@ -598,7 +653,7 @@ const FALL_TIME = .55; // seconds
 const fallHeight = k => k >= 1 ? 0 : k < .7 ? Math.sin(Math.PI * k / .7) * 34 + (1 - k / .7) * 14 : Math.sin(Math.PI * (k - .7) / .3) * 8;
 function drawLabels() {
   labels = [];
-  octx.font = '12px sans-serif'; octx.textAlign = 'center';
+  octx.font = '12px ' + PIXEL; octx.textAlign = 'center';
   for (const d of G.zone.drops) {
     if (d.type !== 'item' && !d.dropped) continue;
     if (!explored(G.zone, d) || G.t - d.born < FALL_TIME) continue; // the name shows once it has landed
@@ -656,25 +711,27 @@ function explore(z, p) {
     if (x >= 0 && y >= 0 && x < z.w && y < z.h && (x - p.x) ** 2 + (y - p.y) ** 2 < R * R) z.seen[y * z.w + x] = 1;
 }
 const explored = (z, o) => z.town || !!z.seen[Math.floor(o.y) * z.w + Math.floor(o.x)];
-const fog = document.createElement('canvas'), FOG_CELL = 8;
+const fog = document.createElement('canvas'), FOG_CELL = 16;
 function drawFog(z, floors) {
   if (z.town) return;
-  const w = Math.ceil(VW / FOG_CELL), h = Math.ceil(VH / FOG_CELL);
+  const M = 8, w = Math.ceil(VW / FOG_CELL) + 2 * M, h = Math.ceil(VH / FOG_CELL) + 2 * M; // a margin all round, for the blur to draw from
   if (fog.width !== w || fog.height !== h) { fog.width = w; fog.height = h; }
   const g = fog.getContext('2d');
-  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(5,4,10,.58)'; g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.58)'; g.fillRect(0, 0, w, h);
   // cut out the explored floor, with what stands around and above it
   g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
   g.beginPath();
   for (const [tx, ty, sx, sy] of floors) {
     if (!z.seen[ty * z.w + tx]) continue;
     const a = TW * 1.6, b = TH * 1.6, up = 170; // generous: tall scenery around a room stays in the light
-    [[-a, 0], [-a, -up], [0, -up - b], [a, -up], [a, 0], [0, b]].forEach(([dx, dy], i) => g[i ? 'lineTo' : 'moveTo']((sx + dx) / FOG_CELL, (sy + dy) / FOG_CELL));
+    [[-a, 0], [-a, -up], [0, -up - b], [a, -up], [a, 0], [0, b]].forEach(([dx, dy], i) => g[i ? 'lineTo' : 'moveTo']((sx + dx) / FOG_CELL + M, (sy + dy) / FOG_CELL + M));
     g.closePath();
   }
   g.fill();
+  soften(fog, 3);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = '#05040a'; g.fillRect(0, 0, w, h); // coloured last: blurring would spoil so dark a shade
   ctx.imageSmoothingEnabled = true; // the small canvas stretched gives the edge its softness
-  ctx.drawImage(fog, 0, 0, w * FOG_CELL, h * FOG_CELL);
+  ctx.drawImage(fog, -M * FOG_CELL, -M * FOG_CELL, w * FOG_CELL, h * FOG_CELL);
   ctx.imageSmoothingEnabled = false;
 }
 
@@ -696,7 +753,7 @@ function drawMinimap(canvas = mm, big = false) {
   explore(z, p);
   mctx.clearRect(0, 0, W, H);
   // small: follows the player; big: the whole floor
-  const k = big ? Math.min(W / (z.w + z.h), 2 * H / (z.w + z.h)) * 1.25 : 3.4;
+  const k = big ? Math.min(W / (z.w + z.h), 2 * H / (z.w + z.h)) * 1.25 : 4.6;
   const cx = big ? z.w / 2 : p.x, cy = big ? z.h / 2 : p.y;
   const pt = (x, y) => [W / 2 + (x - y - cx + cy) * k, H / 2 + (x + y - cx - cy) * k / 2];
   const rhomb = (a, b) => { mctx.moveTo(a, b - k / 2); mctx.lineTo(a + k, b); mctx.lineTo(a, b + k / 2); mctx.lineTo(a - k, b); mctx.closePath(); };
@@ -707,13 +764,13 @@ function drawMinimap(canvas = mm, big = false) {
     const [a, b] = pt(x + .5, y + .5);
     if (a > -k && a < W + k && b > -k && b < H + k) rhomb(a, b);
   }
-  mctx.fillStyle = 'rgba(205,190,150,.6)'; mctx.fill();
+  mctx.lineJoin = 'round'; mctx.strokeStyle = '#15110b'; mctx.lineWidth = 7; mctx.stroke(); mctx.strokeStyle = '#f4e6bc'; mctx.lineWidth = 3; mctx.stroke(); mctx.fillStyle = '#b39a68'; mctx.fill();
   const seen = o => z.seen[Math.floor(o.y) * z.w + Math.floor(o.x)];
   // closed doors, as bars across the passage
   mctx.beginPath();
   for (const d of z.doors || []) for (const [tx, ty] of d.tiles) if (!d.open && z.seen[ty * z.w + tx]) { const [a, b] = pt(tx + .5, ty + .5); rhomb(a, b); }
   mctx.fillStyle = '#c98a3c'; mctx.fill();
-  const size = big ? W / 360 : 1; // icon scale
+  const size = big ? W / 360 : 1.35; // icon scale
   const mark = (o, kind, color, scale = 1, angle = 0) => {
     const [a, b] = pt(o.x, o.y);
     mctx.save(); mctx.translate(a, b); mctx.rotate(angle); mctx.scale(size * scale, size * scale);

@@ -5,7 +5,7 @@
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
 const GOD_DAMAGE = 10;
-const VERSION = '2.85';
+const VERSION = '3.0';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -26,19 +26,8 @@ function loadOptions(stored) {
   if (stored.volMaster === undefined) { OPTIONS.minimap = true; if (stored.sound === false) OPTIONS.volMaster = 0; }
 }
 try { loadOptions(JSON.parse(localStorage.getItem('ashenDepths.options'))); } catch (e) { /* defaults */ }
-// the colours of the console body: [name, light, dark, lettering]
-const SHELLS = {
-  viola: ['Viola', '#7a4fc4', '#4c2a8a', '#e3d8ff'],
-  bianco: ['Bianco', '#f4f2ec', '#c9c6bd', '#35323d'],
-  nero: ['Nero', '#3a3842', '#141318', '#d8d5e0'],
-  rosa: ['Rosa', '#f59ac4', '#d2528e', '#3d0f27'],
-  rosso: ['Rosso', '#d8463c', '#8e1c1a', '#ffe1dc'],
-  blu: ['Blu', '#3d74d6', '#1d3f8c', '#dbe8ff'],
-  verde: ['Verde', '#46a85a', '#1f6434', '#dcffe2'],
-};
 function applyOptions() {
-  const [, light, dark, ink] = SHELLS[OPTIONS.shell] || SHELLS.viola;
-  [['--shell1', light], ['--shell2', dark], ['--shell-ink', ink]].forEach(([k, v]) => document.body.style.setProperty(k, v));
+  if (typeof applyShell === 'function') applyShell(); // see shells.js
   document.body.classList.toggle('show-map', OPTIONS.minimap);
   document.body.classList.toggle('no-messages', !OPTIONS.messages);
   if (typeof applyVolumes === 'function') applyVolumes();

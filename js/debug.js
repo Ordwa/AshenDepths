@@ -2,7 +2,7 @@
 // Debug Mode: testing tools, behind the same password as before. Everything here is written
 // into the character being played.
 
-const DEBUG_TABS = [['main', 'Generale'], ['journal', 'Journal'], ['progress', 'Progressi'], ['items', 'Oggetti'], ['travel', 'Viaggio']];
+const DEBUG_TABS = [['main', 'Generale'], ['journal', 'Diario'], ['progress', 'Progressi'], ['items', 'Oggetti'], ['travel', 'Viaggio']];
 let debugTab = 'main';
 
 // asked once, then remembered with the character

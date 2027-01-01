@@ -247,6 +247,7 @@ function setupGbc() {
   base.addEventListener('pointermove', e => { if (e.pointerId === stickPointer()) steer(e); });
 
   gbcA = con.querySelector('.btn.a');
+  new ResizeObserver(applyShell).observe(con); applyShell(); // the body is painted to size
   const bind = (name, el, down, up) => { ACTIONS[name] = [down, up || (() => {})]; holdButton(el, down, up); };
   // menus confirm when A is released: the clipboard and paste dialogs need a completed touch
   let confirming = false;

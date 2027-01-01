@@ -4,8 +4,8 @@
 
 const fxAdd = (t, o) => G.zone.fx.push({ type: 'anim', t, max: t, ...o });
 const dotAt = (x, y, color, s = 1) => { ctx.fillStyle = color; ctx.fillRect(snap(x - s * U / 2), snap(y - s * U / 2), U * s, U * s); };
-const stroke2 = (pts, color, w) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y)); ctx.stroke(); };
-const ell = (sx, sy, r, color, w) => { ctx.beginPath(); ctx.ellipse(sx, sy, r, r / 2, 0, 0, 7); if (w) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke(); } else { ctx.fillStyle = color; ctx.fill(); } };
+const stroke2 = (pts, color, w) => pixelLine(pts, color, w);
+const ell = (sx, sy, r, color, w) => { pixelOval(sx, sy, r, r / 2); if (w) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke(); } else { ctx.fillStyle = color; ctx.fill(); } };
 const seeds = n => Array.from({ length: n }, (_, i) => ({ a: i / n * Math.PI * 2 + Math.random() * .5, d: .5 + Math.random() * .5, s: Math.random() }));
 const fade = (k, from = .6) => clamp((1 - k) / (1 - from), 0, 1);
 
@@ -13,14 +13,15 @@ const fade = (k, from = .6) => clamp((1 - k) / (1 - from), 0, 1);
 function fireBurst(x, y, r) {
   const bits = seeds(16);
   fxAdd(.55, {
+    light: { x, y, r: r * 2.4, c: '#ff7a2a', p: .3 },
     ground: k => { const [sx, sy] = scr(x, y); ctx.globalAlpha = fade(k, .3) * .7; ell(sx, sy, r * 40 * Math.min(1, k * 2.5), '#3a1a0a'); ctx.globalAlpha = 1; },
     air: k => {
       const [sx, sy] = scr(x, y), R = r * 36 * Math.min(1, .25 + k * 2.2);
       ctx.globalAlpha = fade(k, .35);
-      for (const [c, m] of [['#c8351c', 1], ['#ff7a20', .74], ['#ffd24a', .46], ['#fff6d0', .22]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(sx, sy - 14, R * m * (1 - k * .5), 0, 7); ctx.fill(); }
+      for (const [c, m] of [['#c8351c', 1], ['#ff7a20', .74], ['#ffd24a', .46], ['#fff6d0', .22]]) { ctx.fillStyle = c; pixelRound(sx, sy - 14, R * m * (1 - k * .5), 0, 7); ctx.fill(); }
       for (const b of bits) dotAt(sx + Math.cos(b.a) * R * (1 + k) * b.d, sy - 14 + Math.sin(b.a) * R * b.d - Math.sin(k * 3.14) * 22 * b.s, b.s > .5 ? '#ffd24a' : '#ff7a20', 2);
       ctx.globalAlpha = fade(k, .5) * .5; ctx.fillStyle = '#4a4248';
-      for (const b of bits.slice(0, 6)) { ctx.beginPath(); ctx.arc(sx + Math.cos(b.a) * R * .7, sy - 20 - k * 40 * b.d, 6 + k * 8, 0, 7); ctx.fill(); }
+      for (const b of bits.slice(0, 6)) { pixelRound(sx + Math.cos(b.a) * R * .7, sy - 20 - k * 40 * b.d, 6 + k * 8, 0, 7); ctx.fill(); }
       ctx.globalAlpha = 1;
     },
   });
@@ -40,14 +41,15 @@ function cracks(x, y, r, color = '#1c120c') {
 function iceSpikes(x, y, r, n = 14, time = .65) {
   const spikes = seeds(n);
   fxAdd(time, {
+    light: { x, y, r: r * 1.9, c: '#7fd4ff', p: .16 },
     ground: k => { const [sx, sy] = scr(x, y); ctx.globalAlpha = fade(k) * .6; ell(sx, sy, r * 42 * Math.min(1, k * 3), '#bfefff'); ell(sx, sy, r * 42 * Math.min(1, k * 2.2), '#ffffff', U * 1.5); ctx.globalAlpha = 1; },
     air: k => {
       const [sx, sy] = scr(x, y), grow = Math.min(1, k * 5);
       ctx.globalAlpha = fade(k);
       for (const s of spikes) {
         const d = r * 40 * s.d, px = sx + Math.cos(s.a) * d, py = sy + Math.sin(s.a) * d / 2, h = (20 + 26 * s.s) * grow;
-        ctx.fillStyle = '#62b6e6'; ctx.beginPath(); ctx.moveTo(px - 5, py); ctx.lineTo(px, py - h); ctx.lineTo(px + 5, py); ctx.fill();
-        ctx.fillStyle = '#eefaff'; ctx.beginPath(); ctx.moveTo(px - 2, py); ctx.lineTo(px, py - h); ctx.lineTo(px + 1, py); ctx.fill();
+        pixelPoly([[px - 6, py], [px, py - h], [px + 6, py]], '#3f8fc4'); pixelPoly([[px - 6, py], [px, py - h], [px + 1, py]], '#8fd8ff');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(snap(px - U), snap(py - h * .7), U, h * .4);
       }
       ctx.globalAlpha = 1;
     },
@@ -73,13 +75,13 @@ function meteorFall(x, y, r, delay, colors = ['#ff9a30', '#ffd24a', '#5a2a18']) 
   const tail = seeds(14);
   fxAdd(delay, { air: k => {
     const [sx, sy] = scr(x, y), q = 1 - k, px = sx + q * 190, py = sy - 16 - q * 380;
-    for (let i = tail.length - 1; i >= 0; i--) { const b = tail[i], t = i / tail.length; ctx.globalAlpha = 1 - t; ctx.fillStyle = t < .4 ? colors[1] : colors[0]; ctx.beginPath(); ctx.arc(px + t * 70 + Math.sin(G.t * 30 + i) * 4, py - t * 140, (1 - t) * 15 * r / 2.5, 0, 7); ctx.fill(); }
-    ctx.globalAlpha = 1; ctx.fillStyle = colors[2]; ctx.beginPath(); ctx.arc(px, py, 7 * r, 0, 7); ctx.fill();
+    for (let i = tail.length - 1; i >= 0; i--) { const b = tail[i], t = i / tail.length; ctx.globalAlpha = 1 - t; ctx.fillStyle = t < .4 ? colors[1] : colors[0]; pixelRound(px + t * 70 + Math.sin(G.t * 30 + i) * 4, py - t * 140, (1 - t) * 15 * r / 2.5, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1; ctx.fillStyle = colors[2]; pixelRound(px, py, 7 * r, 0, 7); ctx.fill();
     for (const b of tail.slice(0, 5)) dotAt(px + Math.cos(b.a) * 4 * r, py + Math.sin(b.a) * 4 * r, colors[1], 2);
   } });
 }
 function lightning(x, y, big) {
-  fxAdd(.3, { air: k => {
+  fxAdd(.3, { light: { x, y, r: big ? 5 : 3, c: '#ffe95c', p: .28 }, air: k => {
     const [sx, sy] = scr(x, y), top = sy - (big ? 210 : 130);
     const pts = [[sx, sy - 6]];
     for (let i = 1; i <= 7; i++) pts.push([sx + rand(-14, 14), sy - 6 + (top - sy) * i / 7]);
@@ -136,10 +138,10 @@ function skillFx(info, from, target) {
   } else if (id === 'relic_wormmother') {
     const bubbles = seeds(22);
     fxAdd(1.1, { ground: k => { const [sx, sy] = scr(to.x, to.y); ctx.globalAlpha = fade(k) * .55; const w = Math.min(1, k * 2.5); ell(sx, sy, r * 42 * w, '#3f8a2a'); ell(sx, sy, r * 42 * w, '#c9e86a', U * 2); ctx.globalAlpha = 1; },
-      air: k => { const [sx, sy] = scr(to.x, to.y); for (const b of bubbles) { const q = (k * 2 + b.s) % 1; ctx.globalAlpha = (1 - q) * fade(k); ctx.fillStyle = b.s > .5 ? '#c9e86a' : '#77c24a'; ctx.beginPath(); ctx.arc(sx + Math.cos(b.a) * r * 36 * b.d, sy + Math.sin(b.a) * r * 18 * b.d - q * 34, 2 + b.s * 4, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; } });
+      air: k => { const [sx, sy] = scr(to.x, to.y); for (const b of bubbles) { const q = (k * 2 + b.s) % 1; ctx.globalAlpha = (1 - q) * fade(k); ctx.fillStyle = b.s > .5 ? '#c9e86a' : '#77c24a'; pixelRound(sx + Math.cos(b.a) * r * 36 * b.d, sy + Math.sin(b.a) * r * 18 * b.d - q * 34, 2 + b.s * 4, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; } });
   } else if (id === 'relic_vaelith') {
     const vortex = (c, delay) => fxAdd(.45 + delay, { air: k => { const q = clamp((k * (.45 + delay) - delay) / .45, 0, 1); if (!q) return; const [sx, sy] = scr(c.x, c.y); ctx.globalAlpha = fade(q);
-      ctx.fillStyle = '#140a2a'; ctx.beginPath(); ctx.ellipse(sx, sy - 20, 20 * (1 - q * .5), 30 * (1 - q * .5), 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#140a2a'; pixelOval(sx, sy - 20, 20 * (1 - q * .5), 30 * (1 - q * .5), 0, 0, 7); ctx.fill();
       for (let i = 0; i < 26; i++) { const a = i * .5 - q * 12, d = (i / 26) * 46 * (1 - q * .3); dotAt(sx + Math.cos(a) * d * .7, sy - 20 + Math.sin(a) * d, i % 2 ? '#d8c0ff' : '#9a5cff', 2); } ctx.globalAlpha = 1; } });
     vortex(from, 0); vortex(to, .12);
   } else if (id === 'relic_karg') {
@@ -148,7 +150,7 @@ function skillFx(info, from, target) {
       for (const h of hooked) { const [bx, by] = scr(h.m.x, h.m.y), q = Math.min(1, k * 4), ex = ax + (bx - ax) * q, ey = ay + (by - ay) * q; const n = 10; for (let i = 0; i <= n; i++) dotAt(ax + (ex - ax) * i / n, ay - 18 + (ey - ay) * i / n + Math.sin(i * 3 + G.t * 30) * 2, i % 2 ? '#a9b7d1' : '#5f6b86', 2.5); stroke2([[ex, ey - 22], [ex + 9, ey - 14], [ex + 2, ey - 8]], '#eef4ff', U * 1.6); }
       ell(ax, ay, 20 + k * 40, '#c8453a', U * 2); ctx.globalAlpha = 1; } });
   } else if (id === 'relic_stormeye') {
-    fxAdd(.5, { air: k => { const [sx, sy] = scr(from.x, from.y), y = sy - 74; ctx.globalAlpha = fade(k); ctx.fillStyle = '#fff7c0'; ctx.beginPath(); ctx.ellipse(sx, y, 26, 13 * Math.min(1, k * 5), 0, 0, 7); ctx.fill(); ctx.fillStyle = '#2f86bd'; ctx.beginPath(); ctx.arc(sx, y, 9 * Math.min(1, k * 5), 0, 7); ctx.fill(); dotAt(sx, y, '#140a2a', 4); ctx.globalAlpha = 1; } });
+    fxAdd(.5, { air: k => { const [sx, sy] = scr(from.x, from.y), y = sy - 74; ctx.globalAlpha = fade(k); ctx.fillStyle = '#fff7c0'; pixelOval(sx, y, 26, 13 * Math.min(1, k * 5), 0, 0, 7); ctx.fill(); ctx.fillStyle = '#2f86bd'; pixelRound(sx, y, 9 * Math.min(1, k * 5), 0, 7); ctx.fill(); dotAt(sx, y, '#140a2a', 4); ctx.globalAlpha = 1; } });
     for (const m of G.zone.mobs.filter(m => m.hp > -1e9 && dist(from, m) < 10).slice(0, 6)) lightning(m.x, m.y, true);
   } else if (id === 'chain') lightning(from.x, from.y, false);
   else if (id === 'rain') fallingArrows(at(10).x, at(10).y, r);
@@ -170,7 +172,7 @@ function shotTrail(s, sx, sy) {
   const id = s.info && s.info.id;
   if (id !== 'fireball' && id !== 'explosive') return;
   const l = Math.hypot(isoX(s.vx, s.vy), isoY(s.vx, s.vy)) || 1, dx = isoX(s.vx, s.vy) / l, dy = isoY(s.vx, s.vy) / l;
-  for (let i = 9; i >= 1; i--) { ctx.globalAlpha = 1 - i / 10; ctx.fillStyle = i < 4 ? '#ffd24a' : '#ff6a14'; ctx.beginPath(); ctx.arc(sx - dx * i * 6 + rand(-2, 2), sy - 18 - dy * i * 6 + rand(-2, 2), (10 - i) * (id === 'fireball' ? 1.1 : .7), 0, 7); ctx.fill(); }
+  for (let i = 9; i >= 1; i--) { ctx.globalAlpha = 1 - i / 10; ctx.fillStyle = i < 4 ? '#ffd24a' : '#ff6a14'; pixelRound(sx - dx * i * 6 + rand(-2, 2), sy - 18 - dy * i * 6 + rand(-2, 2), (10 - i) * (id === 'fireball' ? 1.1 : .7), 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
 }
 

@@ -41,7 +41,7 @@ const MOB_ART = {
     ball(g, head, 15 + fw, 9 + b - up, 3, 3); g.r('#ffd23a', 15 + fw, 7 + b - up, 2, 2); g.r('#fff6c0', 15 + fw, 7 + b - up); g.r(EYE, 16 + fw, 8 + b - up); g.r('#ffd23a', 13 + fw, 7 + b - up);
     g.l('#6a3a24', [[14 + fw, 6 + b - up], [16 + fw, 3 + b - up], [18 + fw, 3 + b - up]]);
     const open = q.wind ? 3 : q.hit ? 0 : 1; // the pincers
-    g.l('#e8dcc0', [[17 + fw, 9 + b - up], [19 + fw, 8 + b - up - open], [21 + fw, 9 + b - up - (open > 1)]]); g.l('#c8b48c', [[17 + fw, 11 + b - up], [19 + fw, 12 + b - up + open], [21 + fw, 11 + b - up + (open > 1)]]);
+    g.l('#e8dcc0', [[17 + fw, 9 + b - up], [19 + fw, 8 + b - up - open], [21 + fw, 9 + b - up - (open > 1)]], 2); g.l('#c8b48c', [[17 + fw, 11 + b - up], [19 + fw, 12 + b - up + open], [21 + fw, 11 + b - up + (open > 1)]], 2);
   },
   // bones under a torn hood, a bow as tall as its chest
   archer: (g, q, back) => {

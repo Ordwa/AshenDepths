@@ -44,10 +44,8 @@ function gateSprite(flame) {
 function drawGate(o) {
   const [ax, ay] = scr(GATE.x, GATE.y), img = gateSprite(Math.floor(G.t * 8) % 3);
   const entering = !!(G.trans && G.trans.from && G.trans.gate.to === 'entrance');
-  // warm light on the ground before the mouth
-  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(120,56,8,${entering ? .24 : .12})`;
-  for (const k of [1, .6]) { groundEllipse(GATE.door, GATE.y + .7, 2.2 * k); ctx.fill(); }
-  ctx.globalCompositeOperation = 'source-over';
+  // the two torches
+  glow(GATE.door - 1, GATE.y + .6, 50, 2.6 * flicker(1), '#ff9a3a', entering ? .32 : .15); glow(GATE.door + 1.3, GATE.y + .6, 50, 2.6 * flicker(2), '#ff9a3a', entering ? .32 : .15);
   // the sprite's face starts at pixel (6, 61) of the outlined image
   blitScenery(img, ax - 6 * U + img.width * U / 2, ay - 61 * U + img.height * U, GATE.x + GATE.y);
   // pebbles on the trodden path

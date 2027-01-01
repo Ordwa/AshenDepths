@@ -203,7 +203,7 @@ function enterGate(gate) {
 
 function die() {
   const p = G.p;
-  G.mode = 'dead';
+  G.mode = 'dead'; G.fellAt = performance.now();
   p.life = 0; p.deaths++;
   // nothing is lost, but the portal closes: the next run starts from the entrance
   if (!NET.home) { p.zoneIdx = 0; p.atCamp = true; } // the portal stays
@@ -215,7 +215,7 @@ function die() {
   const again = inTutorial();
   if (again) { p.life = p.stats.maxLife; p.mana = p.stats.maxMana; enterFloor(0); }
   save();
-  showDeath(again);
+  setTimeout(() => G.mode === 'dead' && showDeath(again), again ? 0 : 850); // first he is seen to fall
 }
 
 // World step for a direction pushed on the stick. You go exactly where you push on screen.
@@ -288,7 +288,7 @@ function update(dt) {
     if (mx || my) {
       // a puff of dust and a soft step while walking
       const pace = p.running ? .11 : .27; // running kicks up more dust
-      if (Math.floor(G.t / pace) !== Math.floor((G.t - dt) / pace)) { z.fx.push({ type: 'dot', x: p.x, y: p.y, vx: rand(-.5, .5), vy: rand(-.5, .5), z: 2, color: 'rgba(200,190,170,.6)', t: .35, max: .35 }); sfx('step'); }
+      if (Math.floor(G.t / pace) !== Math.floor((G.t - dt) / pace)) { puff(p.x, p.y, '#a89c88', 1, p.running ? .7 : .35); sfx('step'); }
       moveBody(p, mx * spd * dt, my * spd * dt);
       if (!p.act) p.face = Math.atan2(my, mx);
     }
@@ -310,9 +310,11 @@ function update(dt) {
   if (NET.home) for (const m of z.mobs) { if (m.tx !== undefined) { m.x += (m.tx - m.x) * .25; m.y += (m.ty - m.y) * .25; } m.flash -= dt; }
   else updateMobs(dt);
 
-  for (const f of z.fx) {
+  for (const f of [...z.fx]) {
     f.t -= dt;
-    if (f.type === 'dot') { f.x += f.vx * dt; f.y += f.vy * dt; f.z = Math.max(0, f.z - 40 * dt); }
+    if (f.type === 'dot' || f.type === 'puff') stepParticle(f, dt);
+    else if (f.step) f.step(dt);
+    if (f.t <= 0 && f.end) f.end();
   }
   z.fx = z.fx.filter(f => f.t > 0);
   z.texts.forEach(t => t.t -= dt);

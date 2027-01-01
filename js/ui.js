@@ -15,12 +15,12 @@ const COIN = iconImg('coins').replace('class="px"', 'class="px coin"');
 // ---------- HUD ----------
 function updateHud() {
   const p = G.p, st = p.stats, z = G.zone;
-  $('lifeFill').style.height = clamp(p.life / st.maxLife * 100, 0, 100) + '%';
-  $('esFill').style.height = st.maxEs ? clamp(p.es / st.maxEs * 100, 0, 100) + '%' : '0';
-  // on the phone the bars are upright, so the fraction is stacked too
-  const frac = (a, b) => `${a}\n──\n${b}`;
-  $('lifeText').textContent = frac(Math.ceil(Math.max(0, p.life)), st.maxLife) + (st.maxEs ? `\n🛡${Math.ceil(p.es)}` : '');
-  $('manaFill').style.height = clamp(p.mana / Math.max(1, st.maxMana) * 100, 0, 100) + '%';
+  for (const id of ['lifeFill', 'lifeTrail']) $(id).style.width = clamp(p.life / st.maxLife * 100, 0, 100) + '%';
+  hudPulse($('lifeFill').parentElement, 'life', p.life, st.maxLife); hudPulse($('manaFill').parentElement, 'mana', p.mana, Math.max(1, st.maxMana));
+  $('esFill').style.width = st.maxEs ? clamp(p.es / st.maxEs * 100, 0, 100) + '%' : '0';
+  const frac = (a, b) => `${a}/${b}`;
+  $('lifeText').textContent = frac(Math.ceil(Math.max(0, p.life)), st.maxLife) + (st.maxEs ? ` +${Math.ceil(p.es)}` : '');
+  $('manaFill').style.width = clamp(p.mana / Math.max(1, st.maxMana) * 100, 0, 100) + '%';
   $('manaText').textContent = frac(Math.floor(p.mana), st.maxMana);
   const weak = debuff(), mark = weak ? `${DEBUFFS[weak].icon} ${DEBUFFS[weak].name}` : '';
   if ($('debuff').textContent !== mark) $('debuff').textContent = mark;
@@ -30,7 +30,7 @@ function updateHud() {
   const b = z.boss;
   const show = b && b.hp > 0 && b.aggro;
   $('bossBar').classList.toggle('hidden', !show);
-  if (show) { $('bossName').textContent = b.name; $('bossFill').style.width = b.hp / b.maxHp * 100 + '%'; }
+  if (show) { $('bossName').textContent = b.name; for (const id of ['bossFill', 'bossTrail']) $(id).style.width = b.hp / b.maxHp * 100 + '%'; }
 }
 
 // The thin bar on top: the floors gone through, where you are, and up to the next guardian.
@@ -42,10 +42,10 @@ function updateFloors(z) {
   document.body.classList.toggle('in-dungeon', here >= 0);
   if (here < 0) { bar.innerHTML = ''; return; }
   const last = Math.ceil((here + 1) / BOSS_EVERY) * BOSS_EVERY, first = Math.max(1, last - FLOORS_SHOWN + 1);
-  let html = first > 1 ? '<s>…</s>' : '';
+  let html = `<u style="width:${(here + 1 - first) / (last - first) * 100}%"></u>`;
   for (let f = first; f <= last; f++) {
     const boss = f % BOSS_EVERY === 0, state = f <= here ? 'done' : f === here + 1 ? 'now' : 'next';
-    html += `<i class="${state}${boss ? ' boss' : ''}">${boss ? '☠\uFE0E' : f}</i>`;
+    html += `<i class="${state}${boss ? ' boss' : ''}">${boss ? hudSign('skull') : state === 'now' ? f : ''}</i>`;
   }
   bar.innerHTML = html;
 }
@@ -571,7 +571,7 @@ function confirmReset(r) {
 
 // The list of sections, on the right like in Pokémon. Each one opens alone, full screen.
 function showMenu() {
-  const items = [['inv', 'Inventario'], ['quest', 'Incarichi'], ['map', 'Mappa'], ['stats', 'Statistiche'], ['bestiary', 'Journal']];
+  const items = [['inv', 'Inventario'], ['quest', 'Incarichi'], ['map', 'Mappa'], ['stats', 'Statistiche'], ['bestiary', 'Diario']];
   screen(`<h2>Menu</h2><div class="menu">${items.map(([k, label]) => `<button data-go="${k}">${iconImg('m_' + k)}${label}</button>`).join('')}
     <button id="options">${iconImg('m_options')}Impostazioni</button><button id="toTitle">${iconImg('m_exit')}Menu principale</button></div>`, true);
   $('screen').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { unpause(); togglePanel(b.dataset.go); panelFromMenu = true; renderPanel(); });
@@ -656,8 +656,8 @@ function settingsPage() {
     + '<div class="hint">Destra e sinistra per regolare.</div>';
   if (settingsTab === 'game') return Object.entries(OPTION_LABELS).map(([k, label]) => settingRow(`data-opt="${k}"`, label, OPTIONS[k] ? 'sì' : 'no')).join('')
     + settingRow('id="nameBtn"', 'Il tuo nome', esc(myName() || 'da impostare')) + settingRow('id="debugBtn"', 'Debug Mode', '›');
-  if (settingsTab === 'look') return '<div class="hint">Colore della console</div><div class="shells">'
-    + Object.entries(SHELLS).map(([k, [label, light, dark]]) => `<button data-shell="${k}" class="${k === OPTIONS.shell ? 'on' : ''}"><i style="background:linear-gradient(160deg,${light},${dark})"></i>${label}${k === OPTIONS.shell ? ' ✓' : ''}</button>`).join('') + '</div>';
+  if (settingsTab === 'look') return '<div class="hint">La scocca della console</div><div class="shells">'
+    + Object.keys(SHELLS).map(k => `<button data-shell="${k}" class="${k === OPTIONS.shell ? 'on' : ''}"><img alt="" src="${shellThumb(k)}"><span>${SHELLS[k].name}</span></button>`).join('') + '</div>';
   if (settingsTab === 'save') return '<button id="exportBtn">Esporta salvataggio</button><button id="importBtn">Importa salvataggio</button>';
   const keys = onDesk() ? `<div class="keys">${KEY_ACTIONS.map(([action, what]) => settingRow(`data-key="${action}"`, what, rebinding && rebinding.action === action ? 'premi un tasto…' : keyBinds[action].label)).join('')}</div>
     <div class="hint">Scegli una voce, premi ${keyName('a', 'A')} e poi il nuovo tasto (Esc annulla).</div><button id="keyResetBtn">Tasti predefiniti</button>` : '';

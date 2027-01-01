@@ -80,7 +80,7 @@ function drawStairs(z) {
 }
 function stairPosts(z, solids) {
   const o = z.portal, [x, y] = stairOrigin(o), S = STAIR.side, t = Math.floor(G.t * 4) % 2;
-  for (const [px, py] of holeHere(z) ? [] : [[x + S + .25, y - .1], [x - .1, y + S + .25]]) solids.push({ d: px + py, f: () => { const [sx, sy] = scr(px, py); blitScenery(postSprite(z.themeKey, z.theme, t), sx, sy + 6, px + py); } });
+  for (const [px, py] of holeHere(z) ? [] : [[x + S + .25, y - .1], [x - .1, y + S + .25]]) solids.push({ d: px + py, f: () => { const [sx, sy] = scr(px, py); glow(px, py, 62, 2.4 * flicker(px), BIOME_GLOW[z.themeKey] || '#ffb04a', .24); blitScenery(postSprite(z.themeKey, z.theme, t), sx, sy + 6, px + py); } });
   if (!(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say(o.label, lx, ly - 80, '#ffe2a8', '13px Georgia') }); }
 }
 
@@ -277,11 +277,11 @@ function drawWagon(z, solids, o) {
   const bump = moving && Math.floor(G.t * 10) % 2 ? .04 : 0;
   solids.push({ d: x + y, f: () => {
     for (const s of [-.6, .1, .8]) shadow(x + dir.x * s, y + dir.y * s, .7);
-    if (moving) for (let i = 0; i < 4; i++) { // dust behind the wheels
-      const age = (G.t * 2 + i / 4) % 1;
-      ctx.fillStyle = `rgba(190,165,125,${.35 * (1 - age) * (gone ? 1 : 1 - k * k)})`;
-      groundEllipse(x - dir.x * (1 + age * 1.6), y - dir.y * (1 + age * 1.6), .18 + age * .45); ctx.fill();
+    if (moving) for (let i = 0; i < 6; i++) { // dust behind the wheels
+      const age = (G.t * 2 + i / 6) % 1, [ax, ay] = scr(x - dir.x * (1 + age * 1.6), y - dir.y * (1 + age * 1.6));
+      ctx.globalAlpha = .4 * (1 - age) * (gone ? 1 : 1 - k * k); ctx.fillStyle = '#bea57d'; pixelRound(ax + (i % 3 - 1) * 10, ay - age * 12, 4 + age * 9); ctx.fill();
     }
+    ctx.globalAlpha = 1;
     blitIso(wagonSprite(moving ? Math.floor(G.t * 14) % 3 : 0), x - bump, y - bump, ISO.cx + 1 + (1 - .55) * 12, ISO.cy + 1 + 1.55 * 6, flip);
   } });
   solids.push({ d: hx + hy, f: () => {

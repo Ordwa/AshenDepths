@@ -260,7 +260,7 @@ function takeDrop(d, given = false) {
   if (d.type === 'gold' && connected()) {
     if (goldTaken(d)) return;
     NET.myGold.add(d.uid);
-    p.gold += d.amount; sfx('coin'); floatText(p.x, p.y, `+${d.amount}`, '#ffd76a');
+    p.gold += d.amount; sfx('coin'); burst(d.x, d.y, '#ffd24a', 5); floatText(p.x, p.y, `+${d.amount}`, '#ffd76a');
     updateHud(); save();
     return;
   }
@@ -271,6 +271,7 @@ function takeDrop(d, given = false) {
   }
   if (d.type === 'item') {
     if (bagFull(p)) { log('Borsa piena.'); return; }
+    burst(d.x, d.y, RARITY_COLOR[d.item.rarity] || '#dcdcdc', 7);
     d.dropped = false;
     p.inv.push(d.item);
     log(`Raccolto: ${d.item.name}`, 'r-' + d.item.rarity);
@@ -283,7 +284,7 @@ function takeDrop(d, given = false) {
     p.supplies[d.kind] = (p.supplies[d.kind] || 0) + (d.n || 1);
     log(`Raccolto: ${SUPPLIES[d.kind].name}${d.n > 1 ? ` ×${d.n}` : ''}`, 'up');
     sfx('loot');
-  } else if (d.type === 'gold') { p.gold += d.amount; sfx('coin'); }
+  } else if (d.type === 'gold') { p.gold += d.amount; sfx('coin'); burst(d.x, d.y, '#ffd24a', 5); }
   z.drops.splice(z.drops.indexOf(d), 1);
   if (openPanel === 'inv') renderPanel();
 }

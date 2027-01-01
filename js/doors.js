@@ -3,7 +3,7 @@
 // monsters, nor arrows, nor sight. The hero opens them; they stay open. A tile under a closed
 // door is marked 2 in the map.
 
-const DOOR_REACH = 2.2;
+const DOOR_REACH = 2.2, DOOR_TIME = .55;
 
 // Shuts every way into a room (there is one: see the floor's path).
 function addDoor(z, room, kind) {
@@ -48,7 +48,7 @@ function openDoor(d, told = false) {
   if (!told && connected()) netSend({ t: 'door', at: zoneKey(z), i });
   G.flowT = 0; // monsters find their way at once
   sfx('portal');
-  burst(d.x, d.y, '#c9a45c', 14);
+  for (const [x, y] of d.tiles) puff(x + .5, y + .5, '#a89c88', 4, 1.3);
   save();
 }
 // the other player opened one
@@ -85,7 +85,8 @@ function doorSprite(key, theme, kind, part, open) {
 }
 function drawDoors(z, solids) {
   for (const d of z.doors || []) {
-    const along = d.across === 'x' ? 'y' : 'x', n = d.tiles.length;
+    const along = d.across === 'x' ? 'y' : 'x', n = d.tiles.length, t = since(d, 'open', d.open);
+    d.openedAt = d.open ? G.t - t : 0;
     d.tiles.forEach(([tx, ty], k) => {
       if (!z.seen[ty * z.w + tx]) return;
       // the face sits on the middle line of its tiles; its picture starts at the upper end
@@ -93,8 +94,10 @@ function drawDoors(z, solids) {
       solids.push({ d: tx + ty + 1, f: () => {
         const img = doorSprite(z.themeKey, z.theme, d.kind, part, d.open), flip = along === 'y';
         // pixel (1, 37) of the outlined picture is the foot of the face at its upper end
-        const cx = flip ? sx - img.width * U / 2 + U : sx + img.width * U / 2 - U;
-        blitScenery(img, cx, sy + (img.height - 37) * U, tx + ty + 1, { flip });
+        const cx = flip ? sx - img.width * U / 2 + U : sx + img.width * U / 2 - U, foot = sy + (img.height - 37) * U;
+        blitScenery(img, cx, foot, tx + ty + 1, { flip });
+        const t = d.open ? G.t - (d.openedAt || -99) : 99, q = t / DOOR_TIME; // it sinks into the floor, shaking
+        if (q < 1) { const shut = doorSprite(z.themeKey, z.theme, d.kind, part, false), h = Math.max(1, Math.round(shut.height * (1 - q * q))); ctx.imageSmoothingEnabled = false; const x = snap(cx - shut.width * U / 2 + Math.round(Math.sin(G.t * 50)) * U / 2), y = snap(foot - h * U); ctx.save(); if (flip) { ctx.translate(2 * x + shut.width * U, 0); ctx.scale(-1, 1); } ctx.drawImage(shut, 0, 0, shut.width, h, x, y, shut.width * U, h * U); ctx.restore(); }
       } });
     });
     if (!d.open && !d.tiles.every(([x, y]) => !z.seen[y * z.w + x]) && dist(d, G.p) < 3.5) {

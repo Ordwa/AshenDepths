@@ -511,7 +511,7 @@ const GUEST_MESSAGES = {
       }
       Object.assign(o, { tx: x, ty: y, hp, maxHp, face, wind, freeze: freeze ? 1 : 0, flash: flash ? .08 : o.flash, aggro: !!aggro, acting: !!acting });
     }
-    for (const o of z.mobs) if (!alive.has(o.id)) { o.hp = 0; burst(o.x, o.y, o.color, o.rank === 'boss' ? 60 : 10); }
+    for (const o of z.mobs) if (!alive.has(o.id)) { o.hp = 0; fallApart(o); }
     z.mobs = z.mobs.filter(o => o.hp > 0);
     if (z.boss && !z.mobs.includes(z.boss)) z.boss = null;
     z.portal = m.portal || null; z.campPortal = m.camp || null;

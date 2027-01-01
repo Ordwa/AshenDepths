@@ -103,7 +103,7 @@ function benchSprite() {
 }
 function drawBench(d, sx, sy) {
   shadow(d.x, d.y, 1);
-  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(120,70,10,${.13 + .03 * Math.sin(G.t * 5)})`; groundEllipse(d.x, d.y, 1.6); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+  glow(d.x + .3, d.y - .3, 44, 2.6 * flicker(4), '#ffb04a', .24);
   blitScenery(benchSprite(), sx, sy, d.x + d.y, { lift: 9 });
 }
 

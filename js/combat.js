@@ -6,9 +6,6 @@ const mainElem = d => Object.keys(d).reduce((a, k) => d[k] > (d[a] || 0) ? k : a
 
 const floatText = (x, y, text, color, size = 14) => OPTIONS.numbers && G.zone.texts.push({ x: x + rand(-.3, .3), y: y + rand(-.3, .3), text, color, size, t: .9 });
 const ring = (x, y, r, color, t = .25) => G.zone.fx.push({ type: 'ring', x, y, r, color, t, max: t });
-function burst(x, y, color, n = 8) {
-  for (let i = 0; i < n; i++) G.zone.fx.push({ type: 'dot', x, y, vx: rand(-3, 3), vy: rand(-3, 3), z: rand(8, 24), color, t: rand(.2, .5), max: .5 });
-}
 
 // ---------- Danno ai mostri ----------
 const MASTERY_KILLS = 500, MASTERY_BONUS = .1;
@@ -75,8 +72,8 @@ function killMob(m) {
     if (job && job !== 'paid') job.n = Math.min(job.max, job.n + 1);
   }
   if (hosting()) sendToMap(z, { t: 'kill', type: m.type, rank: m.rank, boss: m.def.id, x: m.x, y: m.y });
-  if (m.rank !== 'boss') { sfx('kill'); ring(m.x, m.y, m.r + .5, m.color, .22); }
-  burst(m.x, m.y, m.color, m.rank === 'boss' ? 60 : 10);
+  if (m.rank !== 'boss') sfx('kill');
+  fallApart(m);
   dropLoot(m.x, m.y, z.level, m.rank, m.type);
   if (mine && m.rank !== 'boss' && !z.mobs.some(o => o.hp > 0 && o.rank !== 'boss')) tutorialFlask(m);
   if (m.rank === 'boss') dropRelic(m);

@@ -101,7 +101,7 @@ function drawBigMap(canvas) {
     const img = miniature(z, s);
     if (img) drawMini(g, img, x, y, 40 * u);
     else drawSign(g, x, y, s, { foe: '#b8301c', door: '#1d6fb4', loot: '#c99a14' }[s], 1.6 * u, 0);
-    g.fillStyle = INK; g.fillText(MAP_SIGNS[s], x + 18 * u, y);
+    g.fillStyle = INK; g.fillText(MAP_SIGNS[s], x + 25 * u, y);
   });
   g.textBaseline = 'alphabetic';
 }

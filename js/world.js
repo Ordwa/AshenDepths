@@ -203,7 +203,7 @@ function makeTown() {
   for (let y = GATE.y - GATE.depth; y < GATE.y; y++) for (let x = GATE.x; x < GATE.x + GATE.w; x++) z.map[y * 26 + x] = 0;
   z.decor = z.decor.filter(d => d.type !== 'tree' || Math.hypot(d.x - GATE.door, d.y - GATE.y + 1) > 4);
   // upper left (facing the gate): merchant and storage
-  z.npcs.push({ ...CAMP.merchant, name: 'Mirel - Merchant', type: 'vendor' });
+  z.npcs.push({ ...CAMP.merchant, name: 'Mirel, mercante', type: 'vendor' });
   z.npcs.push({ ...CAMP.stash, name: 'Deposito', type: 'stash' });
   z.npcs.push({ x: 12.5, y: 13.5, name: '', type: 'fire' });
   z.npcs.push({ ...CAMP.stone, name: '', type: 'travel' });

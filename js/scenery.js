@@ -77,7 +77,7 @@ Object.assign(KIT, {
     },
     front(g, h, v) { rocks(g, h, 1 + v % 2, ['#5a4a96', '#3a3068', '#231d42']); if (v % 3 === 0) shard(g, 12, h - 7, 9, 2, '#c9a8ff', '#7d52d8', '#f0e4ff'); },
     tall(g, h) { rocks(g, h, 8, ['#4b3d80', '#332a5c', '#231d42']); g.p('#3a3068', [[6, h - 12], [8, h - 54], [12, h - 64], [17, h - 54], [19, h - 12]]); g.p('#231d42', [[12, h - 64], [17, h - 54], [19, h - 12], [12, h - 8]]); [48, 39, 30, 21].forEach((y, i) => g.r('#d6bcff', 8 + i % 2 * 2, h - y, 4, 2)); shard(g, 12, h - 62, 9, 3, '#e8d8ff', '#9a6cf0', '#ffffff'); },
-    floor(sx, sy, r) { if (r < .06) { ctx.strokeStyle = 'rgba(170,130,255,.55)'; ctx.lineWidth = U; ctx.beginPath(); ctx.ellipse(sx, sy, 20, 10, 0, 0, 7); ctx.stroke(); stroke('rgba(200,170,255,.7)', sx, sy, [[-8, 0], [0, -5], [8, 0], [0, 5], [-8, 0]]); } else if (r < .16) { spot('#cbb6ff', sx - 9, sy + 1, 1); spot('#8f6cff', sx + 7, sy - 4, 1); } },
+    floor(sx, sy, r) { if (r < .06) { ctx.strokeStyle = 'rgba(170,130,255,.55)'; ctx.lineWidth = U; pixelOval(sx, sy, 20, 10, 0, 0, 7); ctx.stroke(); stroke('rgba(200,170,255,.7)', sx, sy, [[-8, 0], [0, -5], [8, 0], [0, 5], [-8, 0]]); } else if (r < .16) { spot('#cbb6ff', sx - 9, sy + 1, 1); spot('#8f6cff', sx + 7, sy - 4, 1); } },
   },
   bones: {
     back(g, h, v) {
@@ -127,8 +127,10 @@ Object.assign(KIT, {
   },
 });
 
-function groundBlob(sx, sy, rx, ry) { ctx.beginPath(); ctx.ellipse(sx, sy, rx, ry, 0, 0, 7); ctx.fill(); }
+function groundBlob(sx, sy, rx, ry) { pixelOval(sx, sy, rx, ry, 0, 0, 7); ctx.fill(); }
 const SCENE_H = 72;
+// the colour of whatever shines in each biome
+const BIOME_GLOW = { forest: '#d8e070', forge: '#ff9a3c', swamp: '#b0e060', void: '#9a6cf0', bones: '#ffcf80', ice: '#8fdcff', blood: '#e04838', lava: '#ff6a14', storm: '#ffe95c' };
 const floorAt = (z, x, y) => x >= 0 && y >= 0 && x < z.w && y < z.h && z.map[y * z.w + x] > 0;
 // what borders a room: low in front of it so the hero stays visible, high behind, spires in the corners
 function drawWall(tx, ty, z) {
@@ -136,7 +138,9 @@ function drawWall(tx, ty, z) {
   const front = f(-1, 0) || f(0, -1) || f(-1, -1) || f(-2, -1) || f(-1, -2) || f(-2, -2);
   const corner = !f(1, 0) && !f(0, 1) && f(1, 1), scattered = (tx * 5 + ty * 3) % 11 === 0;
   const kind = front ? 'front' : corner || scattered ? 'tall' : 'back', v = Math.floor(sceneNoise(tx, ty) * 60);
-  blitScenery(sprite(`scene|${z.themeKey}|${kind}|${v}`, () => paint(24, SCENE_H, g => { seedR = v; kit[kind](g, SCENE_H - 1, v); })), sx, sy + TH / 2 + U, tx + ty + 1);
+  const img = sprite(`scene|${z.themeKey}|${kind}|${v}`, () => paint(24, SCENE_H, g => { seedR = v; kit[kind](g, SCENE_H - 1, v); }));
+  if (kind === 'tall' && !(z.themeKey === 'storm' && noise(tx, Math.floor(G.t * 3)) < .6)) glow(tx, ty, 50, 2.6 * flicker(tx), BIOME_GLOW[z.themeKey], .13, .6);
+  blitScenery(z.themeKey === 'forest' && !front ? swayed(img, tx, ty) : img, sx, sy + TH / 2 + U, tx + ty + 1);
 }
 function drawFloorScenery(z, tiles) {
   const kit = KIT[z.themeKey];
