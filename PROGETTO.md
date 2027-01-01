@@ -41,6 +41,8 @@ Al piano del guardiano, 1 volta su 3, una stanza con un evento proprio del bioma
 | Cuore del Vulcano | Vasca di lava | si intinge l'arma nella lava: i colpi bruciano il nemico | deciso, in anteprima |
 | Vetta della Tempesta | Cerchio dei fulmini | si alza l'arma al cielo e un fulmine la colpisce: la scarica rimbalza tra i nemici | deciso, in anteprima |
 
+**Ordine dei biomi** (già così nel gioco): finito il tutorial il dungeon si ridisegna e il primo bioma è a caso. I nove biomi, Bosco compreso, escono tutti una volta ogni 27 piani. Nel primo giro il Bosco è sempre entro il piano 9, perché il carpentiere ha bisogno dei suoi alberi.
+
 **Il piccolo goblin** (deciso): interagendo con la cella lo si libera; dopo il dialogo si vede l'animazione di lui che se ne va. Da quel momento sta nell'accampamento e ci si può parlare. La sua meccanica all'accampamento si definirà e si farà più avanti.
 
 **Infusioni** (js/infuse.js, prototipo non caricato): una sola animazione per tutte le armi. L'elemento scorre sul disegno dell'arma in mano, qualunque sia e a qualsiasi angolo (`charged`), e in combattimento si vede sul nemico colpito (`HURT`), mai sul movimento del colpo. Ogni rituale consuma un oggetto raro.
@@ -48,7 +50,7 @@ Al piano del guardiano, 1 volta su 3, una stanza con un evento proprio del bioma
 **Le 8 pozioni**: Calura, Miasma, Vuoto, Maledizione, Gelo, Emorragia, Arsura, Elettricità statica. Il Talismano resta diverso: vale contro qualsiasi malus, ma per un piano solo.
 
 Da chiarire:
-- La borsa più grande oggi ha 40 posti (45 è il deposito con la Cassa rinforzata) e si ottiene con tutti gli 8 guardiani; il Bosco però si attraversa solo nel tutorial: lì nessuno può averla.
+- La borsa più grande oggi ha 40 posti (45 è il deposito con la Cassa rinforzata) e si ottiene con tutti gli 8 guardiani del profondo, quindi dopo il primo giro completo (piano 27). Il Conciatore resta nel Bosco: serve dal secondo giro in poi.
 - Quale oggetto raro serve per i tre rituali (fuoco, ghiaccio, fulmine) e chi lo lascia; se un'arma tiene una sola infusione.
 
 ## Ingresso del dungeon (nel gioco, v3.9.2)
