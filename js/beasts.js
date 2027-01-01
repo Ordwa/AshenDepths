@@ -160,7 +160,7 @@ const CLAY = (() => {
     }],
   };
   for (const k in MOBS) { const [w, h, art] = MOBS[k]; MOB_SIZE[k] = [w, h]; MOB_ART[k] = art; }
-  mobSprite = (type, pose = 0, back = false) => sprite(`beast:${type}:${pose}:${back}`, () => clay(...MOB_SIZE[type], g => MOB_ART[type](g, poseOf(pose), back)));
+  mobSprite = (type, pose = 0, back = false) => sprite(`beast:${type}:${pose}:${back}`, () => clay(...MOB_SIZE[type], g => MOB_ART[type](g, poseOf(pose), back), MOB_PAD[type] || 0));
 
   // ---------- The guardians ----------
   const wave = (f, a) => [0, a, 0, -a][f];

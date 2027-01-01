@@ -10,6 +10,7 @@ const turnedAt = (x, y, a) => { const c = Math.cos(a), s = Math.sin(a); return (
 // what a creature is doing. Poses: 0-1 breathing, 2-5 walking, 6 about to strike, 7 striking
 const poseOf = n => ({ f: n < 2 ? n : 0, step: n > 1 && n < 6 ? [1, 0, 2, 0][n - 2] : 0, run: n > 1 && n < 6 ? n - 2 : -1, wind: n === 6, hit: n === 7 });
 
+const MOB_PAD = {}; // rows kept free above a picture, for a raised wing or hammer
 const MOB_ART = {
   // a brigand: red bandana, bushy beard, one iron shoulder, a big axe
   raider: (g, q, back) => {
