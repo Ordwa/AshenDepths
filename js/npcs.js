@@ -10,8 +10,8 @@ PROPS.goblin = f => paint(25, 17, g => {
   g.r('#94402e', X + 3, y - 1, 6, 2); g.r('#c46a48', X + 3, y - 1, 3, 1); g.r('#f2c230', X + 2, y + 1, 8, 1);
   limb(g, o.body, [[X + 11, Y + 8], [X + 13, Y + 8]], 2); g.r(G3[1], X + 13, Y + 7, 2, 2); g.e('#a8720c', X + 14, Y + 3 - f, 2, 2); g.e('#f2c230', X + 13.5, Y + 2.5 - f, 1.5, 1.5); g.r('#fff2b0', X + 13, Y + 2 - f);
 });
-// Mirel behind her counter, drawn on the hero's own frame; (x, y) is where her feet would be
-function paintMirel(g, x, y, f = 0) {
+// Miriel behind her counter, drawn on the hero's own frame; (x, y) is where her feet would be
+function paintMiriel(g, x, y, f = 0) {
   const X = x - 6, Y = y - 16, C = ['#38246c', '#6644a8', '#9a78d8'], hair = ['#5a1e14', '#b0482a', '#e07c44'], shirt = ['#a89070', '#e4d6b4', '#fff8e4'];
   const o = { body: shirt, legs: C, trim: '#e8c050', step: 0 };
   g.r(C[1], X + 1, Y + 12, 10, 4); g.r(C[2], X + 1, Y + 12, 2, 4); g.r(C[0], X + 8, Y + 12, 3, 4);

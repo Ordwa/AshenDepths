@@ -61,7 +61,6 @@ body.gbc #dmap { order: 2; margin-left: auto; display: flex; flex-direction: col
 #dmap .off { opacity: .35; }
 body.gbc #zoneInfo { top: 5px; left: 10px; line-height: 1.25; }
 body.gbc #zoneName { font-size: 11px; }
-body.gbc #zoneSub { font-size: 9px; }
 /* the minimap is optional, see the settings */
 body.gbc:not(.show-map) #minimap:not(.big) { display: none; }
 body.gbc.show-map #minimap:not(.big) { width: 96px; height: 54px; top: 4px; right: 4px; }

@@ -92,3 +92,10 @@ for (const [name, up] of [['floppyOut', true], ['floppyIn', false]]) ICONS[name]
   g.p('#1a0e08', [[16, y - 2 * d], [23, y + 6 * d], [19, y + 6 * d], [19, y + 12 * d], [13, y + 12 * d], [13, y + 6 * d], [9, y + 6 * d]]);
   g.p(up ? '#7de88a' : '#ffd24a', [[16, y], [20, y + 5 * d], [18, y + 5 * d], [18, y + 11 * d], [14, y + 11 * d], [14, y + 5 * d], [12, y + 5 * d]]);
 };
+// the two little marks of a pocket, each with its dark rim
+{
+  const mark = (rows, tones) => skinPiece(rows[0].length, rows.length, put => rows.forEach((r, y) => [...r].forEach((c, x) => put(x, y, tones[c]))));
+  const style = document.documentElement.style;
+  style.setProperty('--mark-up', mark(['....#....', '...#o#...', '..#owo#..', '.#owggo#.', '#owgggdo#', '###ogd###', '..#ogd#..', '..#ogd#..', '..#####..'], { '#': '#08180c', o: '#f4ffe0', w: '#d8ff9a', g: '#8cf04a', d: '#4cb82c' }));
+  style.setProperty('--mark-star', mark(['....#....', '...#w#...', '...#w#...', '.##wyw##.', '#wwyyyow#', '.##yyo##.', '...#y#...', '...#o#...', '....#....'], { '#': '#1a0c04', w: '#fffbe0', y: '#ffe04a', o: '#f0a020' }));
+}

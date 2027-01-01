@@ -1,7 +1,7 @@
 'use strict';
-// Mirel at her counter, for the shop: 120 x 260, in the hand of the title picture.
+// Miriel at her counter, for the shop: 120 x 260, in the hand of the title picture.
 // The dark comes first, and only what the lantern reaches is told.
-function mirelScene() {
+function mirielScene() {
   const { N, rnd, pick, board, dith } = WILD, W = 120, H = 260, P = board(W, H), lx = 96, ly = 84, R = 74;
   const warm = (x, y) => Math.max(0, 1.12 - Math.hypot(x - lx, (y - ly) * .92) / R), tones = (ramp, fold = 1, sx = 2, sy = .32, s = 1) => (x, y) => pick(ramp, warm(x, y) * .82 + .1 + (N(x * sx, y * sy, s) - .5) * .5 * fold, x, y, .7);
   const CLOAK = ['#0a1018', '#1a1628', '#33203a', '#5e2f3c', '#984a34', '#d87a36', '#ffb860'], DARKCLOTH = ['#080d14', '#121522', '#241a2c', '#46242e', '#74382c', '#b05c30'], SKIN = ['#2a1420', '#5a2a2c', '#96503a', '#d48450', '#ffbc78', '#ffe0a4'], HAIR = ['#1c0c14', '#45181c', '#7c2c20', '#b84e24', '#ee8a34', '#ffc868'], WOODR = ['#0c0c12', '#20161a', '#3c2420', '#643a26', '#9a6030', '#dc9a48'], LINEN = ['#1a2028', '#38383c', '#6a5c4c', '#a88c60', '#e4c080', '#fff0b8'];
@@ -43,5 +43,5 @@ function mirelScene() {
 }
 function drawMerchantPortrait(canvas) {
   canvas.width = 120; canvas.height = 260;
-  canvas.getContext('2d').drawImage(sprite('portrait:mirel', mirelScene), 0, 0);
+  canvas.getContext('2d').drawImage(sprite('portrait:miriel', mirielScene), 0, 0);
 }

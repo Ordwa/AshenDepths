@@ -4,10 +4,10 @@
 // ---------- Materials ----------
 // They are kept like consumables (bag, storage, floor) but cannot be used or bought.
 Object.assign(SUPPLIES, {
-  wood: { name: 'Legno', icon: '🪵', desc: 'risorsa: si ottiene abbattendo gli alberi del Bosco Antico', material: true, weight: 0 },
-  plank: { name: 'Asse', icon: '🟫', desc: 'materiale da costruzione', material: true, weight: 0 },
-  pole: { name: 'Palo', icon: '🪧', desc: 'materiale da costruzione', material: true, weight: 0 },
-  beam: { name: 'Trave', icon: '🧱', desc: 'materiale da costruzione', material: true, weight: 0 },
+  wood: { name: 'Legno', icon: '🪵', desc: 'Un ceppo ancora umido di resina. Conta più anelli di quanti anni abbia il regno.', from: 'Si taglia dagli alberi del Bosco Antico.', material: true, weight: 0 },
+  plank: { name: 'Asse', icon: '🟫', desc: 'Piallata dritta, con una venatura che sembra un fiume visto dall\'alto.', from: 'Si lavora al Workbench.', made: true, rarity: 'magic', material: true, weight: 0 },
+  pole: { name: 'Palo', icon: '🪧', desc: 'Scortecciato e appuntito. Regge una tenda, o tiene lontano chi non è invitato.', from: 'Si lavora al Workbench.', made: true, rarity: 'magic', material: true, weight: 0 },
+  beam: { name: 'Trave', icon: '🧱', desc: 'Due assi e un palo che hanno deciso di non separarsi più. Ci si può appoggiare un tetto.', from: 'Si lavora al Workbench.', made: true, rarity: 'magic', material: true, weight: 0 },
 });
 Object.assign(ICONS, {
   wood: g => { // three logs in a heap, seen from their sawn ends
@@ -26,22 +26,22 @@ const RECIPES = [['plank', { wood: 2 }], ['pole', { wood: 3 }], ['beam', { plank
 // ---------- The side quest ----------
 const SIDE_QUEST = {
   title: 'Il banco del falegname', n: 4, coins: 0, // one descent of a wood: 2 floors with 2 trees each
-  text: 'Con tutto quello che hai visto là sotto, è ora di costruire qualcosa. Prendi un\'accetta dal mio banco e portami il mestiere nelle braccia: abbatti 4 alberi del bosco. Quelli del campo no, ci dormo sotto.',
+  text: 'Ho visto un regno cadere in una notte. Vorrei vedere qualcosa che viene costruito. Prendi un\'accetta dal mio banco e abbatti 4 alberi del bosco. Quelli del campo lasciali in piedi: mi ricordano un giardino.',
 };
-const BIOMES = () => Object.keys(THEMES).filter(k => THEMES[k].zones);
+const BIOMES = () => Object.keys(THEMES).filter(k => THEMES[k].deep);
 // offered once the exploring milestone is reached
 function offerSideQuest(p = G.p) {
   if (p.craft && p.craft.state === 'active' && p.craft.n >= SIDE_QUEST.n) Object.assign(p.craft, { state: 'done', n: SIDE_QUEST.n });
   checkAchievements(p);
   if (p.craft || NET.home || !gatheringOpen(p)) return;
   p.craft = { state: 'offer', n: 0 };
-  log('Mirel ha un nuovo incarico per te.', 'up');
+  log('Miriel ha un nuovo incarico per te.', 'up');
 }
 const benchBuilt = (p = G.p) => !!p.craft && p.craft.state === 'over';
 
 // ---------- One look for every quest: title, story, goal, reward ----------
 function questBlock({ state, title, text, goal, n, max, reward, button }) {
-  const note = state === 'offer' ? 'Parla con Mirel per accettarlo.' : state === 'done' ? 'Completato: torna da Mirel.' : '';
+  const note = state === 'offer' ? 'Parla con Miriel per accettarlo.' : state === 'done' ? 'Completato: torna da Miriel.' : '';
   return `<div class="quest ${state}"><b>${title}</b><span>${text}</span>
     <span class="goal"><i>Obiettivo</i> ${goal}: <span class="count">${n}/${max}</span></span>
     <span class="goal"><i>Ricompensa</i> <span class="prize">${reward}</span></span>
@@ -151,7 +151,7 @@ function questWood() {
   const c = G.p.craft;
   if (!c || c.state !== 'active') return;
   c.n = Math.min(SIDE_QUEST.n, c.n + 1);
-  if (c.n >= SIDE_QUEST.n) { c.state = 'done'; log(`Incarico completato: ${SIDE_QUEST.title}. Torna da Mirel.`, 'up'); }
+  if (c.n >= SIDE_QUEST.n) { c.state = 'done'; log(`Incarico completato: ${SIDE_QUEST.title}. Torna da Miriel.`, 'up'); }
   else log(`Alberi abbattuti: ${c.n}/${SIDE_QUEST.n}`, 'up');
 }
 // the axe, swung from the side; its cutting edge faces the way the blow travels

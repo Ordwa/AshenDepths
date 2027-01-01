@@ -34,7 +34,7 @@ function dropRelic(m) {
   if (!RELICS[id] || G.zone.level < RULES.loot.relicFrom || ownsRelic(id)) return;
   // the victory just won is already counted
   if ((p.bestiary[id] || 0) < 2 || Math.random() >= RULES.loot.relicChance) return;
-  G.zone.drops.push({ type: 'item', item: makeRelic(id, G.zone.level), x: m.x, y: m.y, from: { x: m.x, y: m.y }, born: G.t, uid: newUid() });
+  G.zone.drops.push({ type: 'item', item: makeRelic(id, G.zone.level), x: m.x, y: m.y, from: { x: m.x, y: m.y }, born: G.t, uid: newUid(), by: id });
   log(`${m.def.name} lascia il suo cimelio: ${RELICS[id].name}!`, 'r-unique');
   sfx('rare');
 }

@@ -5,7 +5,7 @@ function startGame(cont, name = '') {
   const p = newPlayer();
   p.name = name;
   if (cont) Object.assign(p, loadSave());
-  else { p.tutorial = {}; p.supplies = {}; } // only a new game is taught, and it starts with the gem alone
+  else { p.tutorial = {}; p.supplies = {}; } // only a new game is taught
   if (NET.peer) netStop();
   G.p = G.self = p;
   G.zone = null; // nothing from the previous game carries over
@@ -21,10 +21,9 @@ function startGame(cont, name = '') {
   migrateBag(p);
   // resources already held from a node count as found
   for (const k of Object.values(NODES).map(n => n.res)) if (k !== 'bone' && (p.supplies[k] || p.world.stashSupplies?.[k])) (p.dug || (p.dug = {}))[k] = true;
-  giveGem(p);
   p.name = p.name || OPTIONS.name; // the name used to be one for the whole device
   // the first quest used to reward the gem
-  if (p.quest.i === 0 && p.quest.reward.supplies?.gem) p.quest.reward = rollReward(0);
+  if (Object.keys(p.quest.reward.supplies || {}).some(k => !SUPPLIES[k])) p.quest.reward = rollReward(p.quest.i);
   p.sold = p.sold || [];
   relicSkills([...Object.values(p.equip), ...p.inv, ...p.sold, ...(p.world.stash || [])]);
   weaponSeconds([...Object.values(p.equip), ...p.inv, ...p.sold, ...(p.world.stash || []), ...Object.values(p.world.ground || {}).flatMap(g => g.drops.map(d => d.item))]);
@@ -100,7 +99,7 @@ function enterFloor(idx, at) {
   enterZone(zone, at);
   if (!walkable(p.x, p.y)) { p.x = G.zone.start.x; p.y = G.zone.start.y; }
   refresh(); // the biome may weaken the character
-  log(`${G.zone.biome}: ${G.zone.name}`, 'r-rare');
+  log(G.zone.name, 'r-rare');
   const d = debuff();
   if (d) log(`Il bioma ti indebolisce: ${DEBUFFS[d].name} (${DEBUFFS[d].desc}).`, 'down');
   questEvent('floor', idx + 1);
@@ -110,6 +109,7 @@ function enterFloor(idx, at) {
 const FROM_BELOW = {}; // see enterFloor
 // next to your own portal when you come back through it, otherwise in the middle of the camp
 const BY_PORTAL = { x: CAMP.portal.x - 1.3, y: CAMP.portal.y + .8 };
+const AT_GATE = { x: GATE.door, y: GATE.y + 2 }, BY_FIRE = { x: CAMP.fire.x + .4, y: CAMP.fire.y + 1.9 };
 function enterTown(at) {
   const town = makeTown();
   placeBench(town);
@@ -127,11 +127,6 @@ function giveSword(p) {
   p.equip.weapon = makeItem({ slot: 'sword', ilvl: 1, rarity: 'normal', baseIdx: 0 });
   p.equip.weapon.starter = true;
 }
-// Everyone carries the Portal Gem, unless it is waiting in storage or on the floor.
-function giveGem(p) {
-  const around = p.world.stashSupplies?.gem || Object.values(p.world.ground || {}).some(g => g.drops.some(d => d.kind === 'gem'));
-  if (!p.supplies.gem && !around) p.supplies.gem = 1;
-}
 function usePortal(o) {
   const p = G.p, z = G.zone;
   if (o.to === 'entrance' && !p.equip.weapon) return log('Prima impugna un\'arma.');
@@ -139,9 +134,11 @@ function usePortal(o) {
   sfx('portal');
   if (o.to === 'up') {
     if (z.idx > 0 && !o.camp) return enterFloor(z.idx - 1, FROM_BELOW);
+    if (!o.camp) return enterTown(AT_GATE);
     enterTown(DROP_OFF); // the wagon takes you right up to the fire
     return wagonToCamp(G.zone);
   }
+  if (o.to === 'fire') { enterTown(BY_FIRE); ring(G.p.x, G.p.y, 2, '#ffb15c', .7); return burst(G.p.x, G.p.y, '#ff9a3c', 24); }
   if (o.to === 'town') {
     // the way back is this gate; only the owner of the world has a portal of their own
     if (!NET.home) p.world.portal = { idx: z.idx, x: o.x, y: o.y };
@@ -198,7 +195,7 @@ function enterGate(gate) {
   if (gate.to !== 'entrance' || !G.zone.town || !G.p.equip.weapon || ahead || deepest < BOSS_EVERY) return travelTogether(gate);
   const starts = [];
   for (let i = 0; i <= deepest; i += BOSS_EVERY) starts.push(i);
-  screen(`<h2>Da dove scendi?</h2><div class="menu">${starts.map(i => `<button data-floor="${i}">Piano ${i + 1} · ${zoneMeta(i).biome}</button>`).join('')}<button id="back">Annulla</button></div>`);
+  screen(`<h2>Da dove scendi?</h2><div class="menu">${starts.map(i => `<button data-floor="${i}">Piano ${i + 1} · ${zoneMeta(i).name}</button>`).join('')}<button id="back">Annulla</button></div>`);
   $('screen').querySelectorAll('[data-floor]').forEach(b => b.onclick = () => { unpause(); travelTogether({ ...gate, join: +b.dataset.floor }); });
   $('back').onclick = unpause;
 }
@@ -252,6 +249,7 @@ function update(dt) {
   if (p.buff > 0) { p.buff -= dt; if (p.buff <= 0) refresh(); }
   if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; }
   stepWork(dt);
+  meetCreatures();
   if (z.wagon) stepCampWagon(z, dt);
   stepLeap(dt);
   const weak = debuff();

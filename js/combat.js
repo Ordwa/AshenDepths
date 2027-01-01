@@ -470,7 +470,7 @@ function updateMob(m, dt, p, z) {
     if (m.lunge) {
       m.lunge.t -= dt;
       moveBody(m, m.lunge.dx * 12 * dt, m.lunge.dy * 12 * dt);
-      if (!m.lunge.hit && dist(m, p) < m.r + p.r + .25) { m.lunge.hit = true; hurtPlayer(m.dmg, meleeElem(m) || 'phys', true); }
+      if (!m.lunge.hit && dist(m, p) < m.r + p.r + .25) { m.lunge.hit = true; hurtPlayer(m.dmg, meleeElem(m) || m.def.elem || 'phys', true); }
       if (m.lunge.t <= 0) m.lunge = null;
       return;
     }

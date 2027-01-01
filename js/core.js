@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '3.1';
+const VERSION = '3.2';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -15,7 +15,7 @@ const $ = id => document.getElementById(id);
 const G = { mode: 'menu', p: null, zone: null, t: 0, shake: 0, god: false, self: null, remote: false, trans: null };
 
 // ---------- Options (kept apart from the character save) ----------
-const OPTIONS = { volMaster: 8, volMusic: 5, volSfx: 8, volMenu: 6, shake: true, numbers: true, messages: true, minimap: true, background: true, name: '', shell: 'viola' };
+const OPTIONS = { volMaster: 8, volMusic: 5, volSfx: 8, volMenu: 6, shake: true, numbers: true, messages: true, minimap: true, background: true, touchPad: true, name: '', shell: 'viola' };
 const VOLUME_LABELS = { volMaster: 'Volume generale', volMusic: 'Musica', volSfx: 'Effetti', volMenu: 'Suoni del menu' };
 const OPTION_LABELS = { shake: 'Tremolio schermo', numbers: 'Numeri di danno', messages: 'Messaggi a schermo', minimap: 'Minimappa' };
 function loadOptions(stored) {
@@ -29,6 +29,7 @@ function applyOptions() {
   if (typeof applyShell === 'function') applyShell(); // see shells.js
   document.body.classList.toggle('show-map', OPTIONS.minimap);
   document.body.classList.toggle('no-messages', !OPTIONS.messages);
+  document.body.classList.toggle('touch-pad', OPTIONS.touchPad && typeof deskUi !== 'undefined' && !COMPUTER && navigator.maxTouchPoints > 0); // buttons over the picture when the phone lies on its side
   if (typeof applyVolumes === 'function') applyVolumes();
 }
 function setOption(k, v) {
@@ -65,8 +66,8 @@ const hasSkill = (id, p = G.p) => SKILLS[id] && SKILLS[id].relic ? hasRelic(SKIL
 const SLOTKEYS = ['y']; // the quick slot button, assigned by the player (the portal has its own, SELECT)
 // older saves had four arrows: the first thing on them moves to Y
 function quickSlotFrom(map) {
-  if (map.y) return { y: map.y };
-  const first = ['left', 'up', 'right', 'down'].map(k => map[k]).find(m => m && m.supply !== 'gem');
+  if (map.y && (!map.y.supply || SUPPLIES[map.y.supply])) return { y: map.y };
+  const first = ['left', 'up', 'right', 'down'].map(k => map[k]).find(m => m && (!m.supply || SUPPLIES[m.supply]));
   return first ? { y: first } : {};
 }
 const classOfWeapon = slot => Object.keys(CLASSES).find(k => CLASSES[k].weapon === slot);
@@ -76,7 +77,7 @@ function newPlayer() {
   return {
     cls: 'none', gold: 0, zoneIdx: 0, deaths: 0, kills: 0, atCamp: false, world: null, quest: null, bestiary: {}, biomes: {}, craft: null, sold: [],
     equip: {}, inv: [], tutorial: null,
-    supplies: { life: 1 }, map: {}, tools: {}, achievements: {}, gathered: 0, dug: {}, seenLoot: {}, life: 1, mana: 1, es: 0,
+    supplies: { life: 1 }, map: {}, tools: {}, achievements: {}, gathered: 0, dug: {}, seenLoot: {}, met: {}, life: 1, mana: 1, es: 0,
     x: 0, y: 0, r: .35, face: 0, act: null, cds: {}, roll: null, rollCd: 0, buff: 0, hurtT: 0, stun: 0, chill: 0, inv_t: 0,
   };
 }
@@ -165,11 +166,19 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft', 'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'bagAccepted', 'tutorial', 'life', 'mana', 'order'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft', 'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'met', 'bagAccepted', 'tutorial', 'life', 'mana', 'order'];
+// Y keeps only what can be used: a skill goes with the thing that gives it, a stock with its last piece
+function tidySlot(p) {
+  const m = p.map?.y;
+  if (!m || (m.supply ? p.supplies[m.supply] > 0 : Object.values(p.equip).some(it => it && it.skill === m.skill) && hasSkill(m.skill, p))) return;
+  delete p.map.y;
+  if (G.mode === 'play') updateGbc();
+}
 let saveFailed = false; // told once: the browser refuses to keep anything
 function save() {
   const p = G.self;
   if (!p || G.remote) return;
+  tidySlot(p);
   if (G.zone && p.world && !NET.home) {
     keepZone(G.zone);
     p.pos = { zone: zoneKey(G.zone), x: p.x, y: p.y };
@@ -179,6 +188,7 @@ function save() {
   const from = NET.home ? { ...p, ...NET.home } : p;
   SAVE_FIELDS.forEach(k => d[k] = from[k]);
   d.savedAt = Date.now();
+  if (G.zone && !NET.home) d.area = G.zone.name;
   try { localStorage.setItem(saveKey(), JSON.stringify(d)); saveFailed = false; } catch (e) {
     if (!saveFailed) log('Il browser non riesce a salvare: esporta la partita da Impostazioni, Salvataggi.', 'down');
     saveFailed = true;
@@ -187,8 +197,11 @@ function save() {
 function loadSave(n = saveSlot) {
   try {
     const d = JSON.parse(localStorage.getItem(saveKey(n)));
-    // the one-use return scroll became the reusable portal gem
-    if (d && d.supplies && d.supplies.scroll) { d.supplies.gem = 1; delete d.supplies.scroll; }
+    // things that are no longer in the game: the return scroll, the portal gem
+    if (d) {
+      for (const own of [d.supplies, d.world?.stashSupplies]) for (const k in own || {}) if (!SUPPLIES[k]) delete own[k];
+      for (const k in d.world?.ground || {}) { const g = d.world.ground[k]; if (g.drops) g.drops = g.drops.filter(o => o.type !== 'supply' || SUPPLIES[o.kind]); }
+    }
     // maces from older saves are swords now
     if (d) for (const it of [...Object.values(d.equip || {}), ...(d.inv || [])]) if (it && it.slot === 'mace') it.slot = 'sword';
     return d;

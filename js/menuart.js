@@ -23,10 +23,9 @@ Object.assign(ICONS, {
   },
 });
 Object.assign(SUPPLIES, {
-  pelt: raw('Pelle', 'la lasciano i Segugi'),
-  cloth: raw('Stoffa', 'la lasciano i Razziatori'),
+  pelt: raw('Pelle', 'Folta e piena di cicatrici. Il segugio che la portava ha corso a lungo.', 'La lasciano i Segugi.'),
+  cloth: raw('Stoffa', 'Un lembo a quadri, rattoppato tre volte con tre fili diversi.', 'La lasciano i Razziatori.'),
 });
-SUPPLIES.bone.desc = 'risorsa: si scava nell\'Ossario, la lasciano gli Arcieri d\'Ossa';
 for (const id of ['pelt', 'cloth']) SUPPLIES[id].icon = iconImg(id);
 // what a kind of monster carries, and how often
 const MOB_RESOURCE = { hound: 'pelt', raider: 'cloth', archer: 'bone' };

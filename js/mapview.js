@@ -78,7 +78,7 @@ function drawBigMap(canvas) {
   for (const d of z.drops) if (d.type === 'item' && tierOf(d.item.rarity) >= tierOf('rare') && seen(d)) mark(d, 'loot', RARITY_COLOR[d.item.rarity], .8);
   const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', travel: 'travel', statue: 'statue', goblin: 'shop' };
   for (const n of z.npcs) if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type]); // chests are drawn small, see miniature()
-  for (const o of [z.up, z.out]) if (o && seen(o)) mark(o, toCamp(z, o) ? 'camp' : 'upstairs', '#3a7a2a');
+  for (const o of [z.up, z.out]) if (o && seen(o)) mark(o, toCamp(z, o) || !z.idx ? 'camp' : 'upstairs', '#3a7a2a');
   if (z.town) mark(z.portal, 'door', '#1d6fb4');
   else if (foundStairs(z) && (z.portal || z.exit)) mark(z.portal || z.exit, 'stairs');
   if (z.campPortal && seen(z.campPortal)) mark(z.campPortal, 'camp');

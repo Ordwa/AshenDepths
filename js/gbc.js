@@ -40,7 +40,7 @@ function updateGbc() {
   let icon = '', count = '', off = false, wait = '';
   if (m && m.supply) {
     const s = SUPPLIES[m.supply], n = p.supplies[m.supply] || 0;
-    icon = s.icon; count = s.unique ? '' : n; off = !n;
+    icon = s.icon; count = n; off = !n;
     const left = p.cds['use:' + m.supply] || 0;
     if (left > 0 && s.cd && !G.god) wait = `<u style="--k:${Math.ceil(left / s.cd * 72) / 72}"></u><em>${Math.ceil(left)}</em>`;
   } else if (m && m.skill) {
@@ -142,7 +142,7 @@ function navConfirm() {
 function navBack() {
   sfx('back');
   if (navLayer.key === 'sheet') return navLayer.el.remove();
-  if (carried) { carried = null; return renderPanel(); } // put back what was being moved
+  if (carried) { const at = G.p.order.indexOf(carried); carried = null; renderPanel(); navMemory['p:inv'] = placeOf($('panel').querySelector('.bagrid').children[at]); return; } // put back what was being moved
   if (openPanel && !$('screen').firstChild) return leavePanel();
   const back = $('no') || $('back') || $('resume');
   if (back) back.click();
@@ -294,8 +294,7 @@ function setupGbc() {
   });
   bind('select', $('selectBtn'), () => {
     if (!playing()) return;
-    if (!G.p.supplies.gem) return log('Non hai la Gemma del Portale.');
-    useSupply('gem');
+    openReturnPortal();
   });
   const watch = new MutationObserver(navSync);
   watch.observe($('screen'), { childList: true, subtree: true });

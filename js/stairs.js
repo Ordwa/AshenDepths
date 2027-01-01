@@ -139,7 +139,7 @@ const upStairsAt = start => ({ x: start.x - 2, y: start.y - 2, to: 'up' });
 
 const upSprite = (key, theme) => THINGS_AT.up(key, theme);
 // ---------- The wagon back to camp ----------
-const toCamp = (z, o) => !z.idx || !!o.camp;
+const toCamp = (z, o) => !!o.camp; // the other ways up are stairs
 // Drawn in the same isometry as the floor: P(u, v, h) is u tiles along the wagon, v across it, h art pixels up.
 // The wagon heads towards +u; mirrored, it heads the other way down the screen.
 const ISO = { cx: 24, cy: 42, w: 82, h: 80 };
@@ -238,7 +238,6 @@ function drawDriver(x, y, hx, hy, dir, flip) {
 // where the wagon heads: it comes in from the side of the screen with more open ground behind it
 function heading(z, o) {
   if (z.town) return { x: 1, y: 0 };
-  if (!z.idx && inWood(0)) return { x: 1, y: 0 };
   const open = (dx, dy) => { let n = 0; while (n < 20 && z.map[Math.floor(o.y - dy * n) * z.w + Math.floor(o.x - dx * n)] === 1) n++; return n; };
   return open(1, 0) >= open(0, 1) ? { x: 1, y: 0 } : { x: 0, y: 1 };
 }
@@ -358,7 +357,7 @@ function drawUpStairs(z, solids, o) {
     const [sx, sy] = scr(x, y), img = upSprite(z.themeKey, z.theme);
     blitScenery(img, sx - 27 * U + img.width * U / 2, sy - 31 * U + img.height * U, o.x + o.y);
   } });
-  if (!(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say('Sali', lx, ly - 90, '#cdeeff', '13px Georgia') }); }
+  if (!(G.trans && G.trans.from)) { const [lx, ly] = scr(o.x, o.y); solids.push({ d: 1e9, f: () => say(z.idx ? 'Sali' : 'Esci', lx, ly - 90, '#cdeeff', '13px Georgia') }); }
 }
 // going up: to the foot of the flight, then step by step upwards
 function stepUpWalk(tr) {

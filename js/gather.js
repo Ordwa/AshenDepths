@@ -1,6 +1,6 @@
 'use strict';
 // Gathering: every biome has one kind of node, each node is worked with one of three tools and
-// gives one unit of its raw resource. Tools are bought from Mirel and never take a bag slot.
+// gives one unit of its raw resource. Tools are bought from Miriel and never take a bag slot.
 
 const TOOLS = {
   axe: { name: 'Accetta', art: 'l\'accetta', price: 1000, desc: 'per alberi', period: .6 },
@@ -23,16 +23,16 @@ const FALL = .7;
 const HIT_AT = { axe: .62, pickaxe: .62, shovel: .3 };
 
 // ---------- The raw resources ----------
-const raw = (name, from) => ({ name, icon: '', desc: 'risorsa: ' + from, material: true, weight: 0 });
+const raw = (name, desc, from) => ({ name, icon: '', desc, from, material: true, weight: 0 });
 Object.assign(SUPPLIES, {
-  ore: raw('Minerale', 'si scava dalle rocce della Fucina'),
-  shroom: raw('Fungo', 'si raccoglie nella Palude'),
-  shard: raw('Scheggia di cristallo', 'si stacca dai cristalli del Vuoto'),
-  bone: raw('Ossa', 'si scavano dai cumuli dell\'Ossario'),
-  frost: raw('Ghiaccio', 'si spacca dai blocchi dell\'Abisso'),
-  scrap: raw('Ferraglia', 'si trova tra gli scarti delle Gabbie'),
-  sulfur: raw('Zolfo', 'si scava dai giacimenti del Vulcano'),
-  flint: raw('Selce', 'si spacca dalle rocce folgorate della Vetta'),
+  ore: raw('Minerale', 'Pesa più di quanto sembri, ed è ancora tiepido: la montagna non ha smesso di lavorare.', 'Si scava dalle rocce della Fucina Sepolta.'),
+  shroom: raw('Fungo', 'Cappello largo, odore di pioggia vecchia. Se lo avvicini all\'orecchio, respira.', 'Si raccoglie nella palude.'),
+  shard: raw('Scheggia di cristallo', 'Riflette una stanza che non è quella in cui ti trovi.', 'Si stacca dai cristalli del Vuoto.'),
+  bone: raw('Ossa', 'Leggere, lucide, in perfetto ordine. Qualcuno le teneva da conto.', 'Si scavano nell\'Ossario del Re; le lasciano anche gli Arcieri d\'Ossa.'),
+  frost: raw('Ghiaccio', 'Non si scioglie, nemmeno accanto al fuoco. Dentro c\'è una bolla d\'aria più antica di tutti noi.', 'Si spacca dai blocchi dell\'Abisso di Ghiaccio.'),
+  scrap: raw('Ferraglia', 'Anelli, cardini, mezza serratura. Una volta teneva chiuso qualcosa.', 'Si trova tra gli scarti delle Gabbie.'),
+  sulfur: raw('Zolfo', 'Giallo come una cattiva idea. Va tenuto lontano dalle torce e dal naso.', 'Si scava dai giacimenti del Vulcano.'),
+  flint: raw('Selce', 'Il fulmine l\'ha colpita tante volte che ormai fa scintille da sola.', 'Si spacca dalle rocce folgorate della Vetta.'),
 });
 // a lump: three stones of one material
 const lumps = (g, [dark, mid, light]) => { for (const [x, y, r] of [[8, 16, 6], [17, 17, 5], [13, 9, 6]]) { g.p(mid, [[x - r, y + 2], [x - r / 2, y - r], [x + r / 2, y - r + 1], [x + r, y + 1], [x, y + r - 1]]); g.p(dark, [[x + r / 2, y - r + 1], [x + r, y + 1], [x, y + r - 1]]); g.p(light, [[x - r / 2, y - r], [x + 1, y - r + 2], [x - r + 2, y]]); } };

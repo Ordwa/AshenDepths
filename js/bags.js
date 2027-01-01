@@ -1,6 +1,6 @@
 'use strict';
-// The bag is a piece of equipment: one slot, and a bigger bag replaces the smaller one. Mirel
-// hands them out for milestones, the first as a reward of the ordinary quests.
+// The bag is a piece of equipment: one slot, and a bigger bag replaces the smaller one. Miriel
+// hands them out for milestones.
 
 const BAGS = [
   { n: 'Tasche', size: 15 },
@@ -19,7 +19,7 @@ const makeBag = tier => ({ uid: newUid(), slot: 'bag', baseIdx: tier, ilvl: 1, r
 const bestBag = (p = G.p) => Math.max(bagTier(p.equip.bag), ...p.inv.map(bagTier), ...(p.world.stash || []).map(bagTier));
 const bagCard = it => `<div class="tip"><div class="name">${itemIcon(it)} ${esc(it.name)}</div><div class="sub">${BAGS[it.baseIdx].desc} Borsa da ${BAGS[it.baseIdx].size} posti.</div></div>`;
 
-// the old one goes back to Mirel: nothing to carry around
+// the old one goes back to Miriel: nothing to carry around
 function wearBag(it, list) {
   const p = G.p;
   if (bagTier(it) <= bagTier(p.equip.bag)) return log('Ne indossi già una almeno grande uguale.');
@@ -35,7 +35,7 @@ function migrateBag(p) {
   p.bagBonus = 0;
 }
 
-// ---------- Mirel's line of quests for bigger bags ----------
+// ---------- Miriel's line of quests for bigger bags ----------
 const beaten = p => Object.keys(BOSSES).filter(id => p.bestiary[id]).length;
 // what a long quest can count, and how it is said
 const LONG_GOALS = {
@@ -47,16 +47,16 @@ const LONG_GOALS = {
 };
 // one for each size, in order
 const BAG_QUESTS = {
-  1: { title: 'La sacchetta', text: 'Hai le tasche che scoppiano. Fammi vedere che sai tornare intero e te ne cucio una.', kind: 'beaten', n: 1, coins: 0 },
-  2: { title: 'La bisaccia', text: '3 guardiani diversi. Poi prendo la pelle buona, quella che tengo sotto il banco.', kind: 'beaten', n: 3, coins: 0 },
-  3: { title: 'Lo zaino', text: 'Chi gira molto porta molto. Visita 6 biomi e lo zaino è tuo.', kind: 'biomes', n: 6, coins: 0 },
-  4: { title: 'Lo zaino dell\'esploratore', text: 'Scendi fino al piano 25. Quello zaino è stato laggiù: mi piacerebbe rivederlo.', kind: 'floor', n: 25, coins: 0 },
-  5: { title: 'La borsa', text: 'Tutti gli 8 guardiani del profondo. Allora ti do una cosa che non dovrei avere.', kind: 'deep', n: 8, coins: 0 },
+  1: { title: 'La sacchetta', text: 'Nessuno va lontano con le mani piene. Abbatti un guardiano del profondo: al tuo ritorno troverai una sacchetta cucita da me.', kind: 'deep', n: 1, coins: 0 },
+  2: { title: 'La bisaccia', text: 'Sconfiggi 3 guardiani diversi. Conservo ancora del cuoio delle scuderie reali: lo taglierò per te.', kind: 'beaten', n: 3, coins: 0 },
+  3: { title: 'Lo zaino', text: 'Attraversa 6 terre diverse. Io ne ho attraversate altrettante, con uno zaino come questo e poco altro.', kind: 'biomes', n: 6, coins: 0 },
+  4: { title: 'Lo zaino dell\'esploratore', text: 'Scendi fino al piano 25. Questo zaino era di una esploratrice della mia corte. Le piacerebbe rivedere quei luoghi.', kind: 'floor', n: 25, coins: 0 },
+  5: { title: 'La borsa', text: 'Tutti gli 8 guardiani del profondo. Allora avrai la borsa che portavo la notte in cui lasciai il palazzo. Non l\'ho mai data a nessuno.', kind: 'deep', n: 8, coins: 0 },
 };
-// the one being worked on; the little pouch belongs to the ordinary quests until they are past it
+// the one being worked on: always one size more than the best bag owned, the pouch first
 function bagQuest(p = G.p) {
   const tier = bestBag(p) + 1;
-  if (!BAG_QUESTS[tier] || (tier === 1 && p.quest.i <= 4)) return null;
+  if (!BAG_QUESTS[tier]) return null;
   const { title, text, kind, n: max, coins } = BAG_QUESTS[tier], goal = LONG_GOALS[kind].say(max), n = Math.min(max, LONG_GOALS[kind].far(p));
   return { tier, title, text, goal, max, n, coins, state: p.bagAccepted !== tier ? 'offer' : n >= max ? 'done' : 'active' };
 }

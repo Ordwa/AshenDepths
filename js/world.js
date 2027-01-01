@@ -138,7 +138,7 @@ function bossFor(group) {
 
 function zoneMeta(idx) {
   const floor = idx + 1, boss = bossFor(groupOf(idx)), themeKey = BOSSES[boss].theme, theme = THEMES[themeKey];
-  return { theme, themeKey, bossId: boss, name: theme.zones[idx % BOSS_EVERY], biome: theme.name, level: floor, boss: floor % BOSS_EVERY === 0 };
+  return { theme, themeKey, bossId: boss, name: theme.name, level: floor, boss: floor % BOSS_EVERY === 0 };
 }
 
 // the floors of the lesson: the wood of a game that has not been home yet
@@ -188,7 +188,7 @@ function makeTown() {
   const z = emptyZone(CAMP.size), W = CAMP.size;
   // a round clearing in the woods, open to the night sky
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (inClearing(x, y)) z.map[y * W + x] = 1;
-  z.town = true; z.name = 'L\'Ultimo Fuoco'; z.biome = 'Accampamento';
+  z.town = true; z.name = 'Accampamento';
   z.theme = THEMES.camp; z.level = 1;
   z.start = { ...CAMP.start }; z.blocks = [...CAMP_BLOCKS];
   // scenery; `solid` props block the tile they stand on
@@ -212,7 +212,7 @@ function makeTown() {
   for (let y = GATE.y - GATE.depth; y < GATE.y; y++) for (let x = GATE.x; x < GATE.x + GATE.w; x++) z.map[y * W + x] = 0;
   z.decor = z.decor.filter(d => !['tree', 'bush'].includes(d.type) || Math.hypot(d.x - GATE.door, d.y - GATE.y + 1) > (d.type === 'bush' ? 2.6 : 3));
   // upper left (facing the gate): merchant and storage
-  z.npcs.push({ ...CAMP.merchant, name: 'Mirel, mercante', type: 'vendor' });
+  z.npcs.push({ ...CAMP.merchant, name: 'Miriel, mercante', type: 'vendor' });
   z.npcs.push({ ...CAMP.stash, name: 'Deposito', type: 'stash' });
   z.npcs.push({ ...CAMP.fire, name: '', type: 'fire' });
   z.npcs.push({ ...CAMP.stone, name: '', type: 'travel' });
@@ -226,7 +226,7 @@ function makeTown() {
 function makeZone(idx) {
   const meta = zoneMeta(idx), w = G.p.world;
   const z = seeded(idx, () => generateFloor(idx, meta));
-  if (idx === 0 && inTutorial()) z.up = null; // the lesson starts here: no way back yet
+  if (idx === 0 && inWood(0)) z.up = null; // the lesson starts here: no way back
   // ids follow the generation order, which the seed makes repeatable
   z.mobs.forEach((m, i) => m.id = i);
   z.nextId = SUMMONED; // monsters summoned later get their own numbers
@@ -243,7 +243,7 @@ function makeZone(idx) {
   placeGoblin(z, meta);
   // opened before the floors were drawn anew: it now stands by the entrance
   if (w.portal && w.portal.idx === idx && w.portal.moved) w.portal = { idx, x: z.start.x + 2, y: z.start.y + 2 };
-  if (w.portal && w.portal.idx === idx) z.campPortal = { x: w.portal.x, y: w.portal.y, to: 'town', label: 'Accampamento', gem: true };
+  if (w.portal && w.portal.idx === idx) z.campPortal = { x: w.portal.x, y: w.portal.y, to: 'town', label: 'Accampamento', own: true };
   return z;
 }
 
@@ -265,7 +265,7 @@ function floorSize(idx) {
 
 function generateFloor(idx, meta) {
   const { count, side, wider } = floorSize(idx), W = 4 + side * CELL, z = emptyZone(W);
-  Object.assign(z, { idx, name: meta.name, biome: meta.biome, level: meta.level, theme: meta.theme, themeKey: meta.themeKey });
+  Object.assign(z, { idx, name: meta.name, level: meta.level, theme: meta.theme, themeKey: meta.themeKey });
   // rooms on a square grid, strung along a random walk
   const cell = CELL;
   let path = [];

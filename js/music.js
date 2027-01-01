@@ -24,7 +24,7 @@ const SONGS = {
     passes: [{}, { lead: { v: 'p50', peak: .035, vib: 7, dec: .7 }, duet: 1 }] },
   // the shop: skulls, candles and a smile. A slow crooked waltz on a worn music box, over a low reed that
   // never leaves its place, with the tritone where the ear waits for rest; now and then something knocks.
-  shop: { name: 'Bottega di Mirel', gain: 1.5, bpm: 80, steps: 6, chords: 'Em Em A#o B Em C F#o B Am Em A#o Em C A#o B Em',
+  shop: { name: 'Bottega di Miriel', gain: 1.5, bpm: 80, steps: 6, chords: 'Em Em A#o B Em C F#o B Am Em A#o Em C A#o B Em',
     tune: ['E5 - - G5 - F#5', 'E5 - B4 - - .', 'C#5 - - E5 - A#5', 'B5 - - - - .', 'G5 - - B5 - A#5', 'G5 - E5 - C5 -', 'F#5 - - C5 - A4', 'D#5 - - - - .', 'C5 - - E5 - D#5', 'E5 - B4 - G4 -', 'A#4 - C#5 - E5 -', 'E5 - - D#5 E5 -', 'G5 - - F#5 - E5', 'C#5 - - A#4 - -', 'B4 - D#5 - F#5 -', 'E5 - - - - .'],
     lead: { v: 'box', peak: .07, dec: .8, echo: .35, ring: 1, vib: 14 }, bass: { v: 'reed', pat: '0 - - - - -', len: 5.6, peak: .075 }, arp: { v: 'hollow', pat: '. . 1 . 2 .', peak: .028, dec: .22, oct: 0 }, drums: '',
     passes: [{}, { lead: { v: 'flute', peak: .085, vib: 22, slide: .4, echo: .3 }, drums: 'k . . c . .' }, { lead: { v: 'box', peak: .06, dec: .8, echo: .45, ring: 1, vib: 14 }, arp: { v: 'box', pat: '3 . 2 . 1 .', peak: .026, dec: .5, oct: 1 }, drums: '. . c . . c' }] },
@@ -33,7 +33,7 @@ const SONGS = {
     tune: ['E5 - G5 B5 - G5', 'A5 - E5 C#5 - E5', 'G5 - F#5 E5 - B4', 'D5 - E5 F#5 - -', 'E5 - G5 B5 - G5', 'A5 - B5 C#6 - A5', 'B5 - F#5 D5 - F#5', 'E5 - - - - .', 'B5 - - A5 - G5', 'A5 - F#5 D5 - -', 'C#5 - E5 A5 - G5', 'G5 - E5 B4 - -', 'B5 - - D6 - B5', 'A5 - F#5 A5 - D6', 'C#6 - A5 E5 - C#5', 'E5 - - - - .'],
     lead: { v: 'p12', peak: .05, vib: 6, echo: .2 }, bass: { v: 'organ', pat: '0 - - 2 - .', len: 2.6, peak: .09 }, arp: { v: 'flute', pat: '. 2 3 . 2 3', peak: .04, dec: .2, oct: 0 }, drums: 'k . h t . h', passes: [{}, { duet: 1 }] },
   // the coal tunnels: a work song, low and heavy, the anvil keeps time
-  forge: { name: 'Cunicoli del Carbone', gain: 1.15, bpm: 96, steps: 8, chords: 'Em Em F Em Em Em G F',
+  forge: { name: 'Fucina Sepolta', gain: 1.15, bpm: 96, steps: 8, chords: 'Em Em F Em Em Em G F',
     tune: ['E4 . E4 . G4 - F4 -', 'E4 . B3 . D4 - B3 -', 'F4 . F4 . A4 - G4 F4', 'E4 - - - . . . .', 'E4 . E4 . G4 - A4 -', 'B4 . G4 . E4 - D4 -', 'D4 . G4 . B4 - A4 G4', 'F4 - - - C4 - . .'],
     lead: { v: 'p50', peak: .055, dec: .6 }, bass: { v: 'reed', pat: '0 0 . 0 . 0 0 .', len: .7, peak: .13 }, drums: 'k . x . k k x .', passes: [{}, { duet: 1, drums: 'k . x c k k x x' }, { lead: null, drums: 'k k x . k . x x' }] },
   // the marsh: five beats, a reed that slides from note to note
@@ -45,19 +45,19 @@ const SONGS = {
     tune: ['F#5 - - - - - D5 -', 'B4 - - - - - . .', 'C#5 - - - A#4 - C#5 -', 'G5 - - - - - E5 -', 'F#5 - - - D5 - B4 -', 'D5 - - - - - . .', 'E5 - - - G5 - B5 -', 'A#5 - - - - - - .'],
     lead: { v: 'flute', peak: .1, vib: 16, echo: .5 }, bass: { v: 'organ', pat: '0 - - - - - - -', len: 8, peak: .07 }, arp: { v: 'p50', pat: '0 2 4 3 . . . .', rate: 2, peak: .016, dec: .5, echo: .6 }, drums: '', passes: [{}, { arp: { v: 'p12', pat: '4 3 2 1 0 . . .', rate: 1, peak: .022, dec: .9, echo: .6 } }] },
   // the ossuary: a fast dance of bones, dry as a xylophone
-  bones: { name: 'Ossario', gain: 1.6, bpm: 186, steps: 6, chords: 'Am Am E Am Dm Am E Am F C E Am Dm Am E Am',
+  bones: { name: 'Ossario del Re', gain: 1.6, bpm: 186, steps: 6, chords: 'Am Am E Am Dm Am E Am F C E Am Dm Am E Am',
     tune: ['A4 . C5 . E5 .', 'A5 . E5 . C5 .', 'B4 . E5 . G#5 .', 'A5 G#5 A5 . E5 .', 'D5 . F5 . A5 .', 'E5 . C5 . A4 .', 'G#4 B4 D5 . B4 .', 'A4 . . A4 . .', 'C6 . A5 . F5 .', 'G5 . E5 . C5 .', 'B5 . G#5 . E5 .', 'C6 B5 A5 . . .', 'F5 . A5 . D6 .', 'C6 . A5 . E5 .', 'D5 B4 G#4 . E5 .', 'A4 . E5 . A5 .'],
     lead: { v: 'hollow', peak: .12, dec: .13, knock: 1 }, bass: { v: 'soft', pat: '0 . . . . .', len: .9 }, chop: { v: 'p12', pat: '. . x . x .', peak: .026 }, drums: '. . c . c c', passes: [{}, { drums: 'c . c . c c', duet: 1 }] },
   // the ice: a music box winding down
-  ice: { name: 'Cripta di Ghiaccio', gain: 2, bpm: 84, steps: 8, chords: 'C Em Am F C Em F G',
+  ice: { name: 'Abisso di Ghiaccio', gain: 2, bpm: 84, steps: 8, chords: 'C Em Am F C Em F G',
     tune: ['E6 - G6 - C6 - - -', 'B5 - E6 - G5 - - -', 'C6 - E6 - A5 - B5 C6', 'A5 - - - F5 - A5 -', 'G5 - C6 - E6 - - -', 'E6 - B5 - G5 - B5 -', 'C6 - A5 - F5 - A5 C6', 'B5 - - - D6 - - .'],
     lead: { v: 'box', peak: .075, dec: .9, echo: .45, ring: 1 }, arp: { v: 'box', pat: '0 . 2 . 3 . 2 .', peak: .035, dec: .6, oct: 0 }, drums: '', passes: [{}, { arp: { v: 'box', pat: '0 2 3 4 3 2 1 2', peak: .03, dec: .45, oct: 0 } }] },
   // the slaughterhouse: a war march, all drums and low brass
-  blood: { name: 'Mattatoio', bpm: 148, steps: 8, chords: 'Cm Cm Ab Bb Cm Cm Fm G',
+  blood: { name: 'Gabbie', bpm: 148, steps: 8, chords: 'Cm Cm Ab Bb Cm Cm Fm G',
     tune: ['C4 C4 . C4 Eb4 . C4 .', 'G4 . F#4 . Eb4 - C4 .', 'C5 . Ab4 . Eb4 . Ab4 .', 'Bb4 . D5 . F4 - . .', 'C4 C4 . C4 Eb4 . G4 .', 'C5 . G4 . Eb4 - . .', 'F4 . Ab4 . C5 . Ab4 .', 'B4 . G4 . D5 - - .'],
     lead: { v: 'reed', peak: .09, dec: .5 }, bass: { v: 'p25', pat: '0 0 3 0 0 3 0 0', len: .6, peak: .05 }, drums: 'k t k s k t s s', passes: [{}, { lead: { v: 'p25', peak: .05 }, duet: 1 }, { lead: null, drums: 'k k t t k s t s' }] },
   // the lava: a desert scale, three-three-two
-  lava: { name: 'Vene di Lava', gain: 1.25, bpm: 112, steps: 8, chords: 'D Eb D Cm D Eb Cm D',
+  lava: { name: 'Cuore del Vulcano', gain: 1.25, bpm: 112, steps: 8, chords: 'D Eb D Cm D Eb Cm D',
     tune: ['D5 - - F#5 - - G5 -', 'Bb5 - A5 G5 - - Eb5 -', 'A5 - - G5 F#5 - D5 -', 'Eb5 - D5 C5 - - . .', 'D5 - - F#5 - - A5 -', 'Bb5 - - G5 - - Eb5 -', 'G5 - Eb5 D5 C5 - Eb5 -', 'F#5 - Eb5 D5 - - . .'],
     lead: { v: 'p25', peak: .05, slide: .3, vib: 12 }, bass: { v: 'reed', pat: '0 . . 0 . . 3 .', len: 1.2, peak: .12 }, arp: { v: 'p12', pat: '3 . . 2 . . 1 .', peak: .024, dec: .15 }, drums: 'k . h k . h s h', passes: [{}, { lead: { v: 'reed', peak: .075, slide: .3, vib: 12 }, drums: 'k h h k h h s s' }] },
   // the storm: a race of little notes under one long call

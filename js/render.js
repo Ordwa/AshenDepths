@@ -796,7 +796,7 @@ function drawMinimap(canvas = mm, big = false) {
   const heading = f => Math.atan2((Math.cos(f) + Math.sin(f)) / 2, Math.cos(f) - Math.sin(f));
   z.drops.forEach(d => { if (d.type === 'item' && tierOf(d.item.rarity) >= tierOf('rare')) mark(d, 'loot', RARITY_COLOR[d.item.rarity], .7); });
   z.mobs.forEach(m => { if (seen(m) && m.rank !== 'boss') mark(m, 'foe', m.rank === 'rare' ? '#f0de63' : '#ff5b4a', m.rank === 'rare' ? .8 : .55); });
-  for (const o of [z.up, z.out]) if (o && seen(o)) mark(o, toCamp(z, o) ? 'camp' : 'upstairs', '#8fe08f');
+  for (const o of [z.up, z.out]) if (o && seen(o)) mark(o, toCamp(z, o) || !z.idx ? 'camp' : 'upstairs', '#8fe08f');
   if (z.town) mark(z.portal, 'door', '#6fd0ff');
   else if (foundStairs(z)) {
     if (z.portal) mark(z.portal, 'stairs', '#6fd0ff');

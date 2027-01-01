@@ -1,5 +1,5 @@
 'use strict';
-// The two places of the camp one keeps going back to: Mirel's stall and the storehouse.
+// The two places of the camp one keeps going back to: Miriel's stall and the storehouse.
 
 // drawing helpers on the floor's own grid: u runs down to the right, v down to the left, h is height
 const isoKit = (g, cx, cy) => {
@@ -17,7 +17,7 @@ const isoKit = (g, cx, cy) => {
 };
 const bottleAt = (g, [x, y], body, shine) => { g.r(body, x - 2, y - 5, 5, 5); g.r(body, x - 1, y - 7, 3, 2); g.r('#8a6a3a', x - 1, y - 8, 3, 1); g.r(shine, x - 1, y - 4, 1, 2); };
 
-// Mirel behind a counter, under a striped awning
+// Miriel behind a counter, under a striped awning
 PROPS.merchant = f => paint(84, 104, g => {
   const { at, quad, line, box, barrel, sack } = isoKit(g, 42, 82);
   // a rug before the counter
@@ -27,7 +27,7 @@ PROPS.merchant = f => paint(84, 104, g => {
   box(-1.3, -.95, 1.3, -.7, 20, 22, '#8a5a30', '#6b4422', '#4f311a');
   for (const [u, c, s] of [[-.95, '#3f7fe0', '#9accff'], [-.55, '#77c24a', '#e4ff9a'], [.7, '#9a5cff', '#d8c0ff'], [1.05, '#d8453a', '#ff9a8a']]) bottleAt(g, at(u, -.82, 22), c, s);
   // the merchant: hood, face, cloak, the jewel at the neck
-  { const [mx, my] = at(-.42, -.28, 0); paintMirel(g, Math.round(mx), Math.round(my) - 12); }
+  { const [mx, my] = at(-.42, -.28, 0); paintMiriel(g, Math.round(mx), Math.round(my) - 12); }
   // the counter, with its planks and a cloth hanging in front
   box(-1.3, .15, 1.3, .8, 0, 13, '#b9854a', '#8a5a30', '#6b4422');
   for (const u of [-.85, -.4, .05, .5, .95]) line('#5a3820', [u, .8, 1], [u, .8, 11]);

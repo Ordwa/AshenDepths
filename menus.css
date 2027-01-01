@@ -49,7 +49,7 @@ body.gbc #screen.side::before { content: ''; position: absolute; inset: 0; z-ind
 body.gbc #panel .cell.focus { outline: 2px solid #ffcf5a !important; outline-offset: 0; box-shadow: 0 0 0 4px #1a0e08 !important; z-index: 2; }
 /* the pages built like furniture: inventory, storehouse, workbench, errands */
 body #panel:is([data-view="inv"],[data-view="stash"],[data-view="craft"],[data-view="quest"]) { border: 12px solid transparent !important; border-radius: 0 !important; outline: none; background: none !important; box-shadow: none !important; border-image: var(--frame) 44 fill / 22px / 0 stretch !important; image-rendering: pixelated; padding: 8px 10px !important; }
-body #panel:is([data-view="stash"],[data-view="craft"],[data-view="quest"]) .head { background: #2a190e !important; border-bottom: 2px solid #140b06 !important; box-shadow: none !important; top: -8px; }
+body #panel:is([data-view="craft"],[data-view="quest"]) .head { background: #2a190e !important; border-bottom: 2px solid #140b06 !important; box-shadow: none !important; top: -8px; }
 .wornbox, .inv2 .store { border: none; border-radius: 0; background: rgba(8,4,2,.42); box-shadow: inset 0 2px 0 #120a06, inset 2px 0 0 #120a06, inset 0 -2px 0 #4a3018, inset -2px 0 0 #4a3018; }
 #invDetail .peek, #invDetail .sheet, #panel .label .peek { border: 7px solid transparent !important; border-radius: 0 !important; background: none !important; border-image: var(--slip) 20 fill / 10px / 0 stretch !important; image-rendering: pixelated; }
 #invDetail .sheet { border: none !important; border-image: none !important; } #invDetail .sheet .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; } #invDetail .sheet .hint { color: #e8d4a0; }
@@ -61,50 +61,92 @@ body #invDetail .name, body .label .name { font: 400 16px/1.1 var(--pixel); }
 .bagrid .inhand { position: absolute; left: 0; top: 0; z-index: 5; display: flex; align-items: center; justify-content: center; pointer-events: none; transition: transform .13s steps(5); filter: drop-shadow(0 7px 0 rgba(0,0,0,.45)); }
 .bagrid .inhand img.px { width: 92%; height: 92%; animation: carry .5s steps(3) infinite alternate; } .bagrid .inhand i, .bagrid .inhand b { display: none; }
 @keyframes carry { from { transform: translateY(-5px); } to { transform: translateY(-9px) rotate(4deg); } }
-/* the storehouse: a crate on the left, the bag on the right, a label below */
-#panel[data-view="stash"] .two { gap: 8px; align-items: start; }
-#panel[data-view="stash"] .two > div { border: 10px solid transparent; border-radius: 0; background: none; box-shadow: none; padding: 2px; border-image: var(--frame-crate) 44 fill / 20px / 0 stretch; image-rendering: pixelated; min-width: 0; }
-#panel[data-view="stash"] .two > .pack { border-image-source: var(--frame-pack); }
-#panel[data-view="stash"] .two h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 5px; font: 400 16px/1 var(--pixel); color: #ffdf9a; text-shadow: 0 2px 0 #140b06; } #panel[data-view="stash"] .two h3 span { flex: 1; text-align: left; } #panel[data-view="stash"] .two h3 i { font-style: normal; font-size: 14px; color: #d8c08c; } #panel[data-view="stash"] .two h3 img.px { width: 22px; height: 22px; }
 #panel .label { margin-top: 6px; } #panel .label .peek { color: var(--ink); font: 11px/1.3 system-ui, sans-serif; text-align: center; min-height: 64px; } #panel .label .peek .sub { color: var(--ink2); } #panel .label .peek img.px { width: 16px; height: 16px; }
 #panel .label .peek .r-normal { color: #3a2410; } #panel .label .peek .r-magic { color: #1c7a30; } #panel .label .peek .r-rare { color: #1d4fa8; } #panel .label .peek .r-epic { color: #6b2aa8; } #panel .label .peek .r-legendary { color: #8a6200; } #panel .label .peek .r-unique { color: #b01818; }
 #panel .label .peek .up { color: #1c7a30; } #panel .label .peek .down { color: #a3261c; } #panel .label .peek .fact { display: inline-flex; border: none; margin: 0 7px; }
-#panel[data-view="stash"] .label .hint { margin: 4px 0 0; font: 13px var(--pixel); }
-body.gbc.desk #panel[data-view="stash"] .two .grid { grid-template-columns: repeat(6, 1fr); gap: 4px; }
 
-#panel[data-view="stash"] .two > div { padding: 5px 6px 6px; }
-body #panel:is([data-view="stash"],[data-view="craft"],[data-view="quest"]) .head h2 { font: 400 22px/1 var(--pixel) !important; }
+body #panel:is([data-view="craft"],[data-view="quest"]) .head h2 { font: 400 22px/1 var(--pixel) !important; }
 #panel .filters { width: 0; min-width: 100%; }
 #screen .menu.slots { min-width: 290px !important; } #screen:not(.home):not(.side) .menu { min-width: 250px; }
 /* a phone: as on a computer, what is pointed at is told under the hero, in all the room that is left */
-body.gbc:not(.desk) #panel[data-view="inv"] { overflow: hidden; }
-body.gbc:not(.desk) #panel[data-view="inv"] .inv2 { height: 100%; grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 6px; }
-body.gbc:not(.desk) #panel[data-view="inv"] .side { display: flex; flex-direction: column; min-height: 0; }
-body.gbc:not(.desk) #panel[data-view="inv"] .side .head { margin: 0 0 3px; gap: 3px; flex: none; } body.gbc:not(.desk) #panel[data-view="inv"] .wornbox { flex: none; }
-body.gbc:not(.desk) #panel[data-view="inv"] .store { align-self: start; }
-body.gbc:not(.desk) #panel[data-view="inv"] #invDetail { flex: 1; min-height: 0; margin-top: 4px; }
-body.gbc:not(.desk) #panel[data-view="inv"] #invDetail .peek { flex: 1; min-height: 0; overflow: hidden; padding: 0 2px; font-size: var(--told, 12px); line-height: 1.2; }
-body.gbc:not(.desk) #panel[data-view="inv"] #invDetail .name { font-size: 1.25em; line-height: 1.05; } body.gbc:not(.desk) #panel[data-view="inv"] #invDetail .sub { font-size: .92em; }
+body.gbc #panel:is([data-view="inv"],[data-view="stash"]) { overflow: hidden; }
+body.gbc #panel:is([data-view="inv"],[data-view="stash"]) .inv2 { height: 100%; grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 6px; }
+body.gbc #panel:is([data-view="inv"],[data-view="stash"]) .side { display: flex; flex-direction: column; min-height: 0; }
+body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .side .head { margin: 0 0 3px; gap: 3px; flex: none; } body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .wornbox { flex: none; }
+body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .store { align-self: start; }
+body.gbc #panel:is([data-view="inv"],[data-view="stash"]) #invDetail { flex: 1; min-height: 0; margin-top: 4px; }
+body.gbc #panel:is([data-view="inv"],[data-view="stash"]) #invDetail .peek { flex: 1; min-height: 0; overflow: hidden; padding: 0 2px; font-size: var(--told, 12px); line-height: 1.2; }
+body.gbc #panel:is([data-view="inv"],[data-view="stash"]) #invDetail .name { font-size: 1.25em; line-height: 1.05; } body.gbc #panel:is([data-view="inv"],[data-view="stash"]) #invDetail .sub { font-size: .92em; }
 /* the card of actions takes the place of the description */
-body.gbc:not(.desk) #panel[data-view="inv"] #invDetail .sheet { flex: 1; min-height: 0; margin: 0; overflow: hidden; align-content: center; } body.gbc:not(.desk) #panel[data-view="inv"] #invDetail .sheet ~ .peek, body.gbc:not(.desk) #panel[data-view="inv"] #invDetail:has(.sheet) .peek { display: none; }
+body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) #invDetail .sheet { flex: 1; min-height: 0; margin: 0; overflow: hidden; align-content: center; } body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) #invDetail .sheet ~ .peek, body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) #invDetail:has(.sheet) .peek { display: none; }
 /* how many: small, in the corner, the picture stays in sight */
-body.gbc:not(.desk) #panel[data-view="inv"] .cell b { font-size: clamp(9px, calc(var(--g, 30px) * .36), 13px); right: 2px; bottom: 2px; }
+body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .cell b { font-size: clamp(9px, calc(var(--g, 30px) * .36), 13px); right: 2px; bottom: 2px; }
 @media (max-width: 520px) {
-  body.gbc #panel[data-view="inv"] .head .money.big { padding: 2px 6px; font-size: 12px; } body.gbc #panel[data-view="inv"] .head button { font-size: 11px; }
+  body.gbc #panel:is([data-view="inv"],[data-view="stash"]) .head .money.big { padding: 2px 6px; font-size: 12px; } body.gbc #panel:is([data-view="inv"],[data-view="stash"]) .head button { font-size: 11px; }
   body.gbc #panel #invDetail .sheet button { font-size: 12px; min-width: 76px; }
   #panel .filters button { border-image-width: 6px !important; border-width: 2px !important; padding: 2px 0 !important; } #panel .filters button img.px { width: 17px !important; height: 17px !important; max-width: none !important; flex: none; }
 }
 #panel .filters button img.px { object-fit: contain; max-width: none !important; flex: none; }
 /* the hands between the two columns of gear, not over them: a row less, a row more for the description */
-body.gbc:not(.desk) #panel[data-view="inv"] .wornbox { position: relative; } body.gbc:not(.desk) #panel[data-view="inv"] .hands { position: absolute; left: 0; right: 0; top: 4px; margin: 0; pointer-events: none; } body.gbc:not(.desk) #panel[data-view="inv"] .hands > * { pointer-events: auto; }
-body.gbc:not(.desk) #panel[data-view="inv"] .wornbox .body { align-items: end; }
-body.gbc:not(.desk) #panel[data-view="inv"] .gearrow { margin-top: 2px; padding-top: 2px; } body.gbc:not(.desk) #panel[data-view="inv"] .gearrow .cell { width: calc(var(--s) * .78); height: calc(var(--s) * .78); }
-/* a phone on its side is too low for that: the description stands next to the hero */
-@media (orientation: landscape) {
-  body.gbc:not(.desk) #panel[data-view="inv"] .side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 3px 6px; }
-  body.gbc:not(.desk) #panel[data-view="inv"] .side .head { grid-column: 1 / -1; } body.gbc:not(.desk) #panel[data-view="inv"] .wornbox { align-self: start; } body.gbc:not(.desk) #panel[data-view="inv"] #invDetail { margin: 0; }
-}
-body.gbc:not(.desk) #panel[data-view="inv"] .cell .better { width: 7px; height: 8px; top: 1px; right: 1px; }
+body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .wornbox { position: relative; } body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .hands { position: absolute; left: 0; right: 0; top: 4px; margin: 0; pointer-events: none; } body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .hands > * { pointer-events: auto; }
+body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .wornbox .body { align-items: end; }
+body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .gearrow { margin-top: 2px; padding-top: 2px; } body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .gearrow .cell { width: calc(var(--s) * .78); height: calc(var(--s) * .78); }
 #invDetail .peek.tight .motto { display: none; } #invDetail .peek.tight .fact { border: none; line-height: 1.1; }
 /* very small screens: smaller gear, more room for the words */
-@media (max-width: 520px) and (max-height: 660px) { body.gbc #panel[data-view="inv"] { --s: 21px; } body.gbc #panel[data-view="inv"] .vitals { line-height: 1.1; margin-top: 3px; } #invDetail .peek.tight .name, #invDetail .peek.tight .sub { display: inline; margin-right: 4px; } }
+@media (max-width: 520px) and (max-height: 660px) { body.gbc #panel:is([data-view="inv"],[data-view="stash"]) { --s: 21px; } body.gbc #panel:is([data-view="inv"],[data-view="stash"]) .vitals { line-height: 1.1; margin-top: 3px; } #invDetail .peek.tight .name, #invDetail .peek.tight .sub { display: inline; margin-right: 4px; } }
+/* a pocket's picture always fills its pocket, whatever the colour */
+#panel .cell:is(.normal,.magic,.rare,.epic,.legendary,.unique,.supply,.shut) { background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
+/* the two marks of a pocket: better than what is worn (arrow), gives an ability (star). Dark rim, so they read on every colour */
+#panel .cell .better, #panel .cell .gives { position: absolute; top: 1px; left: auto; right: 1px; width: clamp(10px, 32%, 15px); height: auto; aspect-ratio: 1; clip-path: none; background: var(--mark-up) center / 100% 100% no-repeat; image-rendering: pixelated; filter: none; }
+#panel .cell .gives { right: auto; left: 1px; background-image: var(--mark-star); }
+#panel .cell .ymark ~ .gives, #panel .cell .gives:has(~ .ymark) { top: auto; bottom: 1px; }
+/* the storehouse */
+.crate .count { display: flex; justify-content: space-between; margin: 0 2px 5px; } .crate .bagrid { justify-content: center; }
+#invDetail .told { font-style: italic; margin: 2px 0; }
+#panel .money.big img.px { width: 20px; height: 20px; vertical-align: middle; }
+/* what Miriel does not take */
+#panel .row.kept { opacity: .62; } #panel .row.kept small { font-size: 11px; }
+/* the bestiary: what a creature leaves */
+.leaf h5.dropt { font: 700 13px/1 var(--pixel); letter-spacing: 1px; color: var(--wood); border-top: 1px dotted rgba(90,55,20,.4); padding-top: 5px; margin: 3px 0 4px; }
+.drops { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 3px 6px; }
+.drop { display: flex; align-items: center; gap: 5px; min-width: 0; font: 400 12px/1.05 var(--pixel); color: var(--ink); } .drop img.px { width: 22px; height: 22px; flex: none; }
+.drop i { flex: none; width: 20px; height: 20px; margin: 1px; display: flex; align-items: center; justify-content: center; font: 400 14px/1 var(--pixel); color: #8a7348; box-shadow: inset 0 0 0 1px #b59c68; background: rgba(120,90,40,.12); } .drop.unseen { opacity: .7; }
+
+/* ---------- a screen on its side: the console's buttons lie over the picture, see-through ---------- */
+@media (orientation: landscape) {
+  body.gbc.touch-pad:not(.on-pad) #console { display: block; position: fixed; inset: 0; height: auto; padding: 0; background: none; pointer-events: none; z-index: 60; --u: min(1vh, 4.6px); }
+  #console #shellArt { display: none; }
+  body.touch-pad #pad { position: absolute; inset: 0; width: auto; height: auto; --l: calc(10px + env(safe-area-inset-left)); --r: calc(10px + env(safe-area-inset-right)); --d: calc(8px + env(safe-area-inset-bottom)); }
+  body.touch-pad #pad > * { left: auto; top: auto; opacity: .5; pointer-events: auto; transition: opacity .12s; }
+  body.touch-pad #pad > *.down { opacity: .85; }
+  body.touch-pad #pad > #stick { --s: 36; left: var(--l); bottom: var(--d); }
+  body.touch-pad #pad > .btn { --s: 15.5; }
+  body.touch-pad #pad > .btn.b { right: calc(var(--r) + 14.5 * var(--u)); bottom: var(--d); }
+  body.touch-pad #pad > .btn.a { right: var(--r); bottom: calc(var(--d) + 13.5 * var(--u)); }
+  body.touch-pad #pad > .btn.y { right: calc(var(--r) + 29 * var(--u)); bottom: calc(var(--d) + 13.5 * var(--u)); }
+  body.touch-pad #pad > .btn.x { right: calc(var(--r) + 14.5 * var(--u)); bottom: calc(var(--d) + 27 * var(--u)); }
+  /* the three small ones: where the thumbs reach without covering the fight */
+  body.touch-pad #pad > .small { --s: 8.5; bottom: calc(var(--d) + 48 * var(--u)); }
+  body.touch-pad #pad > .menu-btn { left: calc(var(--l) + 3 * var(--u)); }
+  body.touch-pad #pad > .start-btn { right: calc(var(--r) + 3.5 * var(--u)); } body.touch-pad #pad > .select-btn { right: calc(var(--r) + 20 * var(--u)); }
+  body.touch-pad #pad > label { --s: 15; bottom: calc(var(--d) + 43.5 * var(--u)); top: auto; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none; font-size: 11px; width: calc(15 * var(--u)); }
+  body.touch-pad #pad > .l-menu { left: var(--l); } body.touch-pad #pad > .l-start { right: var(--r); } body.touch-pad #pad > .l-select { right: calc(var(--r) + 16.5 * var(--u)); }
+  /* life, mana, messages and the quick slot stand between the two thumbs */
+  body.gbc.touch-pad:not(.on-pad) #stage { --pl: calc(min(1vh, 4.6px) * 38 / var(--ui)); --pr: calc(min(1vh, 4.6px) * 47 / var(--ui)); }
+  body.gbc.touch-pad:not(.on-pad) #bottom { padding-left: calc(12px + var(--pl)); padding-right: calc(10px + var(--pr)); }
+  body.gbc.touch-pad:not(.on-pad) #log { left: calc(14px + var(--pl)); max-width: calc(94% - var(--pl) - var(--pr)); }
+  body.gbc.touch-pad:not(.on-pad) .orb { left: calc(22px + var(--pl)); }
+  body.gbc.touch-pad:not(.on-pad) #tip { left: calc(10px + var(--pl)); right: calc(10px + var(--pr)); }
+  body.gbc.touch-pad:not(.on-pad) #screen.side { right: var(--pr); }
+  body.gbc.touch-pad:not(.on-pad) #bossBar { left: calc(150px + var(--pl)); right: calc(68px + var(--pr)); }
+}
+/* in the shop the card of a thing covers the counter, never more than the window */
+body.gbc.desk #panel.shopview .sheet { position: absolute; left: 34%; right: 0; top: 0; bottom: 0; max-width: none; max-height: none; border-radius: 0; }
+/* a low screen on its side: the same page, with the gear drawn closer so the words have room */
+@media (orientation: landscape) and (max-height: 480px) {
+  body.gbc.desk #panel:is([data-view="inv"],[data-view="stash"]) { --s: 34px; }
+  body.gbc.desk #panel:is([data-view="inv"],[data-view="stash"]) .wornbox { position: relative; padding: 6px 12px; }
+  body.gbc.desk .hands { position: absolute; left: 0; right: 0; top: 6px; margin: 0; } body.gbc.desk .wornbox .body { align-items: end; } body.gbc.desk .wornbox .body canvas { width: 100px; height: 100px; }
+  body.gbc.desk .gearrow { margin-top: 3px; padding-top: 3px; }
+  body.gbc.desk #invDetail:has(.sheet) .peek { display: none; }
+}

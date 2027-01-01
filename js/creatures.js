@@ -142,7 +142,7 @@ function creatureImage(m, t, back) {
   if (m.rank === 'boss') return bossSprite(m.def.shape, Math.floor(t * (moving ? 6 : 4)) % 4 + (m.act || m.acting ? 4 : moving ? 8 : 0));
   // the blow lasts a moment after the wind-up ends
   if (m.wind > 0) m.struck = -1; else if (m.struck === -1) m.struck = G.t;
-  const pose = m.wind > 0 ? 6 : m.lunge || (m.struck > 0 && G.t - m.struck < .22) ? 7 : moving ? 2 + Math.floor(t * (m.type === 'skitter' || m.type === 'hound' ? 11 : 7)) % 4 : Math.floor(t * 2) % 2;
+  const pose = m.wind > 0 ? 6 : m.lunge || (m.struck > 0 && G.t - m.struck < .22) ? 7 : moving ? 2 + Math.floor(t * (['skitter', 'hound', 'salamander', 'harpy'].includes(m.type) ? 11 : 7)) % 4 : Math.floor(t * 2) % 2;
   return mobSprite(m.type, pose, back && !!TWO_SIDED[m.type]);
 }
 

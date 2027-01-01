@@ -24,8 +24,7 @@ function updateHud() {
   $('manaText').textContent = frac(Math.floor(p.mana), st.maxMana);
   const weak = debuff(), mark = weak ? `${DEBUFFS[weak].icon} ${DEBUFFS[weak].name}` : '';
   if ($('debuff').textContent !== mark) $('debuff').textContent = mark;
-  $('zoneName').textContent = z.biome;
-  $('zoneSub').textContent = z.name;
+  $('zoneName').textContent = z.name;
   updateFloors(z);
   const b = z.boss;
   const show = b && b.hp > 0 && b.aggro;
@@ -65,7 +64,7 @@ function itemTip(it, title = '') {
     h += `<div class="up">Abilità: ${sk.icon} ${sk.name} · ricarica ${sk.cd} s, niente mana</div><div class="sub">${sk.desc}</div>`;
   } else if (it.skill) {
     const owner = Object.values(CLASSES).find(c => c.skills.includes(it.skill)), ready = CLASSES[G.p.cls].skills.includes(it.skill);
-    h += `<div class="${ready ? 'up' : 'down'}">Abilità attiva: ${SKILLS[it.skill].icon} ${SKILLS[it.skill].name}${ready ? '' : ` (serve ${{ sword: 'la spada', staff: 'il bastone', bow: 'l\'arco' }[owner.weapon]})`}</div>`;
+    h += `<div class="${ready ? 'up' : 'down'}">Abilità attiva: ${SKILLS[it.skill].icon} ${SKILLS[it.skill].name}${ready ? '' : ` (serve ${{ sword: 'la spada', staff: 'il bastone', bow: 'l\'arco' }[owner.weapon]})`} · ricarica ${SKILLS[it.skill].cd} s, niente mana</div>`;
   }
   if (it.dmg) h += `<div>Danno ${it.dmg[0]}–${it.dmg[1]} · ${it.aps} att/s</div>`;
   for (const k in it.imp) h += `<div class="imp">${statLine(k, it.imp[k])}</div>`;
@@ -187,8 +186,8 @@ const actions = (list, extra, onAction) => openSheet(`<div class="acts">${list.m
 const mapAction = action => ['map', sameAction(G.p.map.y, action) ? `Togli da ${keyName('y', 'Y')}` : `Assegna a ${keyName('y', 'Y')}`];
 function supplySheet(kind) {
   const s = SUPPLIES[kind], usable = !s.material;
-  actions([...(usable ? [['use', 'Usa']] : []), ...(usable && !s.portal ? [mapAction({ supply: kind })] : []), ['carry', 'Sposta'], ['drop', 'Getta']],
-    s.portal ? `<div class="hint">${keyName('select', 'SELECT')} apre il portale.</div>` : '', data => {
+  actions([...(usable ? [['use', 'Usa']] : []), ...(usable ? [mapAction({ supply: kind })] : []), ['carry', 'Sposta'], ['drop', 'Getta']],
+    '', data => {
       if (data.a === 'carry') return pickUp('sup:' + kind);
       if (data.a === 'map') { toggleMap('y', { supply: kind }); return renderPanel(); }
       if (data.a === 'drop') { dropSupply(kind); updateGbc(); return renderPanel(); }
@@ -218,7 +217,7 @@ function itemSheet(it, inBag, slotName) {
 // The whole floor as explored so far; it keeps updating while you walk.
 function renderMap() {
   const z = G.zone;
-  panelShell(`${z.name} <small class="where">${z.town ? z.biome : `${z.biome} · piano ${z.idx + 1} · esplorato ${mapExplored(z)}%`}</small>`, '<canvas id="bigMap"></canvas>');
+  panelShell(z.town ? z.name : `${z.name} <small class="where">piano ${z.idx + 1} · esplorato ${mapExplored(z)}%</small>`, '<canvas id="bigMap"></canvas>');
   const map = $('bigMap');
   map.width = map.clientWidth * 2; map.height = map.clientHeight * 2; // sharp on a phone
   drawMinimap(map, true);
@@ -239,100 +238,6 @@ function renderStats() {
   g.drawImage(img, 18 - img.width / 2, 33 - img.height);
   if (w) { const held = weaponSprite(artKey(w), -Math.PI / 2 - .5); g.drawImage(held, 13 - held.width / 2, 27 - held.height / 2); }
 }
-function renderStash() {
-  const p = G.p, w = p.world;
-  const cells = (items, supplies, side, size) => {
-    const stacks = Object.entries(supplies).filter(([, n]) => n > 0);
-    let html = stacks.map(([k, n]) => `<div class="cell supply" data-${side}-sup="${k}">${SUPPLIES[k].icon}${SUPPLIES[k].unique ? '' : `<b>${n}</b>`}</div>`).join('');
-    for (let i = 0; i < Math.max(items.length, size - stacks.length); i++) {
-      const it = items[i];
-      html += it ? `<div class="cell ${it.rarity}" data-${side}="${i}">${itemIcon(it)}${it.skill ? '<i class="gives">✦</i>' : ''}${upgradeMark(it)}</div>` : `<div class="cell" data-${side}="${i}"></div>`;
-    }
-    return html;
-  };
-  // the bag in the order the player gave it
-  const loose = document.createElement('div'); loose.innerHTML = cells(p.inv, bagStacks(p), 'bag', bagSize(p));
-  let spare = p.inv.length;
-  const mine = layBag(p).map(k => { const el = k && loose.querySelector(k.startsWith('sup:') ? `[data-bag-sup="${k.slice(4)}"]` : `[data-bag="${p.inv.findIndex(it => String(it.uid) === k)}"]`); return el ? el.outerHTML : `<div class="cell" data-bag="${spare++}"></div>`; }).join('');
-  const half = (cls, icon, name, used, size, inner) => `<div class="${cls}"><h3>${icon}<span>${name}</span><i>${used}/${size}</i></h3><div class="grid">${inner}</div></div>`;
-  panelShell('Deposito', `<div class="two">${half('crate', iconImg('strongbox'), 'Cassa', w.stash.length + stacksIn(w.stashSupplies), stashSize(), cells(w.stash, w.stashSupplies, 'box', stashSize()))}
-    ${half('pack', p.equip.bag ? itemIcon(p.equip.bag) : iconImg('bag1'), 'Borsa', bagUsed(p), bagSize(p), mine)}</div>
-    <div class="label"><div class="peek"></div><div class="hint">${keyName('x', 'X')} sposta al volo · ${keyName('a', 'A')} apre</div></div>`);
-  // the label under the two halves says what is pointed at
-  const label = $('panel').querySelector('.label .peek');
-  $('panel').querySelectorAll('.two .cell').forEach(el => {
-    const at = a => el.getAttribute(a), it = at('data-box') !== null ? w.stash[at('data-box')] : at('data-bag') !== null ? p.inv[at('data-bag')] : null, k = at('data-box-sup') || at('data-bag-sup');
-    const say = it ? (it.slot === 'bag' ? peekSimple(itemIcon(it), it.name, `Borsa da ${BAGS[it.baseIdx].size} posti.`) : peekItem(it, p.equip[equipSlotFor(it)])) : k ? peekSimple(SUPPLIES[k].icon, SUPPLIES[k].name, SUPPLIES[k].desc) : '<div class="sub">Posto libero.</div>';
-    el.onmouseenter = el.peek = () => { if (label.last !== say) { label.last = say; label.innerHTML = say; } };
-  });
-  const boxFull = () => w.stash.length + stacksIn(w.stashSupplies) >= stashSize();
-  const move = (from, to, i, full) => {
-    if (!from[i]) return;
-    if (full()) return log('Non c\'è più spazio.');
-    if (NET.home) {
-      if (from === w.stash) return netSend({ t: 'stashTake', uid: from[i].uid, then: 'bag' });
-      netSend({ t: 'stashPut', item: from.splice(i, 1)[0] }); sfx('loot'); save(); return renderPanel();
-    }
-    to.push(from.splice(i, 1)[0]); sfx('loot'); save(); renderPanel();
-  };
-  const moveStack = (from, to, k, full) => {
-    if (!to[k] && full()) return log('Non c\'è più spazio.');
-    if (NET.home) {
-      if (from === w.stashSupplies) return netSend({ t: 'stashTake', kind: k, then: 'bag' });
-      netSend({ t: 'stashPut', kind: k, n: from[k] }); delete from[k]; sfx('loot'); save(); return renderPanel();
-    }
-    to[k] = (to[k] || 0) + from[k]; delete from[k]; sfx('loot'); save(); renderPanel(); };
-  // every full cell can be moved at once (Z) or opened to read it first (A)
-  const root = $('panel');
-  // wear an item straight from either side: what was worn takes its place there
-  const equipFrom = (list, i) => {
-    if (NET.home && list === w.stash) return netSend({ t: 'stashTake', uid: list[i].uid, then: 'equip' });
-    const it = list[i], slot = equipSlotFor(it), old = p.equip[slot];
-    if (it.slot === 'bag') return wearBag(it, list);
-    list.splice(i, 1);
-    if (old) list.push(old);
-    p.equip[slot] = it;
-    sfx('loot'); refresh(); save(); renderPanel();
-  };
-  // drink or apply a consumable, also one that is lying in storage
-  const useFrom = (supplies, kind) => {
-    if (NET.home && supplies === w.stashSupplies) return netSend({ t: 'stashTake', kind, then: 'use' });
-    if (supplies !== p.supplies) { supplies[kind]--; p.supplies[kind] = (p.supplies[kind] || 0) + 1; }
-    if (!useSupply(kind) && supplies !== p.supplies) { p.supplies[kind]--; supplies[kind]++; }
-    if (supplies[kind] <= 0) delete supplies[kind];
-    updateHud(); save(); if (openPanel) renderPanel();
-  };
-  // what "Getta" does for the thing in a cell, whichever side it is on
-  // only your one and only weapon cannot be thrown away
-  const starter = el => lastWeapon(el.hasAttribute('data-box') ? w.stash[el.getAttribute('data-box')] : el.hasAttribute('data-bag') ? p.inv[el.getAttribute('data-bag')] : null, w.stash);
-  const isBag = el => (el.hasAttribute('data-box') ? w.stash[el.getAttribute('data-box')] : el.hasAttribute('data-bag') ? p.inv[el.getAttribute('data-bag')] : null)?.slot === 'bag';
-  const discard = el => starter(el) || isBag(el) ? null : () => {
-    if (NET.home && el.hasAttribute('data-box')) return netSend({ t: 'stashTake', uid: w.stash[el.getAttribute('data-box')].uid, then: 'drop' });
-    if (NET.home && el.hasAttribute('data-box-sup')) return netSend({ t: 'stashTake', kind: el.getAttribute('data-box-sup'), then: 'drop' });
-    for (const [attr, list] of [['data-box', w.stash], ['data-bag', p.inv]])
-      if (el.hasAttribute(attr)) { const [it] = list.splice(+el.getAttribute(attr), 1); dropOnFloor({ type: 'item', item: it }); return renderPanel(); }
-    for (const [attr, supplies] of [['data-box-sup', w.stashSupplies], ['data-bag-sup', p.supplies]])
-      if (el.hasAttribute(attr)) { const k = el.getAttribute(attr), n = supplies[k]; delete supplies[k]; dropOnFloor({ type: 'supply', kind: k, n }); return renderPanel(); }
-  };
-  const bind = (selector, card, transfer, label, action) => root.querySelectorAll(selector).forEach(el => {
-    const html = card(el);
-    if (!html) return;
-    el.quick = () => transfer(el);
-    el.onclick = () => {
-      const extra = action && action(el), bin = discard(el);
-      openSheet(`${html}<div class="acts"><button data-a="move">${label}</button>${extra ? `<button data-a="act">${extra[0]}</button>` : ''}${bin ? '<button data-a="drop">Getta</button>' : ''}<button data-a="x">Chiudi</button></div>`,
-        data => { if (data.a === 'move') transfer(el); else if (data.a === 'act') extra[1](); else if (data.a === 'drop') bin(); });
-    };
-  });
-  const supplyCard = k => `<div class="tip"><div class="name">${SUPPLIES[k].icon} ${SUPPLIES[k].name}</div><div class="sub">${SUPPLIES[k].desc}</div></div>`;
-  // portal and dungeon items only make sense elsewhere: no "use" for them here
-  const usable = (supplies, el, attr) => { const k = el.getAttribute(attr); return !SUPPLIES[k].portal && !SUPPLIES[k].gate && ['Usa', () => useFrom(supplies, k)]; };
-  bind('[data-box]', el => w.stash[el.dataset.box] && itemTip(w.stash[el.dataset.box]), el => move(w.stash, p.inv, +el.dataset.box, bagFull), 'Prendi', el => ['Equipaggia', () => equipFrom(w.stash, +el.dataset.box)]);
-  bind('[data-bag]', el => p.inv[el.dataset.bag] && itemTip(p.inv[el.dataset.bag]), el => move(p.inv, w.stash, +el.dataset.bag, boxFull), 'Deposita', el => ['Equipaggia', () => equipFrom(p.inv, +el.dataset.bag)]);
-  bind('[data-box-sup]', el => supplyCard(el.getAttribute('data-box-sup')), el => moveStack(w.stashSupplies, p.supplies, el.getAttribute('data-box-sup'), bagFull), 'Prendi', el => usable(w.stashSupplies, el, 'data-box-sup'));
-  bind('[data-bag-sup]', el => supplyCard(el.getAttribute('data-bag-sup')), el => moveStack(p.supplies, w.stashSupplies, el.getAttribute('data-bag-sup'), boxFull), 'Deposita', el => usable(p.supplies, el, 'data-bag-sup'));
-}
-
 // ---------- Bestiary and diary (see journal.js) ----------
 // a few lines for every biome, for the diary
 const BIOME_LORE = {
@@ -356,12 +261,12 @@ function biomePhoto(c, key) {
   for (let y = 24; y < H; y++) for (let x = 0; x < W; x++) if (y > 24 + Math.abs(x - W / 2) / 2 + WILD.N(x * .8, 3) * 5) { g.fillStyle = WILD.soil(key, x, y); g.fillRect(x, y, 1, 1); }
   [[62, 'tall'], [40, 'back'], [84, 'back'], [18, 'tall'], [106, 'tall'], [0, 'back'], [124, 'back']].forEach(([x, kind], n) => { const img = WILD_EDGE[key](kind, n * 7 + 3); g.drawImage(img, Math.round(x - img.width / 2), Math.round(36 + Math.abs(x - W / 2) / 2 - img.height)); });
   const put = (img, x, y) => { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y - 2, img.width / 4, 3, 0, 0, 7); g.fill(); g.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height)); };
-  const [bossId, boss] = biomeBoss(key), shape = (id, img) => G.p.bestiary[id] ? img : tinted(img, '#0b0910');
+  const [bossId, boss] = biomeBoss(key), shape = (id, img) => known(id) ? img : tinted(img, '#0b0910');
   put(shape(bossId, bossSprite(boss.shape, 0)), W / 2, H - 24);
   [...new Set(t.mobs)].slice(0, 2).forEach((id, n) => put(shape(id, mobSprite(id, 0)), n ? W - 20 : 20, H - 8));
   g.fillStyle = t.air.color; for (let i = 0; i < 18; i++) g.fillRect(Math.floor(noise(i, 3) * W), Math.floor(noise(3, i) * H), 1, 1);
 }
-// What Mirel asked for and how far along it is; taking and handing in still happen at her counter.
+// What Miriel asked for and how far along it is; taking and handing in still happen at her counter.
 function questCard(q, buttons) {
   const def = questDef(q.i);
   const button = !buttons ? undefined : q.state === 'offer' ? '<button id="acceptBtn">Accetta incarico</button>' : q.state === 'done' ? '<button id="deliverBtn">Consegna</button>' : '';
@@ -370,14 +275,14 @@ function questCard(q, buttons) {
 function renderQuest() {
   const q = G.p.quest;
   offerSideQuest();
-  // only what has been taken on: offers stay on Mirel's counter
+  // only what has been taken on: offers stay on Miriel's counter
   const taken = s => s && s !== 'offer';
   const cards = [taken(q.state) ? questCard(q, false) : '', taken(G.p.craft?.state) && G.p.craft.state !== 'over' ? sideQuestCard(false) : '',
     taken(bagQuest()?.state) ? bagQuestCard(false) : '', goblinCards()].join('');
   panelShell('Incarichi', `${cards || '<div class="hint">Nessun incarico accettato.</div>'}<div class="hint">Incarichi consegnati: ${q.i}</div>`);
 }
 
-// Mirel's counter has three pages.
+// Miriel's counter has three pages.
 const VENDOR_TABS = [['quest', 'Incarichi'], ['buy', 'Compra'], ['sell', 'Vendi']];
 let vendorTab = 'quest';
 
@@ -396,15 +301,15 @@ function renderVendor() {
     ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
     ${Object.entries(TOOLS).filter(([k]) => gatheringOpen() && !hasTool(k)).map(([k, t]) => row(`data-tool="${k}"`, toolIcon(k), t.name, t.price)).join('')}
     ${offers.map((o, i) => row(`data-off="${i}"`, iconImg('mystery'), o[0], o[1])).join('')}</div>`;
-  const sold = p.sold || [];
+  const sold = p.sold || [], stocks = Object.keys(p.supplies).filter(k => p.supplies[k] > 0);
   const itemRow = (it, attr, poor) => `<button class="row ${poor ? 'poor' : ''}" ${attr}><span>${itemIcon(it)} <span class="r-${it.rarity}">${esc(it.name)}</span></span><b>${sellPrice(it)} ${COIN}</b></button>`;
-  const selling = () => `<div class="shop">${p.inv.map((it, i) => it.starter ? '' : itemRow(it, `data-sell="${i}"`)).join('') || '<div class="hint">Non hai oggetti da vendere.</div>'}
+  const selling = () => `<div class="shop">${p.inv.map((it, i) => keepsIt(it) ? `<button class="row kept" data-kept="${i}"><span>${itemIcon(it)} ${esc(it.name)}</span><small>${keepsIt(it)}</small></button>` : itemRow(it, `data-sell="${i}"`)).join('') || (stocks.length ? '' : '<div class="hint">Nella borsa non c\'è niente da vendere.</div>')}
     <div class="hint">${keyName('x', 'X')}: vendi subito</div>
-    ${Object.entries(p.supplies).some(([k, n]) => n > 0 && SUPPLIES[k].material) ? `<h3>Risorse</h3>${Object.entries(p.supplies).filter(([k, n]) => n > 0 && SUPPLIES[k].material).map(([k, n]) => `<button class="row" data-res="${k}"><span>${SUPPLIES[k].icon} ${SUPPLIES[k].name} ×${n}</span><b>${RULES.shop.resource} ${COIN}</b></button>`).join('')}` : ''}
+    ${[['Consumabili', k => !SUPPLIES[k].material], ['Risorse', k => SUPPLIES[k].material]].map(([title, is]) => { const list = stocks.filter(is); return list.length ? `<h3>${title}</h3>${list.map(k => `<button class="row" data-res="${k}"><span>${SUPPLIES[k].icon} <span class="r-${supplyRank(k)}">${SUPPLIES[k].name}</span> ×${p.supplies[k]}</span><b>${supplyPrice(k)} ${COIN}</b></button>`).join('')}` : ''; }).join('')}
     ${sold.length ? `<h3>Riacquista (ultimi venduti)</h3>${sold.map((it, i) => itemRow(it, `data-back="${i}"`, p.gold < sellPrice(it))).join('')}` : ''}</div>`;
   // the quest tab calls for attention when there is something to take or to hand in
   const mark = q.state === 'offer' || q.state === 'done' || side ? ' <i class="news">!</i>' : '';
-  // Mirel on the left, the shop on the right
+  // Miriel on the left, the shop on the right
   $('panel').innerHTML = `<canvas class="portrait" width="120" height="260"></canvas><div class="counter">
     <div class="head"><h2>Bottega <span class="money">${p.gold} ${COIN}</span></h2><button id="closeBtn">Chiudi</button></div>
     <div class="tabs">${VENDOR_TABS.map(([id, label]) => `<button data-tab="${id}" class="${id === vendorTab ? 'on' : ''}">${label}${id === 'quest' ? mark : ''}</button>`).join('')}</div>
@@ -428,6 +333,7 @@ function renderVendor() {
     b.quick = () => sell(it);
     b.onclick = () => openSheet(`${itemTip(it)}<div class="acts"><button data-a="sell">Vendi · ${sellPrice(it)} ${COIN}</button><button data-a="x">Annulla</button></div>`, data => { if (data.a === 'sell') sell(it); });
   });
+  $('panel').querySelectorAll('[data-kept]').forEach(b => b.onclick = () => log(`${p.inv[+b.dataset.kept].name}: ${keepsIt(p.inv[+b.dataset.kept]).toLowerCase()}.`));
   $('panel').querySelectorAll('[data-back]').forEach(b => {
     const it = p.sold[+b.dataset.back];
     b.quick = () => buyBack(it);
@@ -446,8 +352,8 @@ function renderVendor() {
   root.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
     const kind = b.dataset.buy, s = SUPPLIES[kind];
     buySheet({
-      icon: s.icon, name: s.name, desc: `${s.desc}. Ne hai ${p.supplies[kind] || 0}.`, price: s.price,
-      room: s.unique ? 1 : canCarrySupply(kind, p) ? Infinity : 0,
+      icon: s.icon, name: s.name, desc: `${supplyText(kind)} Ne hai ${p.supplies[kind] || 0}.`, price: s.price,
+      room: canCarrySupply(kind, p) ? Infinity : 0,
       buy: n => { p.supplies[kind] = (p.supplies[kind] || 0) + n; log(`Comprato: ${n} × ${s.name}`, 'up'); },
     });
   });
@@ -455,13 +361,13 @@ function renderVendor() {
     n = Math.min(n, p.supplies[k] || 0);
     if (!n) return;
     p.supplies[k] -= n; if (!p.supplies[k]) delete p.supplies[k];
-    p.gold += n * RULES.shop.resource; sfx('coin'); log(`Venduto: ${n} × ${SUPPLIES[k].name}`, 'up'); save(); renderPanel();
+    p.gold += n * supplyPrice(k); sfx('coin'); log(`Venduto: ${n} × ${SUPPLIES[k].name}`, 'up'); save(); renderPanel();
   };
   root.querySelectorAll('[data-res]').forEach(b => {
     const k = b.dataset.res;
     b.quick = () => sellResource(k, 1);
-    b.onclick = () => openSheet(`<div class="tip"><div class="name">${SUPPLIES[k].icon} ${SUPPLIES[k].name}</div><div class="sub">Ne hai ${p.supplies[k]}.</div></div>
-      <div class="acts"><button data-a="one">Vendi 1 · ${RULES.shop.resource} ${COIN}</button><button data-a="all">Vendi tutto · ${RULES.shop.resource * p.supplies[k]} ${COIN}</button><button data-a="x">Annulla</button></div>`,
+    b.onclick = () => openSheet(`<div class="tip">${peekSupply(k, p.supplies[k])}</div>
+      <div class="acts"><button data-a="one">Vendi 1 · ${supplyPrice(k)} ${COIN}</button><button data-a="all">Vendi tutto · ${supplyPrice(k) * p.supplies[k]} ${COIN}</button><button data-a="x">Annulla</button></div>`,
       data => { if (data.a === 'one') sellResource(k, 1); else if (data.a === 'all') sellResource(k, p.supplies[k]); });
   });
   root.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => {
@@ -533,10 +439,16 @@ function showTitle() {
 }
 // one save as a card: the disk, who it is, where and when
 function slotCard(n) {
-  const s = saveIn(n), live = G.self && n === saveSlot;
-  if (!s) return `<button class="slot empty" data-slot="${n}">${iconImg('floppy')}<span><b>Vuoto</b><small>Posto ${n}</small></span></button>`;
-  const when = live ? 'in uso adesso' : s.savedAt ? new Date(s.savedAt).toLocaleString('it', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : `Posto ${n}`;
-  return `<button class="slot" data-slot="${n}">${iconImg('floppy')}<span><b>${esc(heroOf(s))}</b><small>${s.atCamp ? 'Accampamento' : `Piano ${(s.zoneIdx || 0) + 1}`} · ${Math.round(s.gold || 0)} monete</small><small>${when}</small></span></button>`;
+  const s = saveIn(n);
+  if (!s) return `<button class="slot empty" data-slot="${n}">${iconImg('floppy')}<span><b>Vuoto</b></span></button>`;
+  return `<button class="slot" data-slot="${n}">${iconImg('floppy')}<span><b>${esc(heroOf(s))}</b><small>${esc(areaOf(s))}</small></span></button>`;
+}
+// saves made before the name of the place was kept: it is worked out from their world
+function areaOf(s) {
+  if (s.atCamp) return THEMES.camp.name;
+  if (s.area) return s.area;
+  const p = G.p;
+  try { G.p = s; return zoneMeta(s.zoneIdx || 0).name; } catch (e) { return `Piano ${(s.zoneIdx || 0) + 1}`; } finally { G.p = p; }
 }
 const heroOf = s => cleanName(s.name) || OPTIONS.name || 'Senza nome';
 const onSlots = then => $('screen').querySelectorAll('[data-slot]').forEach(b => b.onclick = () => then(+b.dataset.slot));
@@ -550,7 +462,7 @@ function showSaves() { pickSlot('Salvataggi', SAVE_SLOTS, n => slotPage(n, showS
 function slotPage(n, goBack) {
   const s = saveIn(n), live = G.self && n === saveSlot, again = () => slotPage(n, goBack);
   const entry = (id, text, icon) => `<button id="${id}">${icon ? iconImg(icon) : ''}${text}</button>`;
-  screen(`<h2>${s ? esc(heroOf(s)) : `Posto ${n}`}</h2><div class="menu">${s && !G.self ? entry('play', 'Gioca', 'm_exit') : ''}${s ? entry('exportBtn', 'Esporta', 'floppyOut') : ''}
+  screen(`<h2>${s ? esc(heroOf(s)) : 'Salvataggio vuoto'}</h2><div class="menu">${s && !G.self ? entry('play', 'Gioca', 'm_exit') : ''}${s ? entry('exportBtn', 'Esporta', 'floppyOut') : ''}
     ${entry('importBtn', 'Importa qui', 'floppyIn')}${s && !live ? entry('wipe', 'Cancella', 'm_close') : ''}${entry('back', 'Indietro')}</div>`);
   const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
   on('play', () => { saveSlot = n; startGame(true); });
@@ -650,11 +562,11 @@ function askImport(n, goBack) {
 function confirmImport(data, n, goBack) {
   if (!data.save) return saveNote('File non valido', `${data.why} Scegli un file esportato da Ashen Depths.`, goBack);
   const old = saveIn(n), s = data.save;
-  screen(`<h2>Importare?</h2><p>${iconImg('floppyIn')} ${esc(heroOf(s))}, ${s.atCamp ? 'accampamento' : `piano ${(s.zoneIdx || 0) + 1}`}, ${Math.round(s.gold || 0)} monete.<br>${old ? `Prende il posto di ${esc(heroOf(old))}.` : `Va nel posto ${n}.`}</p><button id="yes">Sì, importa</button><button id="no">Annulla</button>`);
+  screen(`<h2>Importare?</h2><p>${iconImg('floppyIn')} ${esc(heroOf(s))}, ${esc(areaOf(s))}.<br>${old ? `Prende il posto di ${esc(heroOf(old))}.` : 'Va nel salvataggio vuoto.'}</p><button id="yes">Sì, importa</button><button id="no">Annulla</button>`);
   $('yes').onclick = () => {
     const live = G.self && n === saveSlot;
     if (!importData(data, n)) return saveNote('Non riuscito', 'Il browser non ha spazio o non permette di salvare. Il file va bene: riprova dopo aver liberato spazio o fuori dalla navigazione privata.', showTitle);
-    sfx('rare'); saveNote('Importato', `${esc(heroOf(s))} è nel posto ${n}.`, live ? showTitle : goBack);
+    sfx('rare'); saveNote('Importato', `${esc(heroOf(s))} è tra i salvataggi.`, live ? showTitle : goBack);
   };
   $('no').onclick = goBack;
 }
@@ -693,7 +605,8 @@ function settingsPage() {
   if (settingsTab === 'save') return SAVE_SLOTS.map(slotCard).join('');
   const keys = onDesk() ? `<div class="keys">${KEY_ACTIONS.map(([action, what]) => settingRow(`data-key="${action}"`, what, rebinding && rebinding.action === action ? 'premi un tasto…' : keyBinds[action].label)).join('')}</div>
     <div class="hint">Scegli una voce, premi ${keyName('a', 'A')} e poi il nuovo tasto (Esc annulla).</div><button id="keyResetBtn">Tasti predefiniti</button>` : '';
-  return `${keys}<button id="padBtn">Configura controller</button><button id="padResetBtn">Controller predefinito</button>`;
+  const touch = COMPUTER ? '' : settingRow('data-opt="touchPad"', 'Comandi a schermo in orizzontale', OPTIONS.touchPad ? 'sì' : 'no') + '<div class="hint">Levetta e tasti in trasparenza sopra il gioco. Spariscono da soli mentre usi un controller e tornano appena tocchi lo schermo.</div>';
+  return `${keys}${touch}<button id="padBtn">Configura controller</button><button id="padResetBtn">Controller predefinito</button>`;
 }
 
 function showOptions() {

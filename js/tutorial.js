@@ -58,6 +58,7 @@ function endTutorial() {
   const p = G.p;
   if (!p.tutorial || p.tutorial.over || !p.bestiary.oldoak || NET.home) return;
   p.tutorial.over = true;
+  log(`Hai imparato ad aprire un portale: nel dungeon premi ${keyName('select', 'SELECT')} per tornare qui.`, 'r-rare');
   tutNow = tutDone = null;
   tutorialCard(null);
 }

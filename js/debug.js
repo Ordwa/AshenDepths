@@ -24,7 +24,7 @@ const reloadCamp = () => { if (G.zone.town) enterTown({ x: G.p.x, y: G.p.y }); }
 const creatureIds = () => [...Object.keys(MONSTERS), ...Object.keys(BOSSES)];
 const creatureState = id => !G.p.bestiary[id] ? 0 : G.p.bestiary[id] >= RULES.hero.masteryKills ? 2 : 1;
 function setCreature(id, state) {
-  if (!state) delete G.p.bestiary[id];
+  if (!state) { delete G.p.bestiary[id]; if (G.p.met) delete G.p.met[id]; }
   else G.p.bestiary[id] = state === 2 ? RULES.hero.masteryKills : 1;
 }
 // a locked biome also loses its guardian and its maps, or it would come back at the next load
@@ -63,7 +63,7 @@ function setTutorial(over) {
 
 function giveSupply(kind, n) {
   if (!canCarrySupply(kind)) return log('Borsa piena.', 'down');
-  G.p.supplies[kind] = SUPPLIES[kind].unique ? 1 : (G.p.supplies[kind] || 0) + n;
+  G.p.supplies[kind] = (G.p.supplies[kind] || 0) + n;
   log(`Debug: ${SUPPLIES[kind].name} ×${n}`, 'up');
 }
 function giveItem(it) {
@@ -114,8 +114,8 @@ function debugRows() {
       return [(MONSTERS[id] || BOSSES[id]).name, `◀ ${state[creatureState(id)]} ▶`, () => change(1), change];
     };
     return [
-      action('Sblocca tutto', () => { p.dug = Object.fromEntries(Object.values(NODES).map(n => [n.res, true])); Object.keys(MONSTERS).forEach(id => { [...MONSTER_LOOT[id].map(slotKind), ...(MOB_RESOURCE[id] ? ['res'] : [])].forEach(w => sawLoot(id, w)); }); creatureIds().forEach(id => setCreature(id, Math.max(1, creatureState(id)))); BIOMES().forEach(k => setBiome(k, true)); }),
-      action('Blocca tutto', () => { p.dug = {}; p.seenLoot = {}; toCampFirst(); BIOMES().forEach(k => setBiome(k, false)); creatureIds().forEach(id => setCreature(id, 0)); }),
+      action('Sblocca tutto', () => { p.dug = Object.fromEntries(Object.values(NODES).map(n => [n.res, true])); Object.keys(MONSTERS).forEach(id => { [...MONSTER_LOOT[id].map(slotKind).flatMap(k => k === 'weapon' ? WPN : [k]), ...(MOB_RESOURCE[id] ? ['res'] : [])].forEach(w => sawLoot(id, w)); }); Object.keys(RELICS).forEach(id => sawLoot(id, 'relic')); creatureIds().forEach(id => setCreature(id, Math.max(1, creatureState(id)))); BIOMES().forEach(k => setBiome(k, true)); }),
+      action('Blocca tutto', () => { p.dug = {}; p.seenLoot = {}; p.met = {}; toCampFirst(); BIOMES().forEach(k => setBiome(k, false)); creatureIds().forEach(id => setCreature(id, 0)); }),
       'Biomi', ...BIOMES().map(k => toggle(THEMES[k].name, !!p.biomes[k], on => setBiome(k, on))),
       'Creature', ...Object.keys(MONSTERS).map(creature),
       'Guardiani', ...Object.keys(BOSSES).map(creature),
@@ -123,15 +123,15 @@ function debugRows() {
   }
   if (debugTab === 'progress') return [
     number('Piano più profondo', (w.deepest || 0) + 1, s => setDeepest(Math.max(0, (w.deepest || 0) + s * BOSS_EVERY))),
-    number('Incarico di Mirel n°', p.quest.i + 1, s => p.quest = newQuestState(Math.max(0, p.quest.i + s))),
-    action('Completa incarico di Mirel', () => { p.quest.state = 'done'; p.quest.n = questDef(p.quest.i).n; }),
+    number('Incarico di Miriel n°', p.quest.i + 1, s => p.quest = newQuestState(Math.max(0, p.quest.i + s))),
+    action('Completa incarico di Miriel', () => { p.quest.state = 'done'; p.quest.n = questDef(p.quest.i).n; }),
     number('Falegname', CRAFT_LABELS[craftStep()], s => setCraft((craftStep() + s + CRAFT_STATES.length) % CRAFT_STATES.length)),
     toggle('Tutorial finito', tutorialOver(), setTutorial),
     'Traguardi',
     ...ACHIEVEMENTS.map(([id, title]) => toggle(title, achieved(id), on => { (p.achievements || (p.achievements = {}))[id] = on; })),
   ];
   if (debugTab === 'items') return [
-    ...Object.entries(SUPPLIES).map(([k, s]) => action(`${s.name} (${p.supplies[k] || 0})`, () => giveSupply(k, s.material ? 10 : s.unique ? 1 : 5))),
+    ...Object.entries(SUPPLIES).map(([k, s]) => action(`${s.name} (${p.supplies[k] || 0})`, () => giveSupply(k, s.material ? 10 : 5))),
     ...Object.entries(TOOLS).map(([k, t]) => toggle(t.name, hasTool(k), on => { (p.tools || (p.tools = {}))[k] = on; })),
     action('Oggetto unico a caso', () => giveItem(makeUnique(debugLevel(), p.cls))),
     action('Cimelio di un guardiano', () => {

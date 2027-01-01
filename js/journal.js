@@ -24,35 +24,58 @@ const CREATURE_NOTES = {
   ignar: 'Un cuore senza corpo, o un corpo che è tutto cuore. Brucia anche a guardarlo.',
   stormeye: 'Un occhio solo, grande come una porta. Dove guarda, cade il fulmine.',
 };
-const homesOf = id => BIOMES().filter(k => THEMES[k].mobs.includes(id) && G.p.biomes?.[k]).map(k => THEMES[k].name);
+Object.assign(CREATURE_NOTES, {
+  bramble: 'Credevo fosse un cespuglio. Poi il cespuglio ha girato la testa.',
+  cinder: 'Ho guardato dentro l\'elmo: nessuno. Solo brace, e la brace guardava me.',
+  rime: 'Cammina ancora verso l\'altra riva. La sua lanterna fa freddo, non luce.',
+  warden: 'Porta tutte le chiavi e non apre nessuna porta. L\'uncino arriva prima di lui.',
+  salamander: 'Dorme nella lava come un gatto al sole. Quando le crepe si accendono, salta.',
+  harpy: 'Canta, e il canto finisce sempre con un lampo. Non si posa mai.',
+});
+// the one biome a creature belongs to, or null for those found in more than one
+const homeOf = id => BOSSES[id] ? BOSSES[id].theme : (homes => homes.length === 1 ? homes[0] : null)(BIOMES().filter(k => THEMES[k].mobs.includes(id)));
+// met: it has noticed the hero at least once. Who has been beaten has been met
+const known = (id, p = G.p) => !!(p.met?.[id] || p.bestiary[id]);
+let meetAt = 0;
+function meetCreatures() {
+  const p = G.self, z = G.zone;
+  if (!p || !z || z.town || G.t < meetAt) return;
+  meetAt = G.t + .5;
+  for (const m of z.mobs) { const id = m.def?.id || m.type; if (m.aggro && m.hp > 0 && dist(m, p) < 9 && !p.met?.[id]) { (p.met || (p.met = {}))[id] = true; if (!p.bestiary[id]) log(`Nuova pagina nel bestiario: ${creatureName(id)}.`, 'up'); } }
+}
+// ---------- What it leaves ----------
+const DROP_NAMES = { sword: 'Spade', staff: 'Bastoni', bow: 'Archi', helmet: 'Elmi', chest: 'Corazze', gloves: 'Guanti', boots: 'Stivali', amulet: 'Amuleti', ring: 'Anelli', belt: 'Cinture' };
+// one list for gear and resources; what has not been picked up yet is only a question mark
+function dropList(id) {
+  const seen = G.p.seenLoot?.[id] || {}, res = MOB_RESOURCE[id];
+  const line = (icon, name, cls = '') => `<div class="drop ${cls}">${icon}<span>${name}</span></div>`;
+  const gear = BOSSES[id] ? Object.keys(DROP_NAMES).filter(k => seen[k]) : [...new Set(MONSTER_LOOT[id].map(slotKind))].flatMap(k => k === 'weapon' ? WPN : [k]);
+  const list = [...(res ? [[seen.res, SUPPLIES[res].icon, SUPPLIES[res].name]] : []), ...(RELICS[id] ? [[seen.relic, iconImg('relic_' + id), RELICS[id].name]] : []), ...gear.map(k => [seen[k], iconImg(k), DROP_NAMES[k]])];
+  return `<h5 class="dropt">DROP</h5><div class="drops">${list.sort((a, b) => !!b[0] - !!a[0]).map(([got, icon, name]) => got ? line(icon, name) : line('<i>?</i>', '???', 'unseen')).join('')}</div>`;
+}
 const bossKeys = () => Object.keys(BOSSES);
 const creatureName = id => (MONSTERS[id] || BOSSES[id]).name;
 const creaturePicture = id => BOSSES[id] ? bossSprite(BOSSES[id].shape, 0) : mobSprite(id, 0);
-// what has never been beaten is only a black shape
+// what has never been met is only a black shape
 function paintCreature(canvas, id) {
   const g = canvas.getContext('2d'), img = creaturePicture(id), k = Math.max(1, Math.floor(Math.min(canvas.width / img.width, canvas.height / img.height)));
   const w = img.width * k, h = img.height * k, fit = Math.min(1, canvas.width / w, canvas.height / h);
   g.imageSmoothingEnabled = false; g.clearRect(0, 0, canvas.width, canvas.height);
-  g.drawImage(G.p.bestiary[id] ? img : tinted(img, '#5a4a34'), (canvas.width - w * fit) / 2, canvas.height - h * fit, w * fit, h * fit);
+  g.drawImage(known(id) ? img : tinted(img, '#5a4a34'), (canvas.width - w * fit) / 2, canvas.height - h * fit, w * fit, h * fit);
 }
-const stamp = (id, on) => `<button class="stamp ${on ? 'on' : ''} ${G.p.bestiary[id] ? '' : 'unknown'}" data-beast="${id}"><canvas width="56" height="56"></canvas></button>`;
+const stamp = (id, on) => `<button class="stamp ${on ? 'on' : ''} ${known(id) ? '' : 'unknown'}" data-beast="${id}"><canvas width="56" height="56"></canvas></button>`;
 const entry = (label, value) => `<div class="entry"><i>${label}</i><span>${value}</span></div>`;
 
 function creaturePage(id) {
   const p = G.p, n = p.bestiary[id] || 0, boss = BOSSES[id];
-  const head = `<h4>${n ? creatureName(id) : '???'}</h4><div class="plate"><canvas width="128" height="112" data-big="${id}"></canvas></div>`;
-  if (!n) return head + `<p class="note">Non l'ho ancora ${boss ? 'affrontato' : 'incontrato'}. Lascio la pagina in bianco.</p>`;
-  const seen = p.seenLoot?.[id] || {}, gear = Object.keys(seen).filter(k => k !== 'res').map(k => SLOTS[k === 'ring' ? 'ring1' : WPN.includes(k) ? 'weapon' : k].toLowerCase());
-  const facts = boss ? [entry('Dimora', THEMES[boss.theme].name), entry('Sconfitto', n)] : [
-    ...(homesOf(id).length ? [entry('Dove', homesOf(id).join(', '))] : []),
-    ...(gear.length ? [entry('Lascia', [...new Set(gear)].join(', '))] : []),
-    ...(seen.res ? [entry('Risorsa', `${SUPPLIES[MOB_RESOURCE[id]].icon} ${SUPPLIES[MOB_RESOURCE[id]].name}`)] : []),
-    entry('Uccisi', mastered(id) ? `${n} · <b class="up">+${RULES.hero.masteryBonus * 100}% danni</b>` : n),
-  ];
-  return head + `<p class="note">${CREATURE_NOTES[id] || ''}</p>${facts.join('')}`;
+  const met = known(id), head = `<h4>${met ? creatureName(id) : '???'}</h4><div class="plate"><canvas width="128" height="112" data-big="${id}"></canvas></div>`;
+  if (!met) return head + `<p class="note">Non l'ho ancora ${boss ? 'affrontato' : 'incontrato'}. Lascio la pagina in bianco.</p>`;
+  const home = homeOf(id);
+  return head + `<p class="note">${CREATURE_NOTES[id] || ''}</p>${entry('Bioma', home ? THEMES[home].name : 'Più di uno')}
+    ${entry(boss ? 'Sconfitto' : 'Uccisi', !boss && mastered(id) ? `${n} · <b class="up">+${RULES.hero.masteryBonus * 100}% danni</b>` : n)}${dropList(id)}`;
 }
 function creatureSpread() {
-  const pick = journalPick.mobs || (journalPick.mobs = Object.keys(MONSTERS).find(id => G.p.bestiary[id]) || Object.keys(MONSTERS)[0]);
+  const pick = journalPick.mobs || (journalPick.mobs = Object.keys(MONSTERS).find(id => known(id)) || Object.keys(MONSTERS)[0]);
   return [`<h5>Creature</h5><div class="stamps">${Object.keys(MONSTERS).map(id => stamp(id, id === pick)).join('')}</div>
     <h5>Guardiani</h5><div class="stamps">${bossKeys().map(id => stamp(id, id === pick)).join('')}</div>`,
     creaturePage(pick)];
@@ -63,8 +86,8 @@ function biomePage(key) {
   if (!p.biomes?.[key]) return '<h4>???</h4><div class="blank">?</div><p class="note">Qui non sono mai arrivato.</p>';
   const node = NODES[key];
   return `<h4>${t.name}</h4><figure class="photo"><canvas width="128" height="112" data-photo="${key}"></canvas></figure><p class="note">${BIOME_LORE[key] || ''}</p>
-    ${entry('Guardiano', p.bestiary[biomeBoss(key)[0]] ? biomeBoss(key)[1].name : '???')}
-    ${entry('Creature', [...new Set(t.mobs)].map(id => p.bestiary[id] ? MONSTERS[id].name : '???').join(', '))}
+    ${entry('Guardiano', known(biomeBoss(key)[0]) ? biomeBoss(key)[1].name : '???')}
+    ${entry('Creature', [...new Set(t.mobs)].map(id => known(id) ? MONSTERS[id].name : '???').join(', '))}
     ${node && p.dug?.[node.res] ? entry('Risorsa', `${SUPPLIES[node.res].icon} ${SUPPLIES[node.res].name} · ${TOOLS[node.tool].name.toLowerCase()}`) : ''}`;
 }
 function biomeSpread() {

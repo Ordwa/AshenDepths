@@ -7,7 +7,7 @@ Si gioca dal telefono, in verticale, come su una console portatile: https://ordw
 Gli oggetti lasciati a terra restano per 3 minuti dopo che lasci la mappa.
 
 ## In due
-Alla Pietra del Viaggio uno apre il suo mondo e legge il codice di 6 caratteri, l'altro entra con il proprio personaggio. Mostri, bottino, portali e deposito sono quelli di chi ospita; l'ospite non usa gemma, campana e clessidra. Il nome del personaggio si sceglie quando crei il salvataggio e si cambia dalla Pietra del Viaggio o da Impostazioni > Gioco. Su iPhone serve Safari. Usa la libreria [PeerJS](https://peerjs.com) (MIT, in `vendor/`).
+Alla Pietra del Viaggio uno apre il suo mondo e legge il codice di 6 caratteri, l'altro entra con il proprio personaggio. Mostri, bottino, portali e deposito sono quelli di chi ospita; l'ospite non usa portale, campana e clessidra. Il nome del personaggio si sceglie quando crei il salvataggio e si cambia dalla Pietra del Viaggio o da Impostazioni > Gioco. Su iPhone serve Safari. Usa la libreria [PeerJS](https://peerjs.com) (MIT, in `vendor/`).
 
 ## Cimeli
 Dal piano 12 ogni guardiano può lasciare il suo cimelio (5% a vittoria, mai alla prima) con un potere che cambia il combattimento; vedi `js/relics.js`.
@@ -15,7 +15,7 @@ Dal piano 12 ogni guardiano può lasciare il suo cimelio (5% a vittoria, mai all
 ## In orizzontale e col controller
 La configurazione del controller si fa da Impostazioni (o tenendo premuto Menu per 5 secondi), va confermata e si annulla con "Controller predefinito".
 
-Ruotando il telefono il display va a tutto schermo e non ci sono tasti: si gioca con un controller (Joy-Con, ecc.): levetta o croce per muoversi, A B X Y come sul gioco, + inventario, − portale, L menu.
+Ruotando il telefono il display va a tutto schermo, con la stessa interfaccia del computer. Levetta e tasti appaiono in trasparenza sopra il gioco (Impostazioni > Comandi per toglierli) e spariscono mentre si usa un controller (Joy-Con, ecc.): levetta o croce per muoversi, A B X Y come sul gioco, + inventario, − portale, L menu.
 
 ## Grafica
 Pixel art disegnata in codice (`js/pixel.js`, `js/sprites.js`, `js/creatures.js`): il mondo è dipinto a bassa risoluzione, i testi su un secondo livello nitido.
@@ -33,7 +33,7 @@ La scocca della console (trasparente, piena, di legno, di pietra) si sceglie da 
 - Stile extraction: se muori torni all'accampamento senza perdere nulla, e la discesa riparte dal piano 1
 - Sconfitto il boss si apre un buco: ci salti dentro per andare al piano successivo, e da lì non si risale
 - Visti 6 biomi, la mercante offre un incarico: abbattere 4 alberi del Bosco Antico per avere il Workbench (schede Materiali, Oggetti e Costruzione), che trasforma le risorse del deposito in materiali
-- La Gemma del Portale è tua dall'inizio e si risveglia dopo il primo guardiano e la fine del tutorial: apre quando vuoi un portale per l'accampamento; uscendo si torna dov'eri. Sconfitto il guardiano del bosco, un carretto riporta al campo
+- Dopo il primo guardiano e la fine del tutorial sai aprire un portale per l'accampamento (SELECT); uscendo si torna dov'eri. La Cenere del Falò, in vendita da Miriel, riporta al campo senza portale. Sconfitto il guardiano del bosco, un carretto riporta al campo
 - Tre salvataggi separati (personaggio e mondo), scelti dalla schermata iniziale
 - Salvataggio automatico nel browser, esportabile e importabile come file
 
@@ -41,9 +41,11 @@ La scocca della console (trasparente, piena, di legno, di pietra) si sceglie da 
 - I piani restano come li hai scoperti; i mostri uccisi non tornano. La mercante vende la Campana della Rinascita (fa tornare mostri e materiali raccolti) e la Clessidra (dungeon nuovo)
 - L'ingresso principale parte dal primo piano di un bioma già raggiunto (1, 4, 7…), a tua scelta; il tuo portale ti riporta dov'eri
 - Journal nel menu: creature, biomi esplorati e passive (500 uccisioni di un tipo: +10% di danni contro quel tipo)
+- Le abilità secondarie delle armi costano mana e non hanno ricarica; quelle date dagli oggetti indossati (tasto Y) hanno solo la ricarica
+- Ogni bioma ha una creatura sua (`js/natives.js`), le altre vivono in più biomi. Il bestiario mostra il bioma dopo il primo incontro e ogni tipo di oggetto lasciato dopo averlo raccolto una volta
 - Dalla mercante: X (Spazio al computer) vende subito, e gli ultimi 3 oggetti venduti si possono riacquistare
 - Borsa di 12 posti, deposito di 16 (ogni oggetto e ogni tipo di consumabile occupa un posto)
-- Deposito, falò per recuperare, incarichi di Mirel
+- Deposito, falò per recuperare, incarichi di Miriel
 - Dal terzo guardiano: malus di bioma e santuari
 
 ## Modificare il gioco
@@ -54,4 +56,4 @@ Il salvataggio è legato al browser: cancellando i dati di navigazione si perde 
 Solo tastiera (i tasti si cambiano in Impostazioni > Comandi): WASD o frecce per muoversi, Invio attacca o parla, Shift schiva (tenuto: corsa) e nei menu torna indietro, Spazio attacco secondario, Q quick slot, I inventario, M mappa, T portale, Esc o Tab menu.
 
 ## Raccolta
-Ogni bioma ha un nodo (al massimo 2 per piano, nessuno dal guardiano) che dà 1 risorsa. Servono accetta, piccone o pala, in vendita da Mirel. Vedi `js/gather.js`.
+Ogni bioma ha un nodo (al massimo 2 per piano, nessuno dal guardiano) che dà 1 risorsa. Servono accetta, piccone o pala, in vendita da Miriel. Vedi `js/gather.js`.

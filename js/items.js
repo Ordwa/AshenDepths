@@ -117,8 +117,17 @@ function randomDrop(ilvl, bonus = 0, pool) {
   return ilvl >= TIERS[1].from && rarity !== 'epic' && rarity !== 'legendary' ? giveActive(it, p.cls) : it;
 }
 
-// what the merchant pays; weapons from the camp rack are worth nothing
-const sellPrice = it => it.starter ? 0 : Math.round(TIERS[tierOf(it.rarity)].price * (1 + it.ilvl * RULES.shop.sellGrowth));
+// what the merchant pays: a coin for the sword one starts with, little for an old bag
+const sellPrice = it => it.slot === 'bag' ? 10 * bagTier(it) : it.starter ? 1 : Math.round(TIERS[tierOf(it.rarity)].price * (1 + it.ilvl * RULES.shop.sellGrowth));
+
+// what is worked is worth the wood that went into it
+function supplyPrice(k) {
+  const made = RECIPES.find(([id]) => id === k);
+  if (made) return Object.entries(made[1]).reduce((a, [id, n]) => a + n * supplyPrice(id), 0);
+  return SUPPLIES[k].material ? RULES.shop.resource : Math.max(1, Math.round(SUPPLIES[k].price * RULES.shop.supply));
+}
+// why a thing in the bag stays there, or '' when she takes it
+const keepsIt = (it, p = G.p) => it.slot === 'bag' ? (bagTier(it) > bagTier(p.equip.bag) ? 'Più grande della tua: indossala' : '') : lastWeapon(it, p.world.stash) ? 'È la tua unica arma' : '';
 
 // ---------- Bottino a terra ----------
 // ---------- Space in the bag and in storage ----------
@@ -134,28 +143,41 @@ const bagFull = (p = G.p) => bagUsed(p) >= bagSize(p);
 const canCarrySupply = (kind, p = G.p) => p.supplies[kind] > 0 || onSlot(kind, p) || !bagFull(p);
 
 function randomSupply() {
-  // a unique item never drops again once it is owned or lying on the floor
-  const taken = k => SUPPLIES[k].unique && ((G.self && G.self.supplies[k]) || (G.zone && G.zone.drops.some(d => d.kind === k)));
-  const pool = Object.keys(SUPPLIES).filter(k => !taken(k));
+  const pool = Object.keys(SUPPLIES);
   let r = Math.random() * pool.reduce((a, k) => a + SUPPLIES[k].weight, 0);
   return pool.find(k => (r -= SUPPLIES[k].weight) < 0) || 'bandage';
 }
 
-// The gem sleeps until a guardian has fallen and, in a first game, the lessons are over.
+// The hero can open a portal once a guardian has fallen and, in a first game, the lessons are over.
 const portalAwake = p => Object.keys(BOSSES).some(id => p.bestiary[id]) && (!p.tutorial || !!p.tutorial.over || (p.world && p.world.deepest >= BOSS_EVERY));
 
 // Opens a lasting portal to camp here; it replaces the previous one.
-function openReturnPortal(kind) {
+function openReturnPortal() {
   const p = G.p, z = G.zone;
+  if (NET.home) { log('Nel mondo di un altro lo può usare solo chi ospita.'); return false; }
+  if (!portalAwake(p)) { log('Imparerai ad aprire un portale dopo il primo guardiano.'); return false; }
   if (z.town) { log('Sei già all\'accampamento.'); return false; }
   const spot = [[1.2, 0], [0, 1.2], [-1.2, 0], [0, -1.2], [0, 0]].map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy })).find(o => fits(o.x, o.y, .35)) || { x: p.x, y: p.y };
-  z.campPortal = { ...spot, to: 'town', label: 'Accampamento', gem: true };
+  z.campPortal = { ...spot, to: 'town', label: 'Accampamento', own: true };
   p.world.portal = { idx: z.idx, x: spot.x, y: spot.y }; // usable from camp straight away
-  if (NET.remote && NET.remote.campPortal && NET.remote.campPortal.gem) NET.remote.campPortal = null;
+  if (NET.remote && NET.remote.campPortal && NET.remote.campPortal.own) NET.remote.campPortal = null;
   ring(spot.x, spot.y, 1.5, '#ffb15c', .5);
   sfx('portal');
   save();
   closePanel();
+  return true;
+}
+
+// A handful of the camp's ash: back beside the fire at once, with no portal and so no way back.
+function useAsh(kind) {
+  const p = G.p, z = G.zone;
+  if (z.town) { log('Sei già accanto al falò.'); return false; }
+  if (inTutorial() || G.trans) return false;
+  p.supplies[kind]--;
+  closePanel();
+  burst(p.x, p.y, '#ff9a3c', 26); ring(p.x, p.y, 1.6, '#ffb15c', .5); puff(p.x, p.y, '#8a8078', 6);
+  startDescent({ to: 'fire' });
+  save();
   return true;
 }
 
@@ -186,10 +208,9 @@ function applyGate(kind) {
 function useSupply(kind) {
   const p = G.p, s = SUPPLIES[kind], st = p.stats;
   if (!p.supplies[kind]) return false;
-  if (s.material) { log('Portalo nel deposito: serve al Workbench.'); return false; }
-  if ((s.portal || s.gate) && NET.home) { log('Nel mondo di un altro lo può usare solo chi ospita.'); return false; }
-  if (s.portal && !portalAwake(p)) { log('La gemma si risveglia dopo il primo guardiano e la fine del tutorial.'); return false; }
-  if (s.portal) return openReturnPortal(kind);
+  if (s.material) { log('Mettilo nel deposito: serve al banco da lavoro.'); return false; }
+  if (s.gate && NET.home) { log('Nel mondo di un altro lo può usare solo chi ospita.'); return false; }
+  if (s.home) return useAsh(kind);
   if (s.gate) return useAtEntrance(kind);
   if (!(s.life && p.life < st.maxLife) && !(s.mana && p.mana < st.maxMana)) { log('Non ti serve adesso.'); return false; }
   const wait = p.cds['use:' + kind] || 0;
@@ -205,7 +226,7 @@ function useSupply(kind) {
   return true;
 }
 
-// what each kind of creature has been seen to leave behind
+// what each kind of creature is known to leave behind: written when it is picked up
 function sawLoot(type, what) {
   const seen = G.self.seenLoot || (G.self.seenLoot = {});
   (seen[type] || (seen[type] = {}))[what] = true;
@@ -215,10 +236,10 @@ function dropLoot(x, y, ilvl, kind, type) {
   const put = o => {
     let nx = x + rand(-1.1, 1.1), ny = y + rand(-1.1, 1.1);
     if (!walkable(nx, ny)) { nx = x; ny = y; }
-    z.drops.push({ x: nx, y: ny, from: { x, y }, born: G.t, uid: newUid(), ...o });
+    z.drops.push({ x: nx, y: ny, from: { x, y }, born: G.t, uid: newUid(), ...(type && kind !== 'chest' ? { by: type } : {}), ...o }); // by: who left it, for the bestiary
   };
   const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic', chest = kind === 'chest';
-  if (MOB_RESOURCE[type] && !inTutorial() && Math.random() < (MOB_RESOURCE_CHANCE[kind] || 0)) { put({ type: 'supply', kind: MOB_RESOURCE[type] }); sawLoot(type, 'res'); }
+  if (MOB_RESOURCE[type] && !inTutorial() && Math.random() < (MOB_RESOURCE_CHANCE[kind] || 0)) { put({ type: 'supply', kind: MOB_RESOURCE[type] }); }
   if (inWood(ilvl - 1)) { // the wood: monsters carry gold and resources, nothing else
     if (!chest) return put({ type: 'gold', amount: Math.round(rand(...RULES.loot.gold) * (boss ? RULES.loot.goldBoss : 1)) });
     if (tutorialChest(put)) return;
@@ -232,7 +253,6 @@ function dropLoot(x, y, ilvl, kind, type) {
     // a guardian's first item is as good as the depth allows, up to blue (rarely a unique)
     if (boss && i === 0 && tierOf(it.rarity) < tierOf('rare')) it = makeItem({ slot: it.slot, ilvl, rarity: capRarity('rare', ilvl) });
     put({ type: 'item', item: it });
-    if (MONSTERS[type]) sawLoot(type, slotKind(it.slot));
     if (tierOf(it.rarity) >= tierOf('rare')) sfx('rare');
   }
 }
@@ -271,6 +291,7 @@ function takeDrop(d, given = false) {
     if (bagFull(p)) { log('Borsa piena.'); return; }
     burst(d.x, d.y, RARITY_COLOR[d.item.rarity] || '#dcdcdc', 7);
     d.dropped = false;
+    if (d.by) { sawLoot(d.by, d.item.relic ? 'relic' : slotKind(d.item.slot)); delete d.by; }
     p.inv.push(d.item);
     log(`Raccolto: ${d.item.name}`, 'r-' + d.item.rarity);
     sfx('loot');

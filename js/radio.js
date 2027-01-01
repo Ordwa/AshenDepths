@@ -12,7 +12,7 @@ const RADIO_RATE = 24000;
 // one tune, all its variations, as a WAV file
 async function record(name) {
   if (radio.tapes.has(name)) return radio.tapes.get(name);
-  const song = SONGS[name], step = 30 / song.bpm, steps = song.steps * song.tune.length * Math.max(2, (song.passes || [{}]).length), length = steps * step + 1.6;
+  const song = SONGS[name], step = 30 / song.bpm, steps = song.steps * song.tune.length * Math.max(2, (song.passes || [{}]).length), length = steps * step;
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext, size = Math.ceil(length * RADIO_RATE), mix = new Float32Array(size);
   // a few bars at a time: thousands of notes at once would be slow on a phone
   const part = song.steps * 4, note = lastNote;
@@ -22,7 +22,7 @@ async function record(name) {
     actx = tape; // the instruments play on whichever context is current
     try { if (!from) lastNote = 0; for (let i = 0; i < many; i++) playStep(song, from + i, i * step + ((from + i) % 2 ? (song.swing || 0) * step : 0) + .01, out); } finally { actx = live; }
     const sound = (await tape.startRendering()).getChannelData(0), at = Math.round(from * step * RADIO_RATE);
-    for (let i = 0; i < sound.length && at + i < size; i++) mix[at + i] += sound[i];
+    for (let i = 0; i < sound.length; i++) mix[(at + i) % size] += sound[i]; // the last notes ring on over the first ones: no gap when it starts again
   }
   lastNote = note;
   let top = .01; for (const v of mix) top = Math.max(top, Math.abs(v));
@@ -38,7 +38,7 @@ const radioVolume = () => clamp(Math.pow(OPTIONS.volMaster / 10, 1.3) * Math.pow
 function radioPlayer() {
   if (radio.player) return radio.player;
   const a = radio.player = new Audio();
-  a.onended = () => { if (radio.on) nextSong(1); }; // like a radio: one tune after the other
+  a.loop = true; // the tune chosen goes on until another is
   // stopped from the lock screen, by a call, by pulled headphones
   a.onpause = () => { if (radio.on && !a.ended && !radio.loading) { radio.on = false; radioShown(); } };
   a.onplay = () => { if (!radio.on && !radio.loading) { radio.on = true; radioShown(); } };

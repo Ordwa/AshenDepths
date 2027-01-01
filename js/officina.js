@@ -38,7 +38,7 @@ function officinaCatalog() {
   const S = (title, rows, note) => ({ title, rows, note });
   const KIND = { kill: 'elimina creature', rare: 'elimina mostri gialli', boss: 'abbatti guardiani', floor: 'raggiungi il piano', chest: 'apri forzieri', pray: 'prega nei santuari' };
   const LONG = { beaten: 'guardiani diversi sconfitti', deep: 'guardiani del profondo sconfitti', biomes: 'biomi visitati', floor: 'piano raggiunto', kills: 'creature eliminate' };
-  const GEAR = { '': 'nessuno', normal: 'comune', magic: 'non comune', rare: 'raro' }, GOODS = { '': 'nessuno', ...Object.fromEntries(Object.entries(SUPPLIES).filter(([, s]) => !s.unique).map(([k, s]) => [k, s.name])) };
+  const GEAR = { '': 'nessuno', normal: 'comune', magic: 'non comune', rare: 'raro' }, GOODS = { '': 'nessuno', ...Object.fromEntries(Object.entries(SUPPLIES).map(([k, s]) => [k, s.name])) };
   const words = path => [row(path + '.title', 'Titolo'), row(path + '.text', 'Testo', { long: true })];
   return [
     { tab: 'Armi e attacchi', sections: [
@@ -62,14 +62,14 @@ function officinaCatalog() {
     { tab: 'Guardiani', sections: [S('Mosse', all('RULES.boss', LABELS.boss)), ...Object.keys(BOSSES).map(k => S(BOSSES[k].name, all('BOSSES.' + k, LABELS.foe)))] },
     { tab: 'Bottino e negozio', sections: [
       S('Cosa lasciano i nemici', [...all('RULES.loot', LABELS.loot), ...all('RULES.loot.supply', LABELS.supply), ...all('RULES.loot.item', LABELS.item), ...all('RULES.loot.boost', LABELS.boost), ...all('MOB_RESOURCE_CHANCE', { normal: 'Risorsa: mostro comune %', magic: 'Risorsa: mostro blu %', rare: 'Risorsa: mostro giallo %' })]),
-      S('Prezzi di Mirel', [row('RULES.shop.weapon', 'Arma misteriosa', { names: ['fisso', 'per piano'] }), row('RULES.shop.armour', 'Armatura misteriosa', { names: ['fisso', 'per piano'] }), row('RULES.shop.jewel', 'Gioiello misterioso', { names: ['fisso', 'per piano'] }), row('RULES.shop.mysteryRare', 'Oggetto misterioso raro %'), row('RULES.shop.sellGrowth', 'Vendita: valore in più per livello %'), row('RULES.shop.resource', 'Vendita: una risorsa'), ...Object.keys(TOOLS).map(k => row(`TOOLS.${k}.price`, TOOLS[k].name))]),
-      ...Object.keys(SUPPLIES).filter(k => !SUPPLIES[k].material && !SUPPLIES[k].unique).map(k => S(SUPPLIES[k].name, all('SUPPLIES.' + k, LABELS.supplyOne))),
+      S('Prezzi di Miriel', [row('RULES.shop.weapon', 'Arma misteriosa', { names: ['fisso', 'per piano'] }), row('RULES.shop.armour', 'Armatura misteriosa', { names: ['fisso', 'per piano'] }), row('RULES.shop.jewel', 'Gioiello misterioso', { names: ['fisso', 'per piano'] }), row('RULES.shop.mysteryRare', 'Oggetto misterioso raro %'), row('RULES.shop.sellGrowth', 'Vendita: valore in più per livello %'), row('RULES.shop.resource', 'Vendita: una risorsa'), row('RULES.shop.supply', 'Vendita: consumabili, quota del prezzo %'), ...Object.keys(TOOLS).map(k => row(`TOOLS.${k}.price`, TOOLS[k].name))]),
+      ...Object.keys(SUPPLIES).filter(k => !SUPPLIES[k].material).map(k => S(SUPPLIES[k].name, all('SUPPLIES.' + k, LABELS.supplyOne))),
       S('Workbench', RECIPES.flatMap(([id, cost], i) => Object.keys(cost).map(k => row(`RECIPES.${i}.1.${k}`, `${SUPPLIES[id].name}: ${SUPPLIES[k].name.toLowerCase()}`)))),
     ] },
     { tab: 'Missioni', sections: [
-      ...QUESTS.map((q, i) => S(`Mirel ${i + 1} · ${TUNED.def[`QUESTS.${i}.title`]}`, [row(`QUESTS.${i}.kind`, 'Obiettivo', { type: 'pick', opts: KIND }), row(`QUESTS.${i}.n`, 'Quanto'), ...words('QUESTS.' + i),
+      ...QUESTS.map((q, i) => S(`Miriel ${i + 1} · ${TUNED.def[`QUESTS.${i}.title`]}`, [row(`QUESTS.${i}.kind`, 'Obiettivo', { type: 'pick', opts: KIND }), row(`QUESTS.${i}.n`, 'Quanto'), ...words('QUESTS.' + i),
         row(`QUESTS.${i}.prize.fixed`, 'Ricompensa decisa qui (altrimenti casuale)'), row(`QUESTS.${i}.prize.coins`, '~Monete'), row(`QUESTS.${i}.prize.gear`, 'Oggetto', { type: 'pick', opts: GEAR }), row(`QUESTS.${i}.prize.supply`, 'Consumabile o risorsa', { type: 'pick', opts: GOODS }), row(`QUESTS.${i}.prize.supplyN`, 'Quantità'), row(`QUESTS.${i}.prize.stash`, 'Posti in più nel deposito'), row(`QUESTS.${i}.prize.pouch`, 'Sacchetta')])),
-      S('Incarichi infiniti di Mirel', Object.keys(QUEST_MORE).map(k => row('QUEST_MORE.' + k, KIND[k], { names: ['base', 'in più ogni giro'] })), 'Dopo l\'ultimo incarico scritto.'),
+      S('Incarichi infiniti di Miriel', Object.keys(QUEST_MORE).map(k => row('QUEST_MORE.' + k, KIND[k], { names: ['base', 'in più ogni giro'] })), 'Dopo l\'ultimo incarico scritto.'),
       ...REWARD_TIERS.map((t, i) => S(`Ricompense casuali ${i + 1}`, [row(`REWARD_TIERS.${i}.from`, 'Dall\'incarico (il primo è 0)'), row(`REWARD_TIERS.${i}.coins`, '~Monete'), row(`REWARD_TIERS.${i}.gear`, 'Oggetto', { type: 'pick', opts: GEAR }), row(`REWARD_TIERS.${i}.both`, 'Monete più un altro premio %'), row(`REWARD_TIERS.${i}.rare`, 'L\'oggetto è raro %')])),
       S('Falegname · ' + TUNED.def['SIDE_QUEST.title'], [row('SIDE_QUEST.n', 'Alberi da abbattere'), ...words('SIDE_QUEST'), row('SIDE_QUEST.coins', 'Monete oltre al Workbench')]),
       ...Object.keys(BAG_QUESTS).map(k => S(`Borse ${k} · ${TUNED.def[`BAG_QUESTS.${k}.title`]}`, [row(`BAG_QUESTS.${k}.kind`, 'Obiettivo', { type: 'pick', opts: LONG }), row(`BAG_QUESTS.${k}.n`, 'Quanto'), ...words('BAG_QUESTS.' + k), row(`BAG_QUESTS.${k}.coins`, 'Monete oltre alla borsa'), row(`BAGS.${k}.size`, 'Posti della borsa in premio')])),

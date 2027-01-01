@@ -12,36 +12,39 @@ const CLASSES = {
 };
 
 // kind: attack (usa il danno dell'arma) | spell (danno proprio)
+// The second attack of a weapon costs mana and never waits; an ability given by a worn thing (button Y)
+// costs nothing and has to recharge.
 const SKILLS = {
   punch:    { name: 'Pugno', icon: '👊', kind: 'attack', mult: .6, cost: 0, cd: 0, time: .5, tags: ['melee', 'area'], radius: 1.4, desc: 'Un colpo a mani nude.' },
   cleave:   { name: 'Fendente', icon: '⚔️', kind: 'attack', mult: 1.2, cost: 0, cd: 0, time: .55, tags: ['melee', 'area'], radius: 2.1, desc: 'Colpo ad arco: ferisce tutti quelli che hai davanti. Non costa mana.' },
   slam:     { name: 'Schianto Sismico', icon: '💥', kind: 'attack', mult: 2.4, cost: 28, cd: 0, time: .85, tags: ['melee', 'area'], radius: 2.2, stun: 2.5, desc: 'Schianta il terreno: esplosione ritardata che stordisce.' },
-  charge:   { name: 'Carica Furiosa', icon: '🐂', kind: 'attack', mult: 1.7, cost: 24, cd: 3, time: .3, tags: ['melee', 'area'], radius: 1.6, stun: 1.5, desc: 'Scatta verso il cursore travolgendo i nemici.' },
-  warcry:   { name: 'Grido di Guerra', icon: '📣', kind: 'attack', mult: .8, cost: 30, cd: 10, time: .4, tags: ['area'], radius: 4, stun: 1, desc: 'Onda d\'urto. Per 6s: +35% danno e +60% armatura.' },
+  charge:   { name: 'Carica Furiosa', icon: '🐂', kind: 'attack', mult: 1.7, cost: 28, cd: 0, time: .3, tags: ['melee', 'area'], radius: 1.6, stun: 1.5, desc: 'Scatta verso il cursore travolgendo i nemici.' },
+  warcry:   { name: 'Grido di Guerra', icon: '📣', kind: 'attack', mult: .8, cost: 0, cd: 14, time: .4, tags: ['area'], radius: 4, stun: 1, desc: 'Onda d\'urto. Per 6s: +35% danno e +60% armatura.' },
   whirl:    { name: 'Vortice d\'Acciaio', icon: '🌪️', kind: 'attack', mult: .65, cost: 5, cd: 0, time: .24, tags: ['melee', 'area'], radius: 2.4, mobile: true, desc: 'Ruota colpendo tutto intorno mentre ti muovi.' },
 
   spark:    { name: 'Dardo Arcano', icon: '✨', kind: 'spell', mult: .8, elem: 'light', cost: 0, cd: 0, time: .42, tags: ['spell', 'proj', 'area'], speed: 13, radius: 1.3, desc: 'Dardo di energia che scoppia e ferisce chi sta intorno. Non costa mana.' },
   fireball: { name: 'Palla di Fuoco', icon: '🔥', kind: 'spell', mult: 2.3, elem: 'fire', cost: 26, cd: 0, time: .7, tags: ['spell', 'proj', 'area'], speed: 11, radius: 1.8, desc: 'Esplode all\'impatto e incendia.' },
-  frostnova:{ name: 'Nova di Gelo', icon: '❄️', kind: 'spell', mult: 1.6, elem: 'cold', cost: 32, cd: 2.5, time: .5, tags: ['spell', 'area'], radius: 3.6, freeze: 2.5, desc: 'Anello di gelo intorno a te: rallenta e congela.' },
+  frostnova:{ name: 'Nova di Gelo', icon: '❄️', kind: 'spell', mult: 1.6, elem: 'cold', cost: 40, cd: 0, time: .5, tags: ['spell', 'area'], radius: 3.6, freeze: 2.5, desc: 'Anello di gelo intorno a te: rallenta e congela.' },
   chain:    { name: 'Catena Folgorante', icon: '⚡', kind: 'spell', mult: 1.7, elem: 'light', cost: 28, cd: 0, time: .6, tags: ['spell', 'proj'], chains: 4, desc: 'Fulmine che salta tra i nemici e li folgora.' },
-  meteor:   { name: 'Meteora', icon: '☄️', kind: 'spell', mult: 7, elem: 'fire', cost: 45, cd: 6, time: .7, tags: ['spell', 'area'], radius: 3, stun: 2, desc: 'Dopo un istante, devastazione sul bersaglio.' },
+  meteor:   { name: 'Meteora', icon: '☄️', kind: 'spell', mult: 7, elem: 'fire', cost: 0, cd: 10, time: .7, tags: ['spell', 'area'], radius: 3, stun: 2, desc: 'Dopo un istante, devastazione sul bersaglio.' },
 
   arrow:    { name: 'Freccia', icon: '🏹', kind: 'attack', mult: 1.4, cost: 0, cd: 0, time: .46, tags: ['proj'], speed: 16, desc: 'Tiro rapido e forte su un solo bersaglio. Non costa mana.' },
   volley:   { name: 'Salva', icon: '🎯', kind: 'attack', mult: .85, cost: 24, cd: 0, time: .6, tags: ['proj'], speed: 15, count: 5, desc: 'Ventaglio di cinque frecce.' },
   explosive:{ name: 'Freccia Esplosiva', icon: '🧨', kind: 'attack', mult: 2.2, cost: 28, cd: 0, time: .7, tags: ['proj', 'area'], speed: 12, radius: 1.9, elem: 'fire', desc: 'Converte il danno in fuoco ed esplode.' },
-  rain:     { name: 'Pioggia di Frecce', icon: '🌧️', kind: 'attack', mult: .55, cost: 35, cd: 4, time: .5, tags: ['area'], radius: 2.8, desc: 'Bersaglia una zona per 2 secondi.' },
-  vault:    { name: 'Balzo di Brina', icon: '🦘', kind: 'attack', mult: 1.3, cost: 24, cd: 4, time: .25, tags: ['area'], radius: 2.8, elem: 'cold', freeze: 3, desc: 'Balza in avanti lasciando un\'esplosione gelida dove eri.' },
+  rain:     { name: 'Pioggia di Frecce', icon: '🌧️', kind: 'attack', mult: .55, cost: 42, cd: 0, time: .5, tags: ['area'], radius: 2.8, desc: 'Bersaglia una zona per 2 secondi.' },
+  vault:    { name: 'Balzo di Brina', icon: '🦘', kind: 'attack', mult: 1.3, cost: 0, cd: 6, time: .25, tags: ['area'], radius: 2.8, elem: 'cold', freeze: 3, desc: 'Balza in avanti lasciando un\'esplosione gelida dove eri.' },
 };
 
 // Consumables: found in the dungeon, used from the inventory. Only those with a price are sold.
+// rarity: none written means common. from: where a resource is found.
 const SUPPLIES = {
   bandage: { name: 'Benda', icon: '🩹', desc: '+25 HP · ricarica 5s', life: 25, price: 10, weight: 55, cd: 5 },
   life: { name: 'Ampolla di vita', icon: '❤️', desc: '+60 HP · ricarica 12s', life: 60, price: 35, weight: 22, cd: 12 },
   mana: { name: 'Ampolla di mana', icon: '💧', desc: '+50 mana · ricarica 12s', mana: 50, price: 30, weight: 21, cd: 12 },
-  elixir: { name: 'Elisir', icon: '🧪', desc: 'Vita e mana al massimo · ricarica 45s', life: Infinity, mana: Infinity, price: 250, weight: 2, cd: 45 },
-  bell: { name: 'Campana della Rinascita', icon: '🔔', desc: "mostri e materiali raccolti ricompaiono in tutto il dungeon. Si usa all'ingresso", gate: 'respawn', price: 150, weight: 0 },
-  hourglass: { name: 'Clessidra del Caos', icon: '⏳', desc: "il dungeon viene rigenerato da zero. Si usa all'ingresso", gate: 'rebuild', price: 300, weight: 0 },
-  gem: { name: 'Gemma del Portale', icon: '💠', desc: "apre un portale per l'accampamento, si riusa sempre. Si risveglia dopo il primo guardiano e la fine del tutorial", portal: true, unique: true, weight: 0 },
+  elixir: { name: 'Elisir', icon: '🧪', desc: 'Vita e mana al massimo · ricarica 45s', life: Infinity, mana: Infinity, price: 250, weight: 2, cd: 45, rarity: 'rare' },
+  bell: { name: 'Campana della Rinascita', icon: '🔔', desc: "Un rintocco, e tutto ciò che hai abbattuto o raccolto torna al suo posto. Si usa all'ingresso del dungeon", gate: 'respawn', price: 150, weight: 0, rarity: 'magic' },
+  hourglass: { name: 'Clessidra del Caos', icon: '⏳', desc: "Capovolgila e il dungeon si riscrive da capo, stanza per stanza. Si usa all'ingresso", gate: 'rebuild', price: 300, weight: 0, rarity: 'rare' },
+  ash: { name: 'Cenere del Falò', icon: '🔥', desc: 'Un pugno di brace presa dal nostro fuoco. Lasciala cadere nel dungeon: ti riporta accanto al falò in un soffio, senza aprire portali.', home: true, price: 120, weight: 0, rarity: 'rare' },
 };
 
 // bosses know their own id (bestiary, quests)
@@ -129,9 +132,16 @@ const MONSTERS = {
   brute:   { name: 'Bruto', hp: 90, dmg: 18, spd: 1.8, r: .65, color: '#7d5b46', h: 48, ai: 'slam', range: 1.9, wind: 1 },
   bloat:   { name: 'Gonfio', hp: 22, dmg: 16, spd: 3, r: .45, color: '#9fbf3f', h: 26, ai: 'bomb', range: 1.3, wind: .65, elem: 'fire' },
   hound:   { name: 'Segugio', hp: 30, dmg: 10, spd: 3.1, r: .4, color: '#5f6f8f', h: 22, ai: 'lunge', range: 5, wind: .5 },
+  // at home in one biome only (drawn in natives.js)
+  bramble: { name: 'Rovo', hp: 28, dmg: 7, spd: 2.3, r: .42, color: '#5c8a4a', h: 34, ai: 'melee', range: 1.4, wind: .55 },
+  cinder:  { name: 'Forgiato', hp: 42, dmg: 11, spd: 2.1, r: .46, color: '#e0702a', h: 36, ai: 'melee', range: 1.35, wind: .65 },
+  rime:    { name: 'Pellegrino del Gelo', hp: 24, dmg: 8, spd: 2, r: .38, color: '#8fdcff', h: 36, ai: 'ranged', range: 7, wind: .8, pspd: 6.5, elem: 'cold' },
+  warden:  { name: 'Carceriere', hp: 40, dmg: 11, spd: 2.5, r: .46, color: '#a03c30', h: 36, ai: 'melee', range: 1.7, wind: .6 },
+  salamander: { name: 'Salamandra', hp: 28, dmg: 10, spd: 3.2, r: .42, color: '#ff7a24', h: 22, ai: 'lunge', range: 5, wind: .5, elem: 'fire' },
+  harpy:   { name: 'Arpia', hp: 21, dmg: 8, spd: 3, r: .38, color: '#9cb8dc', h: 38, ai: 'ranged', range: 7.5, wind: .65, pspd: 8, elem: 'light' },
 };
-// What each kind of monster can leave behind: it fits what it is. Bows come only from the skeleton
-// archers and staves only from cultists. Guardians, chests and the merchant have no such limit.
+// What each kind of monster can leave behind: it fits what it is. Bows come only from archers,
+// harpies and brambles, staves only from cultists and pilgrims. Guardians, chests and the merchant have no such limit.
 const MONSTER_LOOT = {
   raider: ['sword', 'helmet', 'chest', 'belt'],
   skitter: ['gloves', 'boots', 'ring'],
@@ -140,6 +150,12 @@ const MONSTER_LOOT = {
   brute: ['sword', 'chest', 'helmet', 'belt'],
   bloat: ['amulet', 'belt', 'chest'],
   hound: ['boots', 'gloves', 'belt'],
+  bramble: ['bow', 'gloves', 'belt'],
+  cinder: ['sword', 'helmet', 'chest', 'gloves'],
+  rime: ['staff', 'amulet', 'boots'],
+  warden: ['sword', 'belt', 'gloves'],
+  salamander: ['ring', 'boots', 'amulet'],
+  harpy: ['bow', 'ring', 'amulet'],
 };
 const RARE_MODS = {
   fast: { n: 'Veloce' }, armored: { n: 'Corazzato' }, burning: { n: 'Ardente' }, freezing: { n: 'Gelido' },
@@ -148,23 +164,24 @@ const RARE_MODS = {
 
 // One theme per boss: the floors leading to a boss share its look and monsters.
 // bg = backdrop, deco = floor pattern, air = drifting particles.
+// The first of `mobs` lives only there; the others are shared.
 const THEMES = {
   camp: { name: 'Accampamento', floor: ['#27351f', '#2c3b23'], wild: ['#131f14', '#162417'], deco: 'grass', mark: '#52703a', bg: ['#0a1e26', '#04090f'], air: { color: '#e8f08a', dy: -4, n: 22 }, night: false },
-  forge:  { name: 'Fucina Sepolta', zones: ['Cunicoli del Carbone', 'Sala delle Incudini', 'Forgia di Gorran'], mobs: ['raider', 'raider', 'brute', 'archer'],
+  forge:  { name: 'Fucina Sepolta', deep: true, mobs: ['cinder', 'cinder', 'raider', 'brute'],
     bg: ['#1c0f08', '#070403'], floor: ['#33291f', '#3a2e22'], wall: ['#7a5638', '#4f3826', '#3f2c1e'], deco: 'bricks', mark: '#1d160f', air: { color: '#ff9a3c', dy: -18, n: 26 } },
-  swamp:  { name: 'Palude Livida', zones: ['Rive Marce', 'Bosco Annegato', 'Nido dei Vermi'], mobs: ['skitter', 'skitter', 'hound', 'bloat'],
+  swamp:  { name: 'Palude Livida', deep: true, mobs: ['bloat', 'bloat', 'skitter', 'hound'],
     bg: ['#10210f', '#040804'], floor: ['#20301f', '#263823'], wall: ['#4c6b3c', '#31482a', '#27391f'], deco: 'puddles', mark: '#4c6e22', air: { color: '#bfe36a', dy: -7, n: 22 } },
-  void:   { name: 'Guglia del Vuoto', zones: ['Scale Infrante', 'Galleria del Vuoto', 'Trono di Vaelith'], mobs: ['cultist', 'cultist', 'brute', 'hound'],
+  void:   { name: 'Guglia del Vuoto', deep: true, mobs: ['cultist', 'cultist', 'brute', 'hound'],
     bg: ['#1a0d33', '#05030c'], floor: ['#241f3d', '#2b2447'], wall: ['#6a55a8', '#463878', '#382c62'], deco: 'runes', mark: '#8f6cff', air: { color: '#cbb6ff', dy: 0, n: 40 } },
-  bones:  { name: 'Ossario del Re', zones: ['Fosse Comuni', 'Cripta Reale', 'Sala del Trono'], mobs: ['archer', 'archer', 'raider', 'skitter'],
+  bones:  { name: 'Ossario del Re', deep: true, mobs: ['archer', 'archer', 'raider', 'skitter'],
     bg: ['#1d1a12', '#080704'], floor: ['#4a4436', '#524b3c'], wall: ['#b3a98c', '#7d745c', '#665e4a'], deco: 'bones', mark: '#d8d0b4', air: { color: '#cfc6a8', dy: 5, n: 18 } },
-  ice:    { name: 'Abisso di Ghiaccio', zones: ['Grotte Gelate', 'Lago Immobile', 'Tela di Brina'], mobs: ['hound', 'hound', 'archer', 'skitter'],
+  ice:    { name: 'Abisso di Ghiaccio', deep: true, mobs: ['rime', 'rime', 'hound', 'skitter'],
     bg: ['#123248', '#050d16'], floor: ['#4d7289', '#57809a'], wall: ['#c4ecff', '#79b4d6', '#5c94b8'], deco: 'cracks', mark: '#d9f4ff', air: { color: '#ffffff', dy: 26, n: 60 } },
-  blood:  { name: 'Gabbie', zones: ['Recinti Arrugginiti', 'Sala dei Ganci', 'Banco di Karg'], mobs: ['brute', 'raider', 'hound', 'bloat'],
+  blood:  { name: 'Gabbie', deep: true, mobs: ['warden', 'warden', 'brute', 'raider'],
     bg: ['#2a0808', '#0a0202'], floor: ['#3b2224', '#432628'], wall: ['#8c3a34', '#5e2522', '#4a1c1a'], deco: 'stains', mark: '#7d1410', air: { color: '#d0453a', dy: 40, n: 14 } },
-  lava:   { name: 'Cuore del Vulcano', zones: ['Colate', 'Camera Magmatica', 'Fornace di Ignar'], mobs: ['bloat', 'cultist', 'brute', 'raider'],
+  lava:   { name: 'Cuore del Vulcano', deep: true, mobs: ['salamander', 'salamander', 'brute', 'raider'],
     bg: ['#3a1202', '#100300'], floor: ['#241512', '#2b1915'], wall: ['#5a2a1c', '#3a1a12', '#2c130d'], deco: 'lava', mark: '#ff6a14', air: { color: '#ffb12a', dy: -34, n: 40 } },
-  storm:  { name: 'Vetta della Tempesta', zones: ['Passerelle', 'Antenne Spezzate', 'Occhio del Ciclone'], mobs: ['cultist', 'archer', 'hound', 'skitter'],
+  storm:  { name: 'Vetta della Tempesta', deep: true, mobs: ['harpy', 'harpy', 'hound', 'skitter'],
     bg: ['#1b2440', '#06080f'], floor: ['#333c55', '#3b4561'], wall: ['#8793b5', '#59648a', '#465073'], deco: 'bolts', mark: '#ffe95c', air: { color: '#a9c4ff', dy: 260, n: 70, rain: true } },
 };
 
@@ -184,5 +201,6 @@ for (const id in BOSSES) BOSSES[id].id = id;
 
 const MOB_NOTES = {
   raider: 'predone con la scure', skitter: 'veloce, arriva in branco', archer: 'tira da lontano', cultist: 'scaglia fiamme',
+  bramble: 'graffia da un passo più in là', cinder: 'lento e duro, mazza rovente', rime: 'scaglia ghiaccio', warden: 'catena e uncino', salamander: 'balza in fiamme', harpy: 'scaglia fulmini in volo',
   brute: 'lento, colpisce forte', bloat: 'si gonfia ed esplode', hound: 'balza sulla preda',
 };
