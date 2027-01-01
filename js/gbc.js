@@ -74,6 +74,7 @@ function setFocus(el) {
   navEl = el || null;
   if (!navEl) return;
   navEl.classList.add('focus');
+  if (navEl.peek) navEl.peek();
   navEl.scrollIntoView({ block: 'nearest' });
   const items = navItems(navLayer), i = items.indexOf(navEl);
   navMemory[navLayer.key] = i;

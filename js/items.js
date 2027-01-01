@@ -125,7 +125,7 @@ const sellPrice = it => it.starter ? 0 : Math.round(TIERS[tierOf(it.rarity)].pri
 // ---------- Bottino a terra ----------
 // ---------- Space in the bag and in storage ----------
 // Every item and every kind of consumable takes one slot. The bonuses are there for later progression.
-const bagSize = (p = G.p) => 12 + (p.bagBonus || 0);
+const bagSize = (p = G.p) => 15 + (p.bagBonus || 0);
 const stashSize = (p = G.p) => 16 + (p.world.stashBonus || 0);
 const stacksIn = supplies => Object.values(supplies).filter(n => n > 0).length;
 const bagUsed = (p = G.p) => p.inv.length + stacksIn(p.supplies);

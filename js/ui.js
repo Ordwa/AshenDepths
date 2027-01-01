@@ -136,45 +136,7 @@ function isUpgrade(it) {
 const upgradeMark = it => isUpgrade(it) ? '<i class="better"></i>' : '';
 
 // the figure behind the worn equipment (150 x 312, the same box as the slots in the stylesheet)
-const DOLL = `<svg viewBox="0 0 150 312"><circle cx="75" cy="64" r="24"/><path d="M45 98Q75 86 105 98L118 186 104 190 96 136 96 194 102 304 82 304 75 222 68 304 48 304 54 194 54 136 46 190 32 186Z"/></svg>`;
-
-function renderInventory() {
-  const p = G.p;
-  const cell = (it, attrs, label = '') => it
-    ? `<div class="cell ${it.rarity}" ${attrs}>${itemIcon(it)}${it.skill ? '<i class="gives">✦</i>' : ''}${attrs.startsWith('data-i') ? upgradeMark(it) : ''}${it.skill && attrs.startsWith('data-eq') && sameAction(p.map.y, { skill: it.skill }) ? `<i class="ymark">${keyName('y', 'Y')}</i>` : ''}</div>`
-    : `<div class="cell${label ? ' ghost' : ''}" ${attrs}>${label}</div>`;
-  // an empty slot shows the shape of what goes in it
-  const ghost = { weapon: 'sword', amulet: 'amulet', helmet: 'helmet', chest: 'chest', gloves: 'gloves', boots: 'boots', belt: 'belt', ring1: 'ring', ring2: 'ring' };
-  const equip = Object.keys(SLOTS).map(s => cell(p.equip[s], `data-eq="${s}"`, iconImg(ghost[s]))).join('');
-  const tools = Object.keys(TOOLS).map(k => `<div class="cell${hasTool(k) ? '' : ' ghost'}" data-slot-tool="${k}">${toolIcon(k)}</div>`).join('');
-  // consumables sit in the bag like every other object, one cell per kind
-  const supplies = Object.entries(SUPPLIES).filter(([k]) => p.supplies[k]);
-  let grid = supplies.map(([k, s]) => `<div class="cell supply" data-sup="${k}">${s.icon}${s.unique ? '' : `<b>${p.supplies[k]}</b>`}${sameAction(p.map.y, { supply: k }) ? `<i class="ymark">${keyName('y', 'Y')}</i>` : ''}</div>`).join('');
-  for (let i = 0; i < Math.max(p.inv.length, bagSize(p) - supplies.length); i++) grid += cell(p.inv[i], `data-i="${i}"`);
-  panelShell(`<span class="money big">${COIN} ${p.gold}</span>`, `<div class="cols">
-    <div><div class="equip doll">${DOLL}${equip}</div><div class="toolrow">${tools}</div></div>
-    <div><div class="hint">Borsa ${bagUsed(p)}/${bagSize(p)}</div><div class="grid">${grid}</div></div>
-  </div>`);
-
-  // A opens the card, Z acts at once: use a consumable, wear or take off an item
-  const root = $('panel');
-  root.querySelectorAll('[data-sup]').forEach(el => {
-    el.onclick = () => supplySheet(el.dataset.sup);
-    el.quick = () => quickUse(el.dataset.sup);
-  });
-  root.querySelectorAll('[data-slot-tool]').forEach(el => el.onclick = () => {
-    const k = el.dataset.slotTool, t = TOOLS[k];
-    openSheet(`<div class="tip"><div class="name">${toolIcon(k)} ${t.name}</div><div class="sub">Attrezzo ${t.desc}.${hasTool(k) ? '' : ' Non ce l\'hai.'}</div></div><div class="acts"><button data-a="x">Chiudi</button></div>`, () => {});
-  });
-  root.querySelectorAll('[data-i], [data-eq]').forEach(el => {
-    const inBag = el.dataset.i !== undefined;
-    const it = inBag ? p.inv[+el.dataset.i] : p.equip[el.dataset.eq];
-    if (!it) return;
-    el.onclick = () => itemSheet(it, inBag, el.dataset.eq);
-    el.quick = () => toggleWear(it, inBag, el.dataset.eq);
-  });
-}
-
+// the page itself is in inventory.js
 function quickUse(kind) {
   if (useSupply(kind)) { updateHud(); updateGbc(); if (openPanel) renderPanel(); }
 }
@@ -209,7 +171,7 @@ function openSheet(html, onAction) {
   const d = document.createElement('div');
   d.className = 'sheet';
   d.innerHTML = html;
-  $('panel').appendChild(d);
+  ($('panel').querySelector('#invDetail') || $('panel')).appendChild(d); // in the inventory it takes the place of the description
   d.querySelectorAll('[data-a], [data-map]').forEach(b => b.onclick = () => { d.remove(); onAction(b.dataset); });
 }
 

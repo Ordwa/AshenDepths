@@ -190,3 +190,44 @@ body #screen.home .menu button { padding: 7px 4px; font-size: 13px; }
 #panel h2 .where { display: block; font: italic 11px Georgia, serif; color: var(--ink2); letter-spacing: 0; }
 body.gbc #panel[data-view="map"] { display: flex; flex-direction: column; }
 body #panel[data-view="map"] #bigMap { background: #e3cd94; }
+
+/* ---------- the inventory: the hero in the middle, the bag beside him ---------- */
+body #panel[data-view="inv"] { --s: clamp(25px, 7.9vw, 38px); }
+body.gbc.desk #panel[data-view="inv"] { --s: 38px; width: 640px; height: 530px; max-height: 96%; }
+.inv2 { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 7px; align-items: start; }
+.inv2 .side, .inv2 .store { min-width: 0; }
+.wornbox, .inv2 .store { background: rgba(20,10,4,.45); border: 1px solid #8a6a3a; border-radius: 8px; padding: 6px; box-shadow: inset 0 2px 8px rgba(0,0,0,.6); }
+#panel .inv2 .cell { width: var(--s); height: var(--s); aspect-ratio: 1; font-size: 18px; }
+.inv2 .cell img.px { width: 78%; height: 78%; }
+#panel .inv2 .cell.shut { background: #150d07; border-color: #3a2c1a; box-shadow: none; } .inv2 .cell.shut img { opacity: .35; }
+.hands { display: flex; justify-content: center; gap: 6px; margin-bottom: 4px; }
+.wornbox .body { display: flex; justify-content: space-between; align-items: center; }
+.wornbox .col { display: flex; flex-direction: column; gap: 3px; }
+.wornbox canvas { width: calc(var(--s) * 2); height: calc(var(--s) * 2); image-rendering: pixelated; }
+.vitals { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; margin-top: 4px; font: 10px system-ui, sans-serif; color: #f7e8c4; } .vitals span { display: flex; justify-content: space-between; gap: 4px; }
+.gearrow { display: flex; justify-content: center; align-items: center; gap: 3px; margin-top: 5px; padding-top: 5px; border-top: 1px dashed #a8834c; }
+.gearrow i { width: 1px; align-self: stretch; background: #a8834c; margin: 0 2px; }
+#panel .inv2 .gearrow .cell { width: calc(var(--s) * .86); height: calc(var(--s) * .86); }
+#invDetail { margin-top: 6px; }
+#invDetail .peek, #invDetail .sheet { background: var(--stain), #f1e5c4; color: var(--ink); border: 3px solid var(--wood); border-radius: 8px; padding: 6px 8px; text-align: center; font: 11px system-ui, sans-serif; }
+#invDetail .peek { min-height: 78px; } #invDetail:has(.sheet) .peek { display: none; }
+#panel #invDetail .sheet { position: static; max-height: none; box-shadow: none; border-bottom: 3px solid var(--wood); gap: 5px; z-index: auto; }
+#invDetail .name { font: 700 13px Georgia, serif; } #invDetail .sub { color: var(--ink2); font-size: 10px; }
+#invDetail img.px { width: 16px; height: 16px; }
+.fact { display: flex; justify-content: space-between; gap: 6px; border-top: 1px dotted #b79c66; text-align: left; } .fact b { white-space: nowrap; }
+#invDetail .fact .up { color: #1c7a30; } #invDetail .fact .down { color: #a3261c; }
+#invDetail .peek .r-normal { color: #3a2410; } #invDetail .peek .r-magic { color: #1c7a30; } #invDetail .peek .r-rare { color: #1d4fa8; } #invDetail .peek .r-epic { color: #6b2aa8; } #invDetail .peek .r-legendary { color: #8a6200; } #invDetail .peek .r-unique { color: #b01818; }
+#invDetail .compare { gap: 3px; } #invDetail .compare .tip { font-size: 9px; padding: 3px 2px; } #invDetail .compare .tip .name { font-size: 10px; } #invDetail .tip { min-width: 0; max-width: none; width: 100%; }
+.filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+body #panel[data-view="inv"] .filters button { padding: 2px 6px; font: 700 10px Georgia, serif; background: var(--wood); color: #f7e8c4; border: 2px solid #8a6a3a; border-radius: 5px; }
+body #panel[data-view="inv"] .filters button.on { background: var(--paper); color: var(--ink); }
+.inv2 .count { text-align: right; font: italic 11px Georgia, serif; color: var(--paper); margin: 2px 2px 4px; }
+.bagrid { display: grid; grid-template-columns: repeat(5, var(--s)); gap: 3px; justify-content: center; }
+/* a phone held upright: tighter, so the description stays on the screen */
+@media (max-width: 520px) {
+  body #panel[data-view="inv"] { --s: clamp(24px, 7vw, 30px); }
+  body.gbc #panel[data-view="inv"] { padding: 9px; }
+  body.gbc #panel[data-view="inv"] .head { margin-bottom: 3px; }
+  .wornbox { padding: 4px; } .hands { margin-bottom: 2px; } .wornbox .col { gap: 2px; } .gearrow { margin-top: 3px; padding-top: 3px; } .vitals { margin-top: 2px; font-size: 9px; }
+  #invDetail { margin-top: 4px; } #invDetail .peek { padding: 3px 5px; font-size: 9px; line-height: 1.25; } #invDetail .name { font-size: 11px; } #invDetail .sub { font-size: 8.5px; }
+}
