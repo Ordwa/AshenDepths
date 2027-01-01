@@ -3,7 +3,7 @@
 // walls with a pen, leaves dotted the ways not yet walked, and explains its own signs.
 
 const MAP_SIGNS = { hero: 'Tu', boss: 'Guardiano', foe: 'Nemici', stairs: 'Discesa', upstairs: 'Salita', camp: 'Ritorno', door: 'Ingresso', chest: 'Forziere', node: 'Risorsa',
-  statue: 'Santuario', shop: 'Mercante', stash: 'Deposito', fire: 'Falò', travel: 'Pietra', loot: 'Bottino' };
+  statue: 'Santuario', shop: 'Mercante', stash: 'Deposito', fire: 'Falò', travel: 'Pietra', loot: 'Bottino', event: 'Evento' };
 const INK = '#4a2e17';
 
 function drawSign(g, x, y, kind, color, size, angle = 0) {
@@ -77,7 +77,7 @@ function drawBigMap(canvas) {
   for (const m of z.mobs) if (seen(m) && hiding(m)) mark(m, 'chest'); else if (seen(m) && m.rank !== 'boss' && m.hp > 0) mark(m, 'foe', m.rank === 'rare' ? '#c99a14' : '#b8301c', m.rank === 'rare' ? 1 : .75);
   for (const d of z.drops) if (d.type === 'item' && tierOf(d.item.rarity) >= tierOf('rare') && seen(d)) mark(d, 'loot', RARITY_COLOR[d.item.rarity], .8);
   const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', travel: 'travel', statue: 'statue', goblin: 'shop' };
-  for (const n of z.npcs) if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type]); // chests are drawn small, see miniature()
+  for (const n of z.npcs) if (n.event) { if (seen(n)) mark(n, 'event'); } else if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type]); // chests are drawn small, see miniature()
   for (const o of [z.up, z.out]) if (o && seen(o)) mark(o, toCamp(z, o) || !z.idx ? 'camp' : 'upstairs', '#3a7a2a');
   if (z.town) mark(z.portal, 'door', '#1d6fb4');
   else if (foundStairs(z) && (z.portal || z.exit)) mark(z.portal || z.exit, 'stairs');

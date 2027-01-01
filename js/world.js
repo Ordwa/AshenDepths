@@ -217,6 +217,7 @@ function makeTown() {
   z.npcs.push({ ...CAMP.stash, name: 'Deposito', type: 'stash' });
   z.npcs.push({ ...CAMP.fire, name: '', type: 'fire' });
   z.npcs.push({ ...CAMP.stone, name: '', type: 'travel' });
+  welcomeCaptive(z, NET.home ? NET.hostCaptive : G.self.world.captive);
   // the way down: a gate in the rock, on the upper right side of the clearing
   z.portal = { x: GATE.door, y: GATE.y + .5, to: 'entrance', label: 'Ingresso del dungeon' };
   const back = G.p.world.portal;
@@ -242,6 +243,7 @@ function makeZone(idx) {
   if (!z.boss) z.doors.forEach((d, i) => d.kind === 'boss' && setDoorOpen(z, i)); // the guardian is gone
   restoreDoors(z);
   placeGoblin(z, meta);
+  placeEvent(z, meta);
   // opened before the floors were drawn anew: it now stands by the entrance
   if (w.portal && w.portal.idx === idx && w.portal.moved) w.portal = { idx, x: z.start.x + 2, y: z.start.y + 2 };
   if (w.portal && w.portal.idx === idx) z.campPortal = { x: w.portal.x, y: w.portal.y, to: 'town', label: 'Accampamento', own: true };

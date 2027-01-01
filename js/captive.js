@@ -1,12 +1,13 @@
 'use strict';
-// NOT LOADED YET: a proposal. The room of the Cages: a small goblin behind bars. Freed once, he runs
+// The room of the Cages: a small goblin behind bars. Freed once, he runs
 // all the way to the stairs that lead up, through rooms and corridors, and is found at camp after that.
 
 const CAPTIVE = {
-  name: 'Prigioniero', speed: 12.5, // tiles a second: nobody keeps up, not even running with the best boots
+  name: 'Prigioniero', known: 'Skrizzo', speed: 12.5, // tiles a second: nobody keeps up, not even running with the best boots
+  at: { x: 24.4, y: 23.6 }, // his place in the camp
   plea: 'Psst! Tu non hai le chiavi alla cintura: non sei uno di loro. Il chiavistello è dalla tua parte. Tira, tira!',
-  bye: 'Grazie! Grazie!',
-  camp: ['Sei tu! Quello fuori dalla gabbia!', 'Qui c\'è il fuoco e nessuno mi conta le costole. Resto, se non ti do fastidio.', 'Il ceppo me lo tengo. Quando corro fa un bel rumore.'],
+  bye: 'Grazie! Skrizzo ringrazia!',
+  camp: ['Sei tu! Quello fuori dalla gabbia! Io sono Skrizzo.', 'Qui c\'è il fuoco e nessuno mi conta le costole. Resto, se non ti do fastidio.', 'Il ceppo me lo tengo. Quando corro fa un bel rumore.'],
 };
 {
   // the cage in two halves, so that whoever is inside stands between the bars behind and those in front
@@ -41,22 +42,25 @@ const CAPTIVE = {
   };
 
   // ---------- The way out ----------
-  // every step follows the map of the floor (wayFrom), so no wall is ever crossed
+  // out of the door first, then along the map of the floor (wayFrom): no wall is ever crossed, nor the cage
   const flee = n => {
-    const z = G.zone, goal = z.up || z.start, way = wayFrom(goal, n); if (!way) return null;
-    return { type: 'runaway', used: true, x: n.x, y: n.y, way, goal, t: 0, wait: .55, dir: 1, trail: 0 };
+    const z = G.zone, goal = z.up || z.start, out = { x: n.x, y: n.y + 2 }, under = [], cx = Math.floor(n.x), cy = Math.floor(n.y);
+    for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) { const c = y * z.w + x; under.push([c, z.map[c]]); z.map[c] = 0; }
+    const way = wayFrom(goal, out); for (const [c, v] of under) z.map[c] = v;
+    return way && { type: 'runaway', used: true, x: n.x, y: n.y, out, way, goal, t: 0, wait: .55, dir: 1, trail: 0 };
   };
   function stepRunaway(r, dt) {
     const z = G.zone, W = z.w; r.t += dt;
     if (r.t < r.wait) return;
     if (r.gone !== undefined) { r.gone += dt; if (r.gone > (z.up ? .45 : 0)) { burst(r.x, r.y, '#c8bca8', z.up ? 6 : 18); z.npcs = z.npcs.filter(o => o !== r); } return; }
     let go = CAPTIVE.speed * Math.min(1, .35 + (r.t - r.wait) * 1.6) * dt;
+    if (r.out) { const s = Math.min(go, r.out.y - r.y); r.y += s; go -= s; r.dir = -1; if (r.y >= r.out.y - .01) r.out = null; }
     while (go > 0) {
       let c = Math.floor(r.y) * W + Math.floor(r.x); const end = r.way[c] === c || r.way[c] < 0;
       if (end || dist(r, r.goal) < 1.1) { r.gone = 0; break; }
-      // he cuts a corner only if the tiles he cuts through are floor
+      // he cuts a corner only if the tiles he cuts through are on his map: no wall, no cage
       let to = r.way[c]; const two = r.way[to], a = two % W - c % W, b = Math.floor(two / W) - Math.floor(c / W);
-      if (a && b && z.map[c + a] === 1 && z.map[c + b * W] === 1) to = two;
+      if (a && b && r.way[c + a] >= 0 && r.way[c + b * W] >= 0) to = two;
       const tx = to % W + .5, ty = Math.floor(to / W) + .5, dx = tx - r.x, dy = ty - r.y, d = Math.hypot(dx, dy) || 1, s = Math.min(.25, go, d); r.x += dx / d * s; r.y += dy / d * s; go -= s; if (Math.abs(dx - dy) > .2) r.dir = dx - dy > 0 ? 1 : -1;
     }
     r.trail -= dt; if (r.trail < 0) { r.trail = .07; mote(r.x, r.y, 2, '#a89a88', .5, 24, .35); }
@@ -67,22 +71,48 @@ const CAPTIVE = {
     blit(goblinSmall(0, moving ? step : -1, true), sx - climb * 6, sy - climb * 40 - (moving ? (step % 2) * U : Math.abs(Math.sin(r.t * 14)) * 6), { lift: 2, flip: r.dir < 0 }); ctx.globalAlpha = 1;
     if (r.t < 1.3) say(CAPTIVE.bye, sx, sy - 56, '#d8f0a0');
   };
-  function freeCaptive(n) {
-    n.freed = n.used = true; n.since = G.t; sfx('ok'); const r = flee(n); if (r) G.zone.npcs.push(r);
-    G.self.world.captive = true; log('Il piccolo goblin è libero. Chissà dove corre.', 'up'); save();
+  // `quiet`: it had already happened before one came here
+  function freeCaptive(n, quiet) {
+    if (n.freed) return;
+    n.freed = n.used = true; if (quiet) return;
+    n.since = G.t; sfx('ok'); const r = flee(n); if (r) G.zone.npcs.push(r);
+    log('Il piccolo goblin è libero. Chissà dove corre.', 'up');
+  }
+  const captiveOf = z => z?.npcs.find(n => n.type === 'captive');
+  // it counts for the world one is in: a guest tells the host, in whose camp he will be found
+  function openCage(n) {
+    freeCaptive(n);
+    if (NET.home) return netSend({ t: 'free' });
+    G.self.world.captive = true; save();
   }
   function talkCaptive(n) {
     screen(`<h2>${n.name}</h2><div class="menu"><p class="hint">${CAPTIVE.plea}</p><button id="yes">Apri la gabbia</button><button id="no">Non ora</button></div>`);
-    $('no').onclick = unpause; $('yes').onclick = () => { unpause(); freeCaptive(n); };
+    $('no').onclick = unpause; $('yes').onclick = () => { unpause(); openCage(n); };
   }
-  // at camp: one line each time, in turn
-  function talkGuest(n) { n.line = ((n.line ?? -1) + 1) % CAPTIVE.camp.length; n.told = G.t; sfx('ok'); }
-  const drawGuest = n => { const [sx, sy] = scr(n.x, n.y); shadow(n.x, n.y, .3); blit(goblinSmall(Math.floor(G.t * 2) % 2, -1, n.told !== undefined && G.t - n.told < 1), sx, sy, { lift: 2, flip: G.p.x - G.p.y < n.x - n.y }); say(n.told !== undefined && G.t - n.told < 5 ? CAPTIVE.camp[n.line] : 'Piccolo goblin', sx, sy - 54, '#e8dcb8'); };
+  // at camp he speaks only when spoken to: one line each time, in turn; pressing again at once changes nothing
+  function talkGuest(n) { if (n.told !== undefined && G.t - n.told < 1.5) return; n.line = ((n.line ?? -1) + 1) % CAPTIVE.camp.length; n.told = G.t; sfx('ok'); }
+  const drawGuest = n => { const [sx, sy] = scr(n.x, n.y); shadow(n.x, n.y, .3); blit(goblinSmall(Math.floor(G.t * 2) % 2, -1, n.told !== undefined && G.t - n.told < 1), sx, sy, { lift: 2, flip: G.p.x - G.p.y < n.x - n.y }); say(n.told !== undefined && G.t - n.told < 5 ? CAPTIVE.camp[n.line] : n.name, sx, sy - 54, '#e8dcb8'); };
 
-  const DRAW = { captive: drawCage, runaway: drawRunaway, freed: drawGuest }, TALK = { captive: talkCaptive, freed: talkGuest };
-  const wasDraw = drawNpc, wasAct = interact, wasStep = stepMade;
-  drawNpc = n => DRAW[n.type] ? DRAW[n.type](n) : wasDraw(n);
-  interact = () => { const n = nearNpc(); return n && TALK[n.type] ? TALK[n.type](n) : wasAct(); };
-  stepMade = dt => { wasStep(dt); for (const r of G.zone.npcs.filter(n => n.type === 'runaway')) stepRunaway(r, dt); };
-  window.CAPTIVE_TEST = { flee, stepRunaway };
+  Object.assign(window, { drawCaptive: n => ({ captive: drawCage, runaway: drawRunaway, freed: drawGuest })[n.type](n), talkCaptive: n => (n.type === 'freed' ? talkGuest : talkCaptive)(n),
+    stepCaptive(dt) { for (const r of G.zone.npcs.filter(n => n.type === 'runaway')) stepRunaway(r, dt); },
+    // in the camp, once he is free
+    welcomeCaptive(z, free) { if (free && !z.npcs.some(n => n.type === 'freed')) z.npcs.push({ ...CAPTIVE.at, name: CAPTIVE.known, type: 'freed' }); return z; },
+    // what the host says of the cage: seen happening, unless it was so on arrival
+    captiveFromHost(z, free) { const n = captiveOf(z), first = !z.cageTold; z.cageTold = true; if (n && free) freeCaptive(n, first); },
+    captiveByGuest(z) { G.self.world.captive = true; const n = captiveOf(z); if (n) freeCaptive(n, z !== G.zone); save(); if (G.zone.town) welcomeCaptive(G.zone, true); },
+    captiveTest: { flee, stepRunaway } });
+}
+
+// ---------- The event rooms ----------
+// One on every guardian's floor, in a room that is neither the first nor the guardian's nor the
+// sanctuary's: always the same for the same dungeon. For now only the Cages have theirs.
+const EVENTS = { blood: { name: CAPTIVE.name, type: 'captive', half: 1.15 } };
+function placeEvent(z, meta) {
+  const e = EVENTS[meta.themeKey]; if (!e || !meta.boss || inWood(z.idx)) return;
+  const inside = (r, o) => o.x >= r.x && o.x < r.x + r.w && o.y >= r.y && o.y < r.y + r.h, statue = z.npcs.find(n => n.type === 'statue');
+  const rooms = z.rooms.slice(1, -1).filter(r => !statue || !inside(r, statue)); if (!rooms.length) return;
+  const r = rooms[seeded(900000 + z.idx, () => Math.floor(Math.random() * rooms.length))], n = { x: r.cx + .5, y: r.cy + .5, name: e.name, type: e.type, event: true };
+  z.mobs = z.mobs.filter(m => m.rank === 'boss' || dist(m, n) > 3.4);
+  z.npcs.push(n); (z.blocks || (z.blocks = [])).push(around(n, -e.half, -e.half, e.half, e.half));
+  if (e.type === 'captive' && G.self.world.captive) n.freed = n.used = true;
 }

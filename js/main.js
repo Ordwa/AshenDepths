@@ -156,7 +156,7 @@ function usePortal(o) {
   // the main entrance always starts from floor 1
   enterFloor(o.to === 'entrance' ? o.join ?? 0 : z.idx + 1);
 }
-const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p) < ({ travel: 3.2, vendor: 2.5, craft: 2.2 }[n.type] || 1.8)).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
+const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p) < ({ travel: 3.2, vendor: 2.5, craft: 2.2, captive: 2.6 }[n.type] || 1.8)).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
 function interact() {
   const p = G.p, z = G.zone, npc = nearNpc();
   if (npc) {
@@ -166,6 +166,7 @@ function interact() {
     if (npc.type === 'fire') return useFire();
     if (npc.type === 'statue') return pray(npc);
     if (npc.type === 'goblin') return talkGoblin(npc);
+    if (npc.type === 'captive' || npc.type === 'freed') return talkCaptive(npc);
     if (npc.type === 'travel') {
       if (NET.home) return leaveWorld(); // the guest steps through the portal
       showTravel(); return sfx('ok');
@@ -253,7 +254,7 @@ function update(dt) {
   if (p.buff > 0) { p.buff -= dt; if (p.buff <= 0) refresh(); }
   if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; }
   stepWork(dt);
-  stepMade(dt);
+  stepMade(dt); stepCaptive(dt);
   meetCreatures();
   if (z.wagon) stepCampWagon(z, dt);
   stepLeap(dt);

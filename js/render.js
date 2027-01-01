@@ -361,6 +361,7 @@ function drawSanctuary(n, sx, sy) {
 function drawNpc(n) {
   const [sx, sy] = scr(n.x, n.y);
   if (n.type === 'fire' || n.type === 'travel') return;
+  if (['captive', 'runaway', 'freed'].includes(n.type)) return drawCaptive(n);
   if (n.type === 'craft') return say(n.name, sx, sy - 80, '#e8dcb8');
   if (n.type === 'stash') { const [hx, hy] = scr(CAMP.hut.x, CAMP.hut.y); glow(CAMP.hut.x + .9, CAMP.hut.y + 1.4, 40, 2.4 * flicker(7), '#ffc060', .2); return say(n.name, hx, hy - 166, '#e8dcb8'); }
   if (n.type === 'statue') { drawSanctuary(n, sx, sy); return say(n.used ? 'Santuario spento' : n.name, sx, sy - 162, '#ffe9a0'); }
@@ -394,7 +395,7 @@ function interactTarget() {
   const p = G.p, z = G.zone;
   if (z.mobs.some(m => m.hp > 0 && dist(m, p) < 6 && lineClear(p, m))) return null;
   const npc = nearNpc();
-  if (npc) return { o: npc, talk: npc.type === 'vendor' || npc.type === 'goblin' };
+  if (npc) return { o: npc, talk: ['vendor', 'goblin', 'captive', 'freed'].includes(npc.type) };
   const door = nearDoor();
   if (door) return { o: door };
   const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && arrived(o) && dist(o, p) < 1.8);
@@ -718,6 +719,7 @@ function mapIcon(g, kind, color) {
     case 'weapon': poly('#dfe6ee', [[9, -9], [9, -4], [-2, 7], [-5, 4], [4, -7]]); box('#c9a45c', -8, 4, 7, 4); break; // sword
     case 'travel': poly('#a98bff', [[0, -10], [7, 0], [0, 10], [-7, 0]]); break; // crystal
     case 'statue': box('#e8e2d0', -3, -9, 6, 18); box('#e8e2d0', -8, -5, 16, 5); break; // shrine
+    case 'event': poly('#58d8c0', [[0, -11], [3, -3], [11, 0], [3, 3], [0, 11], [-3, 3], [-11, 0], [-3, -3]]); break; // four-pointed star
     case 'loot': poly(color, [[0, -8], [8, -2], [0, 9], [-8, -2]]); break; // gem
   }
 }
@@ -809,7 +811,7 @@ function drawMinimap(canvas = mm, big = false) {
   }
   if (z.campPortal && seen(z.campPortal)) mark(z.campPortal, 'camp');
   const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', travel: 'travel', statue: 'statue', goblin: 'shop' };
-  z.npcs.forEach(n => { if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type], null, .9); });
+  z.npcs.forEach(n => { if (n.event) { if (seen(n)) mark(n, 'event'); } else if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type], null, .9); }); // an event room stays on the map
   z.mobs.forEach(m => { if (seen(m) && m.rank === 'boss') mark(m, 'boss', null, 1.25); });
   for (const o of matesIn(z)) mark(o, 'hero', ['#ffd24a', '#9fe8ff', '#c8ff9a'][o.id] || '#9fe8ff', .9, heading(o.face));
   mark(p, 'hero', '#fff', .9, heading(p.face));

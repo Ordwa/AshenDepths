@@ -76,7 +76,7 @@ function deliverSideQuest() {
 }
 
 // ---------- The bench in the camp ----------
-const BENCH = { x: 28.2, y: 24.4 };
+const BENCH = { x: 7.9, y: 27.3 }; // left of the storehouse, as one looks at it
 function placeBench(z) {
   if (NET.home || !benchBuilt()) return;
   if (!z.decor.some(d => d.type === 'bench')) {
