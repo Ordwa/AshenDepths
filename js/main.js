@@ -156,7 +156,7 @@ function usePortal(o) {
   // the main entrance always starts from floor 1
   enterFloor(o.to === 'entrance' ? o.join ?? 0 : z.idx + 1);
 }
-const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p) < ({ travel: 3.2, vendor: 2.5, craft: 2.2, captive: 2.6, station: 3.5 }[n.type] || 1.8)).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
+const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p) < ({ travel: 3.2, vendor: 2.5, craft: 2.2, captive: 2.6, station: 3.5, statue: 2.4 }[n.type] || 1.8)).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
 function interact() {
   if (G.p.rite) return;
   const p = G.p, z = G.zone, npc = nearNpc();
