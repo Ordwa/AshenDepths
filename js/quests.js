@@ -152,7 +152,7 @@ const goblinFloor = idx => seeded(700000 + idx, () => Math.random()) < GOBLIN.ch
 const goblins = () => G.p.world.goblin || (G.p.world.goblin = {});
 const alive = z => z.mobs.filter(m => m.hp > 0).length;
 function placeGoblin(z, meta) {
-  if (NET.home || z.idx < TUT_FLOORS || meta.boss) return;
+  if (NET.home || inWood(z.idx) || meta.boss) return;
   const q = goblins()[z.idx];
   if (q === 'paid' || (!q && (!z.mobs.length || !goblinFloor(z.idx)))) return;
   const spot = [[2, -1], [-1, 2], [2, 2], [0, 2], [2, 0]].map(([dx, dy]) => ({ x: z.start.x + dx, y: z.start.y + dy }))

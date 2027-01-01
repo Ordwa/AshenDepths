@@ -109,6 +109,8 @@ function enterTown(at) {
   const town = makeTown();
   placeBench(town);
   enterZone(town, at);
+  if (goWild()) town.campPortal = null;
+  endTutorial();
 }
 // Everyone starts as a warrior: bows and staves are only found in the dungeon. A character with
 // no weapon anywhere (new, or just reset) is handed the starting sword, which cannot be thrown away.

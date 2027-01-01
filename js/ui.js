@@ -370,8 +370,8 @@ function renderQuest() {
 }
 
 // Mirel's counter has three pages.
-const VENDOR_TABS = [['buy', 'Compra'], ['sell', 'Vendi'], ['quest', 'Incarichi']];
-let vendorTab = 'buy';
+const VENDOR_TABS = [['quest', 'Incarichi'], ['buy', 'Compra'], ['sell', 'Vendi']];
+let vendorTab = 'quest';
 
 function renderVendor() {
   const p = G.p, L = p.zoneIdx + 1; // prices and item level follow the depth

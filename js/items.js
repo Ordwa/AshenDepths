@@ -201,6 +201,7 @@ function useSupply(kind) {
   p.life = Math.min(st.maxLife, p.life + (s.life === Infinity ? st.maxLife : s.life || 0) * (debuff() === 'blood' ? .6 : 1));
   p.mana = Math.min(st.maxMana, p.mana + (s.mana || 0));
   sfx('potion');
+  drinkFx(kind);
   tutorialDid('supply');
   save();
   return true;
@@ -220,7 +221,7 @@ function dropLoot(x, y, ilvl, kind, type) {
   };
   const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic', chest = kind === 'chest';
   if (MOB_RESOURCE[type] && !inTutorial() && Math.random() < (MOB_RESOURCE_CHANCE[kind] || 0)) { put({ type: 'supply', kind: MOB_RESOURCE[type] }); sawLoot(type, 'res'); }
-  if (ilvl <= TUT_FLOORS) { // the wood: monsters carry gold and resources, nothing else
+  if (inWood(ilvl - 1)) { // the wood: monsters carry gold and resources, nothing else
     if (!chest) return put({ type: 'gold', amount: Math.round(rand(3, 9) * (boss ? 8 : 1)) });
     if (tutorialChest(put)) return;
   }

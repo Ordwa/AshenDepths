@@ -1,6 +1,6 @@
 'use strict';
 // The first game is a lesson in small steps: each card stays until the player has actually done
-// what it asks, on the three floors of the wood and then in camp. Ends after the camp tour.
+// what it asks, on the three floors of the wood. It ends the moment the hero is brought back to camp.
 
 const TUT_FLOORS = 3, TUT_READ = 9; // seconds a card with nothing to do stays up
 // A card (and the grey behind it) goes away after TUT_SHOW seconds; its lesson keeps listening,
@@ -25,7 +25,6 @@ const inDungeon = () => !G.zone.town;
 const spare = () => G.p.inv.find(it => wearable(it) && !G.p.equip[equipSlotFor(it)]);
 const better = () => G.p.inv.find(it => wearable(it) && isUpgrade(it) && G.p.equip[equipSlotFor(it)]);
 const unopened = () => G.zone.npcs.some(n => n.type === 'chest' && !n.open);
-const camped = () => G.zone.town && !!G.p.bestiary.oldoak;
 
 // ---------- The steps ----------
 // Basics come first and in this order. The others show up when their moment comes (ready).
@@ -53,15 +52,15 @@ const LATER = [
     text: () => `${btn('x')}<br>Questa arma ha un attacco secondario: più forte, ma consuma molto <b class="mana">mana</b> (la barra blu). Usalo due volte.` },
   { id: 'leave', title: 'Il guardiano è caduto', ready: () => inDungeon() && !!G.p.bestiary.oldoak, done: () => !!G.zone.town,
     text: () => `${btn('a')}<br>È arrivato un carretto: ti riporta all'accampamento.` },
-  { id: 'quest', title: 'Il primo incarico', ready: () => camped() && G.p.quest.i === 0, done: () => G.p.quest.i > 0 || G.p.quest.state !== 'offer',
-    text: () => openPanel === 'vendor' ? `${btn('a')}<br>Vai sulla scheda <b>Incarichi</b> e accettalo.` : `${btn('a')}<br>Parla con <b>Mirel</b>, in alto a sinistra: compra, vende e dà incarichi.` },
-  { id: 'deliver', title: 'La ricompensa', ready: () => camped() && G.p.quest.i === 0 && G.p.quest.state === 'done', done: () => G.p.quest.i > 0,
-    text: () => openPanel === 'vendor' ? `${btn('a')}<br>Premi <b>Consegna</b> nella scheda Incarichi.` : `${btn('a')}<br>Torna da Mirel e consegna l'incarico.` },
-  { id: 'gem', title: 'La Gemma del Portale', ready: () => camped() && !!G.p.supplies.gem, read: true, text: () => `${btn('select')}<br>Finito il tutorial, nel dungeon apre un portale verso il campo: poi torni dov'eri.` },
-  { id: 'stash', title: 'Il deposito', ready: camped, done: () => openPanel === 'stash', text: () => `${btn('a')}<br>Apri il <b>deposito</b>, accanto a Mirel: ciò che lasci lì è al sicuro.` },
-  { id: 'travel', title: 'La Pietra del Viaggio', ready: camped, read: true, text: () => 'La pietra in alto ti fa giocare nel mondo di un amico, o lui nel tuo.' },
-  { id: 'end', title: 'Tutorial finito!', ready: camped, read: true, text: () => 'La grotta porta giù: dal piano 4 i biomi cambiano; dal piano 12 i guardiani, di rado, lasciano un cimelio. Morendo non perdi nulla.' },
 ];
+// home again with the guardian beaten: nothing more to teach
+function endTutorial() {
+  const p = G.p;
+  if (!p.tutorial || p.tutorial.over || !p.bestiary.oldoak || NET.home) return;
+  p.tutorial.over = true;
+  tutNow = tutDone = null;
+  tutorialCard(null);
+}
 // The flask comes before anything else, the guardian included.
 const flaskOnFloor = () => G.zone.drops.some(d => d.kind === 'life');
 const slotName = () => tutKeys() ? keyBinds.y.label : 'Y';
@@ -83,7 +82,7 @@ const BOSS_STEP = { id: 'boss', title: 'Il guardiano', ready: () => G.zone.boss 
 
 // from the first step of a new game until the first guardian falls
 const inTutorial = () => !!G.p && !!G.p.tutorial && !G.p.bestiary.oldoak && !NET.home;
-const tutorialOn = () => G.mode === 'play' && !!G.p && !!G.p.tutorial && !G.p.tutorial.over && !!G.zone;
+const tutorialOn = () => G.mode === 'play' && !!G.p && !!G.p.tutorial && !G.p.tutorial.over && !!G.zone && !(G.p.world.wild && !G.zone.town); // no lessons in a real dungeon
 
 // the game reports what the player just did
 function tutorialDid(what, amount = 1) {
@@ -147,7 +146,7 @@ function updateTutorial(dt) {
     const s = tutNow;
     const complete = s.count ? s.got >= s.goal : s.watch ? !p.inv.includes(s.item) : s.done ? s.done() : s.floor ? G.zone.town || G.zone.idx > s.from : (s.left -= dt) <= 0;
     if (complete) {
-      seen[s.id] = true; if (s.id === 'end') seen.over = true;
+      seen[s.id] = true;
       tutNow = null; save(); sfx('ok');
       tutDone = { step: s, left: .9 };
       return tutorialCard(s, true);
@@ -173,7 +172,7 @@ function updateTutorial(dt) {
 // The last monster standing before the guardian leaves the flask. Who runs straight to the guardian
 // finds it at their feet as the fight starts.
 function tutorialFlask(at) {
-  if (!tutorialOn() || G.zone.idx !== TUT_FLOORS - 1 || G.p.tutorial.flaskGiven) return;
+  if (!tutorialOn() || G.zone.idx !== TUT_FLOORS - 1 || !inWood(0) || G.p.tutorial.flaskGiven) return;
   G.p.tutorial.flaskGiven = true;
   G.zone.drops.push({ type: 'supply', kind: 'life', x: at.x, y: at.y, born: G.t, uid: newUid() });
 }

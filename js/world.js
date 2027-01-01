@@ -115,7 +115,8 @@ function seeded(key, fn) {
 // before any of them repeats, in an order fixed by the world seed.
 const groupOf = idx => Math.floor(idx / BOSS_EVERY);
 function bossFor(group) {
-  if (group === 0) return 'oldoak'; // every game starts in the wood
+  // a new game starts in the wood; after it, the first floors can be any biome
+  if (group === 0) return G.p.world.wild ? firstBoss() : 'oldoak';
   group--;
   const ids = Object.keys(BOSSES).filter(k => !BOSSES[k].tutorial), n = ids.length;
   const order = cycle => seeded(100000 + cycle, () => ids.map(k => [Math.random(), k]).sort().map(x => x[1]));
@@ -124,6 +125,26 @@ function bossFor(group) {
   return list[group % n];
 }
 
+// any guardian but the one of the second group, so the same biome never comes twice in a row
+const firstBoss = () => {
+  const ids = Object.keys(BOSSES).filter(k => k !== bossFor(1));
+  return seeded(99999, () => ids[Math.floor(Math.random() * ids.length)]);
+};
+// the floors of the lesson: the wood of a game that has not been home yet
+const inWood = idx => !G.p.world.wild && idx < TUT_FLOORS;
+// called on reaching the camp once the Old Stump has fallen: what was done on the lesson's floors is
+// forgotten and they are drawn again as ordinary ones
+function goWild() {
+  const p = G.p, w = p.world;
+  if (w.wild || NET.home || !p.bestiary.oldoak) return false;
+  w.wild = true;
+  for (let i = 0; i < TUT_FLOORS; i++) for (const book of ['dead', 'chests', 'prayed', 'stairs', 'doors', 'chopped', 'goblin', 'ground', 'seen']) if (w[book]) delete w[book][i];
+  delete w.cleansed?.[0];
+  if (p.zoneIdx < TUT_FLOORS) p.zoneIdx = 0;
+  if (hosting()) sendWorld();
+  if (w.portal && w.portal.idx < TUT_FLOORS) { w.portal = null; return true; } // it led to a floor that is gone
+  return false;
+}
 function zoneMeta(idx) {
   const floor = idx + 1, boss = bossFor(groupOf(idx)), themeKey = BOSSES[boss].theme, theme = THEMES[themeKey];
   return { theme, themeKey, bossId: boss, name: theme.zones[idx % BOSS_EVERY], biome: theme.name, level: floor, boss: floor % BOSS_EVERY === 0 };
@@ -211,7 +232,7 @@ function makeZone(idx) {
 // after a boss: two gates around the room center, far enough apart not to be confused
 function openBossGates(z) {
   // after the wood's guardian a wagon waits to drive you back to camp: the gem still sleeps
-  if (z.idx === TUT_FLOORS - 1) z.out = { x: z.exit.x - 2, y: z.exit.y + 2, to: 'up', camp: true };
+  if (inWood(z.idx) && z.idx === TUT_FLOORS - 1) z.out = { x: z.exit.x - 2, y: z.exit.y + 2, to: 'up', camp: true };
   z.portal = { x: z.exit.x + 2, y: z.exit.y - 2, to: 'next', label: 'Salta giù' };
 }
 
@@ -234,7 +255,7 @@ function generateFloor(idx, meta) {
   const rooms = path.map(([i, j], n) => {
     const last = n === path.length - 1;
     // the guardian's hall is large, and so is the room where the very first lesson takes place
-    const big = (last && meta.boss) || (idx === 0 && n === 0);
+    const big = (last && meta.boss) || (inWood(idx) && idx === 0 && n === 0);
     const w = big ? 15 : randi(8, 13), h = big ? 15 : randi(8, 13);
     const x = clamp(2 + i * cell + Math.floor((cell - w) / 2), 1, W - w - 1);
     const y = clamp(2 + j * cell + Math.floor((cell - h) / 2), 1, W - h - 1);
@@ -250,7 +271,7 @@ function generateFloor(idx, meta) {
   for (let n = 1; n < rooms.length; n++) corridor(rooms[n - 1], rooms[n]);
   // doors: one on the guardian's hall, one that closes the first room of the game
   if (meta.boss) addDoor(z, rooms[rooms.length - 1], 'boss');
-  if (idx === 0) addDoor(z, rooms[0], 'wood');
+  if (inWood(idx) && idx === 0) addDoor(z, rooms[0], 'wood');
   // pilastri
   rooms.forEach((r, n) => {
     if (n === 0) return;
@@ -267,13 +288,13 @@ function generateFloor(idx, meta) {
 
   rooms.forEach((r, n) => {
     if (n === 0 || (meta.boss && n === rooms.length - 1)) return;
-    if (idx < TUT_FLOORS) { if (n % 2 && n <= 5) spawnPack(z, r, 2); return; } // three small groups
+    if (inWood(idx)) { if (n % 2 && n <= 5) spawnPack(z, r, 2); return; } // three small groups
     // more monsters the deeper you go
     const packs = (r.w * r.h > 100 && z.level >= 3 ? 2 : 1) + (z.level >= 10 ? 1 : 0) + (playersOnFloor() - 1);
     for (let k = 0; k < packs; k++) spawnPack(z, r);
   });
   // forziere in una stanza a caso (nel bosco: nella seconda, per non mancarlo)
-  const any = rooms[randi(1, rooms.length - 2)], cr = idx < TUT_FLOORS ? rooms[1] : any;
+  const any = rooms[randi(1, rooms.length - 2)], cr = inWood(idx) ? rooms[1] : any;
   z.npcs.push({ x: cr.x + 1.5, y: cr.y + 1.5, name: 'Forziere', type: 'chest', color: '#b8893a' });
 
   if (meta.boss) z.boss = spawnMob(z, 'boss', end.cx + .5, end.cy + .5, 'boss', BOSSES[meta.bossId]);

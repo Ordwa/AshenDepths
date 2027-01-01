@@ -246,7 +246,7 @@ function netReceive(m, link) {
     if (link) link.name = cleanName(m.name);
     log(link ? `${mateName(link.id)} è arrivato nel tuo mondo.` : 'Sei nel mondo di un altro viandante.', 'up');
     sfx('portal');
-    if (link) { NET.stashSent = ''; link.conn.send({ t: 'you', id: link.id }); link.conn.send({ t: 'world', seed: G.self.world.seed }); }
+    if (link) { NET.stashSent = ''; link.conn.send({ t: 'you', id: link.id }); link.conn.send({ t: 'world', seed: G.self.world.seed, wild: G.self.world.wild }); }
     return;
   }
   if (m.t === 'you') { NET.myId = m.id | 0; return; }
@@ -310,7 +310,7 @@ function asPlayer(player, zone, fn) {
 }
 
 // ---------- Host side ----------
-const sendWorld = () => netSend({ t: 'world', seed: G.self.world.seed });
+const sendWorld = () => netSend({ t: 'world', seed: G.self.world.seed, wild: G.self.world.wild });
 // a map as the host keeps it
 const hostZone = at => G.zone && zoneKey(G.zone) === at ? G.zone : NET.remote && zoneKey(NET.remote) === at ? NET.remote : null;
 // the map of the guest whose message is being handled
@@ -480,7 +480,7 @@ const GUEST_MESSAGES = {
   world(m) {
     const p = G.self;
     if (!NET.home) { save(); NET.home = { world: p.world, zoneIdx: p.zoneIdx, pos: p.pos, atCamp: p.atCamp }; }
-    p.world = { ...newWorld(), seed: m.seed | 0 };
+    p.world = { ...newWorld(), seed: m.seed | 0, wild: !!m.wild };
     NET.hostPortal = null;
     G.mode = 'play'; screen(''); G.zone = null;
     enterTown({ x: CAMP.stone.x + 1.2, y: CAMP.stone.y + 1.2 }); // beside the way home

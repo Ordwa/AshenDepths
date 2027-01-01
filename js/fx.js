@@ -173,3 +173,27 @@ function shotTrail(s, sx, sy) {
   for (let i = 9; i >= 1; i--) { ctx.globalAlpha = 1 - i / 10; ctx.fillStyle = i < 4 ? '#ffd24a' : '#ff6a14'; ctx.beginPath(); ctx.arc(sx - dx * i * 6 + rand(-2, 2), sy - 18 - dy * i * 6 + rand(-2, 2), (10 - i) * (id === 'fireball' ? 1.1 : .7), 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
 }
+
+// what is drunk or applied rises round the hero in its own colour
+const DRINK_COLORS = { bandage: ['#ffd0d0', '#ffffff'], life: ['#ff4a3a', '#ff9a8a'], mana: ['#3f7fe0', '#9accff'], elixir: ['#9a5cff', '#d8c0ff'] };
+function drinkFx(kind) {
+  const colors = DRINK_COLORS[kind];
+  if (!colors) return;
+  const p = G.p, bits = seeds(26);
+  fxAdd(1.1, {
+    ground: k => { const [sx, sy] = scr(p.x, p.y); ctx.globalAlpha = (1 - k) * .45; ell(sx, sy, 22 + k * 18, colors[0]); ctx.globalAlpha = 1; },
+    air: k => {
+      const [sx, sy] = scr(p.x, p.y);
+      bits.forEach((b, i) => { // each one starts at its own moment and climbs past the head
+        const q = (k - b.s * .35) / .65;
+        if (q <= 0 || q >= 1) return;
+        const x = sx + Math.cos(b.a + q * 2) * (8 + 16 * b.d), y = sy - 4 - q * (40 + 34 * b.d) + Math.sin(b.a) * 5;
+        ctx.globalAlpha = 1 - q * q; ctx.fillStyle = colors[i % 2];
+        const s = U * (q < .5 ? 2 : 1);
+        ctx.fillRect(snap(x), snap(y), s, s);
+        if (i % 5 === 0) { ctx.fillRect(snap(x - U), snap(y + U / 2), s + 2 * U, U / 2); ctx.fillRect(snap(x + U / 2), snap(y - U), U / 2, s + 2 * U); }
+      });
+      ctx.globalAlpha = 1;
+    },
+  });
+}

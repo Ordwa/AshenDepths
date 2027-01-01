@@ -248,14 +248,21 @@ function drawDriver(x, y, hx, hy, dir, flip) {
 
 // where the wagon heads: it comes in from the side of the screen with more open ground behind it
 function heading(z, o) {
-  if (!z.idx) return { x: 1, y: 0 };
+  if (!z.idx && inWood(0)) return { x: 1, y: 0 };
   const open = (dx, dy) => { let n = 0; while (n < 20 && z.map[Math.floor(o.y - dy * n) * z.w + Math.floor(o.x - dx * n)] === 1) n++; return n; };
   return open(1, 0) >= open(0, 1) ? { x: 1, y: 0 } : { x: 0, y: 1 };
 }
 
 // ---------- The arrival ----------
-const ARRIVE = { wait: .9, drive: 3, from: 14 }; // seconds, seconds, tiles
-const arrived = o => !o || !o.born || G.t - o.born >= ARRIVE.wait + ARRIVE.drive;
+const ARRIVE = { wait: .9, drive: 3.8, from: 28 }; // seconds, seconds, tiles: from well beyond the edge
+const LEAVE = { board: .8, drive: 2, to: 26, fade: .7 }; // climbing aboard, then off it goes
+const WAGON_WALK = LEAVE.board + LEAVE.drive;
+// how far the wagon has gone with the hero on it
+const wagonGone = o => {
+  const tr = G.trans;
+  return tr && tr.gate === o && tr.aboard ? LEAVE.to * clamp((tr.t - LEAVE.board) / LEAVE.drive, 0, 1) ** 2 : 0;
+};
+const arrived = o => !o || o.born === undefined || G.t - o.born >= ARRIVE.wait + ARRIVE.drive;
 
 // the pixel (ax, ay) of an iso sprite goes on the screen point of (x, y)
 function blitIso(img, x, y, ax, ay, flip) {
@@ -263,9 +270,9 @@ function blitIso(img, x, y, ax, ay, flip) {
   blitScenery(img, sx - px * U + img.width * U / 2, sy - ay * U + img.height * U, x + y, { flip });
 }
 function drawWagon(z, solids, o) {
-  const t = o.born ? G.t - o.born - ARRIVE.wait : ARRIVE.drive;
+  const t = o.born !== undefined ? G.t - o.born - ARRIVE.wait : ARRIVE.drive;
   if (t < 0) return;
-  const k = clamp(t / ARRIVE.drive, 0, 1), back = ARRIVE.from * (1 - k) ** 2, moving = k < 1;
+  const k = clamp(t / ARRIVE.drive, 0, 1), gone = wagonGone(o), back = ARRIVE.from * (1 - k) ** 2 - gone, moving = k < 1 || gone > 0;
   const dir = heading(z, o), flip = !!dir.y;
   const x = o.x - dir.x * back, y = o.y - dir.y * back, hx = x + dir.x * 1.9, hy = y + dir.y * 1.9;
   const bump = moving && Math.floor(G.t * 10) % 2 ? .04 : 0;
@@ -273,7 +280,7 @@ function drawWagon(z, solids, o) {
     for (const s of [-.6, .1, .8]) shadow(x + dir.x * s, y + dir.y * s, .7);
     if (moving) for (let i = 0; i < 4; i++) { // dust behind the wheels
       const age = (G.t * 2 + i / 4) % 1;
-      ctx.fillStyle = `rgba(190,165,125,${.35 * (1 - age) * (1 - k * k)})`;
+      ctx.fillStyle = `rgba(190,165,125,${.35 * (1 - age) * (gone ? 1 : 1 - k * k)})`;
       groundEllipse(x - dir.x * (1 + age * 1.6), y - dir.y * (1 + age * 1.6), .18 + age * .45); ctx.fill();
     }
     blitIso(wagonSprite(moving ? Math.floor(G.t * 14) % 3 : 0), x - bump, y - bump, ISO.cx + 1 + (1 - .55) * 12, ISO.cy + 1 + 1.55 * 6, flip);
@@ -294,7 +301,7 @@ function onWagon(z, o, x, y) {
 
 // ---------- What is left of the old camp, where the wood begins ----------
 function campRemains(z) {
-  if (z.town || z.idx) return [];
+  if (z.town || z.idx || !inWood(0)) return [];
   const w = upStairsAt(z.start), at = (type, dx, dy, r) => ({ type, x: w.x + dx, y: w.y + dy, r });
   return [at('barrel', 2.2, -1.5, .35), at('barrel', 2.9, -1.1, .35), at('crate', -1.9, 1.3, .4), at('barrel', -2.5, .5, .35),
     at('fallen', -1.2, 2.6, .35), at('planks', .4, 2.5, 0), at('planks', -2.2, -1.4, 0), at('ashes', .2, 3.9, .35), at('crate', 4, -.4, .4), at('wheel', -.4, -1.7, .3)];
@@ -339,15 +346,17 @@ function drawRemains(z, solids) {
   }
 }
 
-// climbing aboard: up to the wagon, then gone under the canvas
+// climbing aboard, out of sight under the canvas, and away down the road; only then the dark
 function stepWagonWalk(tr) {
   const p = G.p, o = tr.gate;
-  if (tr.t >= STAIR_WALK) return false;
-  const k = clamp(tr.t / .8, 0, 1);
-  const x = tr.from.x + (o.x + .4 - tr.from.x) * k, y = tr.from.y + (o.y + .4 - tr.from.y) * k;
-  if (Math.hypot(x - p.x, y - p.y) > .001) p.face = Math.atan2(y - p.y, x - p.x);
-  p.x = x; p.y = y;
-  tr.fade = 1 - clamp((tr.t - .6) / .4, 0, 1);
+  if (tr.t >= WAGON_WALK) return false;
+  if (tr.t < LEAVE.board) {
+    const k = clamp(tr.t / LEAVE.board, 0, 1);
+    const x = tr.from.x + (o.x + .4 - tr.from.x) * k, y = tr.from.y + (o.y + .4 - tr.from.y) * k;
+    if (Math.hypot(x - p.x, y - p.y) > .001) p.face = Math.atan2(y - p.y, x - p.x);
+    p.x = x; p.y = y;
+  } else if (!tr.aboard) { tr.aboard = true; sfx('step'); } // the hero stays put: the wagon leaves the screen
+  tr.fade = 1 - clamp((tr.t - (WAGON_WALK - LEAVE.fade)) / LEAVE.fade, 0, 1);
   return true;
 }
 

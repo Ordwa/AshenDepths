@@ -444,7 +444,7 @@ function render() {
   z.mobs.forEach(m => explored(z, m) && solids.push({ d: m.x + m.y, f: () => drawMob(m) }));
   if (G.mode !== 'dead') solids.push({ d: p.x + p.y, f: () => {
     const fade = G.trans && G.trans.fade !== undefined && !G.trans.done ? G.trans.fade : 1; // swallowed by the doorway
-    if (fade <= 0) return;
+    if (fade <= 0 || G.trans?.aboard) return; // aboard the wagon he is under the canvas
     const sink = G.trans && !G.trans.done && G.trans.sink;
     ctx.save();
     if (sink) { // going down the stairs: lower, and cut off where the floor was
@@ -515,13 +515,13 @@ function render() {
 // ---------- Going down a floor ----------
 // The dark closes in a circle, a card names the floor you are reaching, then it opens again.
 const DESCENT = { close: .4, card: .85, open: .4 };
-const walkTime = tr => !tr.from ? 0 : tr.gate.to === 'entrance' ? ENTER.walk : STAIR_WALK;
+const walkTime = tr => !tr.from ? 0 : tr.gate.to === 'entrance' ? ENTER.walk : tr.gate.to === 'up' && tr.wagon ? WAGON_WALK : STAIR_WALK;
 function startDescent(gate) {
   if (G.trans) return;
   if (window.NO_SCENES) return usePortal(gate); // tests walk through at once
   releaseActions(); stick.x = stick.y = 0;
   G.p.inv_t = 3; G.p.act = null;
-  G.trans = { t: 0, gate, done: false };
+  G.trans = { t: 0, gate, done: false, wagon: gate.to === 'up' && toCamp(G.zone, gate) };
   if (gate.to === 'entrance' || gate.to === 'next' || gate.to === 'up') G.trans.from = { x: G.p.x, y: G.p.y };
   sfx('portal');
 }
