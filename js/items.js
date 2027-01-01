@@ -243,7 +243,7 @@ function dropLoot(x, y, ilvl, kind, type) {
     z.drops.push({ x: nx, y: ny, from: { x, y }, born: G.t, uid: newUid(), ...(type && kind !== 'chest' ? { by: type } : {}), ...o }); // by: who left it, for the bestiary
   };
   const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic', chest = kind === 'chest';
-  if (MOB_RESOURCE[type] && benchBuilt(p) && // of no use before there is a bench
+  if (MOB_RESOURCE[type] && benchHere() && // of no use before there is a bench
      Math.random() < (MOB_RESOURCE_CHANCE[kind] || 0)) { put({ type: 'supply', kind: MOB_RESOURCE[type] }); }
   if (inWood(ilvl - 1)) { // the wood: monsters carry gold and resources, nothing else
     if (!chest && !boss && !inTutorial() && Math.random() >= RULES.loot.goldChance) return;
@@ -253,7 +253,7 @@ function dropLoot(x, y, ilvl, kind, type) {
   for (let i = 0; i < (boss ? 2 : 1); i++) if (Math.random() < (boss ? 1 : RULES.loot.supply[kind] ?? RULES.loot.supply.normal)) put({ type: 'supply', kind: randomSupply() });
   if (boss || rare || chest || Math.random() < RULES.loot.goldChance) put({ type: 'gold', amount: Math.round(rand(...RULES.loot.gold) * (1 + ilvl * RULES.loot.goldGrowth) * (boss ? RULES.loot.goldBoss : rare || chest ? RULES.loot.goldRare : 1)) });
   const chance = p => Math.random() < p ? 1 : 0;
-  const hungry = chest && p.hungry && !inTutorial(); if (hungry) { p.hungry = false; log('La chiave affamata ha trovato un secondo oggetto.', 'up'); }
+  const hungry = chest && p.hungry && !inTutorial(); if (hungry) { p.hungry = false; if (!p.remote) log('La chiave affamata ha trovato un secondo oggetto.', 'up'); }
   let n = boss ? 2 : chest ? 1 + hungry : chance(RULES.loot.item[kind] ?? RULES.loot.item.normal);
   for (let i = 0; i < n; i++) {
     let it = randomDrop(ilvl, RULES.loot.boost[kind] || 0, !boss && !chest ? MONSTER_LOOT[type] : null);

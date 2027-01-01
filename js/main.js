@@ -171,7 +171,7 @@ function interact() {
       showTravel(); return sfx('ok');
     }
     npc.open = true;
-    if (NET.home) netSend({ t: 'chest' }); // the host fills it
+    if (NET.home) { netSend({ t: 'chest', hungry: !!p.hungry }); if (p.hungry) { p.hungry = false; log('La chiave affamata ha trovato un secondo oggetto.', 'up'); } } // the host fills it
     else {
       p.world.chests[z.idx] = true;
       dropLoot(npc.x, npc.y, z.level, 'chest');

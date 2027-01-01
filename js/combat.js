@@ -17,7 +17,7 @@ function hitMob(m, info, scale = 1) {
   // a guest reports the blow to the host, who decides what it does
   if (NET.home && !G.remote) {
     if (G.god) scale *= RULES.hero.god;
-    scale *= masteryOf(m);
+    scale *= masteryOf(m) * (boon('pact') ? MADE.pactMore : 1);
     const d = info.dmg, total = (d.phys + d.fire + d.cold + d.light) * scale;
     netSend({ t: 'hit', id: m.id, dmg: d, crit: info.crit, critMult: info.critMult, stun: info.stun, freeze: info.freeze, scale: scale * (debuff() === 'bones' ? RULES.debuff.bones : 1) });
     m.flash = .08;
@@ -432,6 +432,7 @@ function updateMobs(dt) {
     }
   }
   const up = p => p.remote ? !p.down : p.life > 0;
+  if (z.bait && G.t > z.bait.until) z.bait = null;
   for (const m of z.mobs) {
     if (m.hp <= 0) continue;
     // a lure in sight comes before any hero

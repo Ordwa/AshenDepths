@@ -104,7 +104,7 @@ function restoreGround(z) {
 
 // runs `fn` with Math.random replaced by a generator that depends only on the seed and `key`
 function seeded(key, fn) {
-  let a = (G.p.world.seed + Math.imul(key + 1, 2654435761)) | 0;
+  let a = (G.self.world.seed + Math.imul(key + 1, 2654435761)) | 0;
   const real = Math.random;
   Math.random = () => {
     a = a + 0x6D2B79F5 | 0;
@@ -119,7 +119,7 @@ function seeded(key, fn) {
 // before any of them repeats, in an order fixed by the world seed.
 const groupOf = idx => Math.floor(idx / BOSS_EVERY);
 function bossFor(group) {
-  const wild = G.p.world.wild === 2;
+  const wild = G.self.world.wild === 2;
   if (!wild) { // the world of the lesson: the wood, then the others
     if (group === 0) return 'oldoak';
     group--;
@@ -142,7 +142,8 @@ function zoneMeta(idx) {
 }
 
 // the floors of the lesson: the wood of a game that has not been home yet
-const inWood = idx => !G.p.world.wild && idx < TUT_FLOORS;
+// G.self: on behalf of a guest G.p is only an outline, without a world
+const inWood = idx => !G.self.world.wild && idx < TUT_FLOORS;
 // called on reaching the camp once the Old Stump has fallen: the dungeon is drawn again from the
 // top, as an ordinary one. Only what is kept at camp stays.
 function goWild() {

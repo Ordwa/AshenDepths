@@ -1,7 +1,7 @@
 'use strict';
 // What the Workbench makes out of what creatures leave, and what each thing does when used.
 // keep: it is never used up, it only rests. camp: it changes the camp instead of going to storage.
-// single: one is enough. host: in someone else's world only the host can use it.
+// single: one is enough.
 // use: does the thing and returns true, or says why not.
 
 const MADE = {
@@ -17,9 +17,11 @@ const MADE = {
 
 // ---------- Effects that last for one floor ----------
 // kept with the save, so leaving for the camp and coming back does not waste them
-const boon = name => { const p = G.self, z = G.zone; return !!p?.boons && !!z && !z.town && p.boons.at === z.idx && !!p.boons[name] && !NET.home; };
+// a floor of one world: the same number in someone else's world is another floor
+const boonPlace = () => `${G.self.world.seed}:${G.zone.idx}`;
+const boon = name => { const p = G.self, z = G.zone; return !!p?.boons && !!z && !z.town && p.boons.at === boonPlace() && !!p.boons[name]; };
 function giveBoon(name, text, color) {
-  const p = G.p, at = G.zone.idx;
+  const p = G.p, at = boonPlace();
   if (boon(name)) { log('È già attivo su questo piano.'); return false; }
   if (p.boons?.at !== at) p.boons = { at };
   p.boons[name] = true;
@@ -56,49 +58,81 @@ const turretSprite = f => madeSprite('turret' + f, 24, 26, g => {
 });
 const drawMade = (img, x, y, o = {}) => { const [sx, sy] = scr(x, y); shadow(x, y, .4); blit(img, sx, sy, { lift: 2, ...o }); };
 
-// ---------- The things ----------
-const USES = {
-  bomb() {
-    const p = G.p, aim = autoAim(), d = Math.hypot(aim.x - p.x, aim.y - p.y), k = Math.min(1, 6 / (d || 1)), to = { x: p.x + (aim.x - p.x) * k, y: p.y + (aim.y - p.y) * k }, from = { x: p.x, y: p.y }, z = G.zone;
-    p.face = Math.atan2(aim.y - p.y, aim.x - p.x);
+// ---------- Together ----------
+// Whoever uses a thing decides where it goes; everyone on that floor sees it (SHOWN), and the host,
+// who runs the monsters, makes it count (FELT). Damage travels like any other blow, through hitMob.
+function shareMade(kind, data) {
+  const z = G.zone, m = { t: 'made', kind, at: zoneKey(z), ...data };
+  SHOWN[kind](m, true);
+  if (!NET.home) FELT[kind]?.(z, m);
+  if (NET.home || otherIn(z)) netSend(m); // the host has to know even from another floor
+  return true;
+}
+function madeFromNet(m) {
+  if (!Object.hasOwn(SHOWN, m.kind) || !['x', 'y', 'fx', 'fy'].every(k => m[k] === undefined || Number.isFinite(m[k])) || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
+  if (hosting()) {
+    const z = guestZone(); if (!z || z.town || zoneKey(z) !== m.at) return;
+    for (const l of liveLinks()) if (l !== NET.from && NET.mates.get(l.id)?.at === m.at) l.conn.send(m);
+    if (FELT[m.kind]) asPlayer(NET.other, z, () => FELT[m.kind](z, m));
+  }
+  if (G.zone && !G.zone.town && zoneKey(G.zone) === m.at && G.mode === 'play') SHOWN[m.kind](m, false);
+}
+const FELT = {
+  bait(z, { x, y }) { z.bait = { x, y, r: .35, bait: true, life: 1, until: G.t + MADE.baitTime, stats: {} }; for (const m of z.mobs) if (m.rank !== 'boss' && dist(m, z.bait) < MADE.baitRange && lineClear(m, z.bait)) m.aggro = true; },
+  globe(z, at) { for (const m of z.mobs) if (m.hp > 0 && dist(m, at) < MADE.globeRadius + m.r) { m.aggro = true; m.freeze = m.rank === 'boss' ? MADE.globeBoss : MADE.globeTime; m.chill = m.freeze + 1; m.wind = 0; m.lunge = null; } },
+};
+const SHOWN = {
+  // thrown from (fx, fy) to (x, y)
+  bomb(to, mine) {
+    const from = { x: to.fx ?? to.x, y: to.fy ?? to.y }, z = G.zone;
     const at = q => { const [sx, sy] = scr(from.x + (to.x - from.x) * q, from.y + (to.y - from.y) * q); return [sx, sy - 16 - Math.sin(q * Math.PI) * 52]; };
     fxAdd(.45, { air: q => { const [sx, sy] = at(q); shadow(from.x + (to.x - from.x) * q, from.y + (to.y - from.y) * q, .22); blit(sprite('made:bomb', () => paint(9, 10, g => { g.r('#3a2c0c', 1, 2, 7, 7); g.r('#3a2c0c', 2, 1, 5, 9); g.r('#c8a028', 2, 3, 5, 5); g.r('#f4e070', 2, 3, 2, 2); g.r('#7a5a14', 5, 6, 2, 2); g.r('#eaf6fa', 4, 0, 1, 2); })), sx, sy); for (let i = 0; i < 3; i++) { ctx.globalAlpha = 1 - i * .3; dotAt(sx + Math.sin(G.t * 40 + i) * 3, sy - 26 - i * 4, ['#fff0b0', '#ffb43c', '#a8320c'][i], 2 - (i > 1)); } ctx.globalAlpha = 1; },
-      end: () => { if (G.zone !== z) return; sulfurBlast(to.x, to.y, MADE.bombRadius); sfx('boom'); G.shake = 6; for (let i = 0; i < 14; i++) mote(to.x, to.y, rand(4, 20), pick(['#f4e070', '#ffb43c', '#c8a028']), 3.4, 90, .8); puff(to.x, to.y, '#b8a848', 9, 2); z.mobs.filter(m => m.hp > 0 && dist(to, m) < MADE.bombRadius + m.r).forEach(m => hitMob(m, madeHit(MADE.bombPower, 'fire', { stun: 1.5 }))); } });
-    sfx('dodge'); return true;
+      end: () => { if (G.zone !== z) return; sulfurBlast(to.x, to.y, MADE.bombRadius); sfx('boom'); G.shake = 6; for (let i = 0; i < 14; i++) mote(to.x, to.y, rand(4, 20), pick(['#f4e070', '#ffb43c', '#c8a028']), 3.4, 90, .8); puff(to.x, to.y, '#b8a848', 9, 2); if (mine) z.mobs.filter(m => m.hp > 0 && dist(to, m) < MADE.bombRadius + m.r).forEach(m => hitMob(m, madeHit(MADE.bombPower, 'fire', { stun: 1.5 }))); } });
+    sfx('dodge');
   },
-  bait() {
-    const z = G.zone, s = spotAhead(2.6), b = z.bait = { ...s, r: .35, bait: true, life: 1, t: MADE.baitTime, stats: {} };
-    fxAdd(MADE.baitTime, { at: s.x + s.y, step: dt => { if (Math.random() < dt * 7) mote(b.x + rand(-.2, .2), b.y + rand(-.2, .2), 8, pick(['#8e9e42', '#c4cc74']), .2, 34, 1); }, solid: () => { const j = Math.sin(G.t * 12) > .6 ? 1 : 0; drawMade(baitSprite(j), b.x, b.y); }, end: () => { puff(b.x, b.y, '#8e9e42', 5); if (z.bait === b) z.bait = null; } });
-    for (const m of z.mobs) if (m.rank !== 'boss' && dist(m, s) < MADE.baitRange && lineClear(m, s)) m.aggro = true;
-    sfx('thwack'); log('I mostri sentono l\'odore.', 'up'); return true;
+  bait({ x, y }) {
+    fxAdd(MADE.baitTime, { at: x + y, step: dt => { if (Math.random() < dt * 7) mote(x + rand(-.2, .2), y + rand(-.2, .2), 8, pick(['#8e9e42', '#c4cc74']), .2, 34, 1); }, solid: () => drawMade(baitSprite(Math.sin(G.t * 12) > .6 ? 1 : 0), x, y), end: () => puff(x, y, '#8e9e42', 5) });
+    sfx('thwack');
   },
-  globe() {
-    const p = G.p, z = G.zone, x = p.x, y = p.y, shards = seeds(26);
+  globe({ x, y }) {
+    const shards = seeds(26);
     fxAdd(.8, { light: { x, y, r: 8, c: '#aee6ff', p: .4 },
       ground: k => { ctx.globalAlpha = (1 - k) * .8; shards.forEach((b, i) => { const r = MADE.globeRadius * b.d * Math.min(1, k * 3), [sx, sy] = scr(x + Math.cos(b.a) * r, y + Math.sin(b.a) * r); dotAt(sx, sy, i % 2 ? '#86c2dc' : '#dcf6fc', 3); dotAt(sx + 2 * U, sy + U, '#458cb4', 2); }); ctx.globalAlpha = 1; },
       air: k => { ctx.globalAlpha = 1 - k; shards.forEach((b, i) => { const r = MADE.globeRadius * b.d * Math.min(1, k * 2.4), [sx, sy] = scr(x + Math.cos(b.a + .3) * r, y + Math.sin(b.a + .3) * r), h = (10 + 18 * b.s) * Math.min(1, k * 5); stroke2([[sx, sy], [sx + 2, sy - h]], i % 3 ? '#aee6ff' : '#ffffff', U * 2); }); ctx.globalAlpha = 1; } });
-    for (const m of z.mobs) if (m.hp > 0 && dist(m, p) < MADE.globeRadius + m.r) { m.aggro = true; m.freeze = m.rank === 'boss' ? MADE.globeBoss : MADE.globeTime; m.chill = m.freeze + 1; m.wind = 0; m.lunge = null; floatText(m.x, m.y, 'CONGELATO', '#aee6ff'); }
-    sfx('blink'); G.shake = 3; return true;
+    for (const m of G.zone.mobs) if (m.hp > 0 && dist(m, { x, y }) < MADE.globeRadius + m.r) floatText(m.x, m.y, 'CONGELATO', '#aee6ff');
+    sfx('blink'); G.shake = 3;
   },
-  talisman() { if (!debuff()) { log('Qui niente ti indebolisce.'); return false; } return giveBoon('talisman', 'Il talismano si crepa al posto tuo: su questo piano il bioma non ti indebolisce.', '#f2ead0'); },
-  fury: () => giveBoon('fury', `Olio della furia: attacchi più in fretta del ${MADE.boonAttack}% su questo piano.`, '#ff6a3a'),
-  pact: () => giveBoon('pact', 'Patto stretto: su questo piano fai più male, e ne subisci di più.', '#cc2a2a'),
-  turret() {
-    const z = G.zone, s = spotAhead(1.4), t = { ...s, cd: .5, face: 1, shot: 0 };
-    if (z.turret) { log('Una sentinella è già al lavoro.'); return false; }
-    z.turret = t;
-    fxAdd(MADE.turretTime, { at: s.x + s.y,
+  // on every phone it turns and shoots; only the bolts of whoever planted it do harm
+  turret({ x, y }, mine) {
+    const z = G.zone, t = { x, y, cd: .5, face: 1, shot: 0 };
+    if (mine) z.turret = t;
+    fxAdd(MADE.turretTime, { at: x + y,
       step: dt => {
         t.cd -= dt; t.shot -= dt; if (t.cd > 0 || G.mode !== 'play') return;
         let foe = null, near = MADE.turretRange; for (const m of z.mobs) { const d = dist(m, t); if (m.hp > 0 && !hiding(m) && d < near && lineClear(t, m)) { near = d; foe = m; } }
         if (!foe) return;
         const a = Math.atan2(foe.y - t.y, foe.x - t.x); t.cd = MADE.turretWait; t.shot = .16; t.face = Math.cos(a) - Math.sin(a) < 0 ? -1 : 1;
-        z.shots.push({ x: t.x, y: t.y, vx: Math.cos(a) * 12, vy: Math.sin(a) * 12, life: .9, r: .2, info: madeHit(MADE.turretPower, 'phys', { stun: .5 }), scale: 1, pierce: 0, hit: new Set(), color: '#eef4fa' }); sfx('hit');
+        z.shots.push({ x: t.x, y: t.y, vx: Math.cos(a) * 12, vy: Math.sin(a) * 12, life: .9, r: .2, info: madeHit(MADE.turretPower, 'phys', { stun: .5, ghost: !mine }), scale: 1, pierce: 0, hit: new Set(), color: '#eef4fa' }); sfx('hit');
       },
       solid: k => { const left = (1 - k) * MADE.turretTime; if (left < 3 && Math.sin(G.t * 18) > .5) return; const j = popIn(k * MADE.turretTime, .3), [sx, sy] = scr(t.x, t.y); shadow(t.x, t.y, .4); squashed(sx, sy, 1, j, () => blit(turretSprite(t.shot > 0 ? 1 : 0), sx, sy, { flip: t.face < 0, lift: 2 })); },
-      end: () => { puff(t.x, t.y, '#86623e', 7); z.turret = null; } });
-    sfx('ok'); return true;
+      end: () => { puff(t.x, t.y, '#86623e', 7); if (z.turret === t) z.turret = null; } });
+    sfx('ok');
   },
+};
+
+// ---------- The things ----------
+const USES = {
+  bomb() {
+    const p = G.p, aim = autoAim(), d = Math.hypot(aim.x - p.x, aim.y - p.y), k = Math.min(1, 6 / (d || 1));
+    p.face = Math.atan2(aim.y - p.y, aim.x - p.x);
+    return shareMade('bomb', { x: p.x + (aim.x - p.x) * k, y: p.y + (aim.y - p.y) * k, fx: p.x, fy: p.y });
+  },
+  bait() { shareMade('bait', spotAhead(2.6)); log('I mostri sentono l\'odore.', 'up'); return true; },
+  globe: () => shareMade('globe', { x: G.p.x, y: G.p.y }),
+  talisman() { if (!debuff()) { log('Qui niente ti indebolisce.'); return false; } return giveBoon('talisman', 'Il talismano si crepa al posto tuo: su questo piano il bioma non ti indebolisce.', '#f2ead0'); },
+  fury: () => giveBoon('fury', `Olio della furia: attacchi più in fretta del ${MADE.boonAttack}% su questo piano.`, '#ff6a3a'),
+  pact: () => giveBoon('pact', 'Patto stretto: su questo piano fai più male, e ne subisci di più.', '#cc2a2a'),
+  turret() { if (G.zone.turret) { log('La tua sentinella è già al lavoro.'); return false; } return shareMade('turret', spotAhead(1.4)); },
   hungry() { const p = G.p; if (p.hungry) { log('Una chiave è già affamata.'); return false; } p.hungry = true; auraFx('#ecd078'); log('La chiave ha fame: il prossimo forziere ti darà un oggetto in più.', 'up'); return true; },
   heart() { log('Tienilo nella borsa: lavora da solo, quando un colpo ti ucciderebbe.'); return false; },
   thread() {
@@ -108,7 +142,7 @@ const USES = {
   },
   cloak() { G.p.cloakT = MADE.cloakTime; G.p.rollCd = 0; auraFx('#8ea0b8'); log(`Per ${MADE.cloakTime} secondi schivi più spesso.`, 'up'); return true; },
 };
-const made = (name, desc, o = {}) => ({ name, icon: '', desc, weight: 0, rarity: 'rare', made: true, cd: 1, host: true, ...o });
+const made = (name, desc, o = {}) => ({ name, icon: '', desc, weight: 0, rarity: 'rare', made: true, cd: 1, ...o });
 Object.assign(SUPPLIES, {
   bomb: made('Bomba di zolfo', 'Esplode tra i mostri davanti a te. Più scendi, più fa male · ricarica 4s', { cd: 4 }),
   bait: made('Esca marcia', `Per ${MADE.baitTime}s i mostri che la vedono pensano solo a lei, guardiani esclusi · ricarica 12s`, { cd: 12 }),
@@ -147,7 +181,6 @@ RECIPES.push(
 // ---------- Using and making ----------
 function useMade(kind) {
   const p = G.p, s = SUPPLIES[kind];
-  if (s.host && NET.home) { log('Nel mondo di un altro lo può usare solo chi ospita.'); return false; }
   if (kind !== 'heart' && (G.zone.town || G.trans)) { log('Si usa nel dungeon.'); return false; }
   const wait = restOf(kind);
   if (wait > 0 && !G.god) { log(`${s.name}: ancora ${wait > 90 ? `${Math.ceil(wait / 60)} min` : `${Math.ceil(wait)}s`}.`); return false; }
@@ -170,7 +203,7 @@ function buildCrate() { G.p.world.stashBonus = MADE.crateTo; sfx('fanfare'); log
 // ---------- Stone heart ----------
 function stoneHeart() {
   const p = G.p;
-  if (NET.home || p !== G.self || !(p.supplies.heart > 0)) return false;
+  if (p !== G.self || !(p.supplies.heart > 0)) return false;
   p.supplies.heart--; p.life = Math.ceil(p.stats.maxLife * MADE.heartLife); p.stone = MADE.heartTime; p.inv_t = MADE.heartTime + .6; p.act = null; p.roll = null;
   puff(p.x, p.y, '#8a8c98', 10, 1.6); sfx('boom'); log('Il cuore di pietra batte al posto del tuo.', 'up'); tidySlot(p); save();
   return true;
@@ -179,7 +212,6 @@ function stepMade(dt) {
   const p = G.p, z = G.zone;
   if (p.cloakT > 0) { p.cloakT -= dt; if (Math.random() < dt * 9) mote(p.x, p.y, rand(6, 30), pick(['#8ea0b8', '#e4eef8', '#586888']), .7, 14, .9); }
   if (z.thread) { z.thread.t -= dt; if (z.thread.t <= 0) z.thread = null; }
-  if (z.bait) z.bait.t -= dt;
   if (p.stone > 0) { p.stone -= dt; if (p.stone <= 0) { for (let i = 0; i < 26; i++) mote(p.x, p.y, rand(2, 34), pick(['#6c7282', '#a0a8b4', '#484c5a', '#9a62f0']), 2.6, 70, .8); G.shake = 4; sfx('crit'); } }
 }
 
@@ -203,6 +235,9 @@ function drawThread() {
   for (let i = 0; i + 1 < mid.length; i++) { const q = (G.t * 2.4 - i * .25) % 2; if (q > 0 && q < 1) { const [a, b] = [mid[i], mid[i + 1]]; dotAt(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q - 2, '#ffffff', 2); } }
   ctx.globalAlpha = 1;
 }
+
+// creatures leave resources where at least one of those present has a bench to use them on
+const benchHere = () => benchBuilt(G.self) || matesIn(G.zone).some(o => o.bench);
 
 // ---------- The mimic pretends ----------
 const hiding = m => !!m.def?.sight && !m.aggro && m.hp > 0;

@@ -158,7 +158,7 @@ function deliverQuest() {
 // Seldom found, at the start of a floor beyond the first guardian. He pays once for a floor swept clean.
 const GOBLIN = { chance: .07, gold: 100, title: 'Il goblin in fuga', text: 'Psst! Ho lasciato cadere la merce e quelle bestie non mi fanno passare. Ripulisci tutto il piano e torna da me: pago in contanti, giuro sulle mie orecchie.' };
 const goblinFloor = idx => seeded(700000 + idx, () => Math.random()) < GOBLIN.chance;
-const goblins = () => G.p.world.goblin || (G.p.world.goblin = {});
+const goblins = () => G.self.world.goblin || (G.self.world.goblin = {});
 const alive = z => z.mobs.filter(m => m.hp > 0).length;
 function placeGoblin(z, meta) {
   if (NET.home || inWood(z.idx) || meta.boss) return;

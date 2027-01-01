@@ -274,7 +274,7 @@ function receiveState(m, id) {
   const roll = m.roll && ['roll', 'blink', 'gust'].includes(m.roll.style) ? m.roll : null;
   const o = {
     remote: true, id, name: cleanName(m.name), at, down: !!m.down, r: .35, inv_t: 0, supplies: {}, chill: 0,
-    x: same ? old.x : m.x, y: same ? old.y : m.y, tx: m.x, ty: m.y, face: m.face, sitting: !!m.sitting,
+    x: same ? old.x : m.x, y: same ? old.y : m.y, tx: m.x, ty: m.y, face: m.face, sitting: !!m.sitting, stone: m.stone ? 1 : 0, bench: !!m.bench,
     cls: CLASSES[m.cls] ? m.cls : 'none', stats: { rarity: 0, dex: BASE_STATS.dex },
     look: Array.isArray(m.look) ? [HEADS[m.look[0]] ? m.look[0] : 'none', BODIES[m.look[1]] ? m.look[1] : 'none'] : ['none', 'none'],
     equip: { weapon: WPN.includes(m.weapon) ? { slot: m.weapon, baseIdx: [0, 1, 2].includes(m.wb) ? m.wb : 0 } : null },
@@ -403,11 +403,13 @@ const HOST_MESSAGES = {
     z.drops.push({ ...d, uid: newUid(), x: NET.other.tx + .8, y: NET.other.ty + .3, from: { x: NET.other.tx, y: NET.other.ty }, born: G.t, dropped: m.dropped !== false });
   },
   door(m) { doorFromNet(m); },
-  chest() {
+  made(m) { madeFromNet(m); },
+  chest(m) {
     const z = guestZone(), chest = z && z.npcs.find(n => n.type === 'chest');
     if (!chest || chest.open) return;
     chest.open = true;
     G.self.world.chests[z.idx] = true;
+    NET.other.hungry = !!m.hungry;
     asPlayer(NET.other, z, () => dropLoot(chest.x, chest.y, z.level, 'chest'));
   },
   pray() {
@@ -520,6 +522,7 @@ const GUEST_MESSAGES = {
     const chest = z.npcs.find(n => n.type === 'chest'); if (chest) chest.open = !!m.chest;
     const statue = z.npcs.find(n => n.type === 'statue'); if (statue) statue.used = !!m.statue;
   },
+  made(m) { madeFromNet(m); },
   hurt(m) { if (G.mode === 'play' && G.zone && !G.zone.town) hurtPlayer(+m.amount || 0, m.elem, !!m.isAttack); },
   door(m) { doorFromNet(m); },
   shot(m) { if (G.zone && zoneKey(G.zone) === m.at) G.zone.shots.push({ ...m.shot, enemy: true }); },
@@ -549,7 +552,7 @@ const GUEST_MESSAGES = {
 const myState = () => {
   const p = G.self, here = (G.mode === 'play' || G.mode === 'dead') && p && G.zone;
   return here ? {
-    t: 'state', name: myName(), x: p.x, y: p.y, face: p.face, at: zoneKey(G.zone), down: G.mode === 'dead', sitting: !!p.sitting,
+    t: 'state', name: myName(), x: p.x, y: p.y, face: p.face, at: zoneKey(G.zone), down: G.mode === 'dead', sitting: !!p.sitting, stone: p.stone > 0, bench: benchBuilt(p),
     cls: p.cls, look: lookOf(p), weapon: p.equip.weapon ? p.equip.weapon.slot : null, wb: p.equip.weapon ? p.equip.weapon.baseIdx : 0, act: p.act ? p.act.t / p.act.max : 0,
     roll: p.roll ? { style: p.roll.style, k: 1 - p.roll.t / .28, spin: p.roll.spin, x: p.roll.from.x, y: p.roll.from.y } : null,
   } : { t: 'ping' };

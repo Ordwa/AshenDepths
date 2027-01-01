@@ -90,4 +90,5 @@ Permanente
 ## Come sono fatti nel codice
 - Disegni, risorse e note delle creature: `js/fantasy.js`. Oggetti creati, effetti e ricette: `js/crafted.js` (numeri in `MADE`).
 - Gli effetti "per quel piano" restano se si esce e si rientra nello stesso piano; finiscono scendendo.
-- Da provare: in due giocatori. Gli oggetti creati li può usare solo chi ospita.
+- **In due** (v3.7): gli oggetti creati li usano tutti, e tutti ne vedono l'effetto. Chi li usa decide dove vanno, chi ospita li applica ai mostri (`shareMade`, `SHOWN`, `FELT`). Campana e Clessidra restano a chi ospita, perché riscrivono il suo dungeon. Le risorse cadono se almeno uno dei presenti ha il Workbench.
+- Provato con due copie del gioco collegate in locale, non ancora con due telefoni veri.
