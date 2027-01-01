@@ -170,7 +170,7 @@ try {
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
 const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft',
-  'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'met', 'bagAccepted', 'bagStep', 'tutorial', 'life', 'mana', 'order', 'boons', 'hungry', 'rests', 'wards', 'campLook', 'campThings'];
+  'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'met', 'bagAccepted', 'bagStep', 'tutorial', 'life', 'mana', 'order', 'boons', 'hungry', 'rests', 'wards', 'campLook', 'campThings', 'had'];
 // Y keeps only what can be used: a skill goes with the thing that gives it, a stock with its last piece
 function tidySlot(p) {
   const m = p.map?.y;
@@ -179,10 +179,20 @@ function tidySlot(p) {
   if (G.mode === 'play') updateGbc();
 }
 let saveFailed = false; // told once: the browser refuses to keep anything
+// every stock that has ever passed through the bag or the storehouse: the bench shows what can be thought of with it
+function noteStocks(p) {
+  const had = p.had || (p.had = {});
+  for (const box of [p.supplies, !NET.home && p.world?.stashSupplies]) for (const k in box || {}) if (box[k] > 0) had[k] = true;
+  // what an older save has already gathered or picked from a creature, even if it is all spent
+  for (const k in p.dug || {}) had[k] = true;
+  for (const type in p.seenLoot || {}) if (p.seenLoot[type].res) had[MOB_RESOURCE[type]] = true;
+}
+
 function save() {
   const p = G.self;
   if (!p || G.remote) return;
   tidySlot(p);
+  noteStocks(p);
   if (G.zone && p.world && !NET.home) {
     keepZone(G.zone);
     p.pos = { zone: zoneKey(G.zone), x: p.x, y: p.y };

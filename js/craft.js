@@ -146,7 +146,8 @@ function renderCraft() {
     <div class="what"><b>${s.name}</b>${s.material ? `<small>nel deposito: ${stored(id)}</small>` : `<small>${s.desc}</small>`}
       <span>${Object.entries(cost).map(([k, n]) => `<em class="${stored(k) >= n ? '' : 'miss'}" title="${SUPPLIES[k].name}">${SUPPLIES[k].icon} ${stored(k)}/${n}</em>`).join('')}</span></div>
     <button data-craft="${id}">${no === 'Fatto' ? no : 'Crea'}</button></div>`; };
-  const list = RECIPES.filter(([id]) => benchSection(id) === benchTab && (!SUPPLIES[id].frag || G.p.bestiary[guardianOf(SUPPLIES[id].frag)])); // a Fragment is thought of once its guardian has fallen
+  noteStocks(G.self);
+  const list = RECIPES.filter(([id, cost]) => benchSection(id) === benchTab && Object.keys(cost).every(k => G.self.had[k]) && (!SUPPLIES[id].frag || G.p.bestiary[guardianOf(SUPPLIES[id].frag)])); // a Fragment is thought of once its guardian has fallen
   $('panel').innerHTML = `<div class="head"><h2>Workbench</h2><button id="closeBtn">Chiudi</button></div>
     <div class="tabs">${BENCH_TABS.map(([id, label]) => `<button data-bench="${id}" class="${id === benchTab ? 'on' : ''}">${label}</button>`).join('')}</div>
     <div class="hint">${BENCH_HINT[benchTab]}</div>${list.map(card).join('') || '<div class="soon">Nessun progetto, per ora.</div>'}`;
