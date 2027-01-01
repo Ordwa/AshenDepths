@@ -75,7 +75,7 @@ function peekItem(it, worn) {
     ${WPN.includes(it.slot) && secondaryOf(it) ? factLine(`Secondario: ${SKILLS[secondaryOf(it)].name} · ${SKILLS[secondaryOf(it)].cost} mana`) : ''}
     ${it.skill ? factLine(`✦ ${SKILLS[it.skill].name}`) : ''}
     ${it.relic && RELICS[it.relic] ? `<div class="sub">Cimelio: ${RELICS[it.relic].desc}</div>` : ''}
-    ${it.flavor ? `<div class="sub"><i>${esc(it.flavor)}</i></div>` : ''}`;
+    ${it.flavor ? `<div class="sub motto"><i>${esc(it.flavor)}</i></div>` : ''}`;
 }
 const peekSimple = (icon, name, text) => `<div class="name">${icon} ${name}</div><div class="sub">${text}</div>`;
 
@@ -83,7 +83,10 @@ const peekSimple = (icon, name, text) => `<div class="name">${icon} ${name}</div
 // On a phone the letters of the description get smaller until all of it is on the paper.
 function fitPeek(box) {
   if (document.body.classList.contains('desk')) return;
-  for (let size = 12; size >= 8; size -= .5) { box.style.setProperty('--told', size + 'px'); if (box.scrollHeight <= box.clientHeight) break; }
+  const fits = (from, to) => { for (let size = from; size >= to; size -= .5) { box.style.setProperty('--told', size + 'px'); if (box.scrollHeight <= box.clientHeight) return true; } };
+  box.classList.remove('tight');
+  // the smallest screens: without the motto and the lines between the numbers
+  if (!fits(12, 9)) { box.classList.add('tight'); fits(11, 7); }
 }
 function fitBag() {
   const panel = $('panel'), store = panel.querySelector('.store'), grid = panel.querySelector('.bagrid'), cs = getComputedStyle(panel);
