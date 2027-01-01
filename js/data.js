@@ -146,6 +146,8 @@ const MONSTERS = {
   brute:   { name: 'Bruto', threat: 'big', size: 1, hp: 90, dmg: 18, spd: 1.8, r: .65, color: '#7d5b46', h: 48, ai: 'slam', range: 1.9, wind: 1 },
   bloat:   { name: 'Gonfio', threat: 'even', size: 0.64, hp: 22, dmg: 16, spd: 3, r: .36, color: '#9fbf3f', h: 19, ai: 'bomb', range: 1.3, wind: .65, elem: 'fire' },
   hound:   { name: 'Segugio', threat: 'small', size: 0.6, hp: 16, dmg: 6, spd: 3.1, r: .3, color: '#5f6f8f', h: 16, ai: 'lunge', range: 5, wind: .5 },
+  // the folk of the old tales (drawn in fantasy.js). leap: how long its jump lasts, in seconds
+  slime:   { name: 'Slime', threat: 'small', size: 1, hp: 16, dmg: 5, spd: 1.9, r: .3, color: '#4cb896', h: 15, ai: 'lunge', range: 2.6, leap: .26, wind: .6 },
   // at home in one biome only (drawn in natives.js)
   bramble: { name: 'Rovo', threat: 'even', size: 0.55, hp: 28, dmg: 7, spd: 2.3, r: .34, color: '#5c8a4a', h: 23, ai: 'melee', range: 1.4, wind: .55 },
   cinder:  { name: 'Forgiato', threat: 'big', size: 1, hp: 82, dmg: 16, spd: 2.1, r: .56, color: '#e0702a', h: 42, ai: 'melee', range: 1.35, wind: .65 },
@@ -164,6 +166,7 @@ const MONSTER_LOOT = {
   brute: ['sword', 'chest', 'helmet', 'belt'],
   bloat: ['amulet', 'belt', 'chest'],
   hound: ['boots', 'gloves', 'belt'],
+  slime: ['ring', 'amulet', 'belt'],
   bramble: ['bow', 'gloves', 'belt'],
   cinder: ['sword', 'helmet', 'chest', 'gloves'],
   rime: ['staff', 'amulet', 'boots'],
@@ -184,7 +187,7 @@ const THEMES = {
   camp: { name: 'Accampamento', floor: ['#27351f', '#2c3b23'], wild: ['#131f14', '#162417'], deco: 'grass', mark: '#52703a', bg: ['#0a1e26', '#04090f'], air: { color: '#e8f08a', dy: -4, n: 22 }, night: false },
   forge:  { name: 'Fucina Sepolta', deep: true, mobs: ['cinder', 'raider', 'skitter', 'hound'],
     bg: ['#1c0f08', '#070403'], floor: ['#33291f', '#3a2e22'], wall: ['#7a5638', '#4f3826', '#3f2c1e'], deco: 'bricks', mark: '#1d160f', air: { color: '#ff9a3c', dy: -18, n: 26 } },
-  swamp:  { name: 'Palude Livida', deep: true, mobs: ['bloat', 'skitter', 'hound', 'brute'],
+  swamp:  { name: 'Palude Livida', deep: true, mobs: ['bloat', 'slime', 'skitter', 'brute'],
     bg: ['#10210f', '#040804'], floor: ['#20301f', '#263823'], wall: ['#4c6b3c', '#31482a', '#27391f'], deco: 'puddles', mark: '#4c6e22', air: { color: '#bfe36a', dy: -7, n: 22 } },
   void:   { name: 'Guglia del Vuoto', deep: true, mobs: ['cultist', 'hound', 'brute'],
     bg: ['#1a0d33', '#05030c'], floor: ['#241f3d', '#2b2447'], wall: ['#6a55a8', '#463878', '#382c62'], deco: 'runes', mark: '#8f6cff', air: { color: '#cbb6ff', dy: 0, n: 40 } },

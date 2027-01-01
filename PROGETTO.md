@@ -1,6 +1,40 @@
 # Progetto: nuove creature e Workbench
 
-Appunti di lavoro. Niente di quanto segue è ancora nel gioco.
+Appunti di lavoro. Un mob alla volta: disegno, animazioni, risorsa con icona, oggetto con icona, ricetta, poi si pubblica.
+
+## Avanzamento
+| Mob | Risorsa | Oggetto | Stato |
+|---|---|---|---|
+| Slime | Muco | Ampolla densa | nel gioco (v3.5) |
+| Goblin | Rivetti | Sentinella a molla | da fare |
+| Scheletro | Osso | Talismano d'osso | da fare |
+| Lupo mannaro | Zanna | Olio della furia | da fare |
+| Orco | Cuoio spesso | Cassa rinforzata | da fare |
+| Zombie | Fiele | Esca marcia | da fare |
+| Ragno gigante | Seta | Bomba di zolfo, Filo della tessitrice | da fare |
+| Mimic | Serratura viva | Chiave affamata | da fare |
+| Golem | Nucleo | Cuore di pietra | da fare |
+| Diavoletto | Corno | Patto del diavolo | da fare |
+| Spettro | Essenza | Patto del diavolo, Filo della tessitrice | da fare |
+| (creature già presenti) | Ghiaccio, Piuma | Globo gelido, Mantello di piume | da fare |
+
+Deposito a 40 posti con gli incarichi: nel gioco (v3.5).
+
+## Workbench: sezioni
+- **Materiali**: pezzi lavorati (asse, palo, trave).
+- **Consumabili**: monouso.
+- **Strumenti**: riutilizzabili, con attesa.
+- **Campo**: Cassa rinforzata; più avanti gli oggetti estetici per l'accampamento.
+
+## Argomenti rimasti aperti (da questa chat e dalle precedenti)
+- **Oggetti estetici** per l'accampamento: quali, e con che materiali. Assi, pali e travi nascono per questo.
+- **Borse dal banco**: idea di usare la Pelle per creare una borsa. Oggi le borse arrivano solo dagli incarichi.
+- **Banco da conciatore**, o altre postazioni per lavorare le risorse dei mostri, e una **forgia** per il minerale ("per ora non abbiamo una forgia").
+- **Traguardi**: "ci devo ancora pensare come gestirli" nel Journal.
+- **Nome ufficiale** per gli oggetti con cui si interagisce: oggi li chiamiamo "nodi" solo tra noi.
+- **Gioco in due**: quando i due telefoni non si collegano direttamente serve un server di passaggio (TURN, per esempio di Cloudflare). Proposto in una chat precedente, mai deciso. Inoltre le ultime versioni non sono state provate in due.
+- **Prova su un telefono vero** dell'interfaccia unica.
+- **Slot dell'inventario**: l'equipaggiamento potrà avere nuovi slot.
 
 ## Approvato
 - **Deposito**: si parte da 30 posti; i due incarichi del mercante che lo ampliano danno +5 ciascuno (oggi +4), così si arriva a 40. Chi li ha già completati riceve i posti mancanti. Da 40 a 45 solo con la Cassa rinforzata.
@@ -13,7 +47,7 @@ Appunti di lavoro. Niente di quanto segue è ancora nel gioco.
 - Viverna: forse un guardiano drago.
 - Fune che salta alla scala: scartata.
 
-## Proposto: creature per bioma (* = da creare)
+## Approvato: creature per bioma (* = da creare)
 | Bioma | Non pericolosi | Normali | Pericolosi |
 |---|---|---|---|
 | Bosco Antico | Slime*, Goblin*, Segugio | Rovo | Bruto |
@@ -28,10 +62,10 @@ Appunti di lavoro. Niente di quanto segue è ancora nel gioco.
 
 Le creature lasciano risorse solo dopo lo sblocco del Workbench.
 
-## Proposto: risorse
+## Approvato: risorse
 Slime Muco; Goblin e Forgiato Rivetti; Segugio Pelle; Rovo Legno; Bruto e Orco Cuoio spesso; Salamandra Zolfo; Razziatore Stoffa; Mimic Serratura viva; Zampettante e Zombie Fiele; Gonfio Fungo; Ragno Seta; Cultista Scheggia; Golem Nucleo; Arciere e Scheletro Osso; Lupo mannaro Zanna; Pellegrino Ghiaccio; Spettro Essenza; Carceriere Ferraglia; Diavoletto Corno; Arpia Piuma.
 
-## Proposto: ricette
+## Approvato: ricette
 Regola: ogni risorsa entra in almeno una ricetta monouso, altrimenti diventa inutile una volta creato l'oggetto che dura.
 
 Monouso
@@ -47,8 +81,8 @@ Monouso
 - Cuore di pietra (approvato, vedi sopra).
 
 Riutilizzabili
-- Filo della tessitrice: 8 Sete + 3 Essenze. Mostra la strada per la scala, una volta per piano.
-- Mantello di piume: 10 Piume + 6 Pelli. Per 20 secondi la schivata si ricarica nella metà del tempo; si riusa dopo 2 minuti.
+- Filo della tessitrice: 8 Sete + 3 Essenze. Mostra la strada per la scala; si riusa dopo 5 minuti. (approvato)
+- Mantello di piume: 10 Piume + 6 Pelli. Per 20 secondi la schivata si ricarica nella metà del tempo; si riusa dopo 5 minuti. (approvato)
 
 Permanente
 - Cassa rinforzata: 8 Cuoi spessi + 6 Rivetti + 2 Travi. Deposito da 40 a 45, una volta sola.

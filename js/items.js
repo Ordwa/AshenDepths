@@ -219,7 +219,7 @@ function useSupply(kind) {
   if (wait > 0 && !G.god) { log(`${s.name}: ancora ${Math.ceil(wait)}s.`); return false; }
   p.cds['use:' + kind] = s.cd || 0;
   p.supplies[kind]--;
-  p.life = Math.min(st.maxLife, p.life + (s.life === Infinity ? st.maxLife : s.life || 0) * (debuff() === 'blood' ? RULES.debuff.blood : 1));
+  p.life = Math.min(st.maxLife, p.life + (s.life === Infinity ? st.maxLife : Math.max(s.life || 0, (s.share || 0) * st.maxLife)) * (debuff() === 'blood' ? RULES.debuff.blood : 1));
   p.mana = Math.min(st.maxMana, p.mana + (s.mana || 0));
   sfx('potion');
   drinkFx(kind);
@@ -242,7 +242,8 @@ function dropLoot(x, y, ilvl, kind, type) {
     z.drops.push({ x: nx, y: ny, from: { x, y }, born: G.t, uid: newUid(), ...(type && kind !== 'chest' ? { by: type } : {}), ...o }); // by: who left it, for the bestiary
   };
   const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic', chest = kind === 'chest';
-  if (MOB_RESOURCE[type] && !inTutorial() && Math.random() < (MOB_RESOURCE_CHANCE[kind] || 0)) { put({ type: 'supply', kind: MOB_RESOURCE[type] }); }
+  if (MOB_RESOURCE[type] && benchBuilt(p) && // of no use before there is a bench
+     Math.random() < (MOB_RESOURCE_CHANCE[kind] || 0)) { put({ type: 'supply', kind: MOB_RESOURCE[type] }); }
   if (inWood(ilvl - 1)) { // the wood: monsters carry gold and resources, nothing else
     if (!chest && !boss && !inTutorial() && Math.random() >= RULES.loot.goldChance) return;
     if (!chest) return put({ type: 'gold', amount: Math.round(rand(...RULES.loot.gold) * (boss ? RULES.loot.goldBoss : 1)) });

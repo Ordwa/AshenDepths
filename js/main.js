@@ -15,8 +15,12 @@ function startGame(cont, name = '') {
     Object.assign(w, { layout: WORLD_LAYOUT, dead: {}, chests: {}, prayed: {}, chopped: {}, seen: {}, ground: w.ground?.town ? { town: w.ground.town } : {}, stairs: {}, doors: {}, portal: w.portal && !lesson ? { idx: w.portal.idx, moved: true } : null });
     p.atCamp = !lesson; p.pos = null; p.zoneIdx = 0;
   }
+  // the two errands that enlarge the storehouse give 5 places each, they used to give 4
+  const owed = p.world && !p.world.stashBy5 && p.quest ? (p.quest.i > 8) + (p.quest.i > 17) : 0;
   p.world = Object.assign(newWorld(), p.world);
+  if (owed) p.world.stashBonus = (p.world.stashBonus || 0) + owed;
   p.quest = p.quest || newQuestState(0);
+  if (p.quest.reward?.stash === 4) p.quest.reward.stash = 5;
   remember(p);
   migrateBag(p);
   // resources already held from a node count as found

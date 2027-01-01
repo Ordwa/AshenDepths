@@ -35,7 +35,7 @@ La scocca della console (trasparente, piena, di legno, di pietra) si sceglie da 
 - Un dungeon procedurale senza fine, con un boss ogni 3 piani (8 boss, in ordine casuale); i 3 piani prendono il tema del loro boss
 - Stile extraction: se muori torni all'accampamento senza perdere nulla, e la discesa riparte dal piano 1
 - Sconfitto il boss si apre un buco: ci salti dentro per andare al piano successivo, e da lì non si risale
-- Visti 6 biomi, la mercante offre un incarico: abbattere 4 alberi del Bosco Antico per avere il Workbench (schede Materiali, Oggetti e Costruzione), che trasforma le risorse del deposito in materiali
+- Visti 6 biomi, la mercante offre un incarico: abbattere 4 alberi del Bosco Antico per avere il Workbench (sezioni Materiali, Consumabili, Strumenti e Campo), che trasforma le risorse del deposito; da quel momento i mostri lasciano anche risorse. Ricette in `js/fantasy.js` e `js/craft.js`, progetto in `PROGETTO.md`
 - Dopo il primo guardiano e la fine del tutorial sai aprire un portale per l'accampamento (SELECT); uscendo si torna dov'eri. La Cenere del Falò, in vendita da Miriel, riporta al campo senza portale. Sconfitto il guardiano del bosco, un carretto riporta al campo
 - Tre salvataggi separati (personaggio e mondo), scelti dalla schermata iniziale
 - Salvataggio automatico nel browser, esportabile e importabile come file

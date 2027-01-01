@@ -484,7 +484,7 @@ function updateMob(m, dt, p, z) {
         const a = Math.atan2(p.y - m.y, p.x - m.x), n = m.rank === 'rare' ? 3 : 1;
         for (let i = 0; i < n; i++) enemyShot(m, a + (i - (n - 1) / 2) * .22, def.pspd, m.dmg, el || def.elem);
       } else if (def.ai === 'bomb') { m.hp = 0; danger(m.x, m.y, 2.1, .05, m.dmg, 'fire'); burst(m.x, m.y, m.color, 20); killMob(m); }
-      else if (def.ai === 'lunge') m.lunge = { t: .42, dx: Math.cos(m.face), dy: Math.sin(m.face) };
+      else if (def.ai === 'lunge') m.lunge = { t: def.leap || .42, dx: Math.cos(m.face), dy: Math.sin(m.face) };
       m.cd = def.ai === 'ranged' ? rand(1.4, 2.4) : def.ai === 'lunge' ? rand(1.6, 2.6) : rand(.5, 1.1);
       return;
     }

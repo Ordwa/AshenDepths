@@ -124,23 +124,27 @@ function craft(id) {
   box[id] = (box[id] || 0) + 1;
   sfx('loot'); log(`Creato: 1 ${SUPPLIES[id].name} (nel deposito).`, 'up'); save(); renderPanel();
 }
-// The bench is split by what comes out of it. Objects and building are still to come: one day
-// the camp will be made one's own from the last tab.
-const BENCH_TABS = [['materials', 'Materiali'], ['objects', 'Oggetti'], ['build', 'Costruzione']];
-const BENCH_SOON = {
-  objects: 'Qui si costruiranno oggetti da portare con te. Nessun progetto, per ora.',
-  build: 'Da qui arrederai il tuo accampamento. Nessun progetto, per ora.',
+// The bench is split by what comes out of it: parts for other projects, things used up once, things
+// that stay yours and only need a rest, and what changes the camp. Recipes sort themselves.
+const BENCH_TABS = [['materials', 'Materiali'], ['supplies', 'Consumabili'], ['tools', 'Strumenti'], ['camp', 'Campo']];
+const BENCH_HINT = {
+  materials: 'Pezzi lavorati, da usare negli altri progetti.',
+  supplies: 'Si usano una volta sola, poi spariscono.',
+  tools: 'Restano tuoi: dopo l\'uso hanno solo bisogno di riposare.',
+  camp: 'Ciò che cambia l\'accampamento, e più avanti gli arredi.',
 };
+const benchSection = id => { const s = SUPPLIES[id]; return s.camp ? 'camp' : s.material ? 'materials' : s.keep ? 'tools' : 'supplies'; };
 let benchTab = 'materials';
 function renderCraft() {
-  const card = ([id, cost]) => `<div class="recipe ${canCraft(cost) ? '' : 'poor'}">
-    <div class="made">${SUPPLIES[id].icon}</div>
-    <div class="what"><b>${SUPPLIES[id].name}</b><small>nel deposito: ${stored(id)}</small>
-      <span>${Object.entries(cost).map(([k, n]) => `<em class="${stored(k) >= n ? '' : 'miss'}">${SUPPLIES[k].icon} ${stored(k)}/${n}</em>`).join('')}</span></div>
-    <button data-craft="${id}">Crea</button></div>`;
+  const card = ([id, cost]) => { const s = SUPPLIES[id]; return `<div class="recipe ${canCraft(cost) ? '' : 'poor'}">
+    <div class="made">${s.icon}</div>
+    <div class="what"><b>${s.name}</b>${s.material ? `<small>nel deposito: ${stored(id)}</small>` : `<small>${s.desc}</small>`}
+      <span>${Object.entries(cost).map(([k, n]) => `<em class="${stored(k) >= n ? '' : 'miss'}" title="${SUPPLIES[k].name}">${SUPPLIES[k].icon} ${stored(k)}/${n}</em>`).join('')}</span></div>
+    <button data-craft="${id}">Crea</button></div>`; };
+  const list = RECIPES.filter(([id]) => benchSection(id) === benchTab);
   $('panel').innerHTML = `<div class="head"><h2>Workbench</h2><button id="closeBtn">Chiudi</button></div>
     <div class="tabs">${BENCH_TABS.map(([id, label]) => `<button data-bench="${id}" class="${id === benchTab ? 'on' : ''}">${label}</button>`).join('')}</div>
-    ${benchTab === 'materials' ? `<div class="hint">Usa le risorse del deposito. Quello che crei finisce lì.</div>${RECIPES.map(card).join('')}` : `<div class="soon">${BENCH_SOON[benchTab]}</div>`}`;
+    <div class="hint">${BENCH_HINT[benchTab]}</div>${list.map(card).join('') || '<div class="soon">Nessun progetto, per ora.</div>'}`;
   $('closeBtn').onclick = closePanel;
   $('panel').querySelectorAll('[data-bench]').forEach(b => b.onclick = () => { benchTab = b.dataset.bench; renderPanel(); });
   $('panel').querySelectorAll('[data-craft]').forEach(b => { b.quick = () => craft(b.dataset.craft); b.onclick = () => craft(b.dataset.craft); });

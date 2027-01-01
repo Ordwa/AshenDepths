@@ -86,7 +86,7 @@ const REWARD_TIERS = [
 // A quest either draws its prize from the tier it belongs to, or has one of its own (fixed).
 // Some milestones, after the guardians, enlarge the bag or the storage.
 const NO_PRIZE = { fixed: false, coins: [0, 0], gear: '', supply: '', supplyN: 1, stash: 0, pouch: false };
-const OWN_PRIZE = { 0: { coins: [30, 30] }, 4: { coins: [50, 50] }, 8: { stash: 4 }, 17: { stash: 4, coins: [60, 100] } };
+const OWN_PRIZE = { 0: { coins: [30, 30] }, 4: { coins: [50, 50] }, 8: { stash: 5 }, 17: { stash: 5, coins: [60, 100] } };
 QUESTS.forEach((q, i) => q.prize = { ...NO_PRIZE, coins: [0, 0], ...(OWN_PRIZE[i] ? { fixed: true, ...OWN_PRIZE[i] } : {}) });
 const roundCoins = range => Math.round(rand(...range) / 5) * 5;
 function rollReward(i) {

@@ -105,7 +105,7 @@ function debugRows() {
     number('Borsa', `${BAGS[bagTier(p.equip.bag)].n} (${bagSize(p)})`, s => { const t = clamp(bagTier(p.equip.bag) + s, 0, BAGS.length - 1); if (t) p.equip.bag = makeBag(t); else delete p.equip.bag; }),
     action('Officina: modifica i valori (nuova scheda)', openOfficina),
     ...(officinaCount() ? [`Officina: ${officinaCount()} valori modificati su questo dispositivo`] : []),
-    number('Posti extra deposito', w.stashBonus || 0, s => w.stashBonus = clamp((w.stashBonus || 0) + s * 4, 0, 24)),
+    number('Posti extra deposito', w.stashBonus || 0, s => w.stashBonus = clamp((w.stashBonus || 0) + s * 5, 0, 15)),
   ];
   if (debugTab === 'journal') {
     const state = ['bloccato', 'sbloccato', 'maestria'];
