@@ -227,13 +227,12 @@ function horseSprite(frame) {
 
 // the driver: a little ghost holding the reins
 function ghostSprite() {
-  return sprite('wagon-ghost', () => paint(16, 18, g => {
-    g.e('#e4f2ff', 8, 6, 6, 6); g.r('#e4f2ff', 2, 6, 13, 9);
-    for (const x of [2, 7, 12]) g.r('#e4f2ff', x, 15, 3, 2);
-    g.r('#b4cbe6', 12, 6, 3, 9); g.r('#ffffff', 4, 2, 3, 2);
-    g.r('#1c2036', 6, 6, 2, 3); g.r('#1c2036', 11, 6, 2, 3); g.r('#1c2036', 9, 11, 2, 2);
-    g.r('#ff9ab4', 4, 10, 2, 1); g.r('#ff9ab4', 13, 10, 1, 1);
-    g.e('#ffffff', 13, 12, 2, 1); // the little hand
+  return sprite('wagon-ghost', () => paint(13, 14, g => {
+    g.e('#e4f2ff', 6, 5, 5, 5); g.r('#e4f2ff', 1, 5, 11, 7);
+    for (const x of [1, 5, 9]) g.r('#e4f2ff', x, 12, 3, 1);
+    g.r('#b4cbe6', 10, 5, 2, 7); g.r('#ffffff', 3, 2, 2, 2);
+    g.r('#1c2036', 5, 5, 1, 2); g.r('#1c2036', 9, 5, 1, 2); g.r('#1c2036', 7, 8);
+    g.r('#ff9ab4', 3, 7, 2, 1); g.r('#ffffff', 11, 9, 2, 1); // the little hand
   }));
 }
 function drawDriver(x, y, hx, hy, dir, flip) {
@@ -243,7 +242,7 @@ function drawDriver(x, y, hx, hy, dir, flip) {
   // the reins, from its hand to the horse's mouth
   const [mx, my] = scr(hx + dir.x * 1.15, hy + dir.y * 1.15);
   ctx.strokeStyle = '#2e1c12'; ctx.lineWidth = U;
-  ctx.beginPath(); ctx.moveTo(sx + (flip ? -5 : 5) * U, seat - 6 * U); ctx.quadraticCurveTo((sx + mx) / 2, seat - 2 * U, mx, my - 25 * U); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(sx + (flip ? -5 : 5) * U, seat - 5 * U); ctx.quadraticCurveTo((sx + mx) / 2, seat - 2 * U, mx, my - 25 * U); ctx.stroke();
 }
 
 // where the wagon heads: it comes in from the side of the screen with more open ground behind it

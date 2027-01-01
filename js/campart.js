@@ -18,20 +18,16 @@ const isoKit = (g, cx, cy) => {
 const bottleAt = (g, [x, y], body, shine) => { g.r(body, x - 2, y - 5, 5, 5); g.r(body, x - 1, y - 7, 3, 2); g.r('#8a6a3a', x - 1, y - 8, 3, 1); g.r(shine, x - 1, y - 4, 1, 2); };
 
 // Mirel behind a counter, under a striped awning
-PROPS.merchant = f => paint(84, 86, g => {
-  const { at, quad, line, box, barrel, sack } = isoKit(g, 42, 64);
+PROPS.merchant = f => paint(84, 104, g => {
+  const { at, quad, line, box, barrel, sack } = isoKit(g, 42, 82);
   // a rug before the counter
   quad('#6a1f2a', [[-1.2, .9], [1.3, .9], [1.3, 2], [-1.2, 2]]); quad('#a8342e', [[-1, 1.05], [1.1, 1.05], [1.1, 1.85], [-1, 1.85]]); quad('#e0b866', [[-.2, 1.25], [.25, 1.45], [-.2, 1.65], [-.65, 1.45]]);
   // the far posts and a back shelf with jars
-  for (const u of [-1.35, 1.35]) line('#4a2c17', [u, -.85, 0], [u, -.85, 44], 3);
+  for (const u of [-1.35, 1.35]) line('#4a2c17', [u, -.85, 0], [u, -.85, 56], 3);
   box(-1.3, -.95, 1.3, -.7, 20, 22, '#8a5a30', '#6b4422', '#4f311a');
   for (const [u, c, s] of [[-.95, '#3f7fe0', '#9accff'], [-.55, '#77c24a', '#e4ff9a'], [.7, '#9a5cff', '#d8c0ff'], [1.05, '#d8453a', '#ff9a8a']]) bottleAt(g, at(u, -.82, 22), c, s);
   // the merchant: hood, face, cloak, the jewel at the neck
-  const [mx, my] = at(0, -.25, 0);
-  g.p('#5b3f9c', [[mx - 11, my - 4], [mx - 7, my - 22], [mx + 7, my - 22], [mx + 11, my - 4]]); g.p('#432e78', [[mx - 11, my - 4], [mx - 7, my - 22], [mx - 4, my - 4]]);
-  g.e('#6a4ab0', mx, my - 27, 7, 7); g.r('#24142e', mx - 4, my - 30, 8, 8); g.r('#f2c29a', mx - 3, my - 29, 6, 7); g.r('#241418', mx - 2, my - 27); g.r('#241418', mx + 2, my - 27); g.r('#a85040', mx - 1, my - 24, 3, 1);
-  g.p('#6a4ab0', [[mx - 6, my - 30], [mx, my - 38], [mx + 6, my - 30], [mx + 4, my - 30], [mx, my - 33], [mx - 4, my - 30]]);
-  g.l('#e8c050', [[mx - 4, my - 20], [mx, my - 16], [mx + 4, my - 20]]); g.r('#48d8c0', mx - 1, my - 16, 3, 2);
+  { const [mx, my] = at(-.42, -.28, 0); paintMirel(g, Math.round(mx), Math.round(my) - 12); }
   // the counter, with its planks and a cloth hanging in front
   box(-1.3, .15, 1.3, .8, 0, 13, '#b9854a', '#8a5a30', '#6b4422');
   for (const u of [-.85, -.4, .05, .5, .95]) line('#5a3820', [u, .8, 1], [u, .8, 11]);
@@ -42,8 +38,8 @@ PROPS.merchant = f => paint(84, 86, g => {
   const [cx, cy] = at(.75, .5, 15); for (const [dx, dy] of [[-4, 0], [0, -1], [4, 0], [-2, -2], [2, -2], [0, -4]]) { g.r('#f2c230', cx + dx, cy + dy - 1, 3, 2); g.r('#fff2b0', cx + dx, cy + dy - 1); }
   box(.15, .3, .5, .65, 15, 18, '#f3e8c9', '#d8c292', '#b8a070'); line('#c8362a', [.15, .65, 17], [.5, .65, 17]);
   // the near posts and the awning, striped and scalloped
-  for (const u of [-1.35, 1.35]) line('#5a3820', [u, .95, 0], [u, .95, 40], 3);
-  const roof = (u, v) => [u, v, 50 - (v + 1) * 5];
+  for (const u of [-1.35, 1.35]) line('#5a3820', [u, .95, 0], [u, .95, 52], 3);
+  const roof = (u, v) => [u, v, 63 - (v + 1) * 5];
   for (let i = 0; i < 8; i++) {
     const a = -1.6 + i * .4, b = a + .4, color = i % 2 ? '#efe2c0' : '#7a4fb0', shade = i % 2 ? '#c9ba94' : '#5b3a8a';
     quad(color, [roof(a, -1.05), roof(b, -1.05), roof(b, 1.15), roof(a, 1.15)]);
@@ -51,7 +47,7 @@ PROPS.merchant = f => paint(84, 86, g => {
   }
   line('#3a2416', roof(-1.6, -1.05), roof(1.6, -1.05), 2);
   // a lantern swinging at the corner
-  const [lx, ly] = at(1.55, 1.15, 36), sway = f ? 1 : 0;
+  const [lx, ly] = at(-1.5, 1.15, 48), sway = f ? 1 : 0;
   g.l('#2a1c14', [[lx, ly], [lx + sway, ly + 5]]); g.r('#3a2616', lx - 2 + sway, ly + 5, 6, 8); g.r('#ffd34a', lx - 1 + sway, ly + 6, 4, 6); g.r(f ? '#fff8d0' : '#ffe680', lx + sway, ly + 7, 2, 4);
   // sacks and a barrel at the sides
   barrel(1.85, .1); sack(-1.75, .75); sack(-1.5, 1.25, '#96784a');

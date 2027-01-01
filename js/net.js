@@ -438,7 +438,7 @@ function sendZones() {
       const signature = `${msg.at}:${drops.map(d => d.uid + (d.dropped ? '!' : '')).join(',')}:${Math.floor(Date.now() / 3000)}`;
       if (signature !== link.sent) { link.sent = signature; msg.drops = drops; }
       if (!z.town) {
-        msg.mobs = z.mobs.filter(m => m.hp > 0).map(m => [m.id, m.type, m.rank, +m.x.toFixed(2), +m.y.toFixed(2), Math.ceil(m.hp), Math.ceil(m.maxHp), +m.face.toFixed(2), +Math.max(0, m.wind).toFixed(2), m.freeze > 0 ? 1 : 0, m.flash > 0 ? 1 : 0, m.aggro ? 1 : 0]);
+        msg.mobs = z.mobs.filter(m => m.hp > 0).map(m => [m.id, m.type, m.rank, +m.x.toFixed(2), +m.y.toFixed(2), Math.ceil(m.hp), Math.ceil(m.maxHp), +m.face.toFixed(2), +Math.max(0, m.wind).toFixed(2), m.freeze > 0 ? 1 : 0, m.flash > 0 ? 1 : 0, m.aggro ? 1 : 0, m.act ? 1 : 0]);
         msg.out = !!z.out; msg.portal = gate(z.portal); msg.camp = gate(z.campPortal); msg.doors = (z.doors || []).map(d => d.open);
         msg.chest = !!z.npcs.find(n => n.type === 'chest' && n.open);
         msg.statue = !!z.npcs.find(n => n.type === 'statue' && n.used);
@@ -502,14 +502,14 @@ const GUEST_MESSAGES = {
       return;
     }
     const byId = new Map(z.mobs.map(o => [o.id, o])), alive = new Set();
-    for (const [id, type, rank, x, y, hp, maxHp, face, wind, freeze, flash, aggro] of m.mobs || []) {
+    for (const [id, type, rank, x, y, hp, maxHp, face, wind, freeze, flash, aggro, acting] of m.mobs || []) {
       alive.add(id);
       let o = byId.get(id);
       if (!o) { // summoned by a boss
         if (!MONSTERS[type]) continue;
         o = spawnMob(z, type, x, y, rank, null); o.id = id;
       }
-      Object.assign(o, { tx: x, ty: y, hp, maxHp, face, wind, freeze: freeze ? 1 : 0, flash: flash ? .08 : o.flash, aggro: !!aggro });
+      Object.assign(o, { tx: x, ty: y, hp, maxHp, face, wind, freeze: freeze ? 1 : 0, flash: flash ? .08 : o.flash, aggro: !!aggro, acting: !!acting });
     }
     for (const o of z.mobs) if (!alive.has(o.id)) { o.hp = 0; burst(o.x, o.y, o.color, o.rank === 'boss' ? 60 : 10); }
     z.mobs = z.mobs.filter(o => o.hp > 0);

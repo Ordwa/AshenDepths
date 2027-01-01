@@ -5,25 +5,6 @@ THEMES.forest = { name: 'Bosco Antico', zones: ['Sentiero Muschioso', 'Radura de
   bg: ['#1d3a26', '#08120b'], floor: ['#2f4a27', '#36532c'], wall: ['#a98a5e', '#77593a', '#513c27'], deco: 'grass', mark: '#6f9a4a', air: { color: '#d8f08a', dy: 16, n: 22 } };
 BOSSES.oldoak = { id: 'oldoak', tutorial: true, name: 'Il Vecchio Ceppo', theme: 'forest', shape: 'stump', elem: 'phys', hp: 360, dmg: 10, spd: 1.6, r: 1, h: 70, color: '#8a6438', moves: ['slam', 'ring'] };
 
-BOSS_ART.stump = f => paint(60, 64, g => {
-  const b = bossFrame(f, 1);
-  // roots
-  g.p('#4a3420', [[20, 44], [8, 62], [18, 60], [26, 50]]); g.p('#4a3420', [[40, 44], [52, 62], [42, 60], [34, 50]]); g.r('#4a3420', 26, 50, 8, 11);
-  // trunk
-  g.p('#7a5632', [[17, 52], [19, 22 + b], [41, 22 + b], [43, 52]]); g.p('#5a3e24', [[31, 22 + b], [41, 22 + b], [43, 52], [33, 52]]);
-  for (const x of [22, 27, 36]) g.l('#4a3420', [[x, 26 + b], [x - 1, 36], [x, 48]]);
-  // arms
-  g.l('#6a4a2a', [[19, 30 + b], [9, 34 + b], [6, 46]], 5); g.l('#5a3e24', [[41, 30 + b], [51, 34 + b], [54, 46]], 5);
-  for (const x of [6, 54]) { g.l('#8a6438', [[x, 46], [x - 3, 52]], 2); g.l('#8a6438', [[x, 46], [x + 3, 52]], 2); g.l('#8a6438', [[x, 46], [x, 53]], 2); }
-  // face
-  g.e('#2a1c10', 25, 33 + b, 3, 3); g.e('#2a1c10', 36, 33 + b, 3, 3); g.r(f % 2 ? '#d8f08a' : '#eaff9a', 25, 32 + b, 2, 2); g.r(f % 2 ? '#d8f08a' : '#eaff9a', 35, 32 + b, 2, 2);
-  g.p('#2a1c10', [[24, 41 + b], [37, 41 + b], [34, 46 + b], [27, 46 + b]]); g.r('#c8a878', 27, 41 + b, 2, 2); g.r('#c8a878', 33, 41 + b, 2, 2);
-  g.l('#4a3420', [[21, 28 + b], [28, 30 + b]], 2); g.l('#4a3420', [[40, 28 + b], [33, 30 + b]], 2);
-  // crown of leaves
-  for (const [x, y, rx] of [[18, 18, 10], [42, 18, 10], [30, 11, 13], [24, 20, 8], [37, 20, 8]]) { g.e('#3f7030', x, y + b, rx, rx * .7); g.e('#62a046', x - 2, y - 2 + b, rx * .55, rx * .35); }
-  g.r('#f4b8d8', 16, 14 + b, 2, 2); g.r('#f4b8d8', 40, 10 + b, 2, 2); g.r('#ffd76a', 30, 5 + b, 2, 2);
-});
-
 const leafClump = (g, x, y, rx) => { g.e('#2f5c28', x, y, rx, rx * .75); g.e('#4c8238', x - 1, y - 1, rx * .75, rx * .5); g.e('#74ac52', x - 2, y - 2, rx * .35, rx * .25); };
 KIT.forest = {
   back(g, h, v) {

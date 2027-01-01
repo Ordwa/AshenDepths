@@ -10,7 +10,11 @@ function startGame(cont, name = '') {
   G.p = G.self = p;
   G.zone = null; // nothing from the previous game carries over
   // the floors changed since this save was made: what was done on them starts over
-  if (cont && p.world && p.world.layout !== WORLD_LAYOUT) { Object.assign(p.world, { layout: WORLD_LAYOUT, dead: {}, chests: {}, prayed: {}, seen: {}, ground: {}, stairs: {}, doors: {}, portal: null }); p.atCamp = true; p.pos = null; p.zoneIdx = 0; }
+  if (cont && p.world && p.world.layout !== WORLD_LAYOUT) {
+    const w = p.world, lesson = !w.wild && !p.bestiary?.oldoak; // who is still learning goes back to the first room, the others to camp
+    Object.assign(w, { layout: WORLD_LAYOUT, dead: {}, chests: {}, prayed: {}, seen: {}, ground: w.ground?.town ? { town: w.ground.town } : {}, stairs: {}, doors: {}, portal: w.portal && !lesson ? { idx: w.portal.idx, moved: true } : null });
+    p.atCamp = !lesson; p.pos = null; p.zoneIdx = 0;
+  }
   p.world = Object.assign(newWorld(), p.world);
   p.quest = p.quest || newQuestState(0);
   remember(p);
@@ -149,7 +153,7 @@ function usePortal(o) {
   // the main entrance always starts from floor 1
   enterFloor(o.to === 'entrance' ? o.join ?? 0 : z.idx + 1);
 }
-const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p) < 1.8).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
+const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p) < (n.type === 'travel' ? 3 : 1.8)).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
 function interact() {
   const p = G.p, z = G.zone, npc = nearNpc();
   if (npc) {

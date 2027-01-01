@@ -15,7 +15,7 @@ const DEBUFFS = {
 function debuff() {
   const z = G.zone, p = G.self;
   if (!z || !p || !p.world || z.town || z.idx === undefined) return null;
-  return groupOf(z.idx) >= HARD_GROUP && !p.world.cleansed[groupOf(z.idx)] ? z.themeKey : null;
+  return groupOf(z.idx) >= HARD_GROUP && !p.world.cleansed[groupOf(z.idx)] && DEBUFFS[z.themeKey] ? z.themeKey : null; // the old wood harms nobody
 }
 
 // Praying heals completely and lifts the debuff for the rest of the biome. Once per statue.

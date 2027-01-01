@@ -53,7 +53,7 @@ const BOSS_EVERY = 3, SUMMONED = 100000;
 // Floors are built from the world seed, so a floor seen once stays the same. The save only
 // keeps what changed: dead monsters, opened chests, prayers, the return portal and the stash.
 const newSeed = () => (Math.random() * 2147483647) | 0;
-const WORLD_LAYOUT = 3; // 3: doors, and rooms joined one after the other
+const WORLD_LAYOUT = 4; // 4: larger rooms, and floors that grow with depth
 const newWorld = () => ({ layout: WORLD_LAYOUT, seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {}, ground: {}, seen: {}, doors: {}, chopped: {}, goblin: {} });
 
 // ---------- What lies on the floor ----------
@@ -175,7 +175,7 @@ function emptyZone(W) {
 }
 
 // where things stand in camp
-const CAMP = { merchant: { x: 6.8, y: 12.4 }, hut: { x: 5.6, y: 15.8 }, stash: { x: 6.8, y: 15.6 }, stone: { x: 9.2, y: 8.6 } };
+const CAMP = { merchant: { x: 6.8, y: 12.4 }, hut: { x: 5.6, y: 15.8 }, stash: { x: 6.8, y: 15.6 }, stone: { x: 9.5, y: 8.5 } };
 
 function makeTown() {
   const z = emptyZone(26);
@@ -198,6 +198,7 @@ function makeTown() {
     z.decor.push({ type: 'tree', x: 13 + Math.cos(a) * r, y: 13.5 + Math.sin(a) * r, size: .85 + (i * 7 % 5) * .09 });
   }
   z.decor.forEach(d => { if (d.solid) z.map[Math.floor(d.y) * 26 + Math.floor(d.x)] = 0; });
+  for (let y = 7; y < 10; y++) for (let x = 8; x < 11; x++) z.map[y * 26 + x] = 0; // the dais of the Travel Stone
   // the dungeon gate takes the ground it is built on, and no tree grows against it
   for (let y = GATE.y - GATE.depth; y < GATE.y; y++) for (let x = GATE.x; x < GATE.x + GATE.w; x++) z.map[y * 26 + x] = 0;
   z.decor = z.decor.filter(d => d.type !== 'tree' || Math.hypot(d.x - GATE.door, d.y - GATE.y + 1) > 4);
@@ -231,6 +232,8 @@ function makeZone(idx) {
   if (!z.boss) z.doors.forEach((d, i) => d.kind === 'boss' && setDoorOpen(z, i)); // the guardian is gone
   restoreDoors(z);
   placeGoblin(z, meta);
+  // opened before the floors were drawn anew: it now stands by the entrance
+  if (w.portal && w.portal.idx === idx && w.portal.moved) w.portal = { idx, x: z.start.x + 2, y: z.start.y + 2 };
   if (w.portal && w.portal.idx === idx) z.campPortal = { x: w.portal.x, y: w.portal.y, to: 'town', label: 'Accampamento', gem: true };
   return z;
 }
@@ -242,18 +245,26 @@ function openBossGates(z) {
   z.portal = { x: z.exit.x + 2, y: z.exit.y - 2, to: 'next', label: 'Salta giù' };
 }
 
+// How big a floor is. Every three floors there is one room more, and the rooms slowly widen; the
+// grid they stand on grows with them. The wood of the lesson stays small.
+const ROOMS_MAX = 20, CELL = 22;
+function floorSize(idx) {
+  const d = inWood(idx) ? 0 : idx, count = Math.min(ROOMS_MAX, 9 + Math.floor(d / 3));
+  return { count, side: Math.ceil(Math.sqrt(count * 1.7)), wider: Math.min(3, Math.floor(d / 9)) };
+}
+
 function generateFloor(idx, meta) {
-  const W = 72, z = emptyZone(W);
+  const { count, side, wider } = floorSize(idx), W = 4 + side * CELL, z = emptyZone(W);
   Object.assign(z, { idx, name: meta.name, biome: meta.biome, level: meta.level, theme: meta.theme, themeKey: meta.themeKey });
-  // stanze su una griglia 4x4, percorse con un cammino casuale
-  const cell = 17;
+  // rooms on a square grid, strung along a random walk
+  const cell = CELL;
   let path = [];
-  for (let tries = 0; path.length < 9 && tries < 200; tries++) {
-    path = [[randi(0, 3), 3]];
-    while (path.length < 9) {
+  for (let tries = 0; path.length < count && tries < 3000; tries++) {
+    path = [[randi(0, side - 1), side - 1]];
+    while (path.length < count) {
       const [cx, cy] = path[path.length - 1];
       const next = [[1, 0], [-1, 0], [0, -1], [0, -1], [0, 1]].map(([dx, dy]) => [cx + dx, cy + dy])
-        .filter(([x, y]) => x >= 0 && y >= 0 && x <= 3 && y <= 3 && !path.some(([a, b]) => a === x && b === y));
+        .filter(([x, y]) => x >= 0 && y >= 0 && x < side && y < side && !path.some(([a, b]) => a === x && b === y));
       if (!next.length) break; // walked into a corner: start over
       path.push(pick(next));
     }
@@ -262,7 +273,7 @@ function generateFloor(idx, meta) {
     const last = n === path.length - 1;
     // the guardian's hall is large, and so is the room where the very first lesson takes place
     const big = (last && meta.boss) || (inWood(idx) && idx === 0 && n === 0);
-    const w = big ? 15 : randi(8, 13), h = big ? 15 : randi(8, 13);
+    const w = big ? 19 : randi(10, 16) + wider, h = big ? 19 : randi(10, 16) + wider;
     const x = clamp(2 + i * cell + Math.floor((cell - w) / 2), 1, W - w - 1);
     const y = clamp(2 + j * cell + Math.floor((cell - h) / 2), 1, W - h - 1);
     return { x, y, w, h, cx: Math.floor(x + w / 2), cy: Math.floor(y + h / 2) };
@@ -296,7 +307,8 @@ function generateFloor(idx, meta) {
     if (n === 0 || (meta.boss && n === rooms.length - 1)) return;
     if (inWood(idx)) { if (n % 2 && n <= 5) spawnPack(z, r, 2); return; } // three small groups
     // more monsters the deeper you go
-    const packs = (r.w * r.h > 100 && z.level >= 3 ? 2 : 1) + (z.level >= 10 ? 1 : 0) + (playersOnFloor() - 1);
+    // (with more rooms further down, not every one of them is crowded)
+    const packs = (r.w * r.h > 165 + wider * 30 && z.level >= 3 ? 2 : 1) + (z.level >= 10 && Math.random() < .5 ? 1 : 0) + (playersOnFloor() - 1);
     for (let k = 0; k < packs; k++) spawnPack(z, r);
   });
   // forziere in una stanza a caso (nel bosco: nella seconda, per non mancarlo)

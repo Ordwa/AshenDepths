@@ -1,159 +1,157 @@
 'use strict';
-// Monsters and guardians as pixel sprites. All face right; the renderer mirrors them.
+// Monsters, as pixel sprites. They all look right; the renderer mirrors them. Guardians: guardians.js.
 
-const creature = (rows, pal) => () => art(rows, pal);
+// ---------- Shading helpers: a colour is always [dark, middle, light], the light comes from the left ----------
+const ball = (g, [d, m, l], x, y, rx, ry = rx) => { g.e(d, x, y, rx, ry); g.e(m, x - rx * .1, y - ry * .14, rx * .86, ry * .84); g.e(l, x - rx * .38, y - ry * .42, rx * .34, ry * .28); };
+const limb = (g, [d, m, l], pts, w) => { g.l(d, pts, w); const s = pts.map(([x, y]) => [x - .5, y - .5]); if (w > 2) g.l(m, s, w - 1.5); if (w > 3) g.l(l, pts.map(([x, y]) => [x - w / 2 + 1, y - w / 2 + 1]), 1); };
+// draws turned by angle a round (x, y): P(u, v) is u along it and v to its right
+const turnedAt = (x, y, a) => { const c = Math.cos(a), s = Math.sin(a); return (u, v) => [x + c * u - s * v, y + s * u + c * v]; };
 
-// two frames each: the legs (or wings, or body) move
+// what a creature is doing. Poses: 0-1 breathing, 2-5 walking, 6 about to strike, 7 striking
+const poseOf = n => ({ f: n < 2 ? n : 0, step: n > 1 && n < 6 ? [1, 0, 2, 0][n - 2] : 0, run: n > 1 && n < 6 ? n - 2 : -1, wind: n === 6, hit: n === 7 });
+
 const MOB_ART = {
-  raider: (() => {
-    const pal = { h: '#5a2f24', H: '#7a4432', s: '#e8b48c', S: '#c08860', e: '#ffd060', C: '#b5654a', c: '#80402c', T: '#d9a441', P: '#3c2c28', B: '#241810', w: '#8a5a30', m: '#d8dee8', M: '#98a4b8' };
-    const body = ['...............mm.', '.....hhhhh....mmmm', '....hhhhhhh...mmmM', '...hhHssssh...mMMw', '...hHsseses....w..', '...hhSsssss....w..', '....hhSSSs.....w..', '...CCCccCCC....w..', '..CCCCCCCCCs..sw..', '..sCCCCCCCcCssss..', '..s.TTTwTTT....w..', '....cCCCCCc....w..'];
-    return [creature(body.concat(['....PP...PP.......', '....PP...PP.......', '...BBB...BBB......']), pal), creature(body.concat(['.....PP.PP........', '....PP...PP.......', '...BB.....BBB.....']), pal)];
-  })(),
-  skitter: (() => {
-    const pal = { g: '#8a9a4a', G: '#b0c060', d: '#505c28', e: '#ff3b2a', f: '#e8dcc0', l: '#3d4320' };
-    return [
-      creature(['.l.........l..l.', 'l.l..gggg.l..l..', 'l..lgGGGGgl.l...', '...ggGdGGggggg..', '..gggGdGGgggeeg.', '.lgggddgggggegg.', 'l.lggggggglggff.', 'l...llgll..l.f..', 'l...l...l...l...'], pal),
-      creature(['................', '.ll..gggg..ll...', 'l..lgGGGGgl..l..', 'l..ggGdGGggggg..', '..gggGdGGgggeeg.', '.lgggddgggggegg.', '.l.lgggggglggff.', '.l..l.gl.l..l.f.', '.l..l....l..l...'], pal),
-    ];
-  })(),
-  archer: (() => {
-    const pal = { w: '#e8e0c8', W: '#b8b098', O: '#ff6a30', k: '#3a2c20', b: '#9a6a30', s: '#ddd5c0' };
-    const top = ['....wwwww........', '...wwwwwww.......', '...wkkwkkw....b..', '...wkOwkOw....sb.', '...wwwwwww....s.b', '....Wk.kW.....s.b', '......w.......s.b', '...wwwwwwwwwwwwwb', '..w.wWwwwW....s.b', '..w..wwww.....s.b', '..w.wWwwwW....sb.', '....wwwww.....b..'];
-    return [creature(top.concat(['....w...w........', '...ww...ww.......', '...w.....w.......', '..www...www......']), pal), creature(top.concat(['.....w.w.........', '....ww.ww........', '....w...w........', '...www..www......']), pal)];
-  })(),
-  cultist: (() => {
-    const pal = { R: '#8d4fb5', r: '#5a2c80', L: '#b074d8', k: '#180a20', e: '#ff5ad0', T: '#e8c050', o: '#ff9a3c', O: '#ffe7a0', s: '#e0b48c' };
-    const top = ['.....LRR........', '....LRRRR.......', '...LRRRRRR......', '...RkkkkkR......', '..LRkekekR...oo.', '..RRkkkkkR..oOOo', '...RRkkkR...oOOo', '..LRRTTTRRr..oo.', '.LRRRTRTRRRss...', '.RRRRRTRRRrr....', '.sRRRRTRRRr.....', '..RRRRTRRRr.....', '..RRRRTRRrr.....'];
-    return [creature(top.concat(['.RRRRRTRRRrr....', '.RrRRRTRRrRr....', '.r.rr.r.rr.r....']), pal), creature(top.concat(['.RRRRRTRRRrr....', 'RrRRRRTRRRrRr...', '..r.rr.r.rr.r...']), pal)];
-  })(),
-  brute: (() => {
-    const pal = { s: '#a87a5c', S: '#7d5b46', d: '#54382a', L: '#c8987a', h: '#e8dcc0', H: '#b8aa88', e: '#ffb02a', P: '#4a3424', B: '#2a1c14', T: '#d9a441', k: '#2a1a10' };
-    const top = ['......h............h....', '......hh..LsssL...hh....', '.......hHsssssssHhh.....', '........sssssssss.......', '........ssesssses.......', '........SssssssssS......', '.......SSSkhkkhkSS......', '....LLsssSSSSSSSsssLL...', '...LsssssssssssssssssL..', '..LsssSkssssssssssSsssL.', '..sssS.SkssssssssS.Ssss.', '..sssS.SSkssssssSS.Ssss.', '.LssS...SSkssssSS...SssL', '.sssS...TTTkTTTTT...Ssss', 'LsssS...SSSSkSSSS..SsssL', 'ssssS...PPPPPPPPP..Sssss', 'SssS....PPPPPPPPP...SssS'];
-    return [creature(top.concat(['........PPPP.PPPP.......', '........PPP...PPP.......', '.......BBBB...BBBB......']), pal), creature(top.concat(['.......PPPP...PPPP......', '.......PPP.....PPP......', '......BBBB.....BBBB.....']), pal)];
-  })(),
-  bloat: (() => {
-    const pal = { g: '#9fbf3f', G: '#c8e058', d: '#6a8428', W: '#f0ffc0', y: '#ffd23a', Y: '#a85a10', k: '#2a3008', f: '#4a5a20' };
-    return [
-      creature(['......GGGG......', '....GGGggggg....', '...GWWGgggyyg...', '..GWWgggggyYg...', '..GGgggggggggg..', '.GggkkgggkkggggY', '.gggkkgggkkgggg.', '.gyygggggggggyd.', '.gyYggkkkkkgydd.', '.ggggkgggggkddd.', '..ggggggyggggd..', '...dgggyYgggd...', '....ddddddd.....', '...ff.....ff....'], pal),
-      creature(['................', '.....GGGGGG.....', '...GGGggggggg...', '..GWWGggggyyg...', '.GGWWgggggyYgg..', '.GggkkgggkkggggY', 'GgggkkgggkkggggY', 'ggyygggggggggydd', 'ggyYggkkkkkgyddd', '.ggggkgggggkddd.', '..ggggggyggggd..', '...dgggyYgggd...', '....ddddddd.....', '..ff.......ff...'], pal),
-    ];
-  })(),
-  hound: (() => {
-    const pal = { H: '#5f6f8f', h: '#8494bc', d: '#3c4862', z: '#d8e0f8', y: '#ffd23a', w: '#ffffff', k: '#20141c', r: '#c84040' };
-    const top = ['...............h..h.', '..............hh.hh.', '..d...........hhhhh.', '..dd....z.z.z.hhyhh.', '...dd..hhhhhhhhhhhhk', '....dHHhhhhhhhhhhrr.', '....HHHHHHhhhhHwwww.', '...HHHHHHHHHHHH.....', '...HHddddddHHHH.....'];
-    return [creature(top.concat(['...Hd.d....Hd.d.....', '..dd...d..dd...d....', '..d....d..d....d....', '.dd...dd.dd...dd....']), pal), creature(top.concat(['....Hdd.....Hdd.....', '.....dd......dd.....', '....d.d.....d.d.....', '...dd.dd...dd.dd....']), pal)];
-  })(),
+  // a brigand: red bandana, bushy beard, one iron shoulder, a big axe
+  raider: (g, q, back) => {
+    const X = 3, Y = 2, b = q.f, o = { body: ['#5a2c1c', '#8f4a30', '#bd6c48'], legs: ['#2a201c', '#46362e', '#665044'], skin: ['#a8623e', '#d8966a', '#f0b88c'], trim: '#d9a441', step: q.step, back, skip: 1, still: 1 };
+    const [hx, hy, a] = q.wind ? [X + 10, Y + 4, -2.5] : q.hit ? [X + 14, Y + 10, .35] : [X + 14, Y + 11 + b, -1.15];
+    const axe = () => {
+      const P = turnedAt(hx, hy, a);
+      g.l('#5a3820', [P(-3, 0), P(8, 0)], 2); g.l('#8a5a30', [P(-3, 0), P(8, 0)]);
+      g.p('#98a4b8', [P(5, 0), P(4, -5), P(7, -6), P(10, -5), P(9, 0)]); g.p('#e4eaf4', [P(4, -4), P(4, -6), P(10, -6), P(10, -4)]); g.p('#6a748a', [P(5, 1), P(5, 3), P(8, 3), P(8, 1)]);
+    };
+    if (back || q.wind) axe();
+    folkLegs(g, X, Y, o); folkChest(g, X, Y, o); folkArms(g, X, Y, o);
+    g.r('#8c9ab8', X - 1, Y + 7, 4, 2); g.r('#d8e2f4', X - 1, Y + 7, 2, 1); g.r('#4e5874', X + 2, Y + 8);
+    folkHead(g, X, Y + b, o);
+    const red = ['#7a1c20', '#b8342e', '#e06048'];
+    g.r(red[1], X + 2, Y + b + 1, 8, 2); g.r(red[1], X + 3, Y + b, 6, 1); g.r(red[2], X + 3, Y + b + 1, 3, 1); g.r(red[0], X + 8, Y + b + 1, 2, 2); g.r(red[0], X, Y + b + 2, 2, 1); g.r(red[1], X - 1, Y + b + 3, 2, 2);
+    if (back) { g.r(red[1], X + 2, Y + b + 1, 8, 4); g.r('#3a2018', X + 2, Y + b + 5, 8, 2); g.r(red[2], X + 5, Y + b + 4, 2, 3); }
+    else { g.r('#4a2818', X + 2, Y + b + 6, 8, 2); g.r('#4a2818', X + 3, Y + b + 8, 6, 1); g.r('#6a3c24', X + 3, Y + b + 6, 3, 1); g.r('#8a4a34', X + 5, Y + b + 6, 2, 1); g.r('#3a2018', X + 4, Y + b + 3, 2, 1); g.r('#3a2018', X + 7, Y + b + 3, 2, 1); }
+    if (!back && !q.wind) axe();
+    limb(g, o.skin, [[X + 10, Y + 8], [hx, hy]], 2); g.r(o.skin[1], hx - 1, hy - 1, 2, 2); g.r(o.skin[2], hx - 1, hy - 1);
+  },
+  // a beetle with pincers; its legs scurry two by two
+  skitter: (g, q) => {
+    const b = q.f, up = q.wind ? 3 : 0, fw = q.hit ? 2 : 0, shell = ['#3c4a18', '#74902f', '#b4cc5c'], head = ['#4a2418', '#8a4a2c', '#c07a4c'], k = q.run < 0 ? 0 : q.run % 2;
+    // jointed legs, knees high above the back
+    for (let i = 0; i < 3; i++) { const x = 5 + i * 4 + fw, d = (i % 2 ? k : 1 - k) ? 1 : -1, lean = (i - 1) * 2; g.l('#6a3a24', [[x, 9], [x + lean - 1, 4 - (d > 0)], [x + lean * 2 - 1 + d, 13]]); }
+    ball(g, shell, 7 + fw, 8 + b, 6, 4.5); g.l(shell[0], [[7 + fw, 4 + b], [8 + fw, 12 + b]]); g.r('#e4f49a', 3 + fw, 5 + b, 2, 1); for (const [x, y] of [[10, 6], [11, 9], [4, 9]]) g.r(shell[0], x + fw, y + b, 2, 1);
+    for (let i = 0; i < 3; i++) { const x = 6 + i * 4 + fw, d = (i % 2 ? 1 - k : k) ? 1 : -1, lean = (i - 1) * 2; g.l('#a8603a', [[x + lean * .5, 11], [x + lean * 1.5 + d, 14]], 2); }
+    ball(g, head, 15 + fw, 9 + b - up, 3, 3); g.r('#ffd23a', 15 + fw, 7 + b - up, 2, 2); g.r('#fff6c0', 15 + fw, 7 + b - up); g.r(EYE, 16 + fw, 8 + b - up); g.r('#ffd23a', 13 + fw, 7 + b - up);
+    g.l('#6a3a24', [[14 + fw, 6 + b - up], [16 + fw, 3 + b - up], [18 + fw, 3 + b - up]]);
+    const open = q.wind ? 3 : q.hit ? 0 : 1; // the pincers
+    g.l('#e8dcc0', [[17 + fw, 9 + b - up], [19 + fw, 8 + b - up - open], [21 + fw, 9 + b - up - (open > 1)]]); g.l('#c8b48c', [[17 + fw, 11 + b - up], [19 + fw, 12 + b - up + open], [21 + fw, 11 + b - up + (open > 1)]]);
+  },
+  // bones under a torn hood, a bow as tall as its chest
+  archer: (g, q, back) => {
+    const X = 3, Y = 0, b = q.f, bone = ['#a89c7e', '#dcd2b4', '#f8f2dc'], rag = ['#3e2a3a', '#66465a', '#8a6478'];
+    const leg = (x, up) => { g.r(bone[1], X + x, Y + 12, 1, 3 - up); g.r(bone[0], X + x + 1, Y + 12, 1, 3 - up); g.r(bone[2], X + x - 1, Y + 15 - up, 4, 1); };
+    if (q.step === 1) { leg(2, 1); leg(8, 0); } else if (q.step === 2) { leg(8, 0); leg(3, 1); } else { leg(3, 0); leg(7, 0); }
+    // quiver behind the shoulder
+    const quiver = () => { g.p('#5a3820', [[X, Y + 6], [X + 3, Y + 5], [X + 5, Y + 11], [X + 2, Y + 12]]); g.r('#e06048', X, Y + 4); g.r('#e06048', X + 2, Y + 3); g.r('#f8f2dc', X + 1, Y + 5); };
+    if (!back) quiver();
+    g.r(bone[0], X + 5, Y + 7, 2, 5); for (let i = 0; i < 2; i++) { g.r(bone[1], X + 3, Y + 8 + i * 2, 6, 1); g.r(bone[2], X + 3, Y + 8 + i * 2, 2, 1); } g.r(bone[1], X + 3, Y + 11, 6, 1);
+    g.p(rag[1], [[X + 1, Y + 6], [X + 11, Y + 6], [X + 10, Y + 9], [X + 7, Y + 8], [X + 5, Y + 9], [X + 2, Y + 8]]);
+    if (back) quiver();
+    // head
+    g.r(rag[1], X + 1, Y + b + 1, 10, 6); g.r(rag[1], X + 3, Y + b, 6, 1); g.r(rag[2], X + 2, Y + b + 1, 4, 1); g.r(rag[0], X + 9, Y + b + 2, 2, 5);
+    if (!back) { g.r(bone[1], X + 3, Y + b + 2, 7, 4); g.r(bone[2], X + 3, Y + b + 2, 3, 1); g.r(bone[1], X + 4, Y + b + 6, 5, 1); g.r(EYE, X + 4, Y + b + 3, 2, 2); g.r(EYE, X + 7, Y + b + 3, 2, 2); g.r('#ff7a30', X + 5, Y + b + 3); g.r('#ff7a30', X + 8, Y + b + 3); g.r(EYE, X + 5, Y + b + 6); g.r(EYE, X + 7, Y + b + 6); }
+    else g.r(rag[0], X + 7, Y + b + 3, 3, 4);
+    // the bow: drawn back when about to shoot
+    const bx = X + 14, by = Y + 8, pull = q.wind ? 5 : q.hit ? -1 : 0;
+    g.l('#5a3820', [[bx - 1, by - 7], [bx + 1, by - 4], [bx + 2, by], [bx + 1, by + 4], [bx - 1, by + 7]], 2); g.l('#a87040', [[bx - 1, by - 7], [bx + 1, by - 4], [bx + 1, by], [bx + 1, by + 4], [bx - 1, by + 7]]);
+    g.l('#f4ecd8', [[bx - 1, by - 6], [bx - 1 - pull, by], [bx - 1, by + 6]]);
+    if (q.wind) { g.l('#d8c292', [[bx - 1 - pull, by], [bx + 4, by]]); g.r('#e8eef8', bx + 4, by - 1, 1, 3); g.r('#ffffff', bx + 5, by); }
+    g.l(bone[1], [[X + 10, Y + 8], [bx, by]]); g.r(bone[2], bx, by - 1, 2, 2); g.l(bone[0], [[X + 1, Y + 8], q.wind ? [bx - 2 - pull, by + 1] : [X + 1, Y + 11]]);
+  },
+  // a pointed hood with nothing inside but two eyes, and a flame in the hand
+  cultist: (g, q, back) => {
+    const X = 2, Y = 4, b = q.f, R = ['#43206a', '#7438a4', '#a566d4'], gold = '#e8c050', sw = q.step === 1 ? -1 : q.step === 2 ? 1 : 0;
+    g.p(R[1], [[X + 3, Y + 7], [X + 9, Y + 7], [X + 11 + sw, Y + 16], [X + 1 + sw, Y + 16]]); g.p(R[0], [[X + 7, Y + 7], [X + 9, Y + 7], [X + 11 + sw, Y + 16], [X + 8 + sw, Y + 16]]); g.p(R[2], [[X + 3, Y + 7], [X + 5, Y + 7], [X + 3 + sw, Y + 15], [X + 1 + sw, Y + 15]]);
+    for (let i = 0; i < 3; i++) g.r(R[0], X + 3 + i * 3 + sw, Y + 15);
+    if (!back) { g.r(gold, X + 6, Y + 8, 1, 7); g.r(gold, X + 3, Y + 11, 6, 1); }
+    // hood
+    const y = Y + b;
+    g.p(R[1], [[X + 1, y + 8], [X + 1, y + 4], [X + 4, y], [X + 7, y - 1], [X + 9, y + 1], [X + 11, y + 4], [X + 11, y + 8]]); g.p(R[2], [[X + 1, y + 7], [X + 1, y + 4], [X + 4, y], [X + 6, y], [X + 3, y + 4], [X + 3, y + 7]]); g.r(R[0], X + 9, y + 3, 2, 5);
+    if (!back) { g.e('#120618', X + 6.5, y + 5, 3, 2.5); g.r('#ff6ad8', X + 5, y + 4, 1, 2); g.r('#ff6ad8', X + 8, y + 4, 1, 2); g.r('#ffd0f4', X + 5, y + 4); g.r('#ffd0f4', X + 8, y + 4); } else g.l(R[0], [[X + 7, y + 1], [X + 7, y + 7]]);
+    // the hand with the flame
+    const [hx, hy, big] = q.wind ? [X + 13, Y + 2, 2] : q.hit ? [X + 16, Y + 8, 1] : [X + 13, Y + 8 + b, 0];
+    limb(g, R, [[X + 9, Y + 8], [hx, hy + 2]], 3); g.r('#c88a64', hx - 1, hy + 1, 2, 2);
+    g.e('#ff7a28', hx + .5, hy - 2 - big, 2 + big * .6, 2.5 + big * .6); g.e('#ffd060', hx + .5, hy - 1.5 - big * .7, 1 + big * .5, 1.5 + big * .4); g.r('#fff8d8', hx, hy - 2); g.r('#ff7a28', hx + (q.f ? 1 : 0), hy - 6 - big * 2, 1, 2);
+  },
+  // all shoulders: a tiny head sunk between two fists like boulders
+  brute: (g, q, back) => {
+    const X = 15, b = q.f, S = ['#6a4634', '#a2714f', '#cf9a72'], cloth = ['#2e1e14', '#50362a', '#74523c'], Y = q.hit ? 2 : 0;
+    const leg = (x, up) => { g.r(S[0], X + x, 20, 5, 5 - up); g.r(S[1], X + x, 20, 3, 5 - up); g.r(cloth[0], X + x - 1, 24 - up, 7, 2); g.r(cloth[2], X + x - 1, 24 - up, 3, 1); };
+    if (q.step === 1) { leg(-7, 2); leg(2, 0); } else if (q.step === 2) { leg(2, 2); leg(-7, 0); } else { leg(-7, 0); leg(2, 0); }
+    const fist = (pts, big) => { limb(g, S, pts, 5); const [x, y] = pts[pts.length - 1]; ball(g, S, x, y, big, big - .5); g.r(S[0], x - 1, y + 1, 1, 2); g.r(S[0], x + 1, y + 1, 1, 2); g.r('#8a8894', x - 3, y - 3, 7, 2); g.r('#c8c6d2', x - 3, y - 3, 3, 1); };
+    const arms = q.wind ? [[[X - 8, 9], [X - 11, 4], [X - 8, 1]], [[X + 8, 9], [X + 11, 4], [X + 8, 1]]] : q.hit ? [[[X - 7, 11], [X - 7, 17], [X - 1, 21]], [[X + 8, 11], [X + 12, 15], [X + 9, 21]]] : [[[X - 9, 9], [X - 12, 14 + b], [X - 11, 19 + b - (q.step === 1 ? 2 : 0)]], [[X + 9, 9], [X + 12, 14 + b], [X + 11, 19 + b - (q.step === 2 ? 2 : 0)]]];
+    if (q.wind || back) arms.forEach(a => fist(a, 4));
+    ball(g, S, X, 13 + b + Y, 10, 8.5); ball(g, S, X - 7, 9 + b + Y, 4, 4); ball(g, S, X + 7, 9 + b + Y, 4, 4);
+    if (!back) { g.l(S[0], [[X - 4, 14 + b + Y], [X, 15 + b + Y], [X + 5, 14 + b + Y]]); g.l('#e0b898', [[X + 2, 10 + b + Y], [X + 5, 13 + b + Y]]); g.r(S[0], X, 18 + b + Y); } else g.l(S[0], [[X, 9 + b + Y], [X, 18 + b + Y]]);
+    g.p(cloth[1], [[X - 8, 19], [X + 8, 19], [X + 5, 24], [X, 22], [X - 5, 24]]); g.r(cloth[0], X + 3, 19, 5, 3); g.r('#d9a441', X - 1, 19, 3, 2); g.r('#3a2618', X - 9, 18, 18, 1);
+    // head and horns
+    const hy = 6 + b + Y + (q.hit ? 2 : 0);
+    for (const d of [-1, 1]) g.p(d < 0 ? '#f0e6cc' : '#c0b494', [[X + d * 3, hy - 3], [X + d * 8, hy - 4], [X + d * 9, hy - 8], [X + d * 6, hy - 6], [X + d * 3, hy - 6]]);
+    ball(g, S, X, hy, 5, 4.5);
+    if (!back) { g.r(S[0], X - 4, hy - 2, 9, 1); g.r('#ffb02a', X - 3, hy - 1, 2, 1); g.r('#ffb02a', X + 2, hy - 1, 2, 1); g.r('#2a1410', X - 3, hy + 2, 7, q.wind || q.hit ? 2 : 1); g.r('#f4ecd8', X - 3, hy + 1, 1, 2); g.r('#f4ecd8', X + 3, hy + 1, 1, 2); }
+    if (!q.wind && !back) arms.forEach(a => fist(a, 4));
+  },
+  // a sack of gas on two little feet; before it bursts it swells and glows
+  bloat: (g, q) => {
+    const b = q.f, sw = q.wind ? 2 : 0, S = q.wind ? ['#a8581c', '#e8a030', '#ffe27a'] : ['#566e20', '#94b43c', '#cfe668'], cx = 11, cy = 10 + b - sw * .5, k = q.run;
+    const foot = (x, up) => { g.r('#3e4e1a', x, 17 - up, 4, 2); g.r('#6a8428', x, 17 - up, 2, 1); };
+    foot(6, k === 0 ? 1 : 0); foot(12, k === 2 ? 1 : 0);
+    ball(g, S, cx, cy, 8 + sw, 7.5 + sw - b * .5);
+    g.e('#fbffd8', cx - 4, cy - 4 - sw * .5, 1.5, 1);
+    for (const [x, y] of [[6, -2], [-6, 2], [3, -6], [5, 4]]) { ball(g, ['#8a4a10', '#f0b030', '#fff0a0'], cx + x, cy + y, 1.8, 1.6); }
+    if (q.wind) { g.l(EYE, [[cx - 3, cy - 2], [cx - 1, cy - 1], [cx - 3, cy]]); g.l(EYE, [[cx + 4, cy - 2], [cx + 2, cy - 1], [cx + 4, cy]]); } else { g.r(EYE, cx - 2, cy - 2, 2, 3); g.r(EYE, cx + 2, cy - 2, 2, 3); g.r('#ffffff', cx - 2, cy - 2); g.r('#ffffff', cx + 2, cy - 2); }
+    g.r('#2c3410', cx - 3, cy + 3, 7, q.wind ? 1 : 2); g.r('#f4ecd8', cx - 2, cy + 3); g.r('#f4ecd8', cx + 2, cy + 3);
+  },
+  // a wolf of frost and smoke
+  hound: (g, q) => {
+    const S = ['#39466a', '#62749e', '#98aad0'], dark = ['#232c46', '#3c4868', '#566488'], b = q.f, r = q.run, low = q.wind ? 2 : 0, fly = q.hit ? 1 : 0;
+    const y = 8 + b * .5 + low - fly;
+    const leg = (x, lean, tone, up = 0) => { g.l(tone[1], [[x, y + 2], [x + lean * .5, 12 - up], [x + lean, 15 - up]], 2); g.r(tone[2], x + lean, 15 - up, 3, 1); };
+    const run = r < 0 ? null : [[3, -3], [1, -1], [-3, 3], [-1, 1]][r];
+    const L = fly ? [-4, -5, 4, 5] : q.wind ? [2, 0, 2, 3] : run ? [run[0], run[1], run[1], run[0]] : [0, 0, 0, 0], up = run && (r === 1 || r === 3) ? 1 : 0;
+    leg(6, L[1], dark, up); leg(15, L[3], dark, 0);
+    // tail, body, ruff
+    limb(g, S, [[4, y], [1, y - 3 - (b ? 1 : 0)], [0, y - 6]], 3); g.r('#c8d6f4', 0, y - 7, 1, 2);
+    ball(g, S, 7, y, 4.5, 3.5); g.r(S[1], 6, y - 3, 9, 6); g.r(S[0], 7, y + 2, 9, 1); ball(g, S, 15, y - .5, 4.5, 4.5);
+    for (let i = 0; i < 4; i++) { const x = 7 + i * 3; g.p('#dce8ff', [[x - 1, y - 3], [x - 1, y - 6 - (i % 2)], [x + 2, y - 3]]); }
+    leg(4, L[0], S, 0); leg(13, L[2], S, up);
+    // head: ears back, one burning eye, teeth
+    const hx = 18 + fly * 2, hy = y - 4 + low * .5;
+    g.p(S[0], [[hx - 1, hy - 2], [hx - 2, hy - 7], [hx + 2, hy - 3]]); ball(g, S, hx, hy, 3.5, 3); g.p(S[1], [[hx - 3, hy - 2], [hx - 4, hy - 6], [hx, hy - 3]]);
+    g.r(S[1], hx + 2, hy - 1, 5, 3); g.r(S[2], hx + 2, hy - 1, 4, 1); g.r(EYE, hx + 6, hy - 1, 1, 2); g.r('#ffd23a', hx + 1, hy - 1, 2, 1);
+    if (q.wind || q.hit) { g.r('#7a1c28', hx + 2, hy + 2, 4, 1); g.r(S[0], hx + 1, hy + 3, 5, 1); g.r('#fff', hx + 3, hy + 2); g.r('#fff', hx + 5, hy + 2); } else { g.r(S[0], hx + 1, hy + 2, 5, 1); g.r('#fff', hx + 5, hy + 2); }
+  },
 };
+const MOB_SIZE = { raider: [28, 18], skitter: [26, 15], archer: [23, 16], cultist: [23, 20], brute: [31, 26], bloat: [23, 19], hound: [29, 16] };
+const TWO_SIDED = { raider: 1, archer: 1, cultist: 1, brute: 1 }; // these show their back when they walk away
 
-// ---------- Guardians: painted with shapes, four frames of breathing and flicker ----------
-const bossFrame = (f, a) => [0, a, 0, -a][f];
-const BOSS_ART = {
-  hammer: f => paint(62, 66, g => {
-    const b = bossFrame(f, 1);
-    g.r('#3a2618', 20, 50, 9, 12); g.r('#3a2618', 34, 50, 9, 12); g.r('#1c120c', 17, 60, 13, 5); g.r('#1c120c', 33, 60, 13, 5);
-    g.p('#c8602c', [[18, 52], [11, 25 + b], [51, 25 + b], [45, 52]]); g.p('#8a3c1c', [[32, 25 + b], [51, 25 + b], [45, 52], [32, 52]]);
-    g.p('#5a3c28', [[22, 30 + b], [41, 30 + b], [43, 54], [20, 54]]); g.r('#3a2618', 20, 44, 23, 2);
-    for (let y = 33; y < 52; y += 6) for (let x = 23; x < 41; x += 6) { g.r('#c8a050', x, y + b, 2, 2); g.r('#f0d880', x, y + b); }
-    for (const x of [11, 51]) { g.e('#8890a0', x, 27 + b, 8, 6); g.e('#c8d0dc', x - 2, 25 + b, 3, 2); g.r('#e8c050', x - 1, 27 + b, 3, 3); }
-    g.r('#c8602c', 5, 30 + b, 7, 15); g.r('#e0b48c', 3, 43 + b, 10, 8); g.r('#c8905c', 3, 49 + b, 10, 2); g.r('#c8602c', 49, 30 + b, 7, 13);
-    g.e('#e0b48c', 31, 18 + b, 9, 8); g.p('#70767f', [[21, 15 + b], [24, 4 + b], [38, 4 + b], [41, 15 + b]]); g.r('#9aa2ae', 24, 6 + b, 14, 2); g.r('#e8c050', 30, 4 + b, 3, 10);
-    g.r('#ff8a1a', 25, 17 + b, 4, 3); g.r('#ff8a1a', 34, 17 + b, 4, 3); g.r('#ffe27a', 26, 18 + b, 2, 1); g.r('#ffe27a', 35, 18 + b, 2, 1);
-    g.p('#e0d4c0', [[24, 23 + b], [39, 23 + b], [35, 34 + b], [31, 40 + b], [28, 34 + b]]); g.l('#b8aa90', [[31, 26 + b], [31, 37 + b]]);
-    g.r('#7a5030', 52, 17 + b, 3, 40); g.p('#80868f', [[44, 3 + b], [62, 3 + b], [62, 20 + b], [44, 20 + b]]); g.r('#c8d0dc', 44, 3 + b, 18, 3); g.r('#50565f', 44, 17 + b, 18, 3);
-    g.e(f % 2 ? '#ff7a20' : '#ff9a30', 53, 11 + b, 5, 3); g.e('#ffd060', 53, 11 + b, 2, 1);
-  }),
-  worm: f => paint(60, 62, g => {
-    const s = i => Math.round(Math.sin(f * Math.PI / 2 + i * .9) * (1 + i * .8));
-    for (let i = 0; i < 5; i++) {
-      const x = 30 + s(i), y = 52 - i * 8, r = 22 - i * 2.6;
-      g.e('#6a8428', x, y + 2, r, 7); g.e('#8fae3c', x, y, r, 6.5); g.e('#b4d058', x - r * .35, y - 2, r * .4, 2);
-      for (const d of [-1, 1]) { g.l('#4c6418', [[x + d * (r - 1), y], [x + d * (r + 5), y - 4]], 2); g.r('#e8dcc0', x + d * (r + 5), y - 5); }
-    }
-    const x = 30 + s(5), y = 13;
-    g.e('#8fae3c', x, y, 13, 12); g.e('#b4d058', x - 5, y - 6, 4, 3); g.e('#3a0d14', x, y + 2, 9, 8); g.e('#8a2030', x, y + 3, 5, 4);
-    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; g.l('#f4efe6', [[x + Math.cos(a) * 9, y + 2 + Math.sin(a) * 8], [x + Math.cos(a) * 5, y + 2 + Math.sin(a) * 4]], 2); }
-    g.r('#ffd23a', x - 10, y - 5, 3, 3); g.r('#ffd23a', x + 8, y - 5, 3, 3);
-    for (let i = 0; i < 4; i++) g.e('#d8ea70', 8 + i * 15 + s(i), 58 - (i + f) % 3, 3, 2);
-  }),
-  halo: f => paint(64, 66, g => {
-    const b = bossFrame(f, 2) - 2;
-    for (const d of [-1, 1]) for (let i = 0; i < 3; i++) g.p(['#b47cff', '#8a54e0', '#6436b0'][i], [[32 + d * 8, 30 + b + i * 6], [32 + d * (30 - i * 4), 6 + b + i * 11 + bossFrame(f, 2)], [32 + d * (17 - i * 2), 36 + b + i * 6]]);
-    g.p('#9a5cff', [[16, 56 + b], [24, 24 + b], [40, 24 + b], [48, 56 + b], [40, 52 + b], [36, 62 + b], [32, 54 + b], [28, 62 + b], [24, 52 + b]]);
-    g.p('#6a38c0', [[32, 24 + b], [40, 24 + b], [48, 56 + b], [40, 52 + b], [36, 62 + b], [32, 54 + b]]);
-    g.l('#e7d4ff', [[32, 30 + b], [32, 50 + b]]); g.r('#e8c050', 27, 34 + b, 11, 2);
-    g.e('#14081f', 32, 17 + b, 8, 9); g.e('#c9a5ff', 32, 17 + b, 3, 3); g.r('#ffffff', 31, 16 + b, 2, 2);
-    g.p('#9a5cff', [[22, 18 + b], [26, 7 + b], [32, 5 + b], [38, 7 + b], [42, 18 + b], [38, 11 + b], [32, 9 + b], [26, 11 + b]]);
-    for (let x = -12; x <= 12; x++) { const y = Math.round(Math.sqrt(1 - x * x / 145) * 3); g.r('#f2e8ff', 32 + x, 2 + b - y + 3); g.r('#c9a5ff', 32 + x, 2 + b + y + 1); }
-  }),
-  crown: f => paint(56, 70, g => {
-    const b = bossFrame(f, 1);
-    g.p('#5a1626', [[6, 66], [15, 24 + b], [40, 24 + b], [50 + bossFrame(f, 2), 66], [38, 60], [28, 66], [18, 60]]); g.p('#3c0c18', [[6, 66], [15, 24 + b], [18, 60]]);
-    const bone = '#ded6bd', shade = '#a89f84';
-    g.l(bone, [[22, 46], [19, 65]], 3); g.l(bone, [[32, 46], [36, 65]], 3); g.r(shade, 15, 64, 7, 3); g.r(shade, 34, 64, 7, 3);
-    g.r(bone, 25, 24 + b, 4, 24); for (let i = 0; i < 4; i++) g.l(i % 2 ? shade : bone, [[16 + i, 27 + i * 5 + b], [27, 31 + i * 5 + b], [38 - i, 27 + i * 5 + b]], 2);
-    g.p(bone, [[19, 46], [35, 46], [31, 51], [23, 51]]);
-    for (const x of [13, 41]) { g.e(bone, x, 26 + b, 6, 5); g.r(shade, x - 3, 29 + b, 7, 2); }
-    g.l(bone, [[11, 30 + b], [7, 44 + b]], 3); g.l(bone, [[43, 30 + b], [49, 38 + b]], 3);
-    g.e(bone, 27, 17 + b, 9, 8); g.r(bone, 22, 22 + b, 11, 5); for (let x = 23; x < 32; x += 2) g.r('#3a2c20', x, 25 + b, 1, 2);
-    g.e('#140a05', 23, 17 + b, 2.5, 2.5); g.e('#140a05', 31, 17 + b, 2.5, 2.5); g.r(f % 2 ? '#59ff9a' : '#b0ffd0', 22, 16 + b, 2, 2); g.r(f % 2 ? '#59ff9a' : '#b0ffd0', 30, 16 + b, 2, 2);
-    g.p('#f2c94c', [[18, 11 + b], [17, 0 + b], [22, 6 + b], [27, 0 + b], [32, 6 + b], [37, 0 + b], [36, 11 + b]]); g.r('#e0364a', 26, 6 + b, 3, 3); g.r('#3f9fe0', 20, 8 + b, 2, 2); g.r('#3f9fe0', 33, 8 + b, 2, 2);
-    g.r('#c9a45c', 49, 14 + b, 3, 52); g.e('#59ff9a', 50, 11 + b, 4, 4); g.r('#e8fff0', 49, 9 + b, 2, 2);
-  }),
-  spikes: f => paint(64, 62, g => {
-    const k = bossFrame(f, 2);
-    for (let i = 0; i < 3; i++) for (const d of [-1, 1]) { g.l('#bfe9ff', [[32 + d * 8, 36], [32 + d * (20 + i * 5), 20 + i * 8 + d * k], [32 + d * (27 + i * 3), 58 - i * 3]], 2); g.r('#ffffff', 32 + d * (20 + i * 5) - 1, 19 + i * 8 + d * k, 2, 2); }
-    g.p('#8fdcff', [[14, 60], [26, 24], [38, 24], [50, 60]]); g.p('#5c9cc8', [[32, 24], [38, 24], [50, 60], [32, 60]]);
-    for (let i = 0; i < 6; i++) g.p('#e8f8ff', [[14 + i * 6, 60], [17 + i * 6, 46 + (i % 2) * 4], [20 + i * 6, 60]]);
-    g.e('#d5efff', 32, 18, 8, 9); g.p('#5c94b8', [[24, 14], [18, 34], [26, 22]]); g.p('#5c94b8', [[40, 14], [46, 34], [38, 22]]);
-    g.r('#2a6cff', 27, 17, 3, 3); g.r('#2a6cff', 35, 17, 3, 3); g.r('#ffffff', 27, 17); g.r('#ffffff', 35, 17); g.r('#4a88b0', 30, 23, 5, 1);
-    for (let i = -2; i <= 2; i++) g.p('#f2fbff', [[29 + i * 5, 11], [32 + i * 6, Math.abs(i) * 3], [35 + i * 5, 11]]);
-  }),
-  horns: f => paint(68, 62, g => {
-    const b = bossFrame(f, 1);
-    g.r('#4a1d18', 20, 48, 10, 10); g.r('#4a1d18', 37, 48, 10, 10); g.r('#1c0c08', 17, 56, 14, 5); g.r('#1c0c08', 36, 56, 14, 5);
-    g.e('#b33a3a', 33, 36 + b, 21, 16); g.e('#8a2824', 40, 40 + b, 13, 11);
-    g.p('#d8cbb8', [[21, 27 + b], [45, 27 + b], [48, 54], [18, 54]]); g.r('#a8987c', 18, 51, 30, 3);
-    g.e('#8a1410', 27, 40 + b, 4, 4); g.e('#8a1410', 39, 46 + b, 5, 4); g.e('#8a1410', 33, 32 + b, 2, 2); g.r('#8a1410', 39, 49 + b, 2, 6);
-    g.r('#b33a3a', 8, 28 + b, 9, 18); g.e('#d85a50', 12, 46 + b, 6, 5); g.r('#b33a3a', 49, 28 + b, 9, 14);
-    g.e('#b33a3a', 33, 18 + b, 10, 9); g.r('#d85a50', 27, 11 + b, 12, 2);
-    for (const d of [-1, 1]) g.p('#f0e6d0', [[33 + d * 7, 13 + b], [33 + d * 24, 8 + b], [33 + d * 27, 0], [33 + d * 17, 5 + b], [33 + d * 8, 19 + b]]);
-    g.r('#ffd23a', 27, 17 + b, 4, 3); g.r('#ffd23a', 36, 17 + b, 4, 3); g.r('#3a0d08', 28, 23 + b, 11, 3); g.r('#f4efe6', 29, 22 + b, 2, 3); g.r('#f4efe6', 36, 22 + b, 2, 3);
-    const s = bossFrame(f, 2);
-    g.l('#3a2416', [[56, 44 + b], [58 + s, 16 + b]], 3); g.p('#c3c9d2', [[52 + s, 12 + b], [66 + s, 6 + b], [68 + s, 30 + b], [53 + s, 28 + b]]); g.r('#eef2f8', 64 + s, 9 + b, 2, 19); g.e('#8a1410', 61 + s, 22 + b, 2, 3);
-  }),
-  flame: f => paint(58, 64, g => {
-    const k = [0, 3, -2, 2][f], m = [2, -2, 3, -1][f];
-    g.p('#b32d12', [[4, 62], [8, 30 + m], [18, 46], [15, 14 + k], [26, 36], [30, 10 + m], [36, 34], [44, 16 - k], [42, 46], [52, 28 - m], [54, 62]]);
-    g.p('#e0551a', [[10, 62], [14, 40 + k], [22, 50], [22, 22 - m], [29, 30], [31, 3 + k], [37, 28], [38, 20 + m], [42, 48], [46, 42 - k], [48, 62]]);
-    g.p('#ff8a2a', [[16, 62], [20, 44 + m], [26, 48], [29, 16 + k], [34, 44], [38, 34 - m], [42, 62]]);
-    g.p('#ffe07a', [[23, 62], [29, 36 - k], [36, 62]]);
-    g.e('#3a1205', 29, 46, 9, 7); g.r('#fff2a0', 23, 43, 4, 3); g.r('#fff2a0', 32, 43, 4, 3); g.l('#ffb12a', [[24, 50], [27, 48], [31, 51], [35, 49]]);
-    for (let i = 0; i < 4; i++) { const a = f * .4 + i * 1.57; g.e('#3a2018', 29 + Math.cos(a) * 25, 34 + Math.sin(a) * 9, 3.5, 3); g.r('#ff7a1a', 28 + Math.cos(a) * 25, 33 + Math.sin(a) * 9, 2, 2); }
-  }),
-  eye: f => paint(58, 60, g => {
-    const b = bossFrame(f, 2);
-    for (let i = 0; i < 5; i++) { const x = 11 + i * 9; g.l(i % 2 ? '#a9c4ff' : '#ffe95c', [[x, 34 + b], [x + ((f + i) % 3 - 1) * 4, 44 + b], [x + ((f + i * 2) % 3 - 1) * 5, 58]], 2); }
-    g.e('#ffe95c', 29, 24 + b, 18, 17); g.e('#d0b830', 33, 28 + b, 12, 11); g.e('#fffdf0', 29, 24 + b, 14, 11); g.e('#3f6cff', 29, 24 + b, 7, 7); g.e('#0a0a20', 29, 24 + b, 3, 6); g.r('#ffffff', 25, 20 + b, 3, 3);
-    g.p('#59648a', [[10, 20 + b], [20, 7 + b], [38, 7 + b], [48, 20 + b], [38, 14 + b], [20, 14 + b]]); g.l('#8793b5', [[20, 7 + b], [38, 7 + b]], 2);
-    g.l('#8793b5', [[2, 30 + b], [14, 40 + b], [44, 40 + b], [56, 30 + b]], 2);
-    for (let i = 0; i < 6; i++) { const a = f * .5 + i * 1.05; g.r('#fff6b0', 29 + Math.cos(a) * 26, 24 + b + Math.sin(a) * 12, 2, 2); }
-  }),
-};
+const mobSprite = (type, pose = 0, back = false) => sprite(`mob:${type}:${pose}:${back}`, () => paint(...MOB_SIZE[type], g => MOB_ART[type](g, poseOf(pose), back)));
+// frames of a guardian: 0-3 breathing, 4-7 attacking, 8-11 walking
+const bossSprite = (shape, f) => sprite(`boss:${shape}:${f}`, () => BOSS_ART[shape](f % 4, { up: f > 3 && f < 8, step: f > 7 ? [1, 0, 2, 0][f - 8] : 0 }));
 
-const bossSprite = (shape, f) => sprite(`boss:${shape}:${f}`, () => BOSS_ART[shape](f));
-const mobSprite = (type, f) => sprite(`mob:${type}:${f}`, () => MOB_ART[type][f]());
 // the picture of a monster or guardian at time t
-const creatureImage = (m, t) => m.rank === 'boss' ? bossSprite(m.def.shape, Math.floor(t * 4) % 4) : mobSprite(m.type, Math.floor(t * (m.aggro ? 6 : 2.5)) % 2);
+function creatureImage(m, t, back) {
+  const moving = m.hp === undefined ? false : stepping(m);
+  if (m.rank === 'boss') return bossSprite(m.def.shape, Math.floor(t * (moving ? 6 : 4)) % 4 + (m.act || m.acting ? 4 : moving ? 8 : 0));
+  // the blow lasts a moment after the wind-up ends
+  if (m.wind > 0) m.struck = -1; else if (m.struck === -1) m.struck = G.t;
+  const pose = m.wind > 0 ? 6 : m.lunge || (m.struck > 0 && G.t - m.struck < .22) ? 7 : moving ? 2 + Math.floor(t * (m.type === 'skitter' || m.type === 'hound' ? 11 : 7)) % 4 : Math.floor(t * 2) % 2;
+  return mobSprite(m.type, pose, back && !!TWO_SIDED[m.type]);
+}
 
 // Draws a monster or guardian with its feet on (sx, sy); returns its height in game units.
 function drawCreature(m, sx, sy, t = G.t) {
-  let img = creatureImage(m, t + (m.id || 0) * .37);
+  const c = Math.cos(m.face), s = Math.sin(m.face), left = c - s < 0, back = c + s < -.35; // as seen on screen
+  let img = creatureImage(m, t + (m.id || 0) * .37, back);
   if (m.flash > 0) img = tinted(img, '#ffffff', .85);
   else if (m.freeze > 0) img = tinted(img, '#bfe9ff', .7);
-  const left = Math.cos(m.face) - Math.sin(m.face) < 0; // looks left or right on screen
-  // a monster about to strike rears up
-  const rear = m.wind > 0 && m.rank !== 'boss' ? -1 : 0;
-  blit(img, sx, sy, { flip: left, lift: 2 + rear });
+  blit(img, sx, sy, { flip: left, lift: 2 });
   return (img.height - 2) * U;
 }
