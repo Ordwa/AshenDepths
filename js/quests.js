@@ -41,7 +41,7 @@ const QUESTS = [
   { title: 'La via è aperta', text: 'Raggiungi il piano 2. Le scale sono in discesa: più facile di così!', kind: 'floor', n: 2 },
   { title: 'Roba dimenticata', text: 'Qualcuno lascia forzieri lì sotto. Aprine 1. Se ti morde, non era un forziere.', kind: 'chest', n: 1 },
   { title: 'Pulizie', text: 'Elimina 25 creature. Io intanto penso a te, comodamente seduto.', kind: 'kill', n: 25 },
-  { title: 'Il padrone di casa', text: 'In fondo al piano 3 abita un tipo grosso. Abbatti 1 guardiano. Pulisciti i piedi prima di entrare.', kind: 'boss', n: 1 },
+  { title: 'Il padrone di casa', text: 'In fondo a ogni bioma abita un tipo grosso. Abbatti 1 guardiano. Pulisciti i piedi prima di entrare.', kind: 'boss', n: 1 },
   { title: 'Occhi che brillano', text: 'Alcuni mostri brillano di giallo. Eliminane 3, e no, non puoi usarli come lanterne.', kind: 'rare', n: 3 },
   { title: 'Sempre più giù', text: 'Arriva al piano 5. Se trovi i miei calzini, sono miei.', kind: 'floor', n: 5 },
   { title: 'Sterminio', text: 'Elimina 60 creature. Tu non contare: conto io, e sbaglio sempre a mio favore.', kind: 'kill', n: 60 },
@@ -117,11 +117,7 @@ function questEvent(kind, arg) {
 function acceptQuest() {
   const q = G.p.quest, def = questDef(q.i);
   q.state = 'active'; q.n = 0;
-  // for the first one, what was already killed counts
-  if (q.i === 0) { q.n = Math.min(G.p.kills, def.n); if (q.n >= def.n) q.state = 'done'; }
   sfx('ok');
-  // floors already reached count
-  if (def.kind === 'floor') questEvent('floor', G.p.zoneIdx + 1);
   save();
 }
 function deliverQuest() {

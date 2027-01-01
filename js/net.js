@@ -480,7 +480,7 @@ const GUEST_MESSAGES = {
   world(m) {
     const p = G.self;
     if (!NET.home) { save(); NET.home = { world: p.world, zoneIdx: p.zoneIdx, pos: p.pos, atCamp: p.atCamp }; }
-    p.world = { ...newWorld(), seed: m.seed | 0, wild: !!m.wild };
+    p.world = { ...newWorld(), seed: m.seed | 0, wild: m.wild === 2 ? 2 : 0 };
     NET.hostPortal = null;
     G.mode = 'play'; screen(''); G.zone = null;
     enterTown({ x: CAMP.stone.x + 1.2, y: CAMP.stone.y + 1.2 }); // beside the way home

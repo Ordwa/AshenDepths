@@ -115,35 +115,41 @@ function seeded(key, fn) {
 // before any of them repeats, in an order fixed by the world seed.
 const groupOf = idx => Math.floor(idx / BOSS_EVERY);
 function bossFor(group) {
-  // a new game starts in the wood; after it, the first floors can be any biome
-  if (group === 0) return G.p.world.wild ? firstBoss() : 'oldoak';
-  group--;
-  const ids = Object.keys(BOSSES).filter(k => !BOSSES[k].tutorial), n = ids.length;
-  const order = cycle => seeded(100000 + cycle, () => ids.map(k => [Math.random(), k]).sort().map(x => x[1]));
+  const wild = G.p.world.wild === 2;
+  if (!wild) { // the world of the lesson: the wood, then the others
+    if (group === 0) return 'oldoak';
+    group--;
+  }
+  const ids = Object.keys(BOSSES).filter(k => wild || !BOSSES[k].tutorial), n = ids.length;
+  const order = cycle => seeded(100000 + cycle, () => {
+    const list = ids.map(k => [Math.random(), k]).sort().map(x => x[1]);
+    // the carpenter's trees are only in the wood: it is never far from the entrance
+    if (wild && !cycle) { list.splice(list.indexOf('oldoak'), 1); list.splice(Math.floor(Math.random() * 3), 0, 'oldoak'); }
+    return list;
+  });
   const cycle = Math.floor(group / n), list = order(cycle);
   if (cycle && list[0] === order(cycle - 1)[n - 1]) [list[0], list[1]] = [list[1], list[0]];
   return list[group % n];
 }
 
-// any guardian but the one of the second group, so the same biome never comes twice in a row
-const firstBoss = () => {
-  const ids = Object.keys(BOSSES).filter(k => k !== bossFor(1));
-  return seeded(99999, () => ids[Math.floor(Math.random() * ids.length)]);
-};
+function zoneMeta(idx) {
+  const floor = idx + 1, boss = bossFor(groupOf(idx)), themeKey = BOSSES[boss].theme, theme = THEMES[themeKey];
+  return { theme, themeKey, bossId: boss, name: theme.zones[idx % BOSS_EVERY], biome: theme.name, level: floor, boss: floor % BOSS_EVERY === 0 };
+}
+
 // the floors of the lesson: the wood of a game that has not been home yet
 const inWood = idx => !G.p.world.wild && idx < TUT_FLOORS;
-// called on reaching the camp once the Old Stump has fallen: what was done on the lesson's floors is
-// forgotten and they are drawn again as ordinary ones
+// called on reaching the camp once the Old Stump has fallen: the dungeon is drawn again from the
+// top, as an ordinary one. Only what is kept at camp stays.
 function goWild() {
   const p = G.p, w = p.world;
-  if (w.wild || NET.home || !p.bestiary.oldoak) return false;
-  w.wild = true;
-  for (let i = 0; i < TUT_FLOORS; i++) for (const book of ['dead', 'chests', 'prayed', 'stairs', 'doors', 'chopped', 'goblin', 'ground', 'seen']) if (w[book]) delete w[book][i];
-  delete w.cleansed?.[0];
-  if (p.zoneIdx < TUT_FLOORS) p.zoneIdx = 0;
+  if (w.wild === 2 || NET.home || !p.bestiary.oldoak) return false;
+  const led = !!w.portal;
+  Object.assign(w, { wild: 2, dead: {}, chests: {}, prayed: {}, cleansed: {}, stairs: {}, doors: {}, chopped: {}, goblin: {}, portal: null,
+    ground: w.ground.town ? { town: w.ground.town } : {}, seen: w.seen.town ? { town: w.seen.town } : {} });
+  p.zoneIdx = 0;
   if (hosting()) sendWorld();
-  if (w.portal && w.portal.idx < TUT_FLOORS) { w.portal = null; return true; } // it led to a floor that is gone
-  return false;
+  return led; // a portal led to a floor that is gone
 }
 function zoneMeta(idx) {
   const floor = idx + 1, boss = bossFor(groupOf(idx)), themeKey = BOSSES[boss].theme, theme = THEMES[themeKey];

@@ -60,7 +60,10 @@ function sideQuestCard(buttons) {
   const button = !buttons ? undefined : c.state === 'offer' ? '<button id="sideAccept">Accetta incarico</button>' : c.state === 'done' ? '<button id="sideDeliver">Consegna</button>' : '';
   return questBlock({ state: c.state, title: SIDE_QUEST.title, text: SIDE_QUEST.text, goal: `Abbatti ${SIDE_QUEST.n} alberi`, n: c.n, max: SIDE_QUEST.n, reward: 'Il Workbench nell\'accampamento', button });
 }
-function acceptSideQuest() { G.p.craft.state = 'active'; sfx('ok'); log(hasTool('axe') ? 'Vai nel Bosco Antico e abbatti gli alberi.' : 'Ti serve l\'accetta: la vendo io.', 'up'); save(); }
+function acceptSideQuest() {
+  const w = G.p.world;
+  for (const idx of Object.keys(w.chopped || {})) if (zoneMeta(+idx).themeKey === 'forest') delete w.chopped[idx];
+  G.p.craft.state = 'active'; sfx('ok'); log(hasTool('axe') ? 'Vai nel Bosco Antico e abbatti gli alberi.' : 'Ti serve l\'accetta: la vendo io.', 'up'); save(); }
 function deliverSideQuest() {
   if (!G.p.craft || G.p.craft.state !== 'done') return;
   G.p.craft.state = 'over';
