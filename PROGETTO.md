@@ -26,6 +26,28 @@ Deposito a 40 posti con gli incarichi: nel gioco (v3.5).
 - **Strumenti**: riutilizzabili, con attesa.
 - **Campo**: Cassa rinforzata; più avanti gli oggetti estetici per l'accampamento.
 
+## Stanze evento (in discussione, niente nel gioco)
+Al piano del guardiano, 1 volta su 3, una stanza con un evento proprio del bioma. Ogni evento deve avere una funzione che oggi manca.
+
+| Bioma | Stanza | Funzione | Stato |
+|---|---|---|---|
+| Bosco Antico | Capanna del conciatore | porta la borsa dal massimo di oggi fino a 50 posti | deciso |
+| Palude Livida | Calderone della strega | pozioni temporanee di resistenza agli effetti del dungeon | deciso |
+| Fucina Sepolta | La Forgia | potenzia arma o armatura: +1, +2, +3 | proposta |
+| Guglia del Vuoto | Tavolo degli incantamenti | cambia un bonus di un oggetto | proposta |
+| Ossario del Re | Altare del Re | 3 oggetti ne danno 1 di rarità superiore | proposta |
+| Abisso di Ghiaccio | Cripta congelata | sposta un'abilità da un oggetto a un altro | proposta |
+| Gabbie | Prigioniero in cella | un alleato fino alla fine del piano | proposta |
+| Cuore del Vulcano | Patto del Diavoletto | più danni, meno vita, per 3 piani | proposta |
+| Vetta della Tempesta | Parafulmine | danno da fulmine permanente sull'arma | proposta |
+
+Da chiarire:
+- La borsa più grande oggi ha 40 posti (45 è il deposito con la Cassa rinforzata) e si ottiene con tutti gli 8 guardiani; il Bosco però si attraversa solo nel tutorial: lì nessuno può averla.
+- Gli effetti esistenti: Calura, Miasma, Vuoto, Maledizione, Gelo, Emorragia, Arsura, Elettricità, più i danni da fuoco, gelo e fulmine. Il Talismano toglie già il malus del bioma per un piano: le pozioni devono essere diverse.
+
+## Ingresso del dungeon (anteprima, in attesa di conferma)
+js/rift.js: l'arco del bosco e il glitch, anche per la splash page. js/gates.js: gli altri otto, uno per accampamento. Non sono caricati da index.html. Per attivarli: aggiungere i due script dopo js/seats.js e mettere `others: true` in rift.js.
+
 ## Argomenti rimasti aperti (da questa chat e dalle precedenti)
 - **Oggetti estetici** per l'accampamento: quali, e con che materiali. Assi, pali e travi nascono per questo.
 - **Borse dal banco**: idea di usare la Pelle per creare una borsa. Oggi le borse arrivano solo dagli incarichi.
