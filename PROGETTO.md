@@ -37,9 +37,11 @@ Al piano del guardiano, 1 volta su 3, una stanza con un evento proprio del bioma
 | Guglia del Vuoto | Tavolo degli incantamenti | alza di un grado la rarità di un oggetto, che resta lo stesso (non comune, raro, epico…) | deciso |
 | Ossario del Re | Altare del Re | 3 oggetti della stessa rarità ne danno 1 nuovo, a caso, di rarità superiore | deciso |
 | Abisso di Ghiaccio | Cripta congelata | sposta un'abilità da un oggetto a un altro | proposta |
-| Gabbie | Prigioniero in cella | il prigioniero è un piccolo goblin (deciso); liberato, combatte con te fino alla fine del piano (proposta) | in parte |
+| Gabbie | Prigioniero in cella | un piccolo goblin: ci parli, lo liberi e va al tuo accampamento | deciso |
 | Cuore del Vulcano | Patto del Diavoletto | più danni, meno vita, per 3 piani | proposta |
 | Vetta della Tempesta | Parafulmine | danno da fulmine permanente sull'arma | proposta |
+
+**Il piccolo goblin** (deciso): interagendo con la cella lo si libera; dopo il dialogo si vede l'animazione di lui che se ne va. Da quel momento sta nell'accampamento e ci si può parlare. La sua meccanica all'accampamento si definirà e si farà più avanti.
 
 Da chiarire:
 - La borsa più grande oggi ha 40 posti (45 è il deposito con la Cassa rinforzata) e si ottiene con tutti gli 8 guardiani; il Bosco però si attraversa solo nel tutorial: lì nessuno può averla.
