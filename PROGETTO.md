@@ -27,7 +27,7 @@ Deposito a 40 posti con gli incarichi: nel gioco (v3.5).
 - **Campo**: Cassa rinforzata; più avanti gli oggetti estetici per l'accampamento.
 
 ## Stanze evento
-Tutte e nove costruite e provate. Online c'è solo la cella di Skrizzo; le altre otto (js/events.js, js/stations.js, js/infuse.js) stanno solo sul ramo di lavoro `main-7y7s88`, in attesa della conferma dell'aspetto.
+Tutte e nove nel gioco dalla v3.13 (js/captive.js, js/events.js, js/stations.js, js/infuse.js).
 Al piano del guardiano, sempre, una stanza con un evento proprio del bioma. Ogni evento deve avere una funzione che oggi manca.
 
 **Regola comune** (decisa): la stanza c'è sempre al piano del guardiano, per tutti, Conciatore compreso, anche se non si ha ciò che serve (materiali, oggetto raro, borsa da 40): in quel caso ci si va e non si può fare nulla. La stanza resta al suo posto, così ci si può tornare più avanti. Ci si torna dal portone, che fa già scegliere da quale gruppo di 3 piani ripartire (1, 4, 7…): la stanza è due piani sotto. Il menu del portone resta com'è, senza il nome della stanza. Su mappa e minimappa la stanza si vede (stella) solo dopo averla trovata esplorando.
@@ -61,7 +61,7 @@ Al piano del guardiano, sempre, una stanza con un evento proprio del bioma. Ogni
 
 Da chiarire:
 - La borsa più grande oggi ha 40 posti (45 è il deposito con la Cassa rinforzata) e si ottiene con tutti gli 8 guardiani del profondo, quindi dopo il primo giro completo (piano 27). Il Conciatore resta nel Bosco: serve dal secondo giro in poi.
-- L'aspetto delle nove stanze: prima le anteprime, poi si costruiscono. Le Gabbie sono già nel gioco (js/captive.js, `placeEvent`).
+- Le nove stanze: aspetto approvato, nel gioco.
 - **Multiplayer**: il nome degli altri giocatori ha il colore della loro arma (`tag` in CLASSES).
 - **Skrizzo in spedizione** (fatto, js/errand.js): parlandoci lo si manda in un bioma già raggiunto: 1 ora 5 risorse, 3 ore 12, 8 ore 25, in tempo reale e anche a gioco chiuso. Porta solo risorse di quel bioma che al momento della partenza sono già nel deposito, mai essenze; quella che si raccoglie lì esce tre volte più spesso di quelle delle creature. Una spedizione alla volta. Al ritorno mette tutto nel deposito; se è pieno tiene il resto e riprova. In due lo manda solo chi ospita.
 
