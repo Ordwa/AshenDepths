@@ -4,11 +4,12 @@
 // There are no classes to pick: the weapon in hand decides the attacks ('none' = bare hands).
 // Stats are the same for everyone and only items change them.
 const BASE_STATS = { life: 80, mana: 65, str: 12, dex: 10, int: 12 };
+// tag: the colour of the name over a player's head, so the others see what he fights with
 const CLASSES = {
-  none: { name: 'Senza arma', icon: '👊', color: '#b9b0a0', weapon: null, skills: ['punch'] },
-  warrior: { name: 'Guerriero', icon: '🗡️', color: '#d9653b', weapon: 'sword', skills: ['cleave', 'slam', 'charge', 'warcry', 'whirl'] },
-  sorcerer: { name: 'Mago', icon: '🔮', color: '#4f8fe8', weapon: 'staff', skills: ['spark', 'fireball', 'frostnova', 'chain', 'meteor'] },
-  ranger: { name: 'Arciere', icon: '🏹', color: '#5fbf5a', weapon: 'bow', skills: ['arrow', 'volley', 'explosive', 'rain', 'vault'] },
+  none: { name: 'Senza arma', icon: '👊', color: '#b9b0a0', tag: '#e8dcb8', weapon: null, skills: ['punch'] },
+  warrior: { name: 'Guerriero', icon: '🗡️', color: '#d9653b', tag: '#ff9a5c', weapon: 'sword', skills: ['cleave', 'slam', 'charge', 'warcry', 'whirl'] },
+  sorcerer: { name: 'Mago', icon: '🔮', color: '#4f8fe8', tag: '#8ac4ff', weapon: 'staff', skills: ['spark', 'fireball', 'frostnova', 'chain', 'meteor'] },
+  ranger: { name: 'Arciere', icon: '🏹', color: '#5fbf5a', tag: '#9ae87a', weapon: 'bow', skills: ['arrow', 'volley', 'explosive', 'rain', 'vault'] },
 };
 
 // kind: attack (usa il danno dell'arma) | spell (danno proprio)

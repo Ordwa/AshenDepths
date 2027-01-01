@@ -546,7 +546,7 @@ function render() {
     solids.push({ d: other.x + other.y, f: () => {
       drawPlayer(other);
       const [ox, oy] = scr(other.x, other.y);
-      say(mateName(other.id), ox, oy - 58 - other.id * 3, ['#ffe2a8', '#9fe8ff', '#c8ff9a'][other.id] || '#9fe8ff');
+      say(mateName(other.id), ox, oy - 58 - other.id * 3, CLASSES[other.cls].tag);
     } });
   }
   if (G.mode === 'dead') { // the hero goes down on his side
@@ -813,6 +813,6 @@ function drawMinimap(canvas = mm, big = false) {
   const KINDS = { vendor: 'shop', stash: 'stash', chest: 'chest', fire: 'fire', travel: 'travel', statue: 'statue', goblin: 'shop' };
   z.npcs.forEach(n => { if (n.event) { if (seen(n)) mark(n, 'event'); } else if (KINDS[n.type] && !n.open && !n.used && seen(n)) mark(n, KINDS[n.type], null, .9); }); // an event room stays on the map
   z.mobs.forEach(m => { if (seen(m) && m.rank === 'boss') mark(m, 'boss', null, 1.25); });
-  for (const o of matesIn(z)) mark(o, 'hero', ['#ffd24a', '#9fe8ff', '#c8ff9a'][o.id] || '#9fe8ff', .9, heading(o.face));
+  for (const o of matesIn(z)) mark(o, 'hero', CLASSES[o.cls].tag, .9, heading(o.face));
   mark(p, 'hero', '#fff', .9, heading(p.face));
 }
