@@ -21,7 +21,7 @@ Ruotando il telefono il display va a tutto schermo, con la stessa interfaccia de
 Tutti i menu sono disegnati in un unico riquadro, il display del telefono in verticale (393 x 404); computer, tablet e telefono in orizzontale mostrano lo stesso riquadro, solo più grande (`js/desk.js`). Nei fogli di stile non vanno messe regole per un solo dispositivo.
 
 ## Grafica
-Pixel art disegnata in codice (`js/pixel.js`, `js/sprites.js`, `js/creatures.js`): il mondo è dipinto a bassa risoluzione, i testi su un secondo livello nitido.
+Pixel art disegnata in codice (`js/pixel.js`, `js/sprites.js`, `js/beasts.js`): il mondo è dipinto a bassa risoluzione, i testi su un secondo livello nitido.
 
 ## Comandi
 Levetta per muoverti e per scorrere i menu. **A** attacca / raccoglie / parla, **B** schiva (tenuto premuto dopo la schivata si corre, subendo più danni) o torna indietro, **X** attacco secondario (nei menu: azione rapida), **Y** quello che assegni dall'inventario. **MENU** apre l'elenco (inventario, mappa, statistiche, bestiario, impostazioni), ogni voce si apre da sola e **B** torna all'elenco; **START** apre subito l'inventario; **SELECT** il portale. Lo schermo non si tocca.

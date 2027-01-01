@@ -1,7 +1,7 @@
 'use strict';
 // The creatures in the same hand as the places they live in: masses of fur, bone, iron and rag, painted
 // pixel by pixel, lit from the upper left, with muted colours and ragged outlines. They look to the right.
-// This replaces the art of creatures.js and guardians.js; poses and frames stay the same.
+// Poses and frames are the ones creatures.js asks for.
 const CLAY = (() => {
   const { N, pick, board, rim, rnd } = WILD;
   // what things are made of: tones from dark to light, the grain, how strong it is, how ragged the edge
