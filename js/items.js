@@ -124,7 +124,7 @@ const sellPrice = it => it.slot === 'bag' ? 10 * bagTier(it) : it.starter ? 1 : 
 function supplyPrice(k) {
   const made = RECIPES.find(([id]) => id === k);
   if (made) return Object.entries(made[1]).reduce((a, [id, n]) => a + n * supplyPrice(id), 0);
-  return SUPPLIES[k].material ? RULES.shop.resource : Math.max(1, Math.round(SUPPLIES[k].price * RULES.shop.supply));
+  return SUPPLIES[k].sell ? SUPPLIES[k].sell : SUPPLIES[k].material ? RULES.shop.resource : Math.max(1, Math.round(SUPPLIES[k].price * RULES.shop.supply));
 }
 // why a thing in the bag stays there, or '' when she takes it
 const keepsIt = (it, p = G.p) => it.slot === 'bag' ? (bagTier(it) > bagTier(p.equip.bag) ? 'Più grande della tua: indossala' : '') : lastWeapon(it, p.world.stash) ? 'È la tua unica arma' : '';
@@ -241,6 +241,7 @@ function dropLoot(x, y, ilvl, kind, type) {
   const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic', chest = kind === 'chest';
   if (MOB_RESOURCE[type] && !inTutorial() && Math.random() < (MOB_RESOURCE_CHANCE[kind] || 0)) { put({ type: 'supply', kind: MOB_RESOURCE[type] }); }
   if (inWood(ilvl - 1)) { // the wood: monsters carry gold and resources, nothing else
+    if (!chest && !boss && !inTutorial() && Math.random() >= RULES.loot.goldChance) return;
     if (!chest) return put({ type: 'gold', amount: Math.round(rand(...RULES.loot.gold) * (boss ? RULES.loot.goldBoss : 1)) });
     if (tutorialChest(put)) return;
   }

@@ -4,10 +4,10 @@
 // ---------- Materials ----------
 // They are kept like consumables (bag, storage, floor) but cannot be used or bought.
 Object.assign(SUPPLIES, {
-  wood: { name: 'Legno', icon: '🪵', desc: 'Un ceppo ancora umido di resina. Conta più anelli di quanti anni abbia il regno.', from: 'Si taglia dagli alberi del Bosco Antico.', material: true, weight: 0 },
-  plank: { name: 'Asse', icon: '🟫', desc: 'Piallata dritta, con una venatura che sembra un fiume visto dall\'alto.', from: 'Si lavora al Workbench.', made: true, rarity: 'magic', material: true, weight: 0 },
-  pole: { name: 'Palo', icon: '🪧', desc: 'Scortecciato e appuntito. Regge una tenda, o tiene lontano chi non è invitato.', from: 'Si lavora al Workbench.', made: true, rarity: 'magic', material: true, weight: 0 },
-  beam: { name: 'Trave', icon: '🧱', desc: 'Due assi e un palo che hanno deciso di non separarsi più. Ci si può appoggiare un tetto.', from: 'Si lavora al Workbench.', made: true, rarity: 'magic', material: true, weight: 0 },
+  wood: { name: 'Legno', icon: '🪵', desc: 'Un ceppo ancora umido di resina. Conta più anelli di quanti anni abbia il regno.', material: true, weight: 0 },
+  plank: { name: 'Asse', icon: '🟫', desc: 'Piallata dritta, con una venatura che sembra un fiume visto dall\'alto.', made: true, rarity: 'magic', material: true, weight: 0 },
+  pole: { name: 'Palo', icon: '🪧', desc: 'Scortecciato e appuntito. Regge una tenda, o tiene lontano chi non è invitato.', made: true, rarity: 'magic', material: true, weight: 0 },
+  beam: { name: 'Trave', icon: '🧱', desc: 'Due assi e un palo che hanno deciso di non separarsi più. Ci si può appoggiare un tetto.', made: true, rarity: 'magic', material: true, weight: 0 },
 });
 Object.assign(ICONS, {
   wood: g => { // three logs in a heap, seen from their sawn ends
@@ -25,7 +25,7 @@ const RECIPES = [['plank', { wood: 2 }], ['pole', { wood: 3 }], ['beam', { plank
 
 // ---------- The side quest ----------
 const SIDE_QUEST = {
-  title: 'Il banco del falegname', n: 4, coins: 0, // one descent of a wood: 2 floors with 2 trees each
+  title: 'Il banco del falegname', n: 4, coins: 0, // a floor of the wood has up to four
   text: 'Ho visto un regno cadere in una notte. Vorrei vedere qualcosa che viene costruito. Prendi un\'accetta dal mio banco e abbatti 4 alberi del bosco. Quelli del campo lasciali in piedi: mi ricordano un giardino.',
 };
 const BIOMES = () => Object.keys(THEMES).filter(k => THEMES[k].deep);

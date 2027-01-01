@@ -17,6 +17,9 @@ La configurazione del controller si fa da Impostazioni (o tenendo premuto Menu p
 
 Ruotando il telefono il display va a tutto schermo, con la stessa interfaccia del computer. Levetta e tasti appaiono in trasparenza sopra il gioco (Impostazioni > Comandi per toglierli) e spariscono mentre si usa un controller (Joy-Con, ecc.): levetta o croce per muoversi, A B X Y come sul gioco, + inventario, − portale, L menu.
 
+## Una sola interfaccia
+Tutti i menu sono disegnati in un unico riquadro, il display del telefono in verticale (393 x 404); computer, tablet e telefono in orizzontale mostrano lo stesso riquadro, solo più grande (`js/desk.js`). Nei fogli di stile non vanno messe regole per un solo dispositivo.
+
 ## Grafica
 Pixel art disegnata in codice (`js/pixel.js`, `js/sprites.js`, `js/creatures.js`): il mondo è dipinto a bassa risoluzione, i testi su un secondo livello nitido.
 
@@ -56,4 +59,4 @@ Il salvataggio è legato al browser: cancellando i dati di navigazione si perde 
 Solo tastiera (i tasti si cambiano in Impostazioni > Comandi): WASD o frecce per muoversi, Invio attacca o parla, Shift schiva (tenuto: corsa) e nei menu torna indietro, Spazio attacco secondario, Q quick slot, I inventario, M mappa, T portale, Esc o Tab menu.
 
 ## Raccolta
-Ogni bioma ha un nodo (al massimo 2 per piano, nessuno dal guardiano) che dà 1 risorsa. Servono accetta, piccone o pala, in vendita da Miriel. Vedi `js/gather.js`.
+Ogni bioma ha un nodo (al massimo 4 per piano, nessuno dal guardiano) che dà 1 risorsa. Servono accetta, piccone o pala, in vendita da Miriel. Vedi `js/gather.js`.

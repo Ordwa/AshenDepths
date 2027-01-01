@@ -101,6 +101,7 @@ const SOUNDS = {
   potion: d => [0, 1, 2, 3].forEach(i => tone(d, { from: 300 + i * 90, to: 520 + i * 90, dur: .08, peak: .13, delay: i * .05 })),
   portal: d => { tone(d, { from: 160, to: 640, dur: .7, peak: .16, attack: .25 }); hiss(d, { dur: .7, peak: .1, filter: 'bandpass', from: 300, to: 2400 }); },
   // menus
+  page: d => { hiss(d, { dur: .3, peak: .07, from: 900, to: 3200 }); setTimeout(() => hiss(d, { dur: .09, peak: .08, from: 1400, to: 300 }), 430); },
   move: d => tone(d, { from: 620, to: 660, dur: .045, type: 'square', peak: .05 }),
   ok: d => notes(d, [660, 990], .045, .09, 'square', .06),
   back: d => notes(d, [520, 350], .045, .09, 'square', .06),

@@ -3,7 +3,7 @@
 // The left page is the index, the right one says everything about what is chosen.
 
 const JOURNAL_TABS = [['mobs', 'Bestiario'], ['biomes', 'Atlante'], ['feats', 'Traguardi']];
-let journalTab = 'mobs', journalTurned = false;
+let journalTab = 'mobs', journalTurned = 0; // 1: on to a later page, -1: back to an earlier one
 const journalPick = { mobs: null, biomes: null };
 
 const CREATURE_NOTES = {
@@ -72,7 +72,7 @@ function creaturePage(id) {
   if (!met) return head + `<p class="note">Non l'ho ancora ${boss ? 'affrontato' : 'incontrato'}. Lascio la pagina in bianco.</p>`;
   const home = homeOf(id);
   return head + `<p class="note">${CREATURE_NOTES[id] || ''}</p><div class="facts">${entry('Bioma', home ? THEMES[home].name : 'Più di uno')}
-    ${entry(boss ? 'Sconfitto' : 'Uccisi', !boss && mastered(id) ? `${n} · <b class="up">+${RULES.hero.masteryBonus * 100}% danni</b>` : n)}</div>${dropList(id)}`;
+    ${entry(boss ? 'Sconfitto' : 'Sconfitti', !boss && mastered(id) ? `${n} · <b class="up">+${RULES.hero.masteryBonus * 100}% danni</b>` : n)}</div>${dropList(id)}`;
 }
 function creatureSpread() {
   const pick = journalPick.mobs || (journalPick.mobs = Object.keys(MONSTERS).find(id => known(id)) || Object.keys(MONSTERS)[0]);
@@ -123,18 +123,38 @@ function paintJournal(root) {
   root.querySelectorAll('canvas[data-boss]').forEach(c => paintCreature(c, c.dataset.boss));
   root.querySelectorAll('canvas[data-photo]').forEach(c => biomePhoto(c, c.dataset.photo));
 }
+// a page as it looks now, pictures included
+function copyLeaf(leaf) {
+  const copy = leaf.cloneNode(true), drawn = leaf.querySelectorAll('canvas');
+  copy.querySelectorAll('canvas').forEach((c, i) => c.getContext('2d').drawImage(drawn[i], 0, 0));
+  copy.querySelectorAll('.focus').forEach(e => e.classList.remove('focus'));
+  return copy;
+}
+// One sheet is lifted by its outer edge and laid down on the other side of the spine. Going on, the right page
+// goes over to the left, with the new left page on its back; going back, the left one comes over to the right.
+// The page it will land on stays as it was until it is covered.
+function turnPage(book, [left, right], way) {
+  const now = [...book.querySelectorAll('.leaf')].map(copyLeaf), turning = document.createElement('div'), sheet = document.createElement('div');
+  const [stays, front, back] = way > 0 ? [left, right, now[0]] : [right, left, now[1]];
+  turning.className = 'turning ' + (way > 0 ? 'on' : 'back'); sheet.className = 'sheetturn';
+  stays.classList.add('stays'); front.classList.add('front'); back.classList.add('behind');
+  sheet.append(front, back); turning.append(stays, sheet); book.append(turning);
+  sheet.addEventListener('animationend', e => { if (e.target === sheet) turning.remove(); });
+}
 function renderBestiary() {
   const panel = $('panel'), [left, right] = { mobs: creatureSpread, biomes: biomeSpread, feats: featSpread }[journalTab]();
+  const before = journalTurned ? [...panel.querySelectorAll('.book > .leaf')].map(copyLeaf) : [];
   panel.dataset.view = 'journal';
   const page = JOURNAL_TABS.findIndex(([id]) => id === journalTab) * 2 + 1;
   panel.innerHTML = `<div class="head"><div class="ribbons">${JOURNAL_TABS.map(([id, label]) => `<button data-journal="${id}" class="${id === journalTab ? 'on' : ''}">${label}</button>`).join('')}</div>
       <button id="closeBtn">${panelFromMenu ? 'Indietro' : 'Chiudi'}</button></div>
-    <div class="book ${journalTurned ? 'turn' : ''}"><div class="leaf left">${left}<span class="folio">${page}</span></div><div class="leaf right">${right}<span class="folio">${page + 1}</span></div></div>`;
-  journalTurned = false;
+    <div class="book"><div class="leaf left">${left}<span class="folio">${page}</span></div><div class="leaf right">${right}<span class="folio">${page + 1}</span></div></div>`;
   $('closeBtn').onclick = leavePanel;
   panel.querySelectorAll('[data-journal]').forEach(b => b.onclick = () => {
     if (b.dataset.journal === journalTab) return;
-    journalTab = b.dataset.journal; journalTurned = true; sfx('move'); renderPanel();
+    const at = id => JOURNAL_TABS.findIndex(t => t[0] === id);
+    journalTurned = Math.sign(at(b.dataset.journal) - at(journalTab));
+    journalTab = b.dataset.journal; sfx('page'); renderPanel();
   });
   // choosing something rewrites only the right page, so the selection stays where it is
   const choose = (attr, tab, write) => panel.querySelectorAll(`[${attr}]`).forEach(b => b.onclick = () => {
@@ -147,4 +167,6 @@ function renderBestiary() {
   choose('data-beast', 'mobs', creaturePage);
   choose('data-biome', 'biomes', biomePage);
   paintJournal(panel);
+  if (before.length) turnPage(panel.querySelector('.book'), before, journalTurned);
+  journalTurned = 0;
 }

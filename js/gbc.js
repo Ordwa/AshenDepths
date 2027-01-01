@@ -66,8 +66,8 @@ function menuLayer() {
   return sheet ? { el: sheet, key: 'sheet' } : { el: $('panel'), key: 'p:' + openPanel };
 }
 
-const navItems = layer => [...layer.el.querySelectorAll(carried && layer.key === 'p:inv' ? '.bagrid .cell:not(.shut)' : 'button, .cell, .class')]
-  .filter(e => !e.disabled && e.offsetParent !== null);
+const navItems = layer => [...layer.el.querySelectorAll(carried && /^p:(inv|stash)$/.test(layer.key) ? '.bagrid .cell:not(.shut)' : 'button, .cell, .class')]
+  .filter(e => !e.disabled && e.offsetParent !== null && !e.closest('.turning'));
 
 function setFocus(el) {
   if (navEl) navEl.classList.remove('focus');
@@ -137,12 +137,13 @@ function navMove(dx, dy) {
 
 function navConfirm() {
   if (navEl) { if (!navEl.dataset.vol) sfx('ok'); navEl.click(); }
+  else if (navLayer.key === 'sheet') navBack(); // a page with nothing to choose, like the comparison
 }
 
 function navBack() {
   sfx('back');
   if (navLayer.key === 'sheet') return navLayer.el.remove();
-  if (carried) { const at = G.p.order.indexOf(carried); carried = null; renderPanel(); navMemory['p:inv'] = placeOf($('panel').querySelector('.bagrid').children[at]); return; } // put back what was being moved
+  if (carried) return putBack(); // what was being moved
   if (openPanel && !$('screen').firstChild) return leavePanel();
   const back = $('no') || $('back') || $('resume');
   if (back) back.click();

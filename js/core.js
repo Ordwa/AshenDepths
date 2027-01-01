@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '3.2';
+const VERSION = '3.3';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -31,6 +31,7 @@ function applyOptions() {
   document.body.classList.toggle('no-messages', !OPTIONS.messages);
   document.body.classList.toggle('touch-pad', OPTIONS.touchPad && typeof deskUi !== 'undefined' && !COMPUTER && navigator.maxTouchPoints > 0); // buttons over the picture when the phone lies on its side
   if (typeof applyVolumes === 'function') applyVolumes();
+  if (typeof resize === 'function') resize(); // the room left by the buttons may have changed
 }
 function setOption(k, v) {
   OPTIONS[k] = v;
@@ -106,7 +107,7 @@ function computeStats(p) {
   o.moveSpeed = g('moveSpeed');
   o.critChance = Math.min(.8, RULES.hero.critChance * (1 + g('crit') / 100));
   o.critMult = RULES.hero.critMult + g('critMulti') / 100;
-  o.lifeRegen = RULES.hero.lifeRegen + g('lifeRegen') + o.maxLife * RULES.hero.lifeRegenShare;
+  o.lifeRegen = RULES.hero.lifeRegen + g('lifeRegen') / 60 + o.maxLife * RULES.hero.lifeRegenShare;
   o.manaRegenPs = (RULES.hero.manaRegen + o.maxMana * RULES.hero.manaRegenShare) * (1 + g('manaRegen') / 100);
   return o;
 }

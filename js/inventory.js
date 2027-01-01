@@ -18,9 +18,9 @@ const stockKind = k => SUPPLIES[k].material ? 'res' : 'stock';
 
 // ---------- Where things lie ----------
 // p.order: what each pocket holds, by the item's uid or 'sup:kind'. New things take the first free pocket.
-function layBag(p) {
-  const size = bagSize(p), here = [...p.inv.map(it => String(it.uid)), ...Object.keys(bagStacks(p)).sort((a, b) => (stockKind(a) === 'res') - (stockKind(b) === 'res')).map(k => 'sup:' + k)], seen = new Set();
-  const order = (p.order || []).map(k => here.includes(k) && !seen.has(k) ? (seen.add(k), k) : null);
+function lay(kept, things, supplies, size) {
+  const here = [...things.map(it => String(it.uid)), ...supplies.sort((a, b) => (stockKind(a) === 'res') - (stockKind(b) === 'res')).map(k => 'sup:' + k)], seen = new Set();
+  const order = (kept || []).map(k => here.includes(k) && !seen.has(k) ? (seen.add(k), k) : null);
   while (order.length < size) order.push(null);
   for (const k of [...order.slice(size).filter(Boolean), ...here.filter(k => !seen.has(k))]) {
     const at = order.indexOf(k), free = order.findIndex((x, i) => !x && i < size);
@@ -28,41 +28,103 @@ function layBag(p) {
     if (free >= 0) order[free] = k; else order.push(k);
   }
   while (order.length > size && !order[order.length - 1]) order.pop();
-  return p.order = order;
+  return order;
 }
-// "Sposta": the thing is lifted, follows the pointer over the pockets, and changes place with what it lands on
-let carried = null;
+const layBag = p => p.order = lay(p.order, p.inv, Object.keys(bagStacks(p)), bagSize(p));
+// the crate keeps its own order, in the world it belongs to
+const layBox = w => w.stashOrder = lay(w.stashOrder, w.stash, Object.keys(w.stashSupplies).filter(k => w.stashSupplies[k] > 0), stashSize());
+
+// "Sposta": the thing is lifted, follows the pointer over the pockets, and changes place with what it lands on.
+// In the storehouse the pockets are those of the crate and of the bag together.
+let carried = null, carriedBox = false; // what is in hand, and whether it comes from the crate
+const pageKey = () => 'p:' + openPanel;
 // its place among what the pointer can reach, as gbc.js counts
-const placeOf = el => navItems({ key: 'p:inv', el: $('panel') }).indexOf(el);
-function pickUp(key) { carried = key; sfx('open'); renderPanel(); }
-function carryOver(root, order) {
+const placeOf = el => navItems({ key: pageKey(), el: $('panel') }).indexOf(el);
+const pockets = box => [...($('panel').querySelector(box ? '.crate .bagrid' : '.store .bagrid')?.children || [])];
+const orderOf = box => box ? G.p.world.stashOrder : G.p.order;
+function pickUp(key, box = false) { carried = key; carriedBox = box; invFilter = 'all'; sfx('open'); renderPanel(); }
+function carryOver() {
   if (!carried) return;
-  const grid = root.querySelector('.bagrid'), cells = [...grid.children], from = order.indexOf(carried), ghost = document.createElement('div');
-  ghost.className = 'inhand'; ghost.innerHTML = cells[from].innerHTML; grid.append(ghost);
-  ghost.style.width = cells[from].offsetWidth + 'px'; ghost.style.height = cells[from].offsetHeight + 'px';
-  const over = el => { ghost.style.transform = `translate(${el.offsetLeft}px, ${el.offsetTop}px)`; };
+  const page = $('panel').querySelector('.inv2'), home = pockets(carriedBox)[orderOf(carriedBox).indexOf(carried)], ghost = document.createElement('div');
+  ghost.className = 'inhand'; ghost.innerHTML = home.innerHTML; page.append(ghost);
+  ghost.style.width = home.offsetWidth + 'px'; ghost.style.height = home.offsetHeight + 'px';
+  const over = el => {
+    let x = 0, y = 0;
+    for (let e = el; e && e !== page; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+    ghost.style.transform = `translate(${x}px, ${y}px)`;
+  };
   // it is lifted from where it lies: the first place is set with no movement
-  ghost.style.transition = 'none'; over(cells[from]); void ghost.offsetWidth; ghost.style.transition = '';
-  root.querySelector('#invDetail .peek').innerHTML = `<div class="name">Dove lo metti?</div><div class="sub">${keyName('a', 'A')} lo posa, ${keyName('b', 'B')} lo lascia dov'era.</div>`;
-  navMemory['p:inv'] = placeOf(cells[from]); // the pointer starts from where the thing was
-  cells.forEach((el, i) => {
+  ghost.style.transition = 'none'; over(home); void ghost.offsetWidth; ghost.style.transition = '';
+  const box = page.querySelector('#invDetail .peek');
+  box.classList.remove('none');
+  box.innerHTML = `<div class="name">Dove lo metti?</div><div class="sub">${keyName('a', 'A')} lo posa, ${keyName('b', 'B')} lo lascia dov'era.</div>`;
+  navMemory[pageKey()] = placeOf(home); // the pointer starts from where the thing was
+  for (const side of openPanel === 'stash' ? [true, false] : [false]) pockets(side).forEach((el, i) => {
     el.quick = null;
-    if (i >= order.length) { el.onclick = null; el.peek = () => over(el); return; }
     el.onmouseenter = el.peek = () => over(el);
-    el.onclick = () => dropAt(i);
+    el.onclick = i < orderOf(side).length ? () => dropAt(side, i) : null;
   });
 }
-function dropAt(to) {
-  const order = G.p.order, from = order.indexOf(carried), grid = () => $('panel').querySelector('.bagrid').children;
+// B: back where it was
+function putBack() {
+  const box = carriedBox, at = orderOf(box).indexOf(carried);
+  carried = null; renderPanel(); navMemory[pageKey()] = placeOf(pockets(box)[at]);
+}
+function dropAt(box, to) {
+  const source = carriedBox, key = carried, mine = orderOf(source), theirs = orderOf(box), from = mine.indexOf(key), other = theirs[to];
   carried = null;
-  [order[from], order[to]] = [order[to], order[from]];
+  if (source !== box) {
+    // from the crate to the bag or the other way: what lay there comes back in its place
+    if (NET.home) { renderPanel(); return pockets(source)[from].quick?.(); } // the host decides
+    const p = G.p, w = p.world;
+    const take = (inBox, k) => {
+      const supplies = inBox ? w.stashSupplies : p.supplies, things = inBox ? w.stash : p.inv;
+      if (k.startsWith('sup:')) { const kind = k.slice(4), n = supplies[kind]; delete supplies[kind]; return [kind, n]; }
+      return things.splice(things.findIndex(it => String(it.uid) === k), 1)[0];
+    };
+    const put = (inBox, thing) => {
+      const supplies = inBox ? w.stashSupplies : p.supplies;
+      if (Array.isArray(thing)) supplies[thing[0]] = (supplies[thing[0]] || 0) + thing[1]; else (inBox ? w.stash : p.inv).push(thing);
+    };
+    const joins = theirs.includes(key); // more of the same: it goes on the pile that is already there
+    const a = take(source, key), b = other && !joins ? take(box, other) : null;
+    put(box, a); mine[from] = null;
+    if (b) { put(source, b); theirs[to] = null; if (!mine.includes(other)) mine[from] = other; }
+    if (!joins) theirs[to] = key;
+  } else [mine[from], mine[to]] = [mine[to], mine[from]];
   save(); sfx('loot'); renderPanel();
-  navMemory['p:inv'] = placeOf(grid()[to]);
-  const a = grid()[from], b = grid()[to];
+  const b = pockets(box)[orderOf(box).indexOf(key)], a = pockets(source)[from];
+  navMemory[pageKey()] = placeOf(b);
   if (!a || !b || !b.animate) return;
   b.querySelectorAll('img, b').forEach(x => x.animate([{ transform: 'translateY(-9px) scale(1.25)' }, { transform: 'translateY(0) scale(1.1, .86)', offset: .6 }, { transform: 'none' }], { duration: 220, easing: 'steps(6)' }));
   // what was there slides to the pocket left empty
-  if (from !== to && order[from]) a.querySelectorAll('img, b, i').forEach(x => x.animate([{ transform: `translate(${b.offsetLeft - a.offsetLeft}px, ${b.offsetTop - a.offsetTop}px)` }, { transform: 'none' }], { duration: 260, easing: 'steps(8)' }));
+  if (source === box && from !== to && mine[from]) a.querySelectorAll('img, b, i').forEach(x => x.animate([{ transform: `translate(${b.offsetLeft - a.offsetLeft}px, ${b.offsetTop - a.offsetTop}px)` }, { transform: 'none' }], { duration: 260, easing: 'steps(8)' }));
+}
+
+// ---------- "Confronta" ----------
+// The description splits in two: on the left what is worn, on the right the thing chosen. A or B closes it.
+function rivalOf(it) {
+  const e = G.p.equip, worn = e[equipSlotFor(it)];
+  return it.slot === 'bag' ? null : worn || (it.slot === 'ring' ? e.ring1 || e.ring2 : null) || null;
+}
+const compareAction = it => rivalOf(it) ? [['versus', 'Confronta']] : [];
+function compare(it, where) {
+  const worn = rivalOf(it), two = [worn, it];
+  // every row stands in both columns, so each number has its rival on the same line
+  const keys = [...new Set(two.flatMap(o => [...Object.keys(o.imp || {}), ...Object.keys(o.mods || {})]))];
+  const row = (name, get, unit = '') => two.map((o, side) => { const v = get(o) || 0; return `<div class="vs"><span>${name}</span><em>${v ? v + unit : '–'}</em>${side ? delta(v - (get(worn) || 0)) : ''}</div>`; });
+  const rows = [...(two.some(o => o.dmg) ? [row('Danno', o => o.dmg && Math.round((o.dmg[0] + o.dmg[1]) / 2)), row('Colpi/s', o => o.aps)] : []),
+    ...keys.map(k => row((STAT_SHORT[k] || [k])[0], o => statOf(o, k), (STAT_SHORT[k] || [])[1]))];
+  const gift = o => [WPN.includes(o.slot) && secondaryOf(o), o.skill].filter(Boolean).map(id => `<div class="vs gift">✦ ${SKILLS[id].name}</div>`).join('');
+  openSheet(two.map((o, side) => `<div><h6>${side ? where : 'Indossi'}</h6><div class="name r-${o.rarity}">${esc(o.name)}</div><div class="rows">${rows.map(r => r[side]).join('')}${gift(o)}</div></div>`).join(''), () => {});
+  const sheet = $('panel').querySelector('.sheet');
+  sheet.classList.add('versus');
+  const whole = () => [sheet, ...sheet.children, ...sheet.querySelectorAll('.vs')].every(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1);
+  // the longest lists drop the headings and the lines before the letters get too small
+  for (const [cls, from, to] of [['', 12, 8], ['tight', 9, 6]]) {
+    sheet.classList.toggle('tight', !!cls);
+    for (let size = from; size >= to; size -= .5) { sheet.style.setProperty('--told', size + 'px'); if (whole()) return; }
+  }
 }
 
 // ---------- The short description ----------
@@ -84,8 +146,8 @@ function peekItem(it, worn) {
 const supplyRank = k => SUPPLIES[k].rarity || 'normal';
 const supplyKind = k => `${!SUPPLIES[k].material ? 'Consumabile' : SUPPLIES[k].made ? 'Materiale lavorato' : 'Risorsa'} · ${TIERS[tierOf(supplyRank(k))].label}`;
 const supplyText = k => `${SUPPLIES[k].desc}${/[.!?]$/.test(SUPPLIES[k].desc) ? '' : '.'}`;
-const peekSupply = (k, n) => `<div class="name r-${supplyRank(k)}">${SUPPLIES[k].icon} ${SUPPLIES[k].name}</div><div class="sub">${supplyKind(k)}</div>
-  <div class="sub told">${supplyText(k)}</div>${SUPPLIES[k].from ? `<div class="sub">${SUPPLIES[k].from}</div>` : ''}${n ? `<div class="sub">Ne hai ${n}.</div>` : ''}`;
+const peekSupply = k => `<div class="name r-${supplyRank(k)}">${SUPPLIES[k].icon} ${SUPPLIES[k].name}</div><div class="sub">${supplyKind(k)}</div>
+  <div class="sub told">${supplyText(k)}</div>`;
 const peekSimple = (icon, name, text) => `<div class="name">${icon} ${name}</div><div class="sub">${text}</div>`;
 
 // the cells of the bag are as large as the page allows: nine rows high, five wide beside the hero
@@ -98,14 +160,13 @@ function fitPeek(box) {
 }
 function fitBag() {
   const panel = $('panel'), store = panel.querySelector('.store'), grid = store.querySelector('.bagrid'), cs = getComputedStyle(panel);
-  const pad = side => parseFloat(cs['padding' + side]), narrow = panel.clientWidth < 520;
+  const pad = side => parseFloat(cs['padding' + side]);
   const gap = parseFloat(getComputedStyle(grid).rowGap) || 3, above = grid.offsetTop - store.offsetTop;
   // the storehouse has two grids side by side and keeps a strip under them for the description
-  const depot = !!panel.querySelector('.depot'), desk = document.body.classList.contains('desk'), strip = !depot ? 0 : desk ? 104 : 74;
+  const depot = !!panel.querySelector('.depot'), strip = depot ? 74 : 0;
   const high = (panel.clientHeight - pad('Top') - pad('Bottom') - above - 8 - strip) / 9 - gap;
-  // on a computer the window grows sideways with the cells, so only the height counts
   const room = panel.clientWidth - pad('Left') - pad('Right');
-  const wide = desk ? 99 : depot ? (room - 30) / 10 - gap : (room - (narrow ? 184 : 320) - 26) / 5 - gap;
+  const wide = depot ? (room - 30) / 10 - gap : (room - 184 - 26) / 5 - gap;
   panel.style.setProperty('--g', Math.floor(clamp(Math.min(high, wide), depot ? 19 : 22, 56)) + 'px');
 }
 
@@ -121,23 +182,26 @@ function pageCells() {
   };
   return { peeks, cell,
     item: (it, attrs) => cell(`${itemIcon(it)}${it.skill ? GIVES : ''}${upgradeMark(it)}`, it.rarity, attrs, it.slot === 'bag' ? peekSimple(itemIcon(it), it.name, `Borsa da ${BAGS[it.baseIdx].size} posti.`) : peekItem(it, p.equip[equipSlotFor(it)])),
-    stock: (k, count, attrs) => cell(`${SUPPLIES[k].icon}<b>${count}</b>`, supplyRank(k), attrs, peekSupply(k, count)),
+    stock: (k, count, attrs) => cell(`${SUPPLIES[k].icon}<b>${count}</b>`, supplyRank(k), attrs, peekSupply(k)),
   };
 }
 const GIVES = '<i class="gives"></i>';
 const filterBar = () => `<div class="filters">${INV_FILTERS.map(([id, label, art]) => `<button data-filter="${id}" class="${id === invFilter ? 'on' : ''}" title="${label}" aria-label="${label}">${iconImg(art)}</button>`).join('')}</div>`;
+// the pockets of the bag or of the crate; a filter closes the ranks and shows only its own kind
+function pocketGrid(order, size, box, cell, held) {
+  const byKey = new Map(held.map(([key, kind, html]) => [key, [kind, html]]));
+  if (carried && carriedBox === box && !byKey.has(carried)) carried = null;
+  const placed = invFilter === 'all' ? order.map(k => k && byKey.get(k) ? byKey.get(k)[1].replace('class="', `class="${k === carried && carriedBox === box ? 'lifted ' : ''}`) : cell(''))
+    : order.filter(k => k && byKey.get(k) && byKey.get(k)[0] === invFilter).map(k => byKey.get(k)[1]);
+  return placed.join('') + Array.from({ length: Math.max(0, size - placed.length) }, () => cell('')).join('');
+}
 // The bag, everything where the player has put it: the right half of both pages.
 function bagHalf({ cell, item, stock }) {
-  const p = G.p, stacks = Object.keys(bagStacks(p)), size = bagSize(p), order = layBag(p), byKey = new Map();
-  if (carried && !order.includes(carried)) carried = null;
-  if (carried) invFilter = 'all';
-  p.inv.forEach((it, i) => byKey.set(String(it.uid), [invKind(it), item(it, `data-i="${i}"`)]));
-  stacks.forEach(k => byKey.set('sup:' + k, [stockKind(k), stock(k, p.supplies[k], `data-sup="${k}"`)]));
-  const placed = invFilter === 'all' ? order.map(k => k && byKey.get(k) ? byKey.get(k)[1].replace('class="', `class="${k === carried ? 'lifted ' : ''}`) : cell(''))
-    : order.filter(k => k && byKey.get(k) && byKey.get(k)[0] === invFilter).map(k => byKey.get(k)[1]);
-  const grid = placed.join('') + Array.from({ length: Math.max(0, size - placed.length) }, () => cell('')).join('')
-    + Array.from({ length: Math.max(0, BAG_SHOWN - Math.max(size, byKey.size)) }, () => cell(iconImg('lock'), 'shut', '', peekSimple('', 'Posto chiuso', 'Si sblocca con una borsa più grande.'))).join('');
-  return { order, html: `<div class="store">${filterBar()}
+  const p = G.p, stacks = Object.keys(bagStacks(p)), size = bagSize(p), order = layBag(p);
+  const grid = pocketGrid(order, size, false, cell, [...p.inv.map((it, i) => [String(it.uid), invKind(it), item(it, `data-i="${i}"`)]),
+    ...stacks.map(k => ['sup:' + k, stockKind(k), stock(k, p.supplies[k], `data-sup="${k}"`)])])
+    + Array.from({ length: Math.max(0, BAG_SHOWN - Math.max(size, p.inv.length + stacks.length)) }, () => cell(iconImg('lock'), 'shut', '', peekSimple('', 'Posto chiuso', 'Si sblocca con una borsa più grande.'))).join('');
+  return { html: `<div class="store">${filterBar()}
       <div class="count"><b>${INV_FILTERS.find(f => f[0] === invFilter)[1]}</b><span>${bagUsed(p)} / ${size}</span></div><div class="bagrid">${grid}</div></div>` };
 }
 // pointing at a cell writes its description; written only when it changes, or the menu would redraw forever
@@ -174,7 +238,7 @@ function renderInventory() {
   // the quick slot: what the Y button uses
   const q = p.map.y;
   const quick = q && q.supply && SUPPLIES[q.supply]
-    ? cell(`${SUPPLIES[q.supply].icon}<b>${p.supplies[q.supply] || 0}</b>${ymark(q)}`, supplyRank(q.supply), 'data-quick', peekSupply(q.supply, p.supplies[q.supply]))
+    ? cell(`${SUPPLIES[q.supply].icon}<b>${p.supplies[q.supply] || 0}</b>${ymark(q)}`, supplyRank(q.supply), 'data-quick', peekSupply(q.supply))
     : q && q.skill ? cell(`${SKILLS[q.skill].icon}${ymark(q)}`, 'magic', 'data-quick', peekSimple(SKILLS[q.skill].icon, SKILLS[q.skill].name, SKILLS[q.skill].desc))
       : cell(iconImg('life'), 'ghost', 'data-quick', peekSimple('', `Slot rapido (${keyName('y', 'Y')})`, 'Assegna un consumabile dal suo riquadro.'));
 
@@ -214,7 +278,7 @@ function renderInventory() {
     el.onclick = () => itemSheet(it, inBag, el.dataset.eq);
     el.quick = () => toggleWear(it, inBag, el.dataset.eq);
   });
-  carryOver(root, bag.order);
+  carryOver();
 }
 
 // ---------- The storehouse ----------
@@ -222,15 +286,14 @@ function renderInventory() {
 function renderStash() {
   const p = G.p, w = p.world, page = pageCells(), { peeks, cell, item, stock } = page;
   const used = w.stash.length + stacksIn(w.stashSupplies), size = stashSize();
-  const held = [...w.stash.map((it, i) => [invKind(it), item(it, `data-box="${i}"`)]),
-    ...Object.keys(w.stashSupplies).filter(k => w.stashSupplies[k] > 0).map(k => [stockKind(k), stock(k, w.stashSupplies[k], `data-box-sup="${k}"`)])]
-    .filter(([kind]) => invFilter === 'all' || kind === invFilter).map(([, html]) => html);
+  const crate = pocketGrid(layBox(w), size, true, cell, [...w.stash.map((it, i) => [String(it.uid), invKind(it), item(it, `data-box="${i}"`)]),
+    ...Object.keys(w.stashSupplies).filter(k => w.stashSupplies[k] > 0).map(k => ['sup:' + k, stockKind(k), stock(k, w.stashSupplies[k], `data-box-sup="${k}"`)])]);
   const bag = bagHalf(page);
   // what is pointed at is told along the bottom, under both halves, and only when there is a thing there
   $('panel').innerHTML = `<div class="inv2 depot">
     <div class="side">${wayOut(`${iconImg('strongbox')} Deposito`)}<div class="wornbox crate">
         <div class="count"><b>Cassa</b><span>${used} / ${size}</span></div>
-        <div class="bagrid">${held.join('')}${Array.from({ length: Math.max(0, size - held.length) }, () => cell('')).join('')}</div>
+        <div class="bagrid">${crate}</div>
       </div></div>
     ${bag.html}<div id="invDetail"><div class="peek none"></div></div></div>`;
   bindPage(peeks);
@@ -276,8 +339,10 @@ function renderStash() {
     el.quick = () => transfer(i);
     // your one and only weapon cannot be thrown away, nor can a bag
     const keep = it.slot === 'bag' || lastWeapon(it, w.stash);
-    el.onclick = () => actions([['move', label], ['wear', 'Equipaggia'], ...(keep ? [] : [['drop', 'Getta']])], '', data => {
+    el.onclick = () => actions([['move', label], ['wear', 'Equipaggia'], ...compareAction(it), ['carry', 'Sposta'], ...(keep ? [] : [['drop', 'Getta']])], '', data => {
       if (data.a === 'move') return transfer(i);
+      if (data.a === 'versus') return compare(it, mine ? 'In borsa' : 'In cassa');
+      if (data.a === 'carry') return pickUp(String(it.uid), !mine);
       if (data.a === 'wear') return equipFrom(list, i);
       if (NET.home && !mine) return netSend({ t: 'stashTake', uid: it.uid, then: 'drop' });
       list.splice(i, 1); dropOnFloor({ type: 'item', item: it }); renderPanel();
@@ -287,8 +352,9 @@ function renderStash() {
     const k = el.getAttribute(attr), s = SUPPLIES[k], mine = supplies === p.supplies;
     el.quick = () => transfer(k);
     // what works only in the dungeon or at its door has no use here
-    el.onclick = () => actions([['move', label], ...(s.material || s.gate || s.home ? [] : [['use', 'Usa']]), ['drop', 'Getta']], '', data => {
+    el.onclick = () => actions([['move', label], ...(s.material || s.gate || s.home ? [] : [['use', 'Usa']]), ['carry', 'Sposta'], ['drop', 'Getta']], '', data => {
       if (data.a === 'move') return transfer(k);
+      if (data.a === 'carry') return pickUp('sup:' + k, !mine);
       if (data.a === 'use') return useFrom(supplies, k);
       if (NET.home && !mine) return netSend({ t: 'stashTake', kind: k, then: 'drop' });
       const n = supplies[k]; delete supplies[k]; dropOnFloor({ type: 'supply', kind: k, n }); renderPanel();
@@ -298,4 +364,5 @@ function renderStash() {
   bindItems('data-i', p.inv, 'Deposita', i => move(p.inv, w.stash, i, boxFull));
   bindStocks('data-box-sup', w.stashSupplies, 'Prendi', k => moveStack(w.stashSupplies, p.supplies, k, bagFull));
   bindStocks('data-sup', p.supplies, 'Deposita', k => moveStack(p.supplies, w.stashSupplies, k, boxFull));
+  carryOver();
 }

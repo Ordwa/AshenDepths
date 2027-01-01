@@ -54,7 +54,7 @@ const BOSS_EVERY = 3, SUMMONED = 100000;
 // Floors are built from the world seed, so a floor seen once stays the same. The save only
 // keeps what changed: dead monsters, opened chests, prayers, the return portal and the stash.
 const newSeed = () => (Math.random() * 2147483647) | 0;
-const WORLD_LAYOUT = 4; // 4: larger rooms, and floors that grow with depth
+const WORLD_LAYOUT = 5; // 5: twice the rooms on a floor
 const newWorld = () => ({ layout: WORLD_LAYOUT, seed: newSeed(), dead: {}, chests: {}, prayed: {}, cleansed: {}, portal: null, stash: [], stashSupplies: {}, ground: {}, seen: {}, doors: {}, chopped: {}, goblin: {} });
 
 // ---------- What lies on the floor ----------
@@ -255,11 +255,11 @@ function openBossGates(z) {
   z.portal = { x: z.exit.x + 2, y: z.exit.y - 2, to: 'next', label: 'Salta giù' };
 }
 
-// How big a floor is. Every three floors there is one room more, and the rooms slowly widen; the
+// How big a floor is. Every three floors there are two rooms more, and the rooms slowly widen; the
 // grid they stand on grows with them. The wood of the lesson stays small.
-const ROOMS_MAX = 20, CELL = 22;
+const ROOMS_MAX = 40, CELL = 22;
 function floorSize(idx) {
-  const d = inWood(idx) ? 0 : idx, count = Math.min(ROOMS_MAX, 9 + Math.floor(d / 3));
+  const d = inWood(idx) ? 0 : idx, count = inWood(idx) ? 9 : Math.min(ROOMS_MAX, 18 + 2 * Math.floor(d / 3));
   return { count, side: Math.ceil(Math.sqrt(count * 1.7)), wider: Math.min(3, Math.floor(d / 9)) };
 }
 

@@ -36,12 +36,13 @@ const SKILLS = {
 };
 
 // Consumables: found in the dungeon, used from the inventory. Only those with a price are sold.
-// rarity: none written means common. from: where a resource is found.
+// sell: what the shop pays for it, when it is not the usual share of the price. shelved: not in the shop for now.
+// rarity: none written means common.
 const SUPPLIES = {
-  bandage: { name: 'Benda', icon: '🩹', desc: '+25 HP · ricarica 5s', life: 25, price: 10, weight: 55, cd: 5 },
-  life: { name: 'Ampolla di vita', icon: '❤️', desc: '+60 HP · ricarica 12s', life: 60, price: 35, weight: 22, cd: 12 },
-  mana: { name: 'Ampolla di mana', icon: '💧', desc: '+50 mana · ricarica 12s', mana: 50, price: 30, weight: 21, cd: 12 },
-  elixir: { name: 'Elisir', icon: '🧪', desc: 'Vita e mana al massimo · ricarica 45s', life: Infinity, mana: Infinity, price: 250, weight: 2, cd: 45, rarity: 'rare' },
+  bandage: { name: 'Benda', icon: '🩹', desc: '+35 HP · ricarica 5s', life: 35, price: 10, weight: 55, cd: 5 },
+  life: { name: 'Ampolla di vita', icon: '❤️', desc: '+60 HP · ricarica 12s', life: 60, price: 80, sell: 11, weight: 22, cd: 12 },
+  mana: { name: 'Ampolla di mana', icon: '💧', desc: '+50 mana · ricarica 12s', mana: 50, price: 65, sell: 9, weight: 21, cd: 12 },
+  elixir: { name: 'Elisir', icon: '🧪', desc: 'Vita e mana al massimo · ricarica 45s', life: Infinity, mana: Infinity, price: 1500, sell: 75, shelved: true, weight: 2, cd: 45, rarity: 'rare' },
   bell: { name: 'Campana della Rinascita', icon: '🔔', desc: "Un rintocco, e tutto ciò che hai abbattuto o raccolto torna al suo posto. Si usa all'ingresso del dungeon", gate: 'respawn', price: 150, weight: 0, rarity: 'magic' },
   hourglass: { name: 'Clessidra del Caos', icon: '⏳', desc: "Capovolgila e il dungeon si riscrive da capo, stanza per stanza. Si usa all'ingresso", gate: 'rebuild', price: 300, weight: 0, rarity: 'rare' },
   ash: { name: 'Cenere del Falò', icon: '🔥', desc: 'Un pugno di brace presa dal nostro fuoco. Lasciala cadere nel dungeon: ti riporta accanto al falò in un soffio, senza aprire portali.', home: true, price: 120, weight: 0, rarity: 'rare' },
@@ -104,12 +105,21 @@ const AFFIXES = [
 const STAT_TEXT = {
   life: '+# vita', lifePct: '#% vita aumentata', mana: '+# mana', manaPct: '#% mana aumentato', es: '+# scudo energetico', esPct: '#% scudo energetico aumentato',
   armour: '+# armatura', armourPct: '#% armatura aumentata', evasion: '+# evasione', evasionPct: '#% evasione aumentata', str: '+# forza', dex: '+# destrezza', int: '+# intelligenza',
-  fireRes: '+#% resistenza fuoco', coldRes: '+#% resistenza gelo', lightRes: '+#% resistenza fulmine', lifeRegen: '+# vita rigenerata al secondo', manaRegen: '#% rigenerazione mana',
+  fireRes: '+#% resistenza fuoco', coldRes: '+#% resistenza gelo', lightRes: '+#% resistenza fulmine', lifeRegen: '+# vita rigenerata al minuto', manaRegen: '#% rigenerazione mana',
   moveSpeed: '#% velocità di movimento', atkSpeed: '#% velocità d\'attacco', castSpeed: '#% velocità di lancio', crit: '#% probabilità critica aumentata', critMulti: '+#% danno critico',
   dmgPct: '#% danno aumentato', physPct: '#% danno fisico aumentato', firePct: '#% danno da fuoco', coldPct: '#% danno da gelo', lightPct: '#% danno da fulmine',
   spellPct: '#% danno degli incantesimi', projPct: '#% danno dei proiettili', aoe: '#% area d\'effetto',
   addPhys: '+# danno fisico', addFire: '+# danno da fuoco', addCold: '+# danno da gelo', addLight: '+# danno da fulmine', leech: '#% danno sottratto come vita',
   rarity: '#% rarità degli oggetti', lifeOnKill: '+# vita per uccisione',
+};
+
+// the same in a word or two, for the two narrow columns of "Confronta": [name, unit]
+const STAT_SHORT = {
+  life: ['Vita'], lifePct: ['Vita', '%'], mana: ['Mana'], manaPct: ['Mana', '%'], es: ['Scudo'], esPct: ['Scudo', '%'], armour: ['Armatura'], armourPct: ['Armatura', '%'],
+  evasion: ['Evasione'], evasionPct: ['Evasione', '%'], str: ['Forza'], dex: ['Destrezza'], int: ['Intellig.'], fireRes: ['Res. fuoco', '%'], coldRes: ['Res. gelo', '%'], lightRes: ['Res. fulm.', '%'],
+  lifeRegen: ['Vita/min'], manaRegen: ['Rig. mana', '%'], moveSpeed: ['Velocità', '%'], atkSpeed: ['Vel. att.', '%'], castSpeed: ['Vel. lancio', '%'], crit: ['Critico', '%'], critMulti: ['D. critico', '%'],
+  dmgPct: ['Danno', '%'], physPct: ['D. fisico', '%'], firePct: ['D. fuoco', '%'], coldPct: ['D. gelo', '%'], lightPct: ['D. fulmine', '%'], spellPct: ['D. magia', '%'], projPct: ['D. proiett.', '%'], aoe: ['Area', '%'],
+  addPhys: ['Fisico'], addFire: ['Fuoco'], addCold: ['Gelo'], addLight: ['Fulmine'], leech: ['Vita rub.', '%'], rarity: ['Rarità', '%'], lifeOnKill: ['Vita/ucc.'],
 };
 
 const UNIQUES = [

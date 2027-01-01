@@ -23,27 +23,43 @@ const FALL = .7;
 const HIT_AT = { axe: .62, pickaxe: .62, shovel: .3 };
 
 // ---------- The raw resources ----------
-const raw = (name, desc, from) => ({ name, icon: '', desc, from, material: true, weight: 0 });
+const raw = (name, desc) => ({ name, icon: '', desc, material: true, weight: 0 });
 Object.assign(SUPPLIES, {
-  ore: raw('Minerale', 'Pesa più di quanto sembri, ed è ancora tiepido: la montagna non ha smesso di lavorare.', 'Si scava dalle rocce della Fucina Sepolta.'),
-  shroom: raw('Fungo', 'Cappello largo, odore di pioggia vecchia. Se lo avvicini all\'orecchio, respira.', 'Si raccoglie nella palude.'),
-  shard: raw('Scheggia di cristallo', 'Riflette una stanza che non è quella in cui ti trovi.', 'Si stacca dai cristalli del Vuoto.'),
-  bone: raw('Ossa', 'Leggere, lucide, in perfetto ordine. Qualcuno le teneva da conto.', 'Si scavano nell\'Ossario del Re; le lasciano anche gli Arcieri d\'Ossa.'),
-  frost: raw('Ghiaccio', 'Non si scioglie, nemmeno accanto al fuoco. Dentro c\'è una bolla d\'aria più antica di tutti noi.', 'Si spacca dai blocchi dell\'Abisso di Ghiaccio.'),
-  scrap: raw('Ferraglia', 'Anelli, cardini, mezza serratura. Una volta teneva chiuso qualcosa.', 'Si trova tra gli scarti delle Gabbie.'),
-  sulfur: raw('Zolfo', 'Giallo come una cattiva idea. Va tenuto lontano dalle torce e dal naso.', 'Si scava dai giacimenti del Vulcano.'),
-  flint: raw('Selce', 'Il fulmine l\'ha colpita tante volte che ormai fa scintille da sola.', 'Si spacca dalle rocce folgorate della Vetta.'),
+  ore: raw('Minerale', 'Pesa più di quanto sembri, ed è ancora tiepido: la montagna non ha smesso di lavorare.'),
+  shroom: raw('Fungo', 'Cappello largo, odore di pioggia vecchia. Se lo avvicini all\'orecchio, respira.'),
+  shard: raw('Scheggia di cristallo', 'Riflette una stanza che non è quella in cui ti trovi.'),
+  bone: raw('Osso', 'Leggero, lucido, riposto con cura accanto agli altri. Qualcuno lo teneva da conto.'),
+  frost: raw('Ghiaccio', 'Non si scioglie, nemmeno accanto al fuoco. Dentro c\'è una bolla d\'aria più antica di tutti noi.'),
+  scrap: raw('Ferraglia', 'Anelli, cardini, mezza serratura. Una volta teneva chiuso qualcosa.'),
+  sulfur: raw('Zolfo', 'Giallo come una cattiva idea. Va tenuto lontano dalle torce e dal naso.'),
+  flint: raw('Selce', 'Il fulmine l\'ha colpita tante volte che ormai fa scintille da sola.'),
 });
 // a lump: three stones of one material
 const lumps = (g, [dark, mid, light]) => { for (const [x, y, r] of [[8, 16, 6], [17, 17, 5], [13, 9, 6]]) { g.p(mid, [[x - r, y + 2], [x - r / 2, y - r], [x + r / 2, y - r + 1], [x + r, y + 1], [x, y + r - 1]]); g.p(dark, [[x + r / 2, y - r + 1], [x + r, y + 1], [x, y + r - 1]]); g.p(light, [[x - r / 2, y - r], [x + 1, y - r + 2], [x - r + 2, y]]); } };
 Object.assign(ICONS, {
+  bone: g => { // one thigh bone across the square: two knuckles at each end, lit from above on the left, a crack and a few pits
+    const S = [6.6, 17.4], E = [17.4, 6.6], knuckles = [[4.2, 16.4, 3.3], [7.6, 19.8, 3.3], [16.4, 4.2, 3.3], [19.8, 7.6, 3.3]], L = Math.hypot(E[0] - S[0], E[1] - S[1]);
+    const high = (x, y) => {
+      let h = 0;
+      for (const [a, b, r] of knuckles) { const d = Math.hypot(x - a, y - b); if (d < r) h = Math.max(h, Math.sqrt(r * r - d * d)); }
+      const t = clamp(((x - S[0]) * (E[0] - S[0]) + (y - S[1]) * (E[1] - S[1])) / L / L, 0, 1), d = Math.hypot(x - S[0] - t * (E[0] - S[0]), y - S[1] - t * (E[1] - S[1])), r = 1.9 + Math.pow(Math.abs(t - .5) * 2, 3) * 1.1;
+      return d < r ? Math.max(h, Math.sqrt(r * r - d * d)) : h;
+    };
+    const tones = ['#7d6a4a', '#a8946a', '#cdbd92', '#e9deba', '#fffbe8'];
+    for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
+      const h = high(x, y); if (!h) continue;
+      const nx = high(x - .6, y) - high(x + .6, y), ny = high(x, y - .6) - high(x, y + .6), n = Math.hypot(nx, ny, 1.2), lit = (-nx * .45 - ny * .75 + 1.2 * .55) / n;
+      g.r(tones[lit > .86 ? 4 : lit > .55 ? 3 : lit > .2 ? 2 : lit > -.25 ? 1 : 0], x, y);
+    }
+    for (const [x, y] of [[11, 11], [12, 12], [12, 13], [5, 19], [18, 5]]) g.r('#8f7b55', x, y); // the crack, and the hollow between the knuckles
+    for (const [x, y] of [[9, 15], [15, 9]]) g.r('#b7a678', x, y);
+  },
   ore: g => { lumps(g, ['#3c271d', '#6d5443', '#8f7460']); for (const [x, y] of [[6, 15], [12, 8], [17, 17], [15, 11]]) g.r('#ff9a3a', x, y, 2, 2); },
   shroom: g => { // one tall cap with its gills, a small one beside it
     g.r('#cfc6a0', 9, 11, 5, 11); g.r('#8e8666', 12, 11, 2, 11); g.p('#6a2f78', [[2, 10], [4, 5], [9, 1], [14, 1], [19, 5], [21, 10], [17, 13], [6, 13]]); g.p('#9a4cae', [[4, 8], [6, 4], [10, 2], [14, 3], [16, 6], [12, 9]]); g.r('#3f1c4a', 6, 12, 12, 1); g.r('#c88ad4', 6, 5, 3, 1);
     for (const [x, y] of [[8, 6], [13, 4], [16, 9], [5, 9]]) g.r('#f0d8ff', x, y, 2, 1); g.r('#cfc6a0', 18, 17, 2, 5); g.p('#7c3a8c', [[15, 17], [17, 14], [21, 14], [23, 17]]); g.r('#b463c6', 17, 14, 2, 1);
   },
   shard: g => { for (const [x, y, rx, ry] of [[12, 11, 5, 10], [5, 15, 3, 6], [19, 15, 3, 7]]) gemstone(g, x, y, rx, ry, ['#5a36b0', '#9a6cf0', '#e8d8ff']); },
-  bone: g => { for (const [a, b] of [[[5, 7], [18, 18]], [[19, 6], [6, 19]]]) g.l('#d8d0b4', [a, b], 4); for (const [x, y] of [[4, 6], [6, 4], [19, 18], [17, 20], [20, 5], [18, 3], [5, 20], [3, 18]]) g.e('#f7f2e0', x, y, 2, 2); },
   frost: g => { g.p('#79c8ee', [[3, 9], [12, 4], [21, 9], [12, 14]]); g.p('#3f8ac0', [[12, 14], [21, 9], [21, 17], [12, 22]]); g.p('#5aa8da', [[3, 9], [12, 14], [12, 22], [3, 17]]); g.l('#eefaff', [[5, 9], [12, 6]]); g.r('#ffffff', 6, 12, 2, 5); },
   scrap: g => { // a toothed wheel broken in two, a bar and a rusty plate
     g.p('#5a5862', [[2, 12], [12, 3], [15, 6], [5, 15]]); g.l('#9a98a4', [[3, 12], [12, 4]]); g.p('#6a3f2a', [[12, 2], [21, 4], [20, 11], [13, 9]]); g.p('#a0603c', [[13, 3], [20, 5], [19, 7], [13, 6]]); g.r('#2a1a14', 18, 8, 1, 1); g.r('#2a1a14', 14, 4, 1, 1);
@@ -61,7 +77,7 @@ const hasTool = (k, p = G.p) => !!(p.tools && p.tools[k]);
 
 // ---------- Where the nodes are ----------
 // They stand against the sides of the rooms, never in the open nor across a way through; the two
-// far sides come first, so the hero is never hidden behind them. At most two a floor, none where
+// far sides come first, so the hero is never hidden behind them. At most four a floor, none where
 // the guardian is. Always the same places on the same floor: they are chosen from the map itself.
 function nodesOf(z) {
   if (!z || z.town || !NODES[z.themeKey] || NET.home || z.idx % BOSS_EVERY === BOSS_EVERY - 1) return [];
@@ -86,7 +102,7 @@ function nodesOf(z) {
   z.nodes = [];
   for (const s of spots) {
     if (z.nodes.length >= RULES.packs.nodes) break;
-    if (avoid.some(o => o && dist(o, s) < 2.8) || z.nodes.some(t => dist(t, s) < 6)) continue;
+    if (avoid.some(o => o && dist(o, s) < 2.8) || z.nodes.some(t => dist(t, s) < 14)) continue;
     z.nodes.push({ x: s.x, y: s.y, i: z.nodes.length, node: true });
   }
   return z.nodes;

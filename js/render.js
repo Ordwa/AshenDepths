@@ -28,9 +28,8 @@ function resize() {
 // writes on the sharp layer, in game units
 function say(text, x, y, color, font = '12px Georgia') {
   font = font.replace(/Georgia|sans-serif/, PIXEL);
-  // names are part of the interface: on a computer they grow a bit more than the world
-  octx.font = deskUi > 1 ? font.replace(/(\d+)px/, (m, n) => Math.round(n * Math.min(1.4, deskUi * .55)) + 'px')
-    : ZOOM < .75 ? font.replace(/(\d+)px/, (m, n) => Math.round(n * .75 / ZOOM) + 'px') : font; // seen from further away, names stay as large
+  // names are part of the interface: they keep its scale, however far away the world is seen from
+  octx.font = font.replace(/(\d+)px/, (m, n) => Math.round(n * .75 * deskUi / ZOOM) + 'px');
   octx.textAlign = 'center';
   octx.lineWidth = 3; octx.lineJoin = 'round'; octx.strokeStyle = 'rgba(18,10,16,.85)'; octx.strokeText(text, x, y + .5);
   octx.fillStyle = color; octx.fillText(text, x, y);
@@ -651,7 +650,7 @@ function drawDescent() {
   if (k < .85) octx.clearRect(0, 0, ov.width, ov.height);
   if (k > 0 || !tr.done || !G.zone || G.zone.idx === undefined) return;
   // the card: floor number, place and the three steps towards the guardian
-  const W = ov.width, H = ov.height, u = DPR * (deskUi > 1 ? deskUi * .7 : 1), z = G.zone, step = z.idx % BOSS_EVERY;
+  const W = ov.width, H = ov.height, u = DPR * deskUi, z = G.zone, step = z.idx % BOSS_EVERY;
   octx.textAlign = 'center';
   octx.fillStyle = '#e0b866'; octx.font = `${30 * u}px ${PIXEL}`; octx.fillText(`Piano ${z.idx + 1}`, W / 2, H * .42);
   octx.fillStyle = '#c0b8a8'; octx.font = `${15 * u}px ${PIXEL}`; octx.fillText(z.name, W / 2, H * .42 + 26 * u);

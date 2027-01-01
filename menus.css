@@ -27,8 +27,6 @@ body.gbc #panel .head button.focus, body.gbc #screen .tabs button.on.focus, body
 #screen .menu.settings button.focus::before { left: -17px; }
 #screen h2 { border: 8px solid transparent; border-radius: 0; background: none; box-shadow: none; border-image: var(--slip) 20 fill / 10px / 0 stretch; image-rendering: pixelated; padding: 1px 16px; }
 body #screen .menu .hint { font: 13px/1.25 var(--pixel); }
-body.gbc #screen.side { border-left: none; background: none; border-image: none; }
-body.gbc #screen.side::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 10px solid transparent; border-image: var(--frame) 44 fill / 22px / 0 stretch; image-rendering: pixelated; }
 #screen.side button { padding-left: 6px; }
 #screen.side .menu button.focus::before { left: -17px; }
 /* the two arrows of a setting are their own thing */
@@ -58,8 +56,8 @@ body #invDetail .name, body .label .name { font: 400 16px/1.1 var(--pixel); }
 /* moving a thing: lifted from its pocket, carried over the others */
 .bagrid { position: relative; }
 .bagrid .lifted { opacity: 1; } .bagrid .lifted > * { opacity: .28; }
-.bagrid .inhand { position: absolute; left: 0; top: 0; z-index: 5; display: flex; align-items: center; justify-content: center; pointer-events: none; transition: transform .13s steps(5); filter: drop-shadow(0 7px 0 rgba(0,0,0,.45)); }
-.bagrid .inhand img.px { width: 92%; height: 92%; animation: carry .5s steps(3) infinite alternate; } .bagrid .inhand i, .bagrid .inhand b { display: none; }
+.inv2 .inhand { position: absolute; left: 0; top: 0; z-index: 5; display: flex; align-items: center; justify-content: center; pointer-events: none; transition: transform .13s steps(5); filter: drop-shadow(0 7px 0 rgba(0,0,0,.45)); }
+.inv2 .inhand img.px { width: 92%; height: 92%; animation: carry .5s steps(3) infinite alternate; } .inv2 .inhand i, .inv2 .inhand b { display: none; }
 @keyframes carry { from { transform: translateY(-5px); } to { transform: translateY(-9px) rotate(4deg); } }
 #panel .label { margin-top: 6px; } #panel .label .peek { color: var(--ink); font: 11px/1.3 system-ui, sans-serif; text-align: center; min-height: 64px; } #panel .label .peek .sub { color: var(--ink2); } #panel .label .peek img.px { width: 16px; height: 16px; }
 #panel .label .peek .r-normal { color: #3a2410; } #panel .label .peek .r-magic { color: #1c7a30; } #panel .label .peek .r-rare { color: #1d4fa8; } #panel .label .peek .r-epic { color: #6b2aa8; } #panel .label .peek .r-legendary { color: #8a6200; } #panel .label .peek .r-unique { color: #b01818; }
@@ -72,25 +70,23 @@ body #panel:is([data-view="craft"],[data-view="quest"]) .head h2 { font: 400 22p
 body.gbc #panel:is([data-view="inv"],[data-view="stash"]) { overflow: hidden; }
 body.gbc #panel:is([data-view="inv"],[data-view="stash"]) .inv2 { height: 100%; grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 6px; }
 body.gbc #panel:is([data-view="inv"],[data-view="stash"]) .side { display: flex; flex-direction: column; min-height: 0; }
-body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .side .head { margin: 0 0 3px; gap: 3px; flex: none; } body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .wornbox { flex: none; }
-body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .store { align-self: start; }
+body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) .side .head { margin: 0 0 3px; gap: 3px; flex: none; } body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) .wornbox { flex: none; }
+body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) .store { align-self: start; }
 body.gbc #panel:is([data-view="inv"],[data-view="stash"]) #invDetail { flex: 1; min-height: 0; margin-top: 4px; }
 body.gbc #panel:is([data-view="inv"],[data-view="stash"]) #invDetail .peek { flex: 1; min-height: 0; overflow: hidden; padding: 0 2px; font-size: var(--told, 12px); line-height: 1.2; }
 body.gbc #panel:is([data-view="inv"],[data-view="stash"]) #invDetail .name { font-size: 1.25em; line-height: 1.05; } body.gbc #panel:is([data-view="inv"],[data-view="stash"]) #invDetail .sub { font-size: .92em; }
 /* the card of actions takes the place of the description */
-body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) #invDetail .sheet { flex: 1; min-height: 0; margin: 0; overflow: hidden; align-content: center; } body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) #invDetail .sheet ~ .peek, body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) #invDetail:has(.sheet) .peek { display: none; }
+body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) #invDetail .sheet { flex: 1; min-height: 0; margin: 0; overflow: hidden; align-content: center; } body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) #invDetail .sheet ~ .peek, body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) #invDetail:has(.sheet) .peek { display: none; }
 /* how many: small, in the corner, the picture stays in sight */
-body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .cell b { font-size: clamp(9px, calc(var(--g, 30px) * .36), 13px); right: 2px; bottom: 2px; }
-@media (max-width: 520px) {
+body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) .cell b { font-size: clamp(9px, calc(var(--g, 30px) * .36), 13px); right: 2px; bottom: 2px; }
   body.gbc #panel:is([data-view="inv"],[data-view="stash"]) .head .money.big { padding: 2px 6px; font-size: 12px; } body.gbc #panel:is([data-view="inv"],[data-view="stash"]) .head button { font-size: 11px; }
   body.gbc #panel #invDetail .sheet button { font-size: 12px; min-width: 76px; }
   #panel .filters button { border-image-width: 6px !important; border-width: 2px !important; padding: 2px 0 !important; } #panel .filters button img.px { width: 17px !important; height: 17px !important; max-width: none !important; flex: none; }
-}
 #panel .filters button img.px { object-fit: contain; max-width: none !important; flex: none; }
 /* the hands between the two columns of gear, not over them: a row less, a row more for the description */
-body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .wornbox { position: relative; } body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .hands { position: absolute; left: 0; right: 0; top: 4px; margin: 0; pointer-events: none; } body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .hands > * { pointer-events: auto; }
-body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .wornbox .body { align-items: end; }
-body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .gearrow { margin-top: 2px; padding-top: 2px; } body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .gearrow .cell { width: calc(var(--s) * .78); height: calc(var(--s) * .78); }
+body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) .wornbox { position: relative; } body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) .hands { position: absolute; left: 0; right: 0; top: 4px; margin: 0; pointer-events: none; } body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) .hands > * { pointer-events: auto; }
+body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) .wornbox .body { align-items: end; }
+body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) .gearrow { margin-top: 2px; padding-top: 2px; } body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) .gearrow .cell { width: calc(var(--s) * .78); height: calc(var(--s) * .78); }
 #invDetail .peek.tight .motto { display: none; } #invDetail .peek.tight .fact { border: none; line-height: 1.1; }
 /* very small screens: smaller gear, more room for the words */
 @media (max-width: 520px) and (max-height: 660px) { body.gbc #panel:is([data-view="inv"],[data-view="stash"]) { --s: 21px; } body.gbc #panel:is([data-view="inv"],[data-view="stash"]) .vitals { line-height: 1.1; margin-top: 3px; } #invDetail .peek.tight .name, #invDetail .peek.tight .sub { display: inline; margin-right: 4px; } }
@@ -137,34 +133,15 @@ body.gbc:not(.desk) #panel:is([data-view="inv"],[data-view="stash"]) .gearrow { 
   body.gbc.touch-pad:not(.on-pad) #log { left: calc(14px + var(--pl)); max-width: calc(94% - var(--pl) - var(--pr)); }
   body.gbc.touch-pad:not(.on-pad) .orb { left: calc(22px + var(--pl)); }
   body.gbc.touch-pad:not(.on-pad) #tip { left: calc(10px + var(--pl)); right: calc(10px + var(--pr)); }
-  body.gbc.touch-pad:not(.on-pad) #screen.side { right: var(--pr); }
-  /* a window opens between the controls, never under them */
-  body.gbc.desk.touch-pad:not(.on-pad) #panel[data-view] { width: min(var(--w), calc(100vw / var(--ui) - var(--pl) - var(--pr) - 8px)); translate: calc((var(--pl) - var(--pr)) / 2) 0; }
-  body.gbc.desk.touch-pad:not(.on-pad) #panel[data-view]:is([data-view="inv"],[data-view="stash"]) { width: max-content; }
-  body.gbc.desk.touch-pad:not(.on-pad) #panel[data-view="inv"] .inv2 { grid-template-columns: 262px max-content; }
-  body.gbc.desk.touch-pad:not(.on-pad) #panel[data-view="journal"] .stamps { grid-template-columns: repeat(6, 1fr); gap: 4px; }
   body.gbc.touch-pad:not(.on-pad) #bossBar { left: calc(150px + var(--pl)); right: calc(68px + var(--pr)); }
 }
-/* in the shop the card of a thing covers the counter, never more than the window */
-body.gbc.desk #panel.shopview .sheet { position: absolute; left: 34%; right: 0; top: 0; bottom: 0; max-width: none; max-height: none; border-radius: 0; }
-/* a low screen on its side: the same page, with the gear drawn closer so the words have room */
-@media (orientation: landscape) and (max-height: 480px) {
-  body.gbc.desk #panel:is([data-view="inv"],[data-view="stash"]) { --s: 34px; }
-  body.gbc.desk #panel:is([data-view="inv"],[data-view="stash"]) .wornbox { position: relative; padding: 6px 12px; }
-  body.gbc.desk .hands { position: absolute; left: 0; right: 0; top: 6px; margin: 0; } body.gbc.desk .wornbox .body { align-items: end; } body.gbc.desk .wornbox .body canvas { width: 100px; height: 100px; }
-  body.gbc.desk .gearrow { margin-top: 3px; padding-top: 3px; }
-  body.gbc.desk #invDetail:has(.sheet) .peek { display: none; }
-}
-/* the storehouse: crate and bag side by side, the description along the bottom under both */
-body #panel[data-view="stash"] .inv2.depot, body.gbc.desk #panel[data-view="stash"] .inv2.depot { height: 100%; grid-template-columns: max-content max-content; grid-template-rows: max-content minmax(0, 1fr); justify-content: space-between; align-items: stretch; gap: 6px; }
-body.gbc.desk #panel[data-view="stash"] .inv2.depot { gap: 8px 14px; }
+body #panel[data-view="stash"] .inv2.depot { height: 100%; grid-template-columns: max-content max-content; grid-template-rows: max-content minmax(0, 1fr); justify-content: space-between; align-items: stretch; gap: 6px; }
 body #panel[data-view="stash"] .depot .crate { flex: 1 !important; padding: 6px; }
 body.gbc #panel[data-view="stash"] .depot #invDetail { grid-column: 1 / -1; width: 0; min-width: 100%; margin: 0; min-height: 0; display: flex; flex-direction: row; gap: 6px; }
 body.gbc #panel[data-view="stash"] .depot #invDetail .peek { flex: 1; min-width: 0; text-align: center; }
 #panel .depot #invDetail .peek.none { visibility: hidden; }
 #panel .depot #invDetail .fact { display: inline-flex; gap: 5px; border: none; margin: 0 8px; }
-body.gbc.desk #panel[data-view="stash"] .depot #invDetail .sheet { flex: none; align-self: center; width: auto; max-width: 45%; position: static; }
-body.gbc:not(.desk) #panel[data-view="stash"] .inv2.depot { grid-template-columns: 1fr 1fr; }
+body.gbc.gbc #panel[data-view="stash"] .inv2.depot { grid-template-columns: 1fr 1fr; }
 @media (max-width: 520px) and (max-height: 660px) {
   body.gbc #panel[data-view="stash"] .inv2.depot { gap: 3px 6px; } body #panel[data-view="stash"] .depot .crate, body #panel[data-view="stash"] .depot .store { padding: 3px; }
   #panel .depot #invDetail .peek { border-width: 3px !important; border-image-width: 6px !important; padding: 0 !important; }
@@ -180,5 +157,21 @@ body.gbc:not(.desk) #panel[data-view="stash"] .inv2.depot { grid-template-column
 .leaf.snug .drop { font-size: 11px; gap: 3px; } .leaf.snug .drop img.px { width: 18px; height: 18px; } .leaf.snug .drop i { width: 16px; height: 16px; font-size: 12px; }
 .leaf.tiny .note { font-size: 9px; } .leaf.tiny .entry { font-size: 9px; padding: 1px 0; } .leaf.tiny .drop { font-size: 10px; } .leaf.tiny .drop img.px { width: 16px; height: 16px; }
 /* on a narrow screen the whole index of creatures is in sight */
-@media (max-width: 520px) { body #panel[data-view="journal"] .stamps { grid-template-columns: repeat(5, 1fr); gap: 3px; } }
+ body #panel[data-view="journal"] .stamps { grid-template-columns: repeat(5, 1fr); gap: 3px; } 
 @media (max-width: 380px) { .leaf .feat { padding: 2px 0; } .leaf .places { gap: 2px; } }
+/* the keys of a computer: one under the other, so that no name is broken */
+#screen .menu.settings .keys { grid-template-columns: 1fr; width: 100%; gap: 4px; }
+.inv2 { position: relative; }
+/* two things side by side: what is worn and what was chosen */
+body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) #invDetail .sheet.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 0; margin: 0; width: auto; max-width: none; align-self: stretch; align-items: stretch; align-content: stretch; flex: 1; font-size: var(--told, 11px); line-height: 1.2; }
+#invDetail .versus > div { min-width: 0; min-height: 0; overflow: hidden; border: 5px solid transparent; border-image: var(--slip) 20 fill / 9px / 0 stretch; image-rendering: pixelated; color: var(--ink); text-align: center; }
+#invDetail .versus h6 { margin: 0; font: 400 .9em/1.1 var(--pixel); color: #7a5208; }
+body.gbc #panel[data-view] #invDetail .versus .name { font-size: 1.08em; line-height: 1.05; margin-bottom: 2px; }
+#invDetail .vs { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; overflow: hidden; border-top: 1px dotted #b79c66; text-align: left; }
+#invDetail .vs span { flex: 1; } #invDetail .vs em { font-style: normal; font-weight: 700; } #invDetail .vs b { font-size: .85em; } #invDetail .vs .up { color: #1c7a30; } #invDetail .vs .down { color: #a3261c; }
+#invDetail .vs.gift { color: #7a5208; justify-content: center; }
+/* in the storehouse the strip is low and wide: the rows run in two columns, title and name on one line */
+#panel .depot #invDetail .versus .rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7px; }
+#panel .depot #invDetail .versus h6, #panel .depot #invDetail .versus .name { display: inline; margin: 0 2px; }
+#invDetail .versus .r-normal { color: #3a2410; } #invDetail .versus .r-magic { color: #1c7a30; } #invDetail .versus .r-rare { color: #1d4fa8; } #invDetail .versus .r-epic { color: #6b2aa8; } #invDetail .versus .r-legendary { color: #8a6200; } #invDetail .versus .r-unique { color: #b01818; } 
+#invDetail .versus.tight h6 { display: none !important; } #invDetail .versus.tight .vs { border: none; line-height: 1.02; } #invDetail .versus.tight > div { border-width: 3px; }

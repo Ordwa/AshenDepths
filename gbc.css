@@ -77,9 +77,9 @@ body.gbc #panel .head { position: sticky; top: -6px; background: #120f16; z-inde
 body.gbc #panel h2 { font-size: 14px; letter-spacing: 0; }
 body.gbc #panel button { font-size: 11px; padding: 5px 6px; }
 /* the MENU list: a column on the right, the world stays visible beside it */
-body.gbc #screen.side { left: auto; width: 46%; padding: 8px; gap: 8px; background: rgba(14,12,18,.96); border-left: 2px solid #6b5a3e; }
-body.gbc #screen.side h2 { font-size: 16px; }
-body.gbc #screen.side button { font-size: 13px; }
+/* the menu: its buttons and nothing else, in the middle */
+body.gbc #screen.side { background: rgba(6,4,10,.4); } body.gbc #screen.side h2 { display: none; }
+#screen.side .menu { width: 190px; margin: auto; } body.gbc #screen.side button { font-size: 13px; }
 /* the map fills what is left of the display */
 body.gbc #panel:has(#bigMap) { display: flex; flex-direction: column; }
 body.gbc #panel #bigMap { flex: 1; min-height: 0; width: 100%; aspect-ratio: auto; }
@@ -138,19 +138,18 @@ body.gbc .equip.doll small { font-size: 8px; }
   body.gbc #stage { top: 0; bottom: 0; height: auto; left: env(safe-area-inset-left); right: env(safe-area-inset-right); }
   /* no touch buttons sideways: the game is played with a controller */
   body.gbc #console { display: none; }
-  body.gbc #screen.side { width: 34%; }
-  body.gbc .cols .equip.doll { width: min(100%, 210px, calc((100vh - 130px) * .48)); }
-  @supports (height: 1dvh) { body.gbc .cols .equip.doll { width: min(100%, 210px, calc((100dvh - 130px) * .48)); } }
 }
 
-/* ---------- Computer: larger interface, panels as a window in the middle (see desk.js) ---------- */
-body.gbc.desk #zoneInfo, body.gbc.desk #minimap, body.gbc.desk #bossBar, body.gbc.desk #log, body.gbc.desk #bottom, body.gbc.desk #screen, body.gbc.desk #panel { zoom: var(--ui); }
-body.gbc.desk #panel { inset: 0; margin: auto; width: 640px; height: 440px; max-width: 96%; max-height: 94%; border: 2px solid #6b5a3e; border-radius: 8px; }
-body.gbc.desk .sheet { margin: 0 auto; max-width: 560px; border: 2px solid #c9a45c; border-bottom: none; border-radius: 8px 8px 0 0; }
-body.gbc.desk #panel.shopview .sheet { margin: 0; }
-/* the figure fits the window, boots included */
-body.gbc.desk .cols .equip.doll { width: min(100%, 136px); }
-body.gbc.desk .cols { align-items: flex-start; }
+/* ---------- One interface: the square of the menus, as it is on a phone, larger anywhere else (see desk.js) ---------- */
+#card { position: absolute; inset: 0; z-index: 10; transform: translate(0); } /* the transform keeps "fixed" sheets inside it */
+body.card #card { margin: auto; width: 393px; height: 404px; left: var(--pl, 0px); right: var(--pr, 0px); }
+body.card :is(#card, #zoneInfo, #minimap, #bossBar, #log, #bottom, #floors, #tip) { zoom: var(--ui); }
+body.card #panel { box-shadow: 0 0 0 2px #1a0e08, 0 8px 30px #000; }
+/* the dark behind a menu reaches the edges of the window */
+body.card #screen:not(:empty) { background: none; border-image: radial-gradient(rgba(30,14,16,.94), rgba(4,3,6,.97)) fill 0 / 0 / 200vmax; }
+body.card #screen.side:not(:empty) { border-image: linear-gradient(rgba(6,4,10,.4) 0 0) fill 0 / 0 / 200vmax; }
+body.card #screen.over:not(:empty) { border-image: linear-gradient(rgba(6,4,10,.5) 0 0) fill 0 / 0 / 200vmax; }
+body.card #screen.home:not(:empty) { border-image: none; }
 
 /* a recharging quick slot */
 #dmap i u { position: absolute; inset: 0; border-radius: 6px; background: conic-gradient(transparent calc((1 - var(--k)) * 360deg), rgba(0,0,0,.78) 0); }
@@ -159,18 +158,9 @@ body.gbc.desk .cols { align-items: flex-start; }
 /* room for the floor bar on top */
 body.gbc.in-dungeon #zoneInfo { top: 22px; }
 body.gbc.in-dungeon.show-map #minimap:not(.big) { top: 22px; }
-body.gbc.desk #floors { zoom: var(--ui); }
-body.gbc.desk .keys { grid-template-columns: repeat(3, 1fr); }
-body.gbc.desk .menu.settings { max-width: 420px; gap: 4px; }
 
-body.gbc.desk #tip { zoom: var(--ui); }
 body.gbc #panel.shopview .tabs button { font-size: 10px; }
 #dmap span { width: auto; min-width: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; }
-
-/* key bindings: two columns of rows, and the page scrolls if the window is low */
-body.gbc.desk .menu.settings .keys { grid-template-columns: 1fr 1fr; gap: 3px 6px; width: 100%; }
-body.gbc.desk .menu.settings .keys button { padding: 3px 7px; font-size: 11px; }
-body.gbc.desk .menu.settings:has(.keys) { max-width: 460px; }
 
 /* a tutorial card: always at the bottom, between the bars and the quick slot, so that it never
    covers the hero; the world is greyed behind it, and an open panel makes room */

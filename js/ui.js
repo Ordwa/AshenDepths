@@ -203,10 +203,11 @@ function itemSheet(it, inBag, slotName) {
   const p = G.p;
   if (it.slot === 'bag') return inBag && actions([['use', 'Equipaggia'], ['carry', 'Sposta']], '', data => data.a === 'carry' ? pickUp(String(it.uid)) : wearBag(it, p.inv));
   const active = it.skill && (SKILLS[it.skill].relic || CLASSES[p.cls].skills.includes(it.skill));
-  const list = [['use', inBag ? 'Equipaggia' : 'Togli'], ...(active && !inBag ? [mapAction({ skill: it.skill })] : []), ...(inBag ? [['carry', 'Sposta']] : []), ...(lastWeapon(it, p.world.stash) ? [] : [['drop', 'Getta']])];
+  const list = [['use', inBag ? 'Equipaggia' : 'Togli'], ...(active && !inBag ? [mapAction({ skill: it.skill })] : []), ...(inBag ? [...compareAction(it), ['carry', 'Sposta']] : []), ...(lastWeapon(it, p.world.stash) ? [] : [['drop', 'Getta']])];
   actions(list, active && inBag ? `<div class="hint">Equipaggialo per assegnarlo a ${keyName('y', 'Y')}.</div>` : '', data => {
     if (data.a === 'map') { toggleMap('y', { skill: it.skill }); return renderPanel(); }
     if (data.a === 'carry') return pickUp(String(it.uid));
+    if (data.a === 'versus') return compare(it, 'In borsa');
     if (data.a === 'use') return toggleWear(it, inBag, slotName);
     if (inBag) p.inv.splice(p.inv.indexOf(it), 1); else delete p.equip[slotName];
     dropOnFloor({ type: 'item', item: it });
@@ -298,7 +299,7 @@ function renderVendor() {
   offerSideQuest();
   const side = (p.craft && (p.craft.state === 'offer' || p.craft.state === 'done')) || ['offer', 'done'].includes(bagQuest()?.state);
   const buying = () => `<div class="shop">
-    ${Object.entries(SUPPLIES).filter(([, s]) => s.price).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
+    ${Object.entries(SUPPLIES).filter(([, s]) => s.price && !s.shelved).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
     ${Object.entries(TOOLS).filter(([k]) => gatheringOpen() && !hasTool(k)).map(([k, t]) => row(`data-tool="${k}"`, toolIcon(k), t.name, t.price)).join('')}
     ${offers.map((o, i) => row(`data-off="${i}"`, iconImg('mystery'), o[0], o[1])).join('')}</div>`;
   const sold = p.sold || [], stocks = Object.keys(p.supplies).filter(k => p.supplies[k] > 0);
@@ -352,7 +353,7 @@ function renderVendor() {
   root.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
     const kind = b.dataset.buy, s = SUPPLIES[kind];
     buySheet({
-      icon: s.icon, name: s.name, desc: `${supplyText(kind)} Ne hai ${p.supplies[kind] || 0}.`, price: s.price,
+      icon: s.icon, name: s.name, desc: supplyText(kind), price: s.price,
       room: canCarrySupply(kind, p) ? Infinity : 0,
       buy: n => { p.supplies[kind] = (p.supplies[kind] || 0) + n; log(`Comprato: ${n} × ${s.name}`, 'up'); },
     });
@@ -366,7 +367,7 @@ function renderVendor() {
   root.querySelectorAll('[data-res]').forEach(b => {
     const k = b.dataset.res;
     b.quick = () => sellResource(k, 1);
-    b.onclick = () => openSheet(`<div class="tip">${peekSupply(k, p.supplies[k])}</div>
+    b.onclick = () => openSheet(`<div class="tip">${peekSupply(k)}</div>
       <div class="acts"><button data-a="one">Vendi 1 · ${supplyPrice(k)} ${COIN}</button><button data-a="all">Vendi tutto · ${supplyPrice(k) * p.supplies[k]} ${COIN}</button><button data-a="x">Annulla</button></div>`,
       data => { if (data.a === 'one') sellResource(k, 1); else if (data.a === 'all') sellResource(k, p.supplies[k]); });
   });
@@ -510,7 +511,7 @@ function confirmReset(r) {
   $('no').onclick = showReset;
 }
 
-// The list of sections, on the right like in Pokémon. Each one opens alone, full screen.
+// The list of sections: only its buttons, in the middle of the picture. Each one opens alone, full screen.
 function showMenu() {
   const items = [['inv', 'Inventario'], ['quest', 'Incarichi'], ['map', 'Mappa'], ['stats', 'Statistiche'], ['bestiary', 'Diario']];
   screen(`<h2>Menu</h2><div class="menu">${items.map(([k, label]) => `<button data-go="${k}">${iconImg('m_' + k)}${label}</button>`).join('')}

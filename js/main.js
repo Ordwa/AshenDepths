@@ -12,7 +12,7 @@ function startGame(cont, name = '') {
   // the floors changed since this save was made: what was done on them starts over
   if (cont && p.world && p.world.layout !== WORLD_LAYOUT) {
     const w = p.world, lesson = !w.wild && !p.bestiary?.oldoak; // who is still learning goes back to the first room, the others to camp
-    Object.assign(w, { layout: WORLD_LAYOUT, dead: {}, chests: {}, prayed: {}, seen: {}, ground: w.ground?.town ? { town: w.ground.town } : {}, stairs: {}, doors: {}, portal: w.portal && !lesson ? { idx: w.portal.idx, moved: true } : null });
+    Object.assign(w, { layout: WORLD_LAYOUT, dead: {}, chests: {}, prayed: {}, chopped: {}, seen: {}, ground: w.ground?.town ? { town: w.ground.town } : {}, stairs: {}, doors: {}, portal: w.portal && !lesson ? { idx: w.portal.idx, moved: true } : null });
     p.atCamp = !lesson; p.pos = null; p.zoneIdx = 0;
   }
   p.world = Object.assign(newWorld(), p.world);
