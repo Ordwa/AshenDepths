@@ -87,15 +87,17 @@ const STATIONS = {};
   }, { frames: 4, light: '#8ae0d0' });
 }
 const stationSprite = (id, f = 0) => sprite(`station:${id}:${f}`, () => { const o = STATIONS[id]; return WILD.aged(paint(o.w, o.h, g => o.draw(g, { g, ...isoKit(g, o.x, o.y) }, f)), { moss: 0, grain: .6, cool: .1 }); });
+// how high its name floats
+const stationTop = n => ({ bolt: 176, ice: 96, fire: 92 })[n.station] || (STATIONS[n.station].y - (STATIONS[n.station].low || 0)) * U + 6;
 function drawStation(n) {
   if (INFUSE[n.station]) {
     const r = G.p.rite, sky = n.station === 'bolt', [x, y] = scr(n.x, n.y); shadow(n.x, n.y, 1);
     if (r?.n === n) return drawRite(r);
     glow(n.x, n.y, sky ? 40 : 22, 4.2 * flicker(3), INFUSE[n.station].mid, .26, .8); blit(riteSprite(n.station), x, y, { lift: sky ? 33 : 22 }); if (n.station === 'fire') embers(x, y - 21, 10, 34, 80);
-    return say(n.name, x, y - (sky ? 176 : n.station === 'ice' ? 96 : 92), '#e8dcb8');
+    return say(n.name, x, y - stationTop(n), '#e8dcb8');
   }
   const o = STATIONS[n.station], [sx, sy] = scr(n.x, n.y), f = Math.floor(G.t * (o.slow ? 1.4 : 5)) % o.frames;
   shadow(n.x, n.y, 1.5); if (o.light) glow(n.x, n.y, 34, 4.4 * flicker(4), o.light, .24, .8);
   blitScenery(stationSprite(n.station, f), sx + (o.w / 2 - o.x) * U, sy, n.x + n.y, { lift: o.h - o.y + 1 });
-  say(n.name, sx, sy - (o.y + 4) * U, '#e8dcb8');
+  say(n.name, sx, sy - stationTop(n), '#e8dcb8');
 }

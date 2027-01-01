@@ -59,7 +59,7 @@ const costText = cost => Object.entries(cost).map(([k, n]) => `<span class="${ow
 
 // ---------- The menus ----------
 function eventMenu(title, hint, buttons, back) {
-  screen(`<h2>${title}</h2><div class="menu">${hint ? `<p class="hint">${hint}</p>` : ''}${buttons.map((b, i) => `<button class="two" data-do="${i}"${b.off ? ' disabled' : ''}>${b.text}${b.small ? `<small>${b.small}</small>` : ''}</button>`).join('')}<button id="back">${back ? 'Indietro' : 'Esci'}</button></div>`);
+  screen(`<h2>${title}</h2><div class="menu event">${hint ? `<p class="hint">${hint}</p>` : ''}${buttons.map((b, i) => `<button class="two" data-do="${i}"${b.off ? ' disabled' : ''}><span>${b.text}</span>${b.small ? `<small>${b.small}</small>` : ''}</button>`).join('')}<button id="back">${back ? 'Indietro' : 'Esci'}</button></div>`);
   $('back').onclick = back || unpause;
   $('screen').querySelectorAll('[data-do]').forEach(b => b.onclick = () => buttons[+b.dataset.do].go());
 }
@@ -110,7 +110,7 @@ const useStation = n => { if (!G.p.rite) STATION_MENU[n.station](n); };
 // always worked out from what the thing was before its first blow of the hammer
 const forged = (it, plus) => { const r = it.raw || { dmg: it.dmg, imp: it.imp }, k = 1 + FORGE.step * plus, up = (v, n) => Math.max(v + n, Math.round(v * k)); return { dmg: r.dmg && [Math.round(r.dmg[0] * k), up(r.dmg[1], plus)], imp: Object.fromEntries(Object.entries(r.imp || {}).map(([s, v]) => [s, FORGE.grows.includes(s) ? up(v, plus) : v])) }; };
 const FORGE_WORDS = { armour: 'Armatura', evasion: 'Evasione', es: 'Scudo' };
-function forgeText(it) { const a = forged(it, (it.plus || 0) + 1); return it.dmg ? `Danno ${it.dmg.join('–')} → ${a.dmg.join('–')}` : FORGE.grows.filter(s => it.imp[s]).map(s => `${FORGE_WORDS[s]} ${it.imp[s]} → ${a.imp[s]}`).join(' · '); }
+function forgeText(it) { const a = forged(it, (it.plus || 0) + 1); return it.dmg ? `Danno ${it.dmg.join('–')}, poi ${a.dmg.join('–')}` : FORGE.grows.filter(s => it.imp[s]).map(s => `${FORGE_WORDS[s]} ${it.imp[s]}, poi ${a.imp[s]}`).join(' · '); }
 function forgeOne(n, it) {
   const plus = (it.plus || 0) + 1, cost = FORGE.costs[plus - 1];
   eventMenu(itemName(it), `${forgeText(it)}<br>${costText(cost)}`, [{ text: `Porta a +${plus}`, off: !canPay(cost), go() {

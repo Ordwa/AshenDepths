@@ -26,7 +26,8 @@ Deposito a 40 posti con gli incarichi: nel gioco (v3.5).
 - **Strumenti**: riutilizzabili, con attesa.
 - **Campo**: Cassa rinforzata; più avanti gli oggetti estetici per l'accampamento.
 
-## Stanze evento (in discussione, niente nel gioco)
+## Stanze evento
+Tutte e nove costruite e provate. Online c'è solo la cella di Skrizzo; le altre otto (js/events.js, js/stations.js, js/infuse.js) stanno solo sul ramo di lavoro `main-7y7s88`, in attesa della conferma dell'aspetto.
 Al piano del guardiano, sempre, una stanza con un evento proprio del bioma. Ogni evento deve avere una funzione che oggi manca.
 
 **Regola comune** (decisa): la stanza c'è sempre al piano del guardiano, per tutti, Conciatore compreso, anche se non si ha ciò che serve (materiali, oggetto raro, borsa da 40): in quel caso ci si va e non si può fare nulla. La stanza resta al suo posto, così ci si può tornare più avanti. Ci si torna dal portone, che fa già scegliere da quale gruppo di 3 piani ripartire (1, 4, 7…): la stanza è due piani sotto. Il menu del portone resta com'è, senza il nome della stanza. Su mappa e minimappa la stanza si vede (stella) solo dopo averla trovata esplorando.
@@ -47,7 +48,7 @@ Al piano del guardiano, sempre, una stanza con un evento proprio del bioma. Ogni
 
 **Il piccolo goblin, Skrizzo** (deciso): interagendo con la cella lo si libera; dopo il dialogo si vede l'animazione di lui che se ne va. Da quel momento sta nell'accampamento e ci si può parlare. Si libera una volta sola: poi la cella resta vuota e aperta. In due va nell'accampamento di chi ospita. Uscito dalla gabbia corre via per le stanze e i corridoi, senza mai attraversare le pareti, abbastanza veloce da non poterlo seguire, fino alla scala che sale al piano precedente; se il piano non ha quella scala corre comunque da quella parte e poi sparisce di colpo. Parlandoci all'accampamento dice due o tre battute e basta: una per ogni volta che ci si interagisce, a turno, mai da solo. La sua meccanica all'accampamento si definirà e si farà più avanti.
 
-**Infusioni** (js/infuse.js, prototipo non caricato): una sola animazione per tutte le armi. L'elemento scorre sul disegno dell'arma in mano, qualunque sia e a qualsiasi angolo (`charged`), e in combattimento si vede sul nemico colpito, mai sul movimento del colpo: bruciando diventa rossastro, congelato diventa biancastro (`afflicted`, niente cristalli né fiamme attorno); il fulmine salta da uno all'altro. Ogni arma tiene una sola infusione, per sempre; una nuova prende il posto della vecchia (deciso). Ogni rituale consuma una risorsa rara, circa 1 volta su 20, che si può trovare più volte: Cuore di brace (Orco, Vulcano), Lacrima di gelo (Bruto, Abisso di Ghiaccio), Seme di folgore (Golem, Vetta).
+**Infusioni** (js/infuse.js): una sola animazione per tutte le armi. L'elemento scorre sul disegno dell'arma in mano, qualunque sia e a qualsiasi angolo (`charged`), e in combattimento si vede sul nemico colpito, mai sul movimento del colpo: bruciando diventa rossastro, congelato diventa biancastro (`afflicted`, niente cristalli né fiamme attorno); il fulmine salta da uno all'altro. Ogni arma tiene una sola infusione, per sempre; una nuova prende il posto della vecchia (deciso). Ogni rituale consuma una risorsa rara, circa 1 volta su 20, che si può trovare più volte: Cuore di brace (Orco, Vulcano), Lacrima di gelo (Bruto, Abisso di Ghiaccio), Seme di folgore (Golem, Vetta).
 
 **Le 8 pozioni**: Calura, Miasma, Vuoto, Maledizione, Gelo, Emorragia, Arsura, Elettricità statica. Il Talismano resta diverso: vale contro qualsiasi malus, ma per un piano solo.
 

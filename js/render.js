@@ -424,7 +424,8 @@ function drawPrompt() {
   const t = currentTarget();
   if (!t || !t.talk) return;
   const [sx, sy] = scr(t.o.x, t.o.y);
-  blit(prop('bubble'), sx, sy - 100 + Math.sin(G.t * 5) * 3);
+  if (G.p.rite) return;
+  blit(prop('bubble'), sx, sy - (t.o.type === 'station' ? stationTop(t.o) + 12 : 100) + Math.sin(G.t * 5) * 3);
 }
 
 function render() {
