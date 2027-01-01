@@ -28,6 +28,3 @@ KIT.forest = {
   },
 };
 STAIR_POSTS.forest = (g, t) => { g.r('#3a3940', 3, 2, 5, 9); g.r(t ? '#ffe27a' : '#ffc94a', 4, 4, 3, 5); g.r('#3a3940', 2, 1, 7, 2); g.e('#4c8238', 2, 12, 2, 2); };
-
-SONGS.forest = { bpm: 104, lead: 'triangle', bass: '0 . 2 . 3 . 2 .', arp: '0 . 1 2 . 1 2 .', drums: 'k . h . k h . h',
-  chords: 'G C G D Em C D G', tune: ['D5 - B4 D5 G5 - E5 D5', 'E5 - C5 E5 G5 - - E5', 'D5 - B4 - G4 A4 B4 D5', 'A4 - F#4 A4 D5 - - .', 'G5 - E5 G5 B5 - A5 G5', 'E5 - G5 - C6 B5 A5 -', 'A5 - F#5 D5 F#5 - A5 -', 'G5 - - D5 G5 - . .'] };

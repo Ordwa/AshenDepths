@@ -405,3 +405,6 @@ body.gbc #tip { left: 10px; right: 10px; bottom: 58px; }
 .shells img { width: 100%; aspect-ratio: 5 / 4; border-radius: 4px; display: block; box-shadow: 0 0 0 2px #2e1c10; } #screen .shells button.on { background: var(--paper); color: var(--ink); border-color: var(--gold); }
 .shells { grid-template-columns: repeat(3, 1fr); }
 #panel:not([data-view="journal"]):not([data-view="bestiary"]) button, body #tip button { font-family: var(--pixel) !important; }
+
+/* Mirel: where the picture is cut, it is cut round her face */
+#panel .portrait { object-position: 50% 41%; }

@@ -105,6 +105,7 @@ function navSync() {
 function navMove(dx, dy) {
   if (!navLayer) return;
   if (dx && navEl && navEl.dataset.vol) return changeVolume(navEl.dataset.vol, dx);
+  if (dx && navEl && navEl.dataset.song) return nextSong(dx);
   if (dx && navEl && navEl.adjust) return navEl.adjust(dx);
   const items = navItems(navLayer);
   if (!navEl || !items.includes(navEl)) return setFocus(items[0]);

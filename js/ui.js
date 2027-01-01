@@ -397,7 +397,7 @@ function renderVendor() {
   // the quest tab calls for attention when there is something to take or to hand in
   const mark = q.state === 'offer' || q.state === 'done' || side ? ' <i class="news">!</i>' : '';
   // Mirel on the left, the shop on the right
-  $('panel').innerHTML = `<canvas class="portrait" width="90" height="195"></canvas><div class="counter">
+  $('panel').innerHTML = `<canvas class="portrait" width="120" height="260"></canvas><div class="counter">
     <div class="head"><h2>Bottega <span class="money">${p.gold} ${COIN}</span></h2><button id="closeBtn">Chiudi</button></div>
     <div class="tabs">${VENDOR_TABS.map(([id, label]) => `<button data-tab="${id}" class="${id === vendorTab ? 'on' : ''}">${label}${id === 'quest' ? mark : ''}</button>`).join('')}</div>
     ${vendorTab === 'buy' ? buying() : vendorTab === 'sell' ? selling() : sideQuestCard(true) + bagQuestCard(true) + questCard(q, true)}</div>`;
@@ -653,7 +653,7 @@ const settingRow = (attr, label, value) => `<button class="set" ${attr}><span>${
 
 function settingsPage() {
   if (settingsTab === 'audio') return Object.entries(VOLUME_LABELS).map(([k, label]) => settingRow(`data-vol="${k}"`, label, `◀ ${OPTIONS[k]} ▶`)).join('')
-    + '<div class="hint">Destra e sinistra per regolare.</div>';
+    + settingRow('data-song="1"', 'Ascolta le musiche', `◀ ${jukebox ? SONGS[jukebox].name : 'scegli'} ▶`) + '<div class="hint">Destra e sinistra per regolare.</div>';
   if (settingsTab === 'game') return Object.entries(OPTION_LABELS).map(([k, label]) => settingRow(`data-opt="${k}"`, label, OPTIONS[k] ? 'sì' : 'no')).join('')
     + settingRow('id="nameBtn"', 'Il tuo nome', esc(myName() || 'da impostare')) + settingRow('id="debugBtn"', 'Debug Mode', '›');
   if (settingsTab === 'look') return SHELL_GROUPS.map(([title, kinds]) => `<div class="hint">${title}</div><div class="shells">`
@@ -680,6 +680,7 @@ function showOptions() {
   on('importBtn', () => askImport(showOptions));
   // A raises the volume and wraps around; left and right on the d-pad adjust it
   $('screen').querySelectorAll('[data-vol]').forEach(b => b.onclick = () => changeVolume(b.dataset.vol, 1, true));
+  $('screen').querySelectorAll('[data-song]').forEach(b => b.onclick = () => nextSong(1));
   $('screen').querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { toggleOption(b.dataset.opt); showOptions(); });
   $('screen').querySelectorAll('[data-shell]').forEach(b => b.onclick = () => { setOption('shell', b.dataset.shell); showOptions(); });
   $('back').onclick = showMenu;
@@ -689,6 +690,12 @@ function changeVolume(key, step, wrap) {
   setOption(key, wrap && v > 10 ? 0 : clamp(v, 0, 10));
   showOptions();
   sfx(key === 'volSfx' ? 'coin' : 'move');
+}
+// the sound test: every tune of the game, while this page is open
+function nextSong(step) {
+  const list = Object.keys(SONGS), at = list.indexOf(jukebox);
+  jukebox = list[at < 0 ? 0 : (at + step + list.length) % list.length];
+  showOptions();
 }
 function unpause() { screen(''); }
 // pop-up before an item changes the whole dungeon
