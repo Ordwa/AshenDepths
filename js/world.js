@@ -174,10 +174,26 @@ function emptyZone(W) {
   return { w: W, h: W, map: new Uint8Array(W * W), flow: new Int16Array(W * W), seen: new Uint8Array(W * W), mobs: [], shots: [], hazards: [], drops: [], fx: [], texts: [], npcs: [], doors: [], portal: null, campPortal: null, boss: null };
 }
 
-// where things stand in camp: a round clearing (x, y, r) in a map `size` tiles wide
-const CAMP = { size: 40, x: 20, y: 20.5, r: 14.5, fire: { x: 19.5, y: 20.5 }, merchant: { x: 10.6, y: 18.4 }, hut: { x: 9.2, y: 24.2 }, stash: { x: 10.9, y: 24.3 }, stone: { x: 14.5, y: 13.5 },
+// where things stand in camp: a round clearing (x, y, r) in a map `size` tiles wide, drawn out by `long`
+// tiles along both axes, which on the screen is straight down
+const CAMP = { size: 46, x: 20, y: 20.5, r: 14.5, long: 5, fire: { x: 19.5, y: 20.5 }, merchant: { x: 10.6, y: 18.4 }, hut: { x: 9.2, y: 24.2 }, stash: { x: 10.9, y: 24.3 }, stone: { x: 14.5, y: 13.5 },
   start: { x: 21.3, y: 21.9 }, portal: { x: 28.1, y: 18.2 }, road: { x: 20, y: 28.2 } };
-const inClearing = (x, y, more = 0) => Math.hypot(x + .5 - CAMP.x, y + .5 - CAMP.y) < CAMP.r + more;
+const inClearing = (x, y, more = 0) => { const a = x + .5 - CAMP.x, b = y + .5 - CAMP.y, k = clamp((a + b) / 2, 0, CAMP.long); return Math.hypot(a - k, b - k) < CAMP.r + more; };
+// how far towards the viewer a thing of the camp's edge stands: below 0 behind, 0 along the sides, above 0 in front
+const campSide = d => { const s = d.x + d.y - CAMP.x - CAMP.y; return (s - clamp(s, 0, CAMP.long * 2)) * .66; };
+// n places evenly along the edge: f(i, side, at), where at(r) is the point r tiles out from the middle line
+function campEdge(n, f) {
+  const R = CAMP.r, arc = Math.PI * R, straight = CAMP.long * Math.SQRT2, all = 2 * (arc + straight);
+  for (let i = 0; i < n; i++) {
+    let s = i / n * all, a = -Math.PI / 4, k = 0; // the near half, a side, the far half, the other side
+    if (s < arc) { a += s / R; k = CAMP.long; }
+    else if ((s -= arc) < straight) { a = Math.PI * .75; k = CAMP.long * (1 - s / straight); }
+    else if ((s -= straight) < arc) a = Math.PI * .75 + s / R;
+    else k = CAMP.long * (s - arc) / straight;
+    const c = Math.cos(a), d = Math.sin(a);
+    f(i, Math.abs(c + d) < .001 ? 0 : c + d, r => ({ x: CAMP.x + k + c * r, y: CAMP.y + k + d * r }));
+  }
+}
 // what the hero cannot walk through, as rectangles finer than a tile: [x0, y0, x1, y1]
 const around = (o, x0, y0, x1, y1) => [o.x + x0, o.y + y0, o.x + x1, o.y + y1];
 const CAMP_BLOCKS = [
@@ -200,13 +216,10 @@ function makeTown() {
     // for now only scenery: one day it will take you into another player's world
     { type: 'waystone', x: CAMP.stone.x, y: CAMP.stone.y, solid: true },
   ];
-  for (let i = 0; i < 84; i++) {
-    // the trees on the near side stand further back, so they do not hide the camp
-    const a = i / 84 * Math.PI * 2, r = CAMP.r + .7 + (i % 3) * .9 + (Math.cos(a) + Math.sin(a) > .3 ? 1.9 : 0);
-    z.decor.push({ type: 'tree', x: CAMP.x + Math.cos(a) * r, y: CAMP.y + Math.sin(a) * r, size: .85 + (i * 7 % 5) * .09 });
-  }
-  for (let i = 0; i < 62; i++) { const a = i / 62 * Math.PI * 2, back = Math.cos(a) + Math.sin(a) < 0, r = CAMP.r + 3.9 + (i % 3) * 1.1; if (back) z.decor.push({ type: 'deep', v: i % 5, x: CAMP.x + Math.cos(a) * r, y: CAMP.y + Math.sin(a) * r }); }
-  for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2 + .06, side = Math.cos(a) + Math.sin(a), r = CAMP.r + (side > .3 ? 2.1 + (i % 3) * .8 : .4 + (i % 3) * .4); z.decor.push({ type: 'bush', v: i % 12, shade: side > .5, x: CAMP.x + Math.cos(a) * r, y: CAMP.y + Math.sin(a) * r }); }
+  // the trees on the near side stand further back, so they do not hide the camp
+  campEdge(97, (i, side, at) => z.decor.push({ type: 'tree', ...at(CAMP.r + .7 + (i % 3) * .9 + (side > .3 ? 1.9 : 0)), size: .85 + (i * 7 % 5) * .09 }));
+  campEdge(72, (i, side, at) => { if (side <= 0) z.decor.push({ type: 'deep', v: i % 5, ...at(CAMP.r + 3.9 + (i % 3) * 1.1) }); });
+  campEdge(83, (i, side, at) => z.decor.push({ type: 'bush', v: i % 12, shade: side > .5, ...at(CAMP.r + (side > .3 ? 2.1 + (i % 3) * .8 : .4 + (i % 3) * .4)) }));
   z.decor.forEach(d => { if (d.solid) z.map[Math.floor(d.y) * W + Math.floor(d.x)] = 0; });
   for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) z.map[Math.floor(CAMP.stone.y + y) * W + Math.floor(CAMP.stone.x + x)] = 0; // the dais of the Travel Stone
   // the dungeon gate takes the ground it is built on, and no tree grows against it

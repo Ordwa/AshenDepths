@@ -313,7 +313,7 @@ const TENTS = { '#8a4b33': ['#b05c3a', '#7a3c28', '#d8805a'], '#3f5f78': ['#4a74
 function drawDecor(d) {
   const [sx, sy] = scr(d.x, d.y), look = lookAt(d);
   if (look && ['tree', 'deep', 'bush'].includes(d.type)) drawLookDecor(d, look, sx, sy);
-  else if (d.type === 'tree') { const v = Math.floor(noise(d.x, d.y) * 6), side = (d.x + d.y - CAMP.x - CAMP.y) * .66; blitScenery(side > 4 ? WILD.bush('shade', v, 62, 44) : d.size < .9 || side > -3 ? WILD.tree('near', v, 104) : WILD.tree('near', v), sx, sy, d.x + d.y, { lift: 6 }); }
+  else if (d.type === 'tree') { const v = Math.floor(noise(d.x, d.y) * 6), side = campSide(d); blitScenery(side > 4 ? WILD.bush('shade', v, 62, 44) : d.size < .9 || side > -3 ? WILD.tree('near', v, 104) : WILD.tree('near', v), sx, sy, d.x + d.y, { lift: 6 }); }
   else if (d.type === 'deep') blit(WILD.tree('deep', d.v, 132), sx, sy, { lift: 6 });
   else if (d.type === 'bush') blit(WILD.bush(d.shade ? 'shade' : 'near', d.v, 50, 32), sx, sy, { lift: 4 });
   else if (d.type === 'bench') drawBench(d, sx, sy);

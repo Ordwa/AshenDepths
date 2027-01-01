@@ -100,7 +100,7 @@ const WILD = (() => {
   const SOIL = ['#1c2420', '#2c2c22', '#433826', '#5e4a2c'], CELL = 96;
   const KINDS = { camp: 'wood', forest: 'wood' };
   // where feet have worn the grass, in camp
-  const F = [CAMP.fire.x, CAMP.fire.y], WAYS = [[F, [21.6, 16], [22, 11.2]], [F, [15, 19.9], [12.2, 18.6]], [F, [15.4, 23.6], [11.6, 24.3]], [F, [17, 17.6], [15.6, 15.3]], [F, [20.4, 25], [20, 28.2], [4, 28.2]], [[20, 28.2], [27, 29], [29, 34]], [F, [24, 22.6], [27.6, 25.2]]];
+  const F = [CAMP.fire.x, CAMP.fire.y], WAYS = [[F, [21.6, 16], [22, 11.2]], [F, [15, 19.9], [12.2, 18.6]], [F, [15.4, 23.6], [11.6, 24.3]], [F, [17, 17.6], [15.6, 15.3]], [F, [20.4, 25], [20, 28.2], [4, 28.2]], [[20, 28.2], [27, 29], [31, 35]], [F, [24, 22.6], [27.6, 25.2]]];
   const toWay = (u, v) => { let m = 9; for (const w of WAYS) for (let i = 1; i < w.length; i++) { const [ax, ay] = w[i - 1], [bx, by] = w[i], t = Math.max(0, Math.min(1, ((u - ax) * (bx - ax) + (v - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))); m = Math.min(m, Math.hypot(u - ax - (bx - ax) * t, v - ay - (by - ay) * t)); } return Math.min(m, Math.hypot(u - F[0], v - F[1]) - 1.3); };
   const on = (z, x, y) => z.town ? inClearing(x, y) : x >= 0 && y >= 0 && x < z.w && y < z.h && z.map[y * z.w + x] > 0;
   function far(z) { // how many tiles from the nearest floor

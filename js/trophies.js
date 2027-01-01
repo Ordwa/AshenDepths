@@ -66,35 +66,36 @@ const TROPHIES = {};
     box(k, 0, 0, .75, .75, 0, 4, W); for (const y of [30, 28]) { g.l(B[1], [[13, y + 1], [19, y]], 2); g.l(B[3], [[13, y], [18, y]]); }
     g.p(W[1], [[10, 13], [22, 13], [24, 20], [22, 27], [18, 29], [13, 29], [9, 26], [8, 20]]); g.p(W[2], [[10, 13], [17, 13], [17, 28], [13, 28], [10, 25], [9, 20]]); g.p(B[2], [[12, 16], [20, 16], [20, 24], [16, 27], [12, 24]]); for (const y of [18, 21, 24]) for (let x = 13 + y % 2; x < 20; x += 2) g.r(B[1], x, y, 1, 1); g.p(W[0], [[8, 15], [11, 15], [11, 25], [8, 23]]); g.p(W[0], [[21, 15], [24, 15], [24, 23], [21, 25]]); g.l(W[3], [[8, 15], [8, 22]]);
     g.r(B[1], 25, 18, 4, 2); g.r(B[2], 28, 15, 2, 3); g.r(B[2], 28, 20, 2, 3); const d = [0, 2, 0, -2][f]; g.p(W[2], [[8, 2], [12, 5], [20, 5], [24, 2], [24, 11], [21, 14], [11, 14], [8, 11]]); g.p(W[3], [[8, 2], [12, 5], [16, 5], [16, 7], [9, 8]]); for (const x of [10 + d, 17 + d]) { g.r(B[1], x, 6, 6, 6); g.r(B[3], x, 6, 5, 5); g.r('#2c6c88', x + 1, 7, 4, 4); g.r(K, x + 2, 8, 2, 2); g.r('#ffffff', x + 1, 7, 1, 1); } g.p(B[3], [[15 + d, 10], [18 + d, 10], [16.5 + d, 14]]); }, { frames: 4, slow: true });
-  add('rich', 'Mimic addormentato', 50, 42, 24, 30, (g, k, f) => {
-    for (let i = 0; i < 60; i++) { const a = WILD.rnd(i, 1) * 6.28, d = 1.15 + WILD.rnd(i, 2) * .55, [x, y] = k.at(Math.cos(a) * d, Math.sin(a) * d * .9, WILD.rnd(i, 3) * 3); g.r(B[1], x - 1, y, 4, 2); g.r(B[3], x - 1, y - 1, 3, 1); if (i % 7 === 0) g.r(B[4], x, y - 1, 1, 1); }
-    box(k, 0, 0, 1, .75, 0, 10, W); for (const u of [-.7, .7]) k.quad(B[1], [[u - .1, .75, 0], [u + .1, .75, 0], [u + .1, .75, 10], [u - .1, .75, 10]]); const o = f; k.quad('#4a1418', [[-1, .75, 10], [1, .75, 10], [1, .75, 12 + o], [-1, .75, 12 + o]]); k.quad('#2a0c10', [[1, -.75, 10], [1, .75, 10], [1, .75, 12 + o], [1, -.75, 12 + o]]);
-    k.box(-1, -.75, 1, .75, 12 + o, 17 + o, W[3], W[2], W[1]); k.quad(W[4], [[-.85, -.45, 19 + o], [.85, -.45, 19 + o], [.85, .35, 19 + o], [-.85, .35, 19 + o]]); k.line(B[3], [-1, .75, 17 + o], [1, .75, 17 + o]); for (const u of [-.7, .7]) k.quad(B[2], [[u - .1, .75, 12 + o], [u + .1, .75, 12 + o], [u + .1, .75, 17 + o], [u - .1, .75, 17 + o]]);
-    for (let u = -.85; u < 1; u += .28) { const [x, y] = k.at(u, .75, 12 + o); g.r(N[3], x, y, 2, 2); g.r(N[4], x, y, 1, 3); } for (const u of [-.35, .35]) { const [x, y] = k.at(u, .76, 15 + o); g.r(K, x - 2, y, 2, 1); g.r(K, x, y + 1, 2, 1); } { const [x, y] = k.at(.1, .8, 10); g.p('#b84858', [[x - 3, y], [x + 4, y + 2], [x + 4, y + 9], [x, y + 9], [x - 2, y + 5]]); g.r('#e88090', x - 1, y + 2, 2, 5); }
-    if (f) { g.r('#dfe8f0', 36, 6, 5, 1); g.r('#dfe8f0', 39, 7, 1, 1); g.r('#dfe8f0', 38, 8, 1, 1); g.r('#dfe8f0', 36, 9, 5, 1); } else { g.r('#dfe8f0', 41, 1, 4, 1); g.r('#dfe8f0', 43, 2, 1, 1); g.r('#dfe8f0', 42, 3, 1, 1); g.r('#dfe8f0', 41, 4, 4, 1); } }, { frames: 2, slow: true });
+  // the same beast one meets in the dungeon (js/mimic.js), sitting on its cushion among its coins
+  add('rich', 'Mimic addomesticato', 56, 56, 28, 42, (g, k) => {
+    box(k, 0, 0, 1.3, 1.3, 0, 4, S); k.box(-1.1, -1.1, 1.1, 1.1, 4, 8, '#a03c44', '#7a2430', '#58182a'); k.line('#d87068', [-1.1, 1.1, 8], [1.1, 1.1, 8]); k.line(B[2], [-1.1, 1.1, 5], [1.1, 1.1, 5]); k.line(B[1], [1.1, 1.1, 5], [1.1, -1.1, 5]);
+    for (const [u, v] of [[-.9, .9], [-.6, 1], [.95, .2], [.9, -.3], [.4, 1.02]]) { const [x, y] = k.at(u, v, 9); g.r(B[1], x - 2, y, 4, 2); g.r(B[3], x - 2, y - 1, 3, 1); } }, { frames: 2, slow: true, over: f => [mimicSprite(f, true), 8, 5] });
 }
 // k: the same drawing on a smaller sheet. Shapes are drawn again, not shrunk, so a pixel stays as big as the others
 const smallPen = (g, k) => k === 1 ? g : { r: (c, x, y, w = 1, h = 1) => { const X = Math.round(x * k), Y = Math.round(y * k); g.r(c, X, Y, Math.max(1, Math.round((x + w) * k) - X), Math.max(1, Math.round((y + h) * k) - Y)); },
   p: (c, pts) => g.p(c, pts.map(([x, y]) => [x * k, y * k])), l: (c, pts, w = 1) => g.l(c, pts.map(([x, y]) => [x * k, y * k]), Math.max(1, Math.round(w * k))), e: (c, x, y, a, b) => g.e(c, x * k, y * k, a * k, b * k) };
-const TROPHY_K = { guardian: .85, guardians: .85, biomes9: .68, floor10: .85, floor25: .85, gather: .8, bench: .66, rich: .72, biomes6: .9 };
+const TROPHY_K = { guardian: .85, guardians: .85, biomes9: .68, floor10: .85, floor25: .85, gather: .8, bench: .66, biomes6: .9 };
 for (const id in TROPHIES) { const o = TROPHIES[id], k = TROPHY_K[id] || 1; Object.assign(o, { k, w: Math.ceil(o.w * k), h: Math.ceil(o.h * k), x: o.x * k, y: o.y * k }); }
-const trophySprite = (id, f = 0) => sprite(`trophy:${id}:${f}`, () => { const o = TROPHIES[id], k = o.k; return WILD.aged(paint(o.w, o.h, b => { const g = smallPen(b, k); o.draw(g, { g, ...isoKit(g, o.x / k, o.y / k) }, f); }), { moss: 0, grain: .6, cool: .1 }); });
+const trophySprite = (id, f = 0) => sprite(`trophy:${id}:${f}`, () => { const o = TROPHIES[id], k = o.k, img = WILD.aged(paint(o.w, o.h, b => { const g = smallPen(b, k); o.draw(g, { g, ...isoKit(g, o.x / k, o.y / k) }, f); }), { moss: 0, grain: .6, cool: .1 });
+  if (!o.over) return img;
+  const [top, x, y] = o.over(f), c = makeCanvas(img.width, img.height), to = c.getContext('2d'); to.drawImage(img, 0, 0); to.drawImage(top, x + (img.width - o.w) / 2, y); return c;
+});
 // not won yet: only its shape
 const trophyShade = id => sprite('trophy:dark:' + id, () => { const a = trophySprite(id), c = document.createElement('canvas'); c.width = a.width; c.height = a.height; const x = c.getContext('2d'); x.drawImage(a, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#0a070c'; x.fillRect(0, 0, c.width, c.height); return c; });
 
 // ---------- Where they stand ----------
 // each has its own place, grouped by what it tells of; nothing closes a path; r is half of the ground it takes
 const TROPHY_AT = {
-  // the hunt, below the storehouse
-  hundred: [14.9, 32.1, 1], first: [16.6, 30.4, .5], thousand: [18.6, 29.2, .9],
-  // work and trade, between the bench and Miriel
-  bench: [11.2, 28.3, .5], gather: [13.7, 27.3, .85], rich: [15.7, 22.9, .75],
-  // the fallen guardians, beside the way down
-  guardians: [27.9, 10.7, 1.05], guardian: [29.8, 15.2, .95],
+  // the hunt, lower left
+  hundred: [15, 32, 1], first: [19.5, 32, .5], thousand: [21, 37, .9],
+  // the deep, at the bottom
+  floor10: [27.5, 33, 1], floor25: [27.4, 36.6, .65],
+  // work and trade, lower right, away from the bench and the storehouse
+  gather: [31.9, 29.7, .85], rich: [30.7, 32.2, 1.1], bench: [34.3, 30.1, .5],
   // the journeys
-  biomes3: [27, 24.2, .35], biomes6: [28.4, 22.2, 1.1], biomes9: [30.6, 20.9, .45],
-  // the deep
-  floor10: [22.2, 28, 1], floor25: [23.6, 26, .65],
+  biomes3: [29, 25.4, .35], biomes6: [32.5, 25.4, 1.1], biomes9: [36.5, 26.5, .45],
+  // the fallen guardians, on the side of the way down
+  guardians: [32.5, 16.5, 1.05], guardian: [36.2, 22.4, .95],
 };
 // what is standing in the camp one is in: a guest sees the host's
 const trophiesOut = () => NET.home ? NET.hostThings || {} : G.self.campThings || (G.self.campThings = {});

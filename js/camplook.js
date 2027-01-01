@@ -91,7 +91,7 @@ function changeCamp() {
   for (let i = 0; i < 60; i++) mote(fire.x, fire.y, rand(4, 40), pick(c), 3.6, 120, 1.2);
   G.shake = 5; sfx('boom'); sfx('portal');
 }
-const waveReach = z => z.wave ? (k => k >= 1 ? (z.wave = null, 99) : .8 + (CAMP.r + 8) * k * k)((G.t - z.wave.born) / WAVE) : 99;
+const waveReach = z => z.wave ? (k => k >= 1 ? (z.wave = null, 99) : .8 + (CAMP.r + CAMP.long * 1.5 + 8) * k * k)((G.t - z.wave.born) / WAVE) : 99;
 // what stands at a place: the new look once the edge has gone by
 const lookAt = d => { const z = G.zone; return z.wave && Math.hypot(d.x - CAMP.fire.x, d.y - CAMP.fire.y) > waveReach(z) ? z.wave.old.look : z.look; };
 {
@@ -119,10 +119,10 @@ const snowFir = (v, H = 92) => sprite(`look:fir:${v}:${H}`, () => {
 });
 function drawLookDecor(d, look, sx, sy) {
   // on the near side only low things, so they do not hide the camp
-  const near = (d.x + d.y - CAMP.x - CAMP.y) * .66 > 4, n = Math.floor(noise(d.x, d.y) * 60), v = near && look === 'swamp' && n % 5 < 1 ? n + 3 : n;
+  const near = campSide(d) > 4, n = Math.floor(noise(d.x, d.y) * 60), v = near && look === 'swamp' && n % 5 < 1 ? n + 3 : n;
   if (d.type === 'bush') return blit(WILD_EDGE[look]('front', v), sx, sy, { lift: 4 });
   const kind = d.type === 'deep' || (!near && v % 4 === 0) ? 'tall' : 'back';
-  const img = look === 'ice' && v % 5 ? snowFir(v % 6, d.type === 'deep' ? 108 : 84 + v % 3 * 8) : WILD_EDGE[look](kind, v);
+  const img = look === 'ice' && v % 5 ? snowFir(v % 6, d.type === 'deep' ? 108 : near ? 46 + v % 3 * 5 : 84 + v % 3 * 8) : WILD_EDGE[look](kind, v);
   if (kind === 'tall' && v % 3 === 0 && !(look === 'storm' && noise(d.x, Math.floor(G.t * 3)) < .6)) glow(d.x, d.y, 50, 2.6 * flicker(d.x), BIOME_GLOW[look], .13, .6);
   if (d.type === 'deep') blit(img, sx, sy, { lift: 6 }); else blitScenery(img, sx, sy, d.x + d.y, { lift: 6 });
 }
