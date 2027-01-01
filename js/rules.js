@@ -5,7 +5,7 @@ const RULES = {
   hero: {
     speed: 4.3, run: 1.45, runHarm: 1.35, rollSpeed: 11, rollWait: .75, rollSafe: .32,
     spread: [.85, 1.15], critChance: .05, critMult: 1.5, spellBase: 9, bareHands: 3,
-    lifeRegen: .1, lifeRegenShare: 0, manaRegen: .3, manaRegenShare: .002, sitLife: .2, sitMana: .25,
+    lifeRegen: .1, lifeRegenShare: 0, manaRegen: 1.35, manaRegenShare: .002, sitLife: .2, sitMana: .25,
     igniteChance: .25, igniteShare: .35, shockChance: .2, shockMore: 1.25, chillSlow: .7,
     cryTime: 6, cryDamage: 1.35, cryArmour: 60, masteryKills: 500, masteryBonus: .1, god: 10,
   },

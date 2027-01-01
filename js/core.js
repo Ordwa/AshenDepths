@@ -142,7 +142,9 @@ function skillInfo(id, p = G.p) {
   let inc = v('dmgPct') + (sk.kind === 'spell' ? v('spellPct') : 0);
   if (sk.tags.includes('proj')) inc += v('projPct');
   const more = (p.buff > 0 ? RULES.hero.cryDamage : 1) * (hasRelic('karg', p) && p.stats && p.life < p.stats.maxLife * RULES.relic.kargBelow ? RULES.relic.kargMore : 1);
-  for (const k in d) d[k] *= Math.max(.1, 1 + (inc + v(k + 'Pct')) / 100) * more;
+  // an elemental staff infused with its own element: a little more from all it casts
+  const attuned = w?.slot === 'staff' && w.infused && w.infused === { fire: 'fire', cold: 'ice', light: 'bolt' }[BASES.staff[w.baseIdx || 0].elem] ? 1.1 : 1;
+  for (const k in d) d[k] *= Math.max(.1, 1 + (inc + v(k + 'Pct')) / 100) * more * attuned;
   const spd = sk.kind === 'attack' ? (w ? w.aps : 1.2) / 1.2 * (1 + v('atkSpeed') / 100) : 1 + v('castSpeed') / 100;
   return {
     id, sk, dmg: d, elem: skillElem(id, w),
