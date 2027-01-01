@@ -139,16 +139,17 @@ function stepWork(dt) {
   if (c.t >= period * RULES.packs.nodeHits) gather(c.node);
 }
 function gather(t) {
-  const p = G.p, z = G.zone, w = p.world, kind = NODES[z.themeKey], res = kind.res, name = SUPPLIES[res].name;
+  const p = G.p, z = G.zone, w = p.world, kind = NODES[z.themeKey], res = kind.res;
   p.work = null;
   (w.chopped || (w.chopped = {}))[z.idx] = [...(w.chopped[z.idx] || []), t.i];
   t.fallen = G.t; t.dir = isoX(t.x - p.x, t.y - p.y) < 0 ? -1 : 1;
   burst(t.x, t.y, kind.chip, 18); sfx('rare');
-  if (canCarrySupply(res, p)) p.supplies[res] = (p.supplies[res] || 0) + 1;
-  else { z.drops.push({ type: 'supply', kind: res, n: 1, x: p.x, y: p.y, born: G.t, uid: newUid(), dropped: true }); log(`Borsa piena: ${name} resta a terra.`, 'down'); }
+  // it falls beside the node, like what a monster leaves: walking over it picks it up
+  let x = t.x + rand(-1.1, 1.1), y = t.y + rand(-1.1, 1.1);
+  if (!walkable(x, y)) { x = t.x; y = t.y; }
+  z.drops.push({ type: 'supply', kind: res, n: 1, x, y, from: { x: t.x, y: t.y }, born: G.t, uid: newUid() });
   p.gathered = (p.gathered || 0) + 1;
   (p.dug || (p.dug = {}))[res] = true; // the diary writes it down
-  floatText(p.x, p.y, `+1 ${name}`, '#e8c890', 15);
   if (res === 'wood') questWood();
   save();
 }
