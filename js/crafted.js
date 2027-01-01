@@ -179,19 +179,6 @@ RECIPES.push(
   ['thread', { silk: 8, essence: 3 }], ['cloak', { feather: 10, pelt: 6 }], ['crate', { hide: 8, rivet: 6, beam: 2 }]);
 
 // ---------- Using and making ----------
-function useMade(kind) {
-  const p = G.p, s = SUPPLIES[kind];
-  if (kind !== 'heart' && (G.zone.town || G.trans)) { log('Si usa nel dungeon.'); return false; }
-  const wait = restOf(kind);
-  if (wait > 0 && !G.god) { log(`${s.name}: ancora ${wait > 90 ? `${Math.ceil(wait / 60)} min` : `${Math.ceil(wait)}s`}.`); return false; }
-  if (!s.use()) return false;
-  p.cds['use:' + kind] = s.cd;
-  if (s.keep) (p.rests || (p.rests = {}))[kind] = Date.now() + s.cd * 1000; // it rests even while the game is closed
-  else p.supplies[kind]--;
-  tutorialDid('supply'); save();
-  return true;
-}
-const restOf = kind => Math.max(G.p.cds['use:' + kind] || 0, SUPPLIES[kind].keep && G.p.rests?.[kind] ? (G.p.rests[kind] - Date.now()) / 1000 : 0);
 // why something cannot be made now, or null
 function whyNot(id) {
   const s = SUPPLIES[id], p = G.p, w = p.world, extra = w.stashBonus || 0;

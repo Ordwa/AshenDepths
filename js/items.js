@@ -207,6 +207,21 @@ function applyGate(kind) {
   log(SUPPLIES[kind].gate === 'rebuild' ? 'Il dungeon è cambiato.' : 'Tutto è rinato: mostri e materiali.', 'r-rare');
 }
 
+const restOf = kind => Math.max(G.p.cds['use:' + kind] || 0, SUPPLIES[kind].keep && G.p.rests?.[kind] ? (G.p.rests[kind] - Date.now()) / 1000 : 0);
+
+// The one road every consumable takes: the wait, then the effect, then what it costs.
+// `effect` says whether it did anything: when it did not, nothing is spent.
+function spend(kind, effect) {
+  const p = G.p, s = SUPPLIES[kind], wait = restOf(kind);
+  if (wait > 0 && !G.god) { log(`${s.name}: ancora ${wait > 90 ? `${Math.ceil(wait / 60)} min` : `${Math.ceil(wait)}s`}.`); return false; }
+  if (!effect()) return false;
+  p.cds['use:' + kind] = s.cd || 0;
+  if (s.keep) (p.rests || (p.rests = {}))[kind] = Date.now() + s.cd * 1000; // it is not used up: it rests, even while the game is closed
+  else p.supplies[kind]--;
+  tutorialDid('supply'); save();
+  return true;
+}
+
 function useSupply(kind) {
   const p = G.p, s = SUPPLIES[kind], st = p.stats;
   if (!p.supplies[kind]) return false;
@@ -214,20 +229,19 @@ function useSupply(kind) {
   if (s.gate && NET.home) { log('Nel mondo di un altro lo può usare solo chi ospita.'); return false; }
   if (s.home) return useAsh(kind);
   if (s.frag) { log('Gettalo stando vicino al falò.'); return false; }
-  if (s.use) return useMade(kind);
+  if (s.use) {
+    if (kind !== 'heart' && (G.zone.town || G.trans)) { log('Si usa nel dungeon.'); return false; }
+    return spend(kind, () => s.use());
+  }
   if (s.gate) return useAtEntrance(kind);
   if (!(s.life && p.life < st.maxLife) && !(s.mana && p.mana < st.maxMana)) { log('Non ti serve adesso.'); return false; }
-  const wait = p.cds['use:' + kind] || 0;
-  if (wait > 0 && !G.god) { log(`${s.name}: ancora ${Math.ceil(wait)}s.`); return false; }
-  p.cds['use:' + kind] = s.cd || 0;
-  p.supplies[kind]--;
-  p.life = Math.min(st.maxLife, p.life + (s.life === Infinity ? st.maxLife : Math.max(s.life || 0, (s.share || 0) * st.maxLife)) * (debuff() === 'blood' ? RULES.debuff.blood : 1));
-  p.mana = Math.min(st.maxMana, p.mana + (s.mana || 0));
-  sfx('potion');
-  drinkFx(kind);
-  tutorialDid('supply');
-  save();
-  return true;
+  return spend(kind, () => {
+    p.life = Math.min(st.maxLife, p.life + (s.life === Infinity ? st.maxLife : Math.max(s.life || 0, (s.share || 0) * st.maxLife)) * (debuff() === 'blood' ? RULES.debuff.blood : 1));
+    p.mana = Math.min(st.maxMana, p.mana + (s.mana || 0));
+    sfx('potion');
+    drinkFx(kind);
+    return true;
+  });
 }
 
 // what each kind of creature is known to leave behind: written when it is picked up
