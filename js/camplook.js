@@ -35,8 +35,8 @@ for (const [biome, l] of Object.entries(CAMP_LOOKS)) {
 }
 // ---------- At the fire ----------
 // A Fragment is dropped like anything else: close to the fire it goes into the flames instead.
-const FIRE_REACH = 4, THROW = .7, FLARE = .55;
-const byFire = () => { const fire = G.zone?.town && campFire(); return !!fire && !NET.home && dist(fire, G.p) < FIRE_REACH; };
+const THROW = .7, FLARE = .55;
+const byFire = () => { const fire = G.zone?.town && campFire(); return !!fire && !NET.home && dist(fire, G.p) < REACH.fire; };
 function throwFragment(kind, n = 1) {
   const p = G.p, z = G.zone, fire = campFire(), biome = SUPPLIES[kind].frag, from = { x: p.x, y: p.y }, img = icon(kind), fireOf = look => look ? CAMP_LOOKS[look].fire : ['#d8401a', '#ff8a22', '#ffd24a', '#fff8d0'], c = fireOf(biome);
   if (n > 1) p.supplies[kind] = n - 1;

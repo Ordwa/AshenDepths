@@ -28,3 +28,10 @@ const RULES = {
   debuff: { forge: .5, swamp: .012, void: .7, bones: .8, ice: .82, blood: .6, lava: 1.2, storm: 1.6 },
   relic: { gorranPool: .35, stormeyeBolt: 1.5, ossanHeal: .04, wormmotherBurst: .9, kargBelow: .4, kargMore: 1.35, ignarCost: .4, vaelithRoll: 1.6 },
 };
+
+// How close the hero has to be, in tiles. Anything not named here under npc takes `other`.
+const REACH = {
+  npc: { travel: 3.2, vendor: 2.5, craft: 2.2, captive: 2.6, station: 3.5, statue: 2.4, other: 1.8 },
+  leave: 2.6, // walking this far from the merchant, the storehouse or the bench closes its panel
+  door: 2.2, fire: 4, node: 1.7, gate: 1.8, drop: 2.5, gold: 1.1,
+};

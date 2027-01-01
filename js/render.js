@@ -401,9 +401,9 @@ function interactTarget() {
   if (npc) return { o: npc, talk: ['vendor', 'goblin', 'captive', 'freed', 'station'].includes(npc.type) };
   const door = nearDoor();
   if (door) return { o: door };
-  const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && arrived(o) && dist(o, p) < 1.8);
+  const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && arrived(o) && dist(o, p) < REACH.gate);
   if (gate) return { o: gate };
-  const drop = z.drops.find(d => (d.type === 'item' || d.dropped) && dist(d, p) < 2.5);
+  const drop = z.drops.find(d => (d.type === 'item' || d.dropped) && dist(d, p) < REACH.drop);
   if (drop) return { o: drop };
   const node = nearNode();
   return node ? { o: node } : null;

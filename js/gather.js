@@ -109,7 +109,7 @@ function nodesOf(z) {
 }
 const gathered = (z, t) => !!(G.p.world.chopped && G.p.world.chopped[z.idx] || []).includes(t.i);
 const standingNodes = z => nodesOf(z).filter(t => !gathered(z, t));
-const nearNode = () => !G.p.work ? standingNodes(G.zone).find(t => dist(t, G.p) < 1.7) : null;
+const nearNode = () => !G.p.work ? standingNodes(G.zone).find(t => dist(t, G.p) < REACH.node) : null;
 const nodeBlocks = (e, x, y) => !!G.zone && standingNodes(G.zone).some(t => Math.hypot(x - t.x, y - t.y) < .5 && Math.hypot(e.x - t.x, e.y - t.y) >= .5);
 
 // ---------- The work ----------
@@ -175,7 +175,7 @@ function drawNodes(z, solids) {
       // a glint now and then tells it from the scenery
       const wink = (G.t * .55 + t.i * .4) % 1, n = Math.floor(G.t * .55 + t.i * .4);
       if (wink < .22) { const r = wink < .05 || wink > .16 ? 1 : 2, x = snap(sx + (noise(n, t.i) - .5) * 44), y = snap(sy - (tree ? 24 : 18) - noise(t.i, n) * 40); ctx.fillStyle = '#fff6d0'; ctx.fillRect(x - r * U, y, (r * 2 + 1) * U, U); ctx.fillRect(x, y - r * U, U, (r * 2 + 1) * U); }
-      if (dist(t, G.p) < 1.7 && !G.p.work) say(hasTool(kind.tool) ? kind.verb : `Serve: ${TOOLS[kind.tool].name}`, sx, sy - (tree ? 146 : 92), '#ffe2a8', '13px Georgia');
+      if (dist(t, G.p) < REACH.node && !G.p.work) say(hasTool(kind.tool) ? kind.verb : `Serve: ${TOOLS[kind.tool].name}`, sx, sy - (tree ? 146 : 92), '#ffe2a8', '13px Georgia');
     } });
   }
 }

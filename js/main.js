@@ -156,7 +156,7 @@ function usePortal(o) {
   // the main entrance always starts from floor 1
   enterFloor(o.to === 'entrance' ? o.join ?? 0 : z.idx + 1);
 }
-const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p) < ({ travel: 3.2, vendor: 2.5, craft: 2.2, captive: 2.6, station: 3.5, statue: 2.4 }[n.type] || 1.8)).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
+const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p) < (REACH.npc[n.type] || REACH.npc.other)).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
 function interact() {
   if (G.p.rite) return;
   const p = G.p, z = G.zone, npc = nearNpc();
@@ -185,11 +185,11 @@ function interact() {
   }
   const door = nearDoor();
   if (door) return openDoor(door);
-  const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && dist(o, p) < 1.8);
+  const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && dist(o, p) < REACH.gate);
   if (gate) {
     return enterGate(gate); // going down has its little scene; a group goes together
   }
-  const d = z.drops.filter(d => dist(d, p) < 2.5 && (d.type === 'item' || d.dropped)).sort((a, b) => dist(a, p) - dist(b, p))[0];
+  const d = z.drops.filter(d => dist(d, p) < REACH.drop && (d.type === 'item' || d.dropped)).sort((a, b) => dist(a, p) - dist(b, p))[0];
   if (d) return takeDrop(d);
   const node = nearNode();
   if (node) startWork(node);
@@ -327,7 +327,7 @@ function update(dt) {
   z.texts.forEach(t => t.t -= dt);
   z.texts = z.texts.filter(t => t.t > 0);
   // gold is picked up by walking over it
-  for (const d of [...z.drops]) if (d.type !== 'item' && !d.dropped && !goldTaken(d) && dist(d, p) < 1.1 && G.t - d.born > .4) takeDrop(d);
+  for (const d of [...z.drops]) if (d.type !== 'item' && !d.dropped && !goldTaken(d) && dist(d, p) < REACH.gold && G.t - d.born > .4) takeDrop(d);
 }
 
 let last = performance.now(), hudT = 0, saveT = 0;
@@ -343,7 +343,7 @@ function frame(now) {
     simulateRemote(dt);
     if (G.mode !== 'play') return requestAnimationFrame(frame);
     // walking away from the merchant ends the trade
-    if (['vendor', 'stash', 'craft'].includes(openPanel) && !G.zone.npcs.some(n => n.type === openPanel && dist(n, G.p) < 2.6)) closePanel();
+    if (['vendor', 'stash', 'craft'].includes(openPanel) && !G.zone.npcs.some(n => n.type === openPanel && dist(n, G.p) < REACH.leave)) closePanel();
     hudT -= dt; saveT += dt;
     if (hudT <= 0) { hudT = .08; checkAchievements(); updateTutorial(.08); updateHud(); updateGbc(); drawMinimap(); if (openPanel === 'map') drawMinimap($('bigMap'), true); }
     if (saveT > 5) { saveT = 0; save(); }

@@ -3,7 +3,7 @@
 // monsters, nor arrows, nor sight. The hero opens them; they stay open. A tile under a closed
 // door is marked 2 in the map.
 
-const DOOR_REACH = 2.2, DOOR_TIME = .55;
+const DOOR_TIME = .55;
 
 // Shuts every way into a room (there is one: see the floor's path).
 function addDoor(z, room, kind) {
@@ -39,7 +39,7 @@ function keepDoor(z, i) {
   if (!list.includes(i)) list.push(i);
 }
 
-const nearDoor = () => (G.zone.doors || []).find(d => !d.open && dist(d, G.p) < DOOR_REACH);
+const nearDoor = () => (G.zone.doors || []).find(d => !d.open && dist(d, G.p) < REACH.door);
 
 function openDoor(d, told = false) {
   const z = G.zone, i = z.doors.indexOf(d);
