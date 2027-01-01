@@ -194,7 +194,10 @@ function drawPlayer(p = G.p) {
   if (style === 'blink') return drawBlink(p, sx, sy);
   if (style === 'roll') {
     const step = (Math.floor((.28 - p.roll.t) / .28 * 8) % 8 + 8) % 8;
-    return blit(rollSprite(lookOf(p), p.roll.spin < 0 ? (8 - step) % 8 : step), sx, sy - 4, { lift: 3 });
+    // along the ground: the ball touches it where the feet were, kicking up dust behind
+    for (let i = 0; i < 5; i++) { const q = (step / 8 + i * .2) % 1; ctx.globalAlpha = .55 * (1 - q); ctx.fillStyle = '#c8b898'; ctx.fillRect(snap(sx - Math.cos(a) * (14 + q * 20) + (i - 2) * 3), snap(sy - Math.sin(a) * (4 + q * 10) - q * 8), U * (i % 2 + 1), U); }
+    ctx.globalAlpha = 1;
+    return blit(rollSprite(lookOf(p), p.roll.spin < 0 ? (8 - step) % 8 : step), sx, sy, { lift: 6 });
   }
   if (style === 'gust') drawGust(p, sx, sy, img, flip);
   if (p.running && walking) { // streaks behind, and a red glint: running leaves you exposed
