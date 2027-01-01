@@ -19,7 +19,7 @@ function hitMob(m, info, scale = 1) {
     if (G.god) scale *= RULES.hero.god;
     scale *= masteryOf(m) * (boon('pact') ? MADE.pactMore : 1);
     const d = info.dmg, total = (d.phys + d.fire + d.cold + d.light) * scale;
-    netSend({ t: 'hit', id: m.id, dmg: d, crit: info.crit, critMult: info.critMult, stun: info.stun, freeze: info.freeze, scale: scale * (debuff() === 'bones' ? RULES.debuff.bones : 1) });
+    netSend({ t: 'hit', id: m.id, dmg: d, crit: info.crit, critMult: info.critMult, stun: info.stun, freeze: info.freeze, infuse: info.infuse, scale: scale * (debuff() === 'bones' ? RULES.debuff.bones : 1) });
     m.flash = .08;
     floatText(m.x, m.y, Math.round(total), ELEM_COLOR[mainElem(d)]);
     sfx('thwack'); burst(m.x, m.y, '#f4efe6', 3);
@@ -52,6 +52,7 @@ function hitMob(m, info, scale = 1) {
   m.stunAcc += (d.phys + d.fire * .3) * k / m.maxHp * info.stun * (boss ? 1.6 : 1);
   if (m.stunAcc >= .6) { m.stun = boss ? 2 : 1; m.stunAcc = boss ? -1 : 0; m.wind = 0; m.act = null; floatText(m.x, m.y, 'STORDITO', '#ffd86b'); }
   if (info.leech) p.life = Math.min(p.stats.maxLife, p.life + Math.min(total * info.leech / 100, p.stats.maxLife * .06));
+  if (INFUSE[info.infuse]) infusedHit(m, info.infuse, total);
   if (m.hp <= 0) killMob(m);
 }
 
@@ -119,7 +120,7 @@ const useSkill = (slot, target) => useAbility(slot ? secondary() : CLASSES[G.p.c
 
 function useAbility(id, target) {
   const p = G.p;
-  if (!id || !hasSkill(id) || p.act || p.roll || p.stone > 0 || (!G.god && (p.cds[id] || 0) > 0)) return false;
+  if (!id || !hasSkill(id) || p.act || p.roll || p.stone > 0 || p.rite || (!G.god && (p.cds[id] || 0) > 0)) return false;
   const info = skillInfo(id);
   if (!G.god) {
     if (info.cost > p.mana) return false;
@@ -223,7 +224,7 @@ const rollPower = () => 1 + clamp((G.p.stats.dex - BASE_STATS.dex) * .012, 0, .6
 
 function dodgeRoll(dx, dy) {
   const p = G.p;
-  if (p.roll || p.rollCd > 0 || p.stone > 0) return;
+  if (p.roll || p.rollCd > 0 || p.stone > 0 || p.rite) return;
   // standing still: roll where the character is facing, at the same on-screen speed
   if (!dx && !dy) [dx, dy] = screenToStep(isoX(Math.cos(p.face), Math.sin(p.face)), isoY(Math.cos(p.face), Math.sin(p.face)));
   const power = rollPower();

@@ -31,7 +31,7 @@ function drawSitting(p, sx, sy) {
   const breath = Math.sin(G.t * (dozing ? 1.1 : 2)) > .35 ? 1 : 0, flicker = Math.sin(G.t * 11) * .5 + Math.sin(G.t * 23) * .3;
   // the weapon, stuck in the ground on the side away from the flames
   const w = p.equip.weapon;
-  if (w && !p.remote) { const held = weaponSprite(artKey(w), w.slot === 'bow' ? 0 : Math.PI / 2 - dir * .18), wx = sx - dir * 24; shadow(p.x - .3, p.y + .3, .18); blit(held, wx, sy - 12 + held.height * U / 2); }
+  if (w && !p.remote) { const held = infusedSprite(w, w.slot === 'bow' ? 0 : Math.PI / 2 - dir * .18), wx = sx - dir * 24; shadow(p.x - .3, p.y + .3, .18); blit(held, wx, sy - 12 + held.height * U / 2); }
   const y = sy - settle * U + (dozing ? U : 0);
   // the fire along the edge turned to it
   blit(tinted(img, G.zone.look ? CAMP_LOOKS[G.zone.look].fire[1] : '#ff9a3a'), sx + dir * U, y - breath * U, { flip, lift: 1, alpha: .55 + flicker * .15 });

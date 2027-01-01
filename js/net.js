@@ -277,7 +277,7 @@ function receiveState(m, id) {
     x: same ? old.x : m.x, y: same ? old.y : m.y, tx: m.x, ty: m.y, face: m.face, sitting: !!m.sitting, stone: m.stone ? 1 : 0, bench: !!m.bench,
     cls: CLASSES[m.cls] ? m.cls : 'none', stats: { rarity: 0, dex: BASE_STATS.dex },
     look: Array.isArray(m.look) ? [HEADS[m.look[0]] ? m.look[0] : 'none', BODIES[m.look[1]] ? m.look[1] : 'none'] : ['none', 'none'],
-    equip: { weapon: WPN.includes(m.weapon) ? { slot: m.weapon, baseIdx: [0, 1, 2].includes(m.wb) ? m.wb : 0 } : null },
+    equip: { weapon: WPN.includes(m.weapon) ? { slot: m.weapon, baseIdx: [0, 1, 2].includes(m.wb) ? m.wb : 0, infused: INFUSE[m.inf] ? m.inf : undefined } : null },
     act: Number.isFinite(m.act) && m.act > 0 && m.act <= 1 ? { t: m.act, max: 1 } : null,
     roll: roll ? { style: roll.style, t: .28 * (1 - clamp(+roll.k || 0, 0, 1)), spin: roll.spin < 0 ? -1 : 1, from: { x: +roll.x || m.x, y: +roll.y || m.y } } : null,
     buff: 0,
@@ -390,7 +390,7 @@ const HOST_MESSAGES = {
   hit(m) {
     const z = guestZone(), mob = z && z.mobs.find(o => o.id === m.id);
     if (!mob || !m.dmg || !['phys', 'fire', 'cold', 'light'].every(k => Number.isFinite(m.dmg[k]))) return;
-    const info = { dmg: m.dmg, crit: +m.crit || 0, critMult: +m.critMult || 1.5, stun: +m.stun || 1, freeze: +m.freeze || 1, leech: 0 };
+    const info = { dmg: m.dmg, crit: +m.crit || 0, critMult: +m.critMult || 1.5, stun: +m.stun || 1, freeze: +m.freeze || 1, leech: 0, infuse: INFUSE[m.infuse] ? m.infuse : undefined };
     asPlayer(NET.other, z, () => hitMob(mob, info, +m.scale || 1));
   },
   take(m) {
@@ -441,7 +441,7 @@ function sendZones() {
       const signature = `${msg.at}:${drops.map(d => d.uid + (d.dropped ? '!' : '')).join(',')}:${Math.floor(Date.now() / 3000)}`;
       if (signature !== link.sent) { link.sent = signature; msg.drops = drops; }
       if (!z.town) {
-        msg.mobs = z.mobs.filter(m => m.hp > 0).map(m => [m.id, m.type, m.rank, +m.x.toFixed(2), +m.y.toFixed(2), Math.ceil(m.hp), Math.ceil(m.maxHp), +m.face.toFixed(2), +Math.max(0, m.wind).toFixed(2), m.freeze > 0 ? 1 : 0, m.flash > 0 ? 1 : 0, m.aggro ? 1 : 0, m.act ? 1 : 0]);
+        msg.mobs = z.mobs.filter(m => m.hp > 0).map(m => [m.id, m.type, m.rank, +m.x.toFixed(2), +m.y.toFixed(2), Math.ceil(m.hp), Math.ceil(m.maxHp), +m.face.toFixed(2), +Math.max(0, m.wind).toFixed(2), m.freeze > 0 ? 1 : 0, m.flash > 0 ? 1 : 0, m.aggro ? 1 : 0, m.act ? 1 : 0, suffering(m) || 0]);
         msg.out = !!z.out; msg.portal = gate(z.portal); msg.camp = gate(z.campPortal); msg.doors = (z.doors || []).map(d => d.open);
         msg.chest = !!z.npcs.find(n => n.type === 'chest' && n.open);
         msg.statue = !!z.npcs.find(n => n.type === 'statue' && n.used);
@@ -508,14 +508,14 @@ const GUEST_MESSAGES = {
       return;
     }
     const byId = new Map(z.mobs.map(o => [o.id, o])), alive = new Set();
-    for (const [id, type, rank, x, y, hp, maxHp, face, wind, freeze, flash, aggro, acting] of m.mobs || []) {
+    for (const [id, type, rank, x, y, hp, maxHp, face, wind, freeze, flash, aggro, acting, pain] of m.mobs || []) {
       alive.add(id);
       let o = byId.get(id);
       if (!o) { // summoned by a boss
         if (!MONSTERS[type]) continue;
         o = spawnMob(z, type, x, y, rank, null); o.id = id;
       }
-      Object.assign(o, { tx: x, ty: y, hp, maxHp, face, wind, freeze: freeze ? 1 : 0, flash: flash ? .08 : o.flash, aggro: !!aggro, acting: !!acting });
+      Object.assign(o, { tx: x, ty: y, hp, maxHp, face, wind, freeze: freeze ? 1 : 0, flash: flash ? .08 : o.flash, aggro: !!aggro, acting: !!acting, pain: INFUSE[pain] ? pain : null });
     }
     for (const o of z.mobs) if (!alive.has(o.id)) { o.hp = 0; fallApart(o); }
     z.mobs = z.mobs.filter(o => o.hp > 0);
@@ -557,7 +557,7 @@ const myState = () => {
   const p = G.self, here = (G.mode === 'play' || G.mode === 'dead') && p && G.zone;
   return here ? {
     t: 'state', name: myName(), x: p.x, y: p.y, face: p.face, at: zoneKey(G.zone), down: G.mode === 'dead', sitting: !!p.sitting, stone: p.stone > 0, bench: benchBuilt(p),
-    cls: p.cls, look: lookOf(p), weapon: p.equip.weapon ? p.equip.weapon.slot : null, wb: p.equip.weapon ? p.equip.weapon.baseIdx : 0, act: p.act ? p.act.t / p.act.max : 0,
+    cls: p.cls, look: lookOf(p), weapon: p.equip.weapon ? p.equip.weapon.slot : null, wb: p.equip.weapon ? p.equip.weapon.baseIdx : 0, inf: p.equip.weapon?.infused, act: p.act ? p.act.t / p.act.max : 0,
     roll: p.roll ? { style: p.roll.style, k: 1 - p.roll.t / .28, spin: p.roll.spin, x: p.roll.from.x, y: p.roll.from.y } : null,
   } : { t: 'ping' };
 };

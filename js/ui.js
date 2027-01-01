@@ -22,7 +22,7 @@ function updateHud() {
   $('lifeText').textContent = frac(Math.ceil(Math.max(0, p.life)), st.maxLife) + (st.maxEs ? ` +${Math.ceil(p.es)}` : '');
   $('manaFill').style.width = clamp(p.mana / Math.max(1, st.maxMana) * 100, 0, 100) + '%';
   $('manaText').textContent = frac(Math.floor(p.mana), st.maxMana);
-  const weak = debuff(), mark = [weak ? `${DEBUFFS[weak].icon} ${DEBUFFS[weak].name}` : '', boonText()].filter(Boolean).join(' · ');
+  const weak = debuff(), mark = [weak ? `${DEBUFFS[weak].icon} ${DEBUFFS[weak].name}` : '', boonText(), wardText()].filter(Boolean).join(' · ');
   if ($('debuff').textContent !== mark) $('debuff').textContent = mark;
   $('zoneName').textContent = z.name;
   updateFloors(z);
@@ -52,7 +52,7 @@ function updateFloors(z) {
 const statLine = (k, v) => (STAT_TEXT[k] || k + ' #').replace('+#', (v < 0 ? '' : '+') + v).replace('#', v);
 function itemTip(it, title = '') {
   if (it.slot === 'bag') return bagCard(it);
-  let h = `<div class="tip">${title ? `<div class="sub">${title}</div>` : ''}<div class="name r-${it.rarity}">${esc(it.name)}</div>`;
+  let h = `<div class="tip">${title ? `<div class="sub">${title}</div>` : ''}<div class="name r-${it.rarity}">${esc(it.name)}${it.plus ? ` +${it.plus}` : ''}</div>`;
   if (it.name !== it.base) h += `<div class="r-${it.rarity}">${esc(it.base)}</div>`;
   h += `<div class="r-${it.rarity} tier">${TIERS[tierOf(it.rarity)].label}</div><div class="sub">${SLOTS[it.slot === 'ring' ? 'ring1' : WPN.includes(it.slot) ? 'weapon' : it.slot]}</div><hr>`;
   if (WPN.includes(it.slot)) { // the second attack that comes with this weapon
@@ -70,6 +70,7 @@ function itemTip(it, title = '') {
   for (const k in it.imp) h += `<div class="imp">${statLine(k, it.imp[k])}</div>`;
   if (modCount(it)) h += '<hr>';
   for (const k in it.mods) h += `<div class="mod">${statLine(k, it.mods[k])}</div>`;
+  if (it.infused) h += `<div class="up">${INFUSED[it.infused]}</div>`;
   if (it.relic && RELICS[it.relic]) h += `<div class="relic">✦ Cimelio: ${RELICS[it.relic].desc}</div>`;
   if (it.flavor) h += `<div class="flavor">${esc(it.flavor)}</div>`;
   return h + '</div>';
@@ -237,7 +238,7 @@ function renderStats() {
   const g = $('panel').querySelector('.who canvas').getContext('2d'), img = heroSprite(lookOf(p), false, 0), w = p.equip.weapon;
   g.imageSmoothingEnabled = false;
   g.drawImage(img, 18 - img.width / 2, 33 - img.height);
-  if (w) { const held = weaponSprite(artKey(w), -Math.PI / 2 - .5); g.drawImage(held, 13 - held.width / 2, 27 - held.height / 2); }
+  if (w) { const held = infusedSprite(w, -Math.PI / 2 - .5); g.drawImage(held, 13 - held.width / 2, 27 - held.height / 2); }
 }
 // ---------- Bestiary and diary (see journal.js) ----------
 // a few lines for every biome, for the diary

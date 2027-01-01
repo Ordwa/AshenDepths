@@ -117,13 +117,13 @@ const CAPTIVE = {
 
 // ---------- The event rooms ----------
 // One on every guardian's floor, in a room that is neither the first nor the guardian's nor the
-// sanctuary's: always the same for the same dungeon. For now only the Cages have theirs.
-const EVENTS = { blood: { name: CAPTIVE.name, type: 'captive', half: 1.15 } };
+// sanctuary's: always the same for the same dungeon. 
+const EVENTS = { blood: { name: CAPTIVE.name, type: 'captive', half: 1.15 } }; // the others are in events.js
 function placeEvent(z, meta) {
   const e = EVENTS[meta.themeKey]; if (!e || !meta.boss || inWood(z.idx)) return;
   const inside = (r, o) => o.x >= r.x && o.x < r.x + r.w && o.y >= r.y && o.y < r.y + r.h, statue = z.npcs.find(n => n.type === 'statue');
   const rooms = z.rooms.slice(1, -1).filter(r => !statue || !inside(r, statue)); if (!rooms.length) return;
-  const r = rooms[seeded(900000 + z.idx, () => Math.floor(Math.random() * rooms.length))], n = { x: r.cx + .5, y: r.cy + .5, name: e.name, type: e.type, event: true };
+  const r = rooms[seeded(900000 + z.idx, () => Math.floor(Math.random() * rooms.length))], n = { x: r.cx + .5, y: r.cy + .5, name: e.name, type: e.type, station: e.station, event: true };
   z.mobs = z.mobs.filter(m => m.rank === 'boss' || dist(m, n) > 3.4);
   z.npcs.push(n); (z.blocks || (z.blocks = [])).push(around(n, -e.half, -e.half, e.half, e.half));
   if (e.type === 'captive' && G.self.world.captive) n.freed = n.used = true;

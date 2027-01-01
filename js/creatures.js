@@ -154,8 +154,10 @@ function drawCreature(m, sx, sy, t = G.t) {
   let img = creatureImage(m, t + (m.id || 0) * .37, back);
   if (m.flash > 0) img = tinted(img, '#ffffff', .85);
   else if (m.freeze > 0) img = tinted(img, '#bfe9ff', .7);
+  else img = afflicted(img, m);
   if (m.def.clear) ctx.globalAlpha = m.def.clear + Math.sin(t * 3) * .08;
   blit(img, sx, sy, { flip: left && !hiding(m), lift: 2 });
   ctx.globalAlpha = 1;
+  if (suffering(m) === 'bolt') HURT.bolt(m, sx, sy, img.height * U * .8);
   return (img.height - (img.pad || 0) - 2) * U;
 }

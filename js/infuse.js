@@ -1,5 +1,5 @@
 'use strict';
-// NOT LOADED YET: a proposal. Fire, ice and lightning put into a weapon, whatever weapon it is.
+// Fire, ice and lightning put into a weapon, whatever weapon it is.
 // Nothing here knows a sword from a bow. Two rules make that possible:
 //  - in the hand, the element lives on the pixels of the weapon's own picture (charged), at any angle;
 //  - in a fight, it lives on whoever is struck (afflicted, HURT), never on the movement of the blow.
@@ -62,7 +62,7 @@ function infusedHit(m, elem, total) {
   if (elem === 'ice') { m.chill = Math.max(m.chill, INFUSE_RULE.slowFor); burst(m.x, m.y, '#c4f2ff', 6); }
   if (elem === 'bolt') { const done = new Set([m]); let from = m; for (let i = 0; i < INFUSE_RULE.leaps; i++) { const next = G.zone.mobs.filter(o => o.hp > 0 && !done.has(o) && dist(from, o) < INFUSE_RULE.reach).sort((a, b) => dist(from, a) - dist(from, b))[0]; if (!next) break; leap(from, next); done.add(next); const d = total * INFUSE_RULE.leapShare; next.hp -= d; next.flash = .08; next.struckBy = { elem, t: G.t }; floatText(next.x, next.y, Math.round(d), '#ffe95c'); if (next.hp <= 0) killMob(next); from = next; } }
 }
-const suffering = m => m.ignite && m.struckBy?.elem === 'fire' ? 'fire' : m.chill > 0 && m.struckBy?.elem === 'ice' ? 'ice' : m.struckBy?.elem === 'bolt' && G.t - m.struckBy.t < .5 ? 'bolt' : null;
+const suffering = m => m.pain !== undefined ? m.pain : m.ignite && m.struckBy?.elem === 'fire' ? 'fire' : m.chill > 0 && m.struckBy?.elem === 'ice' ? 'ice' : m.struckBy?.elem === 'bolt' && G.t - m.struckBy.t < .5 ? 'bolt' : null;
 
 // ---------- The three rituals ----------
 // one action for all: the weapon goes up, goes where the element is, comes back full of it

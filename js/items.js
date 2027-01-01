@@ -243,6 +243,7 @@ function dropLoot(x, y, ilvl, kind, type) {
     if (!walkable(nx, ny)) { nx = x; ny = y; }
     z.drops.push({ x: nx, y: ny, from: { x, y }, born: G.t, uid: newUid(), ...(type && kind !== 'chest' ? { by: type } : {}), ...o }); // by: who left it, for the bestiary
   };
+  if (kind !== 'boss' && kind !== 'chest' && RITE_DROPS[type]?.theme === z.themeKey && Math.random() < RITE_DROP) put({ type: 'supply', kind: RITE_DROPS[type].kind });
   const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic', chest = kind === 'chest';
   if (boss && ESSENCES[type]) { if (owedEssence(type)) put({ type: 'supply', kind: MOB_RESOURCE[type] }); }
   else if (MOB_RESOURCE[type] && benchHere() && // of no use before there is a bench

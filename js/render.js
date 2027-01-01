@@ -155,7 +155,7 @@ function holdAtRest(w, hx, hy, hand, phase, back) {
   if (kind === 'sword') angle = -Math.PI / 2 + hand * (moving ? .85 + sway * .15 : .6 + sway * .14);
   else if (kind === 'staff') angle = -Math.PI / 2 + hand * (moving ? .25 + sway * .18 : .08 + sway * .05); // planted beside him
   else angle = (hand > 0 ? 0 : Math.PI) + hand * ((back ? -.35 : .3) + sway * .08); // the bow looks where he looks, a little down or up with him
-  const turned = weaponSprite(artKey(w), angle);
+  const turned = infusedSprite(w, angle);
   // the bow turns round its string: move it so that the wood, not the string, is in the fist
   const reach = kind === 'bow' ? [2, 3, 3][w.baseIdx || 0] * U : 0;
   // the bow is held a little away from the body, and higher up when we see his back
@@ -202,6 +202,7 @@ function stepping(p) {
 }
 
 function drawPlayer(p = G.p) {
+  if (p.rite) return; // he is at the altar: see drawRite
   let [sx, sy] = scr(p.x, p.y);
   shadow(p.x, p.y, .4);
   if (p.buff > 0) { ctx.strokeStyle = '#ff7a3a'; ctx.lineWidth = U; groundEllipse(p.x, p.y, .65); ctx.stroke(); }
@@ -262,7 +263,7 @@ function drawPlayer(p = G.p) {
     } else if (t !== null) out = -bowKick(t);
     const x = fx + Math.cos(a) * out, y = fy + Math.sin(a) * out * .5;
     if (w.slot === 'sword' && t !== null) swingTrail(a, t, x, y);
-    const turned = weaponSprite(artKey(w), angle);
+    const turned = infusedSprite(w, angle);
     blit(turned, x, y + turned.height * U / 2);
     fist = [x, y];
     if (t !== null && w.slot === 'bow') bowShot(a, t, x, y);
@@ -363,6 +364,7 @@ function drawNpc(n) {
   const [sx, sy] = scr(n.x, n.y);
   if (n.type === 'fire' || n.type === 'travel') return;
   if (['captive', 'runaway', 'freed', 'errand'].includes(n.type)) return drawCaptive(n);
+  if (n.type === 'station') return drawStation(n);
   if (n.type === 'craft') return say(n.name, sx, sy - 80, '#e8dcb8');
   if (n.type === 'stash') { const [hx, hy] = scr(CAMP.hut.x, CAMP.hut.y); glow(CAMP.hut.x + .9, CAMP.hut.y + 1.4, 40, 2.4 * flicker(7), '#ffc060', .2); return say(n.name, hx, hy - 166, '#e8dcb8'); }
   if (n.type === 'statue') { drawSanctuary(n, sx, sy); return say(n.used ? 'Santuario spento' : n.name, sx, sy - 162, '#ffe9a0'); }
@@ -396,7 +398,7 @@ function interactTarget() {
   const p = G.p, z = G.zone;
   if (z.mobs.some(m => m.hp > 0 && dist(m, p) < 6 && lineClear(p, m))) return null;
   const npc = nearNpc();
-  if (npc) return { o: npc, talk: ['vendor', 'goblin', 'captive', 'freed'].includes(npc.type) };
+  if (npc) return { o: npc, talk: ['vendor', 'goblin', 'captive', 'freed', 'station'].includes(npc.type) };
   const door = nearDoor();
   if (door) return { o: door };
   const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && arrived(o) && dist(o, p) < 1.8);

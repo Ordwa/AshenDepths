@@ -152,6 +152,7 @@ function skillInfo(id, p = G.p) {
     chains: sk.chains || 0,
     freeze: sk.freeze || 1, stun: sk.stun || 1,
     leech: v('leech'),
+    infuse: p.equip.weapon?.infused,
     crit: st.critChance, critMult: st.critMult,
   };
 }
@@ -168,7 +169,7 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft', 'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'met', 'bagAccepted', 'bagStep', 'tutorial', 'life', 'mana', 'order', 'boons', 'hungry', 'rests', 'campLook', 'campThings'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft', 'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'met', 'bagAccepted', 'bagStep', 'tutorial', 'life', 'mana', 'order', 'boons', 'hungry', 'rests', 'wards', 'campLook', 'campThings'];
 // Y keeps only what can be used: a skill goes with the thing that gives it, a stock with its last piece
 function tidySlot(p) {
   const m = p.map?.y;

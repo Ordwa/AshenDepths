@@ -9,6 +9,7 @@ const BAGS = [
   { n: 'Zaino', size: 25, desc: 'Cinghie, tasche e un odore di strada.' },
   { n: 'Zaino dell\'esploratore', size: 30, desc: 'Con la coperta arrotolata in cima.' },
   { n: 'Borsa', size: 40, desc: 'Grande, robusta, senza fronzoli.' },
+  { n: 'Borsa del conciatore', size: 50, desc: 'La borsa di Miriel, rifatta con dodici pelli. Odora ancora di corteccia.' },
 ];
 BASES.bag = BAGS.map(b => ({ n: b.n }));
 
@@ -30,8 +31,8 @@ function wearBag(it, list) {
 // saves from when extra places were only a number: they find the right bag already on
 function migrateBag(p) {
   if (!(p.bagBonus > 0)) return;
-  const need = 15 + p.bagBonus, tier = BAGS.findIndex(b => b.size >= need);
-  if (bagTier(p.equip.bag) < (tier < 0 ? BAGS.length - 1 : tier)) p.equip.bag = makeBag(tier < 0 ? BAGS.length - 1 : tier);
+  const need = Math.min(40, 15 + p.bagBonus), tier = BAGS.findIndex(b => b.size >= need);
+  if (bagTier(p.equip.bag) < tier) p.equip.bag = makeBag(tier);
   p.bagBonus = 0;
 }
 
@@ -90,5 +91,6 @@ Object.assign(ICONS, {
   bag2: g => { g.l('#5a3a20', [[4, 12], [8, 3], [16, 3], [20, 12]], 2); g.r('#8a5a30', 3, 10, 18, 11); g.r('#5a3a20', 13, 10, 8, 11); g.p('#bd8752', [[3, 10], [21, 10], [19, 15], [5, 15]]); g.r('#e8b42c', 11, 14, 3, 3); g.r('#bd8752', 4, 16, 2, 4); },
   bag3: g => pack(g, LEATHERS),
   bag4: g => { pack(g, ['#2f4a22', '#4c6e34', '#7fa054']); g.r('#8a3f2c', 3, 1, 18, 4); g.r('#c8603a', 3, 1, 18, 1); g.r('#e8d8b0', 7, 1, 2, 4); g.r('#e8d8b0', 15, 1, 2, 4); },
+  bag6: g => { sack(g, ['#3a2012', '#7a4a28', '#c08a58'], 9, 17); g.p('#5a3a20', [[4, 9], [20, 9], [18, 15], [6, 15]]); g.l('#f0dcb0', [[6, 14], [18, 14]]); g.r('#fff2b0', 10, 12, 4, 5); g.r('#86601e', 11, 14, 2, 2); g.r('#f0dcb0', 5, 18, 1, 3); g.r('#f0dcb0', 18, 18, 1, 3); },
   bag5: g => { sack(g, ['#2a1850', '#5a36b0', '#9a6cf0'], 9, 17); for (const [x, y] of [[4, 5], [20, 8], [12, 14], [18, 2]]) { g.r('#fff2b0', x, y - 1, 1, 3); g.r('#fff2b0', x - 1, y, 3, 1); } },
 });
