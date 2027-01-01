@@ -244,7 +244,8 @@ function dropLoot(x, y, ilvl, kind, type) {
     z.drops.push({ x: nx, y: ny, from: { x, y }, born: G.t, uid: newUid(), ...(type && kind !== 'chest' ? { by: type } : {}), ...o }); // by: who left it, for the bestiary
   };
   const boss = kind === 'boss', rare = kind === 'rare', magic = kind === 'magic', chest = kind === 'chest';
-  if (MOB_RESOURCE[type] && benchHere() && // of no use before there is a bench
+  if (boss && ESSENCES[type]) for (let i = essencesDue(type); i > 0; i--) put({ type: 'supply', kind: MOB_RESOURCE[type] });
+  else if (MOB_RESOURCE[type] && benchHere() && // of no use before there is a bench
      Math.random() < (MOB_RESOURCE_CHANCE[kind] || 0)) { put({ type: 'supply', kind: MOB_RESOURCE[type] }); }
   if (inWood(ilvl - 1)) { // the wood: monsters carry gold and resources, nothing else
     if (!chest && !boss && !inTutorial() && Math.random() >= RULES.loot.goldChance) return;
@@ -277,6 +278,7 @@ function dropOnFloor(drop) {
 function dropSupply(kind) {
   const n = G.p.supplies[kind];
   if (!n) return;
+  if (tooDear(kind)) return log(tooDear(kind));
   delete G.p.supplies[kind];
   dropOnFloor({ type: 'supply', kind, n });
 }
@@ -291,6 +293,8 @@ function takeDrop(d, given = false) {
     updateHud(); save();
     return;
   }
+  const gift = d.type === 'supply' && essenceOf(d.kind); // in company it waits for whoever is still owed it
+  if (gift && !given && (!owedEssence(gift, p) || z.drops.some(o => o !== d && o.kind === d.kind && o.asked && G.t - o.asked < 2))) return;
   // a guest asks the host first: whoever asks first gets it
   if (NET.home && !given) {
     if (!d.asked || G.t - d.asked > 2) { d.asked = G.t; netSend({ t: 'take', uid: d.uid }); }

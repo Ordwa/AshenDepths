@@ -302,7 +302,7 @@ function renderVendor() {
     ${Object.entries(SUPPLIES).filter(([, s]) => s.price && !s.shelved).map(([k, s]) => row(`data-buy="${k}"`, s.icon, s.name, s.price)).join('')}
     ${Object.entries(TOOLS).filter(([k]) => gatheringOpen() && !hasTool(k)).map(([k, t]) => row(`data-tool="${k}"`, toolIcon(k), t.name, t.price)).join('')}
     ${offers.map((o, i) => row(`data-off="${i}"`, iconImg('mystery'), o[0], o[1])).join('')}</div>`;
-  const sold = p.sold || [], stocks = Object.keys(p.supplies).filter(k => p.supplies[k] > 0);
+  const sold = p.sold || [], stocks = Object.keys(p.supplies).filter(k => p.supplies[k] > 0 && !essenceOf(k) && !SUPPLIES[k].frag);
   const itemRow = (it, attr, poor) => `<button class="row ${poor ? 'poor' : ''}" ${attr}><span>${itemIcon(it)} <span class="r-${it.rarity}">${esc(it.name)}</span></span><b>${sellPrice(it)} ${COIN}</b></button>`;
   const selling = () => `<div class="shop">${p.inv.map((it, i) => keepsIt(it) ? `<button class="row kept" data-kept="${i}"><span>${itemIcon(it)} ${esc(it.name)}</span><small>${keepsIt(it)}</small></button>` : itemRow(it, `data-sell="${i}"`)).join('') || (stocks.length ? '' : '<div class="hint">Nella borsa non c\'è niente da vendere.</div>')}
     <div class="hint">${keyName('x', 'X')}: vendi subito</div>

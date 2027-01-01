@@ -356,6 +356,7 @@ function renderStash() {
       if (data.a === 'move') return transfer(k);
       if (data.a === 'carry') return pickUp('sup:' + k, !mine);
       if (data.a === 'use') return useFrom(supplies, k);
+      if (tooDear(k)) return log(tooDear(k));
       if (NET.home && !mine) return netSend({ t: 'stashTake', kind: k, then: 'drop' });
       const n = supplies[k]; delete supplies[k]; dropOnFloor({ type: 'supply', kind: k, n }); renderPanel();
     });

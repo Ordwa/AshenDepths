@@ -94,7 +94,7 @@ function restoreZone(z) {
 
 function restoreGround(z) {
   const ground = G.p.world.ground;
-  for (const k in ground) if (ground[k].until < Date.now()) delete ground[k];
+  for (const k in ground) if (ground[k].until < Date.now()) { const dear = ground[k].drops.filter(d => d.type === 'supply' && (essenceOf(d.kind) || SUPPLIES[d.kind]?.frag)); if (dear.length) ground[k].drops = dear; else delete ground[k]; } // what is found only once waits
   const kept = ground[zoneKey(z)];
   if (!kept) return;
   z.drops.push(...kept.drops.map(d => ({ ...d, born: G.t - 10 })));
