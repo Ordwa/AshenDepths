@@ -45,7 +45,7 @@ Al piano del guardiano, sempre, una stanza con un evento proprio del bioma. Ogni
 
 **Ordine dei biomi** (già così nel gioco): finito il tutorial il dungeon si ridisegna e il primo bioma è a caso. I nove biomi, Bosco compreso, escono tutti una volta ogni 27 piani. Nel primo giro il Bosco è sempre entro il piano 9, perché il carpentiere ha bisogno dei suoi alberi.
 
-**Il piccolo goblin** (deciso): interagendo con la cella lo si libera; dopo il dialogo si vede l'animazione di lui che se ne va. Da quel momento sta nell'accampamento e ci si può parlare. La sua meccanica all'accampamento si definirà e si farà più avanti.
+**Il piccolo goblin** (deciso): interagendo con la cella lo si libera; dopo il dialogo si vede l'animazione di lui che se ne va. Da quel momento sta nell'accampamento e ci si può parlare. Si libera una volta sola: poi la cella resta vuota e aperta. In due va nell'accampamento di chi ospita. La sua meccanica all'accampamento si definirà e si farà più avanti.
 
 **Infusioni** (js/infuse.js, prototipo non caricato): una sola animazione per tutte le armi. L'elemento scorre sul disegno dell'arma in mano, qualunque sia e a qualsiasi angolo (`charged`), e in combattimento si vede sul nemico colpito, mai sul movimento del colpo: bruciando diventa rossastro, congelato diventa biancastro (`afflicted`, niente cristalli né fiamme attorno); il fulmine salta da uno all'altro. Ogni arma tiene una sola infusione, per sempre; una nuova prende il posto della vecchia (deciso). Ogni rituale consuma una risorsa rara, circa 1 volta su 20, che si può trovare più volte: Cuore di brace (Orco, Vulcano), Lacrima di gelo (Bruto, Abisso di Ghiaccio), Seme di folgore (Golem, Vetta).
 
@@ -54,7 +54,6 @@ Al piano del guardiano, sempre, una stanza con un evento proprio del bioma. Ogni
 Da chiarire:
 - La borsa più grande oggi ha 40 posti (45 è il deposito con la Cassa rinforzata) e si ottiene con tutti gli 8 guardiani del profondo, quindi dopo il primo giro completo (piano 27). Il Conciatore resta nel Bosco: serve dal secondo giro in poi.
 - Materiali e quantità di Forgia, Calderone, Tavolo degli incantamenti e Conciatore.
-- Il goblin: si libera una volta sola? In due va all'accampamento di chi ospita?
 
 ## Ingresso del dungeon (nel gioco, v3.9.2)
 js/rift.js: l'arco del bosco e il glitch, anche nella splash page. js/gates.js: gli altri otto, uno per accampamento.
