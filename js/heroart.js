@@ -80,7 +80,9 @@ const BODIES = {
   chest1: { body: HIDE3, legs: ['#26301a', '#3e4e28', '#5a6e3a'], trim: '#e8b42c', extra: (g, back) => { if (back) { g.r('#647c38', 4, 7, 8, 1); g.r('#5a3820', 9, 7, 2, 4); } else { g.r('#7c9a48', 4, 7, 8, 1); g.r('#647c38', 9, 7, 3, 1); g.l('#4a2a16', [[5, 8], [10, 10]]); } } },
   chest2: { body: ROBE3, legs: ['#2c2450', '#44387a', '#5e50a0'], trim: '#f0d060', robe: true, extra: (g, back) => { if (!back) { g.r('#f0d060', 7, 8, 2, 3); g.r('#f0d060', 6, 7, 4, 1); } else g.r('#f0d060', 5, 7, 6, 1); } },
   u_fornace: { body: ['#2a2228', '#54464a', '#8a767a'], legs: ['#1c161a', '#2e262a', '#463a40'], trim: '#ff8a2a', extra: (g, back) => { for (const x of [1, 12]) g.r('#6a585c', x, 7, 3, 2); if (!back) { g.r('#ff8a2a', 6, 8, 4, 3); g.r('#ffd24a', 7, 8, 2, 2); } else g.r('#ff8a2a', 7, 8, 1, 3); } },
-  relic_brina: { body: ['#2f86bd', '#79c8ee', '#eefaff'], legs: ['#143a5c', '#1d4f7a', '#3a78a8'], trim: '#ffffff', extra: (g, back) => { for (const [x, d] of [[1, -1], [12, 1]]) { g.r('#bfefff', x, 7, 3, 2); g.r('#ffffff', x + 1 + d, 6); } if (!back) { g.r('#ffffff', 7, 8, 2, 1); g.r('#eefaff', 7, 9, 1, 2); } } },
+  relic_brina: { body: ['#2f86bd', '#79c8ee', '#eefaff'], legs: ['#143a5c', '#1d4f7a', '#3a78a8'], trim: '#ffffff',
+      extra: (g, back) => { for (const [x, d] of [[1, -1], [12, 1]]) { g.r('#bfefff', x, 7, 3, 2); g.r('#ffffff', x + 1 + d, 6); }
+          if (!back) { g.r('#ffffff', 7, 8, 2, 1); g.r('#eefaff', 7, 9, 1, 2); } } },
 };
 // c, C and T of the chosen clothes, for the tumble and the sleeves
 for (const b of Object.values(BODIES)) b.pal = { c: b.body[0], C: b.body[1], L: b.body[2], T: b.trim };

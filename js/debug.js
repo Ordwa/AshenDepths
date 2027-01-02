@@ -94,7 +94,7 @@ let debugFloor = 0;
 function debugRows() {
   const p = G.p, w = p.world;
   const toggle = (label, on, set) => [label, on ? 'sì' : 'no', () => set(!on)];
-  const number = (label, value, change) => [label, `◀ ${value} ▶`, () => change(1), change];
+  const number = (label, value, change) => [label, arrows(value), () => change(1), change];
   const action = (label, run) => [label, '›', run];
   const god = toggle('God Mode', G.god, () => toggleGod());
   if (NET.home) return [god, 'Nel mondo di un altro il resto è disattivato.'];
@@ -105,16 +105,18 @@ function debugRows() {
     number('Borsa', `${BAGS[bagTier(p.equip.bag)].n} (${bagSize(p)})`, s => { const t = clamp(bagTier(p.equip.bag) + s, 0, BAGS.length - 1); if (t) p.equip.bag = makeBag(t); else delete p.equip.bag; }),
     action('Officina: modifica i valori (nuova scheda)', openOfficina),
     ...(officinaCount() ? [`Officina: ${officinaCount()} valori modificati su questo dispositivo`] : []),
-    number('Posti extra deposito', w.stashBonus || 0, s => w.stashBonus = clamp((w.stashBonus || 0) + s * 5, 0, 15)),
+    number('Posti extra deposito', w.stashBonus || 0, s => w.stashBonus = clamp((w.stashBonus || 0) + s * 5, 0, MADE.crateTo)),
   ];
   if (debugTab === 'journal') {
     const state = ['bloccato', 'sbloccato', 'maestria'];
     const creature = id => {
       const change = s => { toCampFirst(); setCreature(id, (creatureState(id) + s + 3) % 3); };
-      return [(MONSTERS[id] || BOSSES[id]).name, `◀ ${state[creatureState(id)]} ▶`, () => change(1), change];
+      return [(MONSTERS[id] || BOSSES[id]).name, arrows(state[creatureState(id)]), () => change(1), change];
     };
     return [
-      action('Sblocca tutto', () => { p.dug = Object.fromEntries(Object.values(NODES).map(n => [n.res, true])); Object.keys(MONSTERS).forEach(id => { [...MONSTER_LOOT[id].map(slotKind).flatMap(k => k === 'weapon' ? WPN : [k]), ...(MOB_RESOURCE[id] ? ['res'] : [])].forEach(w => sawLoot(id, w)); }); Object.keys(RELICS).forEach(id => sawLoot(id, 'relic')); creatureIds().forEach(id => setCreature(id, Math.max(1, creatureState(id)))); BIOMES().forEach(k => setBiome(k, true)); }),
+      action('Sblocca tutto', () => { p.dug = Object.fromEntries(Object.values(NODES).map(n => [n.res, true]));
+            Object.keys(MONSTERS).forEach(id => { [...MONSTER_LOOT[id].map(slotKind).flatMap(k => k === 'weapon' ? WPN : [k]), ...(MOB_RESOURCE[id] ? ['res'] : [])].forEach(w => sawLoot(id, w)); });
+            Object.keys(RELICS).forEach(id => sawLoot(id, 'relic')); creatureIds().forEach(id => setCreature(id, Math.max(1, creatureState(id)))); BIOMES().forEach(k => setBiome(k, true)); }),
       action('Blocca tutto', () => { p.dug = {}; p.seenLoot = {}; p.met = {}; toCampFirst(); BIOMES().forEach(k => setBiome(k, false)); creatureIds().forEach(id => setCreature(id, 0)); }),
       'Biomi', ...BIOMES().map(k => toggle(THEMES[k].name, !!p.biomes[k], on => setBiome(k, on))),
       'Creature', ...Object.keys(MONSTERS).map(creature),
@@ -155,7 +157,7 @@ function showDebug() {
   const rows = debugRows();
   screen(`<h2>Debug</h2>
     <div class="tabs">${DEBUG_TABS.map(([id, label]) => `<button data-debugtab="${id}" class="${id === debugTab ? 'on' : ''}">${label}</button>`).join('')}</div>
-    <div class="menu settings debug">${rows.map((r, i) => typeof r === 'string' ? `<div class="hint">${r}</div>` : settingRow(`data-debug="${i}"`, r[0], r[1])).join('')}<button id="back">Indietro</button></div>`);
+    <div class="menu settings debug">${rows.map((r, i) => typeof r === 'string' ? `<div class="hint">${r}</div>` : settingRow(`data-debug="${i}"`, r[0], r[1])).join('')}</div>`, { back: () => { settingsTab = 'game'; showOptions(); } });
   // an action may leave this screen (travel, the goblin): then it is not drawn again
   const run = fn => { fn(); save(); if ($('screen').querySelector('[data-debug]')) showDebug(); };
   $('screen').querySelectorAll('[data-debugtab]').forEach(b => b.onclick = () => { debugTab = b.dataset.debugtab; showDebug(); });
@@ -164,5 +166,4 @@ function showDebug() {
     b.onclick = () => run(press);
     if (adjust) b.adjust = step => run(() => adjust(step));
   });
-  $('back').onclick = () => { settingsTab = 'game'; showOptions(); };
 }

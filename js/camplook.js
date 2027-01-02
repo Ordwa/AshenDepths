@@ -35,8 +35,8 @@ for (const [biome, l] of Object.entries(CAMP_LOOKS)) {
 }
 // ---------- At the fire ----------
 // A Fragment is dropped like anything else: close to the fire it goes into the flames instead.
-const FIRE_REACH = 4, THROW = .7, FLARE = .55;
-const byFire = () => { const fire = G.zone?.town && campFire(); return !!fire && !NET.home && dist(fire, G.p) < FIRE_REACH; };
+const THROW = .7, FLARE = .55;
+const byFire = () => { const fire = G.zone?.town && campFire(); return !!fire && !NET.home && dist(fire, G.p) < REACH.fire; };
 function throwFragment(kind, n = 1) {
   const p = G.p, z = G.zone, fire = campFire(), biome = SUPPLIES[kind].frag, from = { x: p.x, y: p.y }, img = icon(kind), fireOf = look => look ? CAMP_LOOKS[look].fire : ['#d8401a', '#ff8a22', '#ffd24a', '#fff8d0'], c = fireOf(biome);
   if (n > 1) p.supplies[kind] = n - 1;
@@ -63,7 +63,7 @@ function useFire() {
   const sit = () => { sitDown(); sfx('ok'); log('Ti siedi al falò.', 'up'); };
   const looks = looksKnown().length, things = !NET.home && trophiesWon().length; // in another's camp one only sits
   if (!looks && !things) return sit();
-  screen(`<h2>Falò</h2><div class="menu"><button id="sit">Siediti</button>${looks ? '<button id="change">Modifica accampamento</button>' : ''}${things ? '<button id="things">Decorazioni</button>' : ''}<button id="back">Annulla</button></div>`);
+  screen(`<h2>Falò</h2><div class="menu"><button id="sit">Siediti</button>${looks ? '<button id="change">Modifica accampamento</button>' : ''}${things ? '<button id="things">Decorazioni</button>' : ''}<button id="back">Annulla</button></div>`, { back: unpause });
   sfx('ok');
   $('sit').onclick = () => { unpause(); sit(); };
   if (looks) $('change').onclick = showCampLooks;
@@ -72,8 +72,7 @@ function useFire() {
 }
 function showCampLooks() {
   const now = campLook(), places = [[null, THEMES.forest.name], ...looksKnown().map(k => [k, THEMES[k].name])];
-  screen(`<h2>Accampamento</h2><div class="menu">${places.map(([k, name]) => `<button data-look="${k || ''}">${name}${k === now ? ' ✓' : ''}</button>`).join('')}<button id="back">Indietro</button></div>`);
-  $('back').onclick = useFire;
+  screen(`<h2>Accampamento</h2><div class="menu">${places.map(([k, name]) => `<button data-look="${k || ''}">${name}${k === now ? ' ✓' : ''}</button>`).join('')}</div>`, { back: useFire });
   $('screen').querySelectorAll('[data-look]').forEach(b => b.onclick = () => { unpause(); wearLook(b.dataset.look || null); });
 }
 function wearLook(biome) {
@@ -105,7 +104,8 @@ const lookAt = d => { const z = G.zone; return z.wave && Math.hypot(d.x - CAMP.f
     for (let i = 0; i < 160; i++) { const a = i / 160 * Math.PI * 2, r = reach + (WILD.rnd(i >> 1, 5) - .5) * .9, [x, y] = scr(CAMP.fire.x + Math.cos(a) * r, CAMP.fire.y + Math.sin(a) * r); ctx[i ? 'lineTo' : 'moveTo'](snap(x), snap(y)); }
     ctx.closePath(); ctx.clip(); bare(z); ctx.restore();
     const c = z.look ? CAMP_LOOKS[z.look].fire : ['#d8401a', '#ff8a22', '#ffd24a', '#fff8d0'];
-    for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2, r = reach + (WILD.rnd(i, Math.floor(G.t * 12)) - .5) * 1.6, [x, y] = scr(CAMP.fire.x + Math.cos(a) * r, CAMP.fire.y + Math.sin(a) * r); ctx.fillStyle = c[1 + i % 3]; ctx.fillRect(snap(x), snap(y - WILD.rnd(i, 8) * 14), U * (1 + i % 2), U * 2); }
+    for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2, r = reach + (WILD.rnd(i, Math.floor(G.t * 12)) - .5) * 1.6,
+          [x, y] = scr(CAMP.fire.x + Math.cos(a) * r, CAMP.fire.y + Math.sin(a) * r); ctx.fillStyle = c[1 + i % 3]; ctx.fillRect(snap(x), snap(y - WILD.rnd(i, 8) * 14), U * (1 + i % 2), U * 2); }
     return true;
   };
 }

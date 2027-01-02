@@ -52,12 +52,24 @@ function nameItem(it) {
   else if (it.rarity !== 'unique') it.name = base;
 }
 
+// what a base gives on a piece of that level: flat numbers grow by a tenth a level, the damage of the armour families by less
+const ARMOUR_SLOTS = ['helmet', 'chest', 'gloves', 'boots'], ARMOUR_DAMAGE = ['swordPct', 'bowPct', 'staffPct'];
+function impAt(slot, stat, value, ilvl) {
+  const each = ['armour', 'evasion', 'es', 'life', 'swordLife', 'addPhys'].includes(stat) ? .1 : ARMOUR_SLOTS.includes(slot) && ARMOUR_DAMAGE.includes(stat) ? .06 : 0;
+  return Math.round(value * (1 + (ilvl - 1) * each));
+}
+// armour made before the families gave anything more receives it now; what it already has stays as it is
+function completeArmour(it) {
+  if (!it || !ARMOUR_SLOTS.includes(it.slot)) return;
+  const base = BASES[it.slot][it.baseIdx || 0].imp;
+  for (const s in base) if (!(s in (it.imp || (it.imp = {})))) it.imp[s] = impAt(it.slot, s, base[s], it.ilvl || 1);
+}
 function makeItem({ slot, ilvl = 1, rarity = 'normal', baseIdx }) {
   if (baseIdx === undefined) baseIdx = randi(0, WPN.includes(slot) ? Math.min(2, Math.floor(ilvl / 4)) : BASES[slot].length - 1);
   const base = BASES[slot][baseIdx];
   const it = { uid: newUid(), slot, baseIdx, ilvl, rarity, mods: {}, imp: {} };
   const k = 1 + (ilvl - 1) * .1;
-  for (const s in base.imp || {}) it.imp[s] = ['armour', 'evasion', 'es', 'life', 'addPhys'].includes(s) ? Math.round(base.imp[s] * k) : base.imp[s];
+  for (const s in base.imp || {}) it.imp[s] = impAt(slot, s, base.imp[s], ilvl);
   if (base.dmg) {
     const w = power(ilvl);
     it.dmg = [Math.round(base.dmg[0] * w), Math.round(base.dmg[1] * w)];
@@ -207,6 +219,21 @@ function applyGate(kind) {
   log(SUPPLIES[kind].gate === 'rebuild' ? 'Il dungeon è cambiato.' : 'Tutto è rinato: mostri e materiali.', 'r-rare');
 }
 
+const restOf = kind => Math.max(G.p.cds['use:' + kind] || 0, SUPPLIES[kind].keep && G.p.rests?.[kind] ? (G.p.rests[kind] - Date.now()) / 1000 : 0);
+
+// The one road every consumable takes: the wait, then the effect, then what it costs.
+// `effect` says whether it did anything: when it did not, nothing is spent.
+function spend(kind, effect) {
+  const p = G.p, s = SUPPLIES[kind], wait = restOf(kind);
+  if (wait > 0 && !G.god) { log(`${s.name}: ancora ${wait > 90 ? `${Math.ceil(wait / 60)} min` : `${Math.ceil(wait)}s`}.`); return false; }
+  if (!effect()) return false;
+  p.cds['use:' + kind] = s.cd || 0;
+  if (s.keep) (p.rests || (p.rests = {}))[kind] = Date.now() + s.cd * 1000; // it is not used up: it rests, even while the game is closed
+  else p.supplies[kind]--;
+  tutorialDid('supply'); save();
+  return true;
+}
+
 function useSupply(kind) {
   const p = G.p, s = SUPPLIES[kind], st = p.stats;
   if (!p.supplies[kind]) return false;
@@ -214,20 +241,19 @@ function useSupply(kind) {
   if (s.gate && NET.home) { log('Nel mondo di un altro lo può usare solo chi ospita.'); return false; }
   if (s.home) return useAsh(kind);
   if (s.frag) { log('Gettalo stando vicino al falò.'); return false; }
-  if (s.use) return useMade(kind);
+  if (s.use) {
+    if (kind !== 'heart' && (G.zone.town || G.trans)) { log('Si usa nel dungeon.'); return false; }
+    return spend(kind, () => s.use());
+  }
   if (s.gate) return useAtEntrance(kind);
   if (!(s.life && p.life < st.maxLife) && !(s.mana && p.mana < st.maxMana)) { log('Non ti serve adesso.'); return false; }
-  const wait = p.cds['use:' + kind] || 0;
-  if (wait > 0 && !G.god) { log(`${s.name}: ancora ${Math.ceil(wait)}s.`); return false; }
-  p.cds['use:' + kind] = s.cd || 0;
-  p.supplies[kind]--;
-  p.life = Math.min(st.maxLife, p.life + (s.life === Infinity ? st.maxLife : Math.max(s.life || 0, (s.share || 0) * st.maxLife)) * (debuff() === 'blood' ? RULES.debuff.blood : 1));
-  p.mana = Math.min(st.maxMana, p.mana + (s.mana || 0));
-  sfx('potion');
-  drinkFx(kind);
-  tutorialDid('supply');
-  save();
-  return true;
+  return spend(kind, () => {
+    p.life = Math.min(st.maxLife, p.life + (s.life === Infinity ? st.maxLife : Math.max(s.life || 0, (s.share || 0) * st.maxLife)) * (debuff() === 'blood' ? RULES.debuff.blood : 1));
+    p.mana = Math.min(st.maxMana, p.mana + (s.mana || 0));
+    sfx('potion');
+    drinkFx(kind);
+    return true;
+  });
 }
 
 // what each kind of creature is known to leave behind: written when it is picked up
@@ -257,7 +283,7 @@ function dropLoot(x, y, ilvl, kind, type) {
   if (boss || rare || chest || Math.random() < RULES.loot.goldChance) put({ type: 'gold', amount: Math.round(rand(...RULES.loot.gold) * (1 + ilvl * RULES.loot.goldGrowth) * (boss ? RULES.loot.goldBoss : rare || chest ? RULES.loot.goldRare : 1)) });
   const chance = p => Math.random() < p ? 1 : 0;
   const hungry = chest && p.hungry && !inTutorial(); if (hungry) { p.hungry = false; if (!p.remote) log('La chiave affamata ha trovato un secondo oggetto.', 'up'); }
-  let n = boss ? 2 : chest ? 1 + hungry : chance(RULES.loot.item[kind] ?? RULES.loot.item.normal);
+  let n = boss ? 2 : chest ? 1 + !!hungry : chance(RULES.loot.item[kind] ?? RULES.loot.item.normal);
   for (let i = 0; i < n; i++) {
     let it = randomDrop(ilvl, RULES.loot.boost[kind] || 0, !boss && !chest ? MONSTER_LOOT[type] : null);
     // a guardian's first item is as good as the depth allows, up to blue (rarely a unique)

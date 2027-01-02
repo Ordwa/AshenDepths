@@ -133,7 +133,9 @@ function drawGust(p, sx, sy, img, flip) {
 function wakeColours(img) {
   if (img.wake) return img.wake;
   const d = img.getContext('2d').getImageData(0, 0, img.width, img.height).data, rows = [];
-  for (let y = 0; y < img.height; y++) { const seen = {}; let best = null; for (let x = 0; x < img.width; x++) { const i = (y * img.width + x) * 4; if (d[i + 3] < 200 || d[i] + d[i + 1] + d[i + 2] < 120) continue; const c = `${d[i]},${d[i + 1]},${d[i + 2]}`; seen[c] = (seen[c] || 0) + 1; if (!best || seen[c] > seen[best]) best = c; } if (best) rows.push([img.height - y, best]); }
+  for (let y = 0; y < img.height; y++) { const seen = {}; let best = null; for (let x = 0; x < img.width; x++) { const i = (y * img.width + x) * 4;
+        if (d[i + 3] < 200 || d[i] + d[i + 1] + d[i + 2] < 120) continue; const c = `${d[i]},${d[i + 1]},${d[i + 2]}`; seen[c] = (seen[c] || 0) + 1; if (!best || seen[c] > seen[best]) best = c; }
+      if (best) rows.push([img.height - y, best]); }
   return img.wake = rows;
 }
 function drawWake(img, sx, sy, dx, dy) {
@@ -267,7 +269,7 @@ function drawPlayer(p = G.p) {
     blit(turned, x, y + turned.height * U / 2);
     fist = [x, y];
     if (t !== null && w.slot === 'bow') bowShot(a, t, x, y);
-    if (t !== null && w.slot === 'staff') castFlash(a, t, x, y, ['#c9ff7a', '#c9a8ff', '#fff2b0'][w.baseIdx || 0]);
+    if (t !== null && w.slot === 'staff') castFlash(a, t, x, y, ['#ff9a4a', '#9fe0ff', '#fff2b0'][w.baseIdx || 0]);
   };
   const bowAtRest = resting && !!w && w.slot === 'bow';
   // seen from behind, the body covers what is in front of him
@@ -401,9 +403,9 @@ function interactTarget() {
   if (npc) return { o: npc, talk: ['vendor', 'goblin', 'captive', 'freed', 'station'].includes(npc.type) };
   const door = nearDoor();
   if (door) return { o: door };
-  const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && arrived(o) && dist(o, p) < 1.8);
+  const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && arrived(o) && dist(o, p) < REACH.gate);
   if (gate) return { o: gate };
-  const drop = z.drops.find(d => (d.type === 'item' || d.dropped) && dist(d, p) < 2.5);
+  const drop = z.drops.find(d => (d.type === 'item' || d.dropped) && dist(d, p) < REACH.drop);
   if (drop) return { o: drop };
   const node = nearNode();
   return node ? { o: node } : null;
@@ -475,7 +477,9 @@ function render() {
     if (h.pool) { // it simmers: bubbles in a poison, tongues of flame in a fire
       const fire = h.mine || h.elem === 'fire', c = h.tint ? `rgb(${h.tint})` : fire ? '#ff8a1e' : '#82c832', [sx, sy] = scr(h.x, h.y);
       ctx.fillStyle = c; ctx.globalAlpha = .28; groundEllipse(h.x, h.y, h.r); ctx.fill(); ctx.globalAlpha = .22; groundEllipse(h.x, h.y, h.r * (.66 + .05 * Math.sin(G.t * 4))); ctx.fill();
-      for (let i = 0; i < 9; i++) { const q = (G.t * (fire ? 1.6 : .8) + noise(i, 4)) % 1, a = i * 2.4, d = h.r * 40 * Math.sqrt(noise(i, 2)), x = sx + Math.cos(a) * d, y = sy + Math.sin(a) * d / 2; ctx.globalAlpha = .8 * (1 - q); ctx.fillStyle = i % 2 ? paler(h.tint ? '#ffffff' : c) : c; if (fire) ctx.fillRect(snap(x), snap(y - q * 22), U * (q < .5 ? 2 : 1), U * 2); else { pixelRound(x, y - q * 10, U * (1 + q)); ctx.fill(); } }
+      for (let i = 0; i < 9; i++) { const q = (G.t * (fire ? 1.6 : .8) + noise(i, 4)) % 1, a = i * 2.4, d = h.r * 40 * Math.sqrt(noise(i, 2)), x = sx + Math.cos(a) * d,
+            y = sy + Math.sin(a) * d / 2; ctx.globalAlpha = .8 * (1 - q); ctx.fillStyle = i % 2 ? paler(h.tint ? '#ffffff' : c) : c;
+          if (fire) ctx.fillRect(snap(x), snap(y - q * 22), U * (q < .5 ? 2 : 1), U * 2); else { pixelRound(x, y - q * 10, U * (1 + q)); ctx.fill(); } }
       ctx.globalAlpha = 1; glow(h.x, h.y, 6, h.r * 1.6, h.tint ? '#ffffff' : c, .14, .6); continue;
     }
     const col = h.enemy ? '255,70,40' : '255,200,110';

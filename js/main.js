@@ -19,7 +19,11 @@ function startGame(cont, name = '') {
   const owed = p.world && !p.world.stashBy5 && p.quest ? (p.quest.i > 8) + (p.quest.i > 17) : 0;
   p.world = Object.assign(newWorld(), p.world);
   if (owed) p.world.stashBonus = (p.world.stashBonus || 0) + owed;
+  if (p.world.stashBonus === 15) p.world.stashBonus = MADE.crateTo; // the reinforced crate used to stop at 45 places
   p.quest = p.quest || newQuestState(0);
+  for (const it of [...Object.values(p.equip || {}), ...(p.inv || []), ...(p.world.stash || [])]) completeArmour(it);
+  // the fire unique used to be made on what is now the ice staff
+  for (const it of [p.equip?.weapon, ...(p.inv || []), ...(p.world.stash || [])]) if (it && it.name === 'Lingua di Cenere') it.baseIdx = 0;
   if (p.quest.reward?.stash === 4) p.quest.reward.stash = 5;
   remember(p);
   migrateBag(p);
@@ -156,7 +160,7 @@ function usePortal(o) {
   // the main entrance always starts from floor 1
   enterFloor(o.to === 'entrance' ? o.join ?? 0 : z.idx + 1);
 }
-const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p) < ({ travel: 3.2, vendor: 2.5, craft: 2.2, captive: 2.6, station: 3.5 }[n.type] || 1.8)).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
+const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p) < (REACH.npc[n.type] || REACH.npc.other)).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
 function interact() {
   if (G.p.rite) return;
   const p = G.p, z = G.zone, npc = nearNpc();
@@ -185,11 +189,11 @@ function interact() {
   }
   const door = nearDoor();
   if (door) return openDoor(door);
-  const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && dist(o, p) < 1.8);
+  const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && dist(o, p) < REACH.gate);
   if (gate) {
     return enterGate(gate); // going down has its little scene; a group goes together
   }
-  const d = z.drops.filter(d => dist(d, p) < 2.5 && (d.type === 'item' || d.dropped)).sort((a, b) => dist(a, p) - dist(b, p))[0];
+  const d = z.drops.filter(d => dist(d, p) < REACH.drop && (d.type === 'item' || d.dropped)).sort((a, b) => dist(a, p) - dist(b, p))[0];
   if (d) return takeDrop(d);
   const node = nearNode();
   if (node) startWork(node);
@@ -202,7 +206,7 @@ function enterGate(gate) {
   if (gate.to !== 'entrance' || !G.zone.town || !G.p.equip.weapon || ahead || deepest < BOSS_EVERY) return travelTogether(gate);
   const starts = [];
   for (let i = 0; i <= deepest; i += BOSS_EVERY) starts.push(i);
-  screen(`<h2>Da dove scendi?</h2><div class="menu">${starts.map(i => `<button data-floor="${i}">Piano ${i + 1} · ${zoneMeta(i).name}</button>`).join('')}<button id="back">Annulla</button></div>`);
+  screen(`<h2>Da dove scendi?</h2><div class="menu">${starts.map(i => `<button data-floor="${i}">Piano ${i + 1} · ${zoneMeta(i).name}</button>`).join('')}<button id="back">Annulla</button></div>`, { back: unpause });
   $('screen').querySelectorAll('[data-floor]').forEach(b => b.onclick = () => { unpause(); travelTogether({ ...gate, join: +b.dataset.floor }); });
   $('back').onclick = unpause;
 }
@@ -327,7 +331,7 @@ function update(dt) {
   z.texts.forEach(t => t.t -= dt);
   z.texts = z.texts.filter(t => t.t > 0);
   // gold is picked up by walking over it
-  for (const d of [...z.drops]) if (d.type !== 'item' && !d.dropped && !goldTaken(d) && dist(d, p) < 1.1 && G.t - d.born > .4) takeDrop(d);
+  for (const d of [...z.drops]) if (d.type !== 'item' && !d.dropped && !goldTaken(d) && dist(d, p) < REACH.gold && G.t - d.born > .4) takeDrop(d);
 }
 
 let last = performance.now(), hudT = 0, saveT = 0;
@@ -343,7 +347,7 @@ function frame(now) {
     simulateRemote(dt);
     if (G.mode !== 'play') return requestAnimationFrame(frame);
     // walking away from the merchant ends the trade
-    if (['vendor', 'stash', 'craft'].includes(openPanel) && !G.zone.npcs.some(n => n.type === openPanel && dist(n, G.p) < 2.6)) closePanel();
+    if (['vendor', 'stash', 'craft'].includes(openPanel) && !G.zone.npcs.some(n => n.type === openPanel && dist(n, G.p) < REACH.leave)) closePanel();
     hudT -= dt; saveT += dt;
     if (hudT <= 0) { hudT = .08; checkAchievements(); updateTutorial(.08); updateHud(); updateGbc(); drawMinimap(); if (openPanel === 'map') drawMinimap($('bigMap'), true); }
     if (saveT > 5) { saveT = 0; save(); }

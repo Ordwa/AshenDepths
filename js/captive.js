@@ -59,7 +59,9 @@ const CAPTIVE = {
     z.npcs.push({ type: 'runaway', used: true, x: from.x, y: from.y, way, goal, t: 0, wait: leaving ? .55 : .1, dir: 1, trail: 0, word: leaving ? 'Vado e torno!' : '', done });
   };
   // he stands in his place, or a word there says when he is due
-  const settle = z => { z.npcs = z.npcs.filter(n => n.type !== 'freed' && n.type !== 'errand'); if (NET.home ? NET.hostSkrizzo : skrizzoHome()) z.npcs.push({ ...CAPTIVE.at, name: CAPTIVE.known, type: 'freed' }); else if (!NET.home && errandOut()) z.npcs.push({ ...CAPTIVE.at, type: 'errand', used: true }); return z; };
+  const settle = z => { z.npcs = z.npcs.filter(n => n.type !== 'freed' && n.type !== 'errand');
+        if (NET.home ? NET.hostSkrizzo : skrizzoHome()) z.npcs.push({ ...CAPTIVE.at, name: CAPTIVE.known, type: 'freed' }); else if (!NET.home &&
+          errandOut()) z.npcs.push({ ...CAPTIVE.at, type: 'errand', used: true }); return z; };
   const drawErrand = n => { if (!errandOut() || dist(n, G.p) > 5) return; const [sx, sy] = scr(n.x, n.y); say(`Skrizzo torna tra ${errandLeft()}`, sx, sy - 20, '#e8dcb8'); };
   function stepRunaway(r, dt) {
     const z = G.zone, W = z.w; r.t += dt;
@@ -98,12 +100,14 @@ const CAPTIVE = {
     G.self.world.captive = true; save();
   }
   function talkCaptive(n) {
-    screen(`<h2>${n.name}</h2><div class="menu"><p class="hint">${CAPTIVE.plea}</p><button id="yes">Apri la gabbia</button><button id="no">Non ora</button></div>`);
+    screen(`<h2>${n.name}</h2><div class="menu"><p class="hint">${CAPTIVE.plea}</p><button id="yes">Apri la gabbia</button><button id="no">Non ora</button></div>`, { back: unpause });
     $('no').onclick = unpause; $('yes').onclick = () => { unpause(); openCage(n); };
   }
   // at camp he speaks only when spoken to: one line each time, in turn; pressing again at once changes nothing
   function talkGuest(n) { if (!NET.home) return talkErrand(n); if (n.told !== undefined && G.t - n.told < 1.5) return; n.line = ((n.line ?? -1) + 1) % CAPTIVE.camp.length; n.told = G.t; sfx('ok'); }
-  const drawGuest = n => { const [sx, sy] = scr(n.x, n.y); shadow(n.x, n.y, .3); blit(goblinSmall(Math.floor(G.t * 2) % 2, -1, n.told !== undefined && G.t - n.told < 1), sx, sy, { lift: 2, flip: G.p.x - G.p.y < n.x - n.y }); say(n.told !== undefined && G.t - n.told < 5 ? CAPTIVE.camp[n.line] : n.name, sx, sy - 54, '#e8dcb8'); };
+  const drawGuest = n => { const [sx, sy] = scr(n.x, n.y); shadow(n.x, n.y, .3);
+        blit(goblinSmall(Math.floor(G.t * 2) % 2, -1, n.told !== undefined && G.t - n.told < 1), sx, sy, { lift: 2, flip: G.p.x - G.p.y < n.x - n.y });
+        say(n.told !== undefined && G.t - n.told < 5 ? CAPTIVE.camp[n.line] : n.name, sx, sy - 54, '#e8dcb8'); };
 
   Object.assign(window, { drawCaptive: n => ({ captive: drawCage, runaway: drawRunaway, freed: drawGuest, errand: drawErrand })[n.type](n), talkCaptive: n => (n.type === 'freed' ? talkGuest : talkCaptive)(n),
     stepCaptive(dt) { for (const r of G.zone.npcs.filter(n => n.type === 'runaway')) stepRunaway(r, dt); stepErrand(dt); },

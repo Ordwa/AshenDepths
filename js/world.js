@@ -344,7 +344,8 @@ function generateFloor(idx, meta) {
   }
   if (groupOf(idx) >= HARD_GROUP && (meta.boss || Math.random() < RULES.packs.sanctuary)) {
     const r = rooms[randi(1, rooms.length - 2)];
-    z.npcs.push({ x: r.cx - 1.5, y: r.cy + 1.5, name: 'Santuario', type: 'statue' });
+    const n = { x: r.cx - 1.5, y: r.cy + 1.5, name: 'Santuario', type: 'statue' };
+    z.npcs.push(n); (z.blocks || (z.blocks = [])).push(around(n, -.6, -.6, .6, .6)); // solid, like the camp's structures
   }
   return z;
 }
@@ -397,9 +398,10 @@ const zoneFits = (z, x, y, r) => [[-r, -r], [r, -r], [-r, r], [r, r]].every(([a,
 // life, damage and pace of a monster: same curve as the items, plus a small edge so that old gear falls behind
 function mobNumbers(d, L, rank, mods) {
   const R = RULES.foes, party = playersOnFloor() - 1, has = k => mods.includes(k);
+  const step = Math.min(BOSS_CURVE.hp.length - 1, Math.floor((L - 1) / BOSS_EVERY)), curve = rank === 'boss' ? [BOSS_CURVE.hp[step], BOSS_CURVE.dmg[step]] : [FOE_CURVE.hp[step], 1];
   return {
-    maxHp: d.hp * power(L) * (1 + (L - 1) * R.hpGrowth) * ramp(L, R.easyHp) * (1 + R.partyHp * party) * (rank === 'rare' ? R.rareHp : rank === 'magic' ? R.magicHp : 1),
-    dmg: d.dmg * power(L) * ramp(L, R.easyDamage) * R.damage * (1 + R.partyDamage * party) * (rank === 'rare' ? R.rareDamage : 1) * (has('mighty') ? R.mighty : 1),
+    maxHp: d.hp * power(L) * (1 + (L - 1) * R.hpGrowth) * ramp(L, R.easyHp) * (1 + R.partyHp * party) * (rank === 'rare' ? R.rareHp : rank === 'magic' ? R.magicHp : 1) * curve[0],
+    dmg: d.dmg * power(L) * ramp(L, R.easyDamage) * R.damage * (1 + R.partyDamage * party) * (rank === 'rare' ? R.rareDamage : 1) * (has('mighty') ? R.mighty : 1) * curve[1],
     spd: d.spd * (has('fast') ? R.fast : 1),
   };
 }

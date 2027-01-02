@@ -45,7 +45,9 @@ function paintShell(g, w, h, u, ox, oy, sh) {
     g.restore();
     for (let i = 0; i < 46; i++) { const x = left + 3 + noise(i, 3) * (right - left - 6), y = top + 3 + noise(3, i) * 60; disc(x, y, .62, gold); disc(x, y, .26, toned(board, -.6)); }
     // chips with their legs
-    const chip = (x, y, cw, ch, name) => { for (let i = .8; i < cw - .6; i += 1.35) { round(x + i, y - .9, .6, ch + 1.8, .1, '#dfe3e8'); } for (let i = .8; i < ch - .6 && ch > 6; i += 1.35) round(x - .9, y + i, cw + 1.8, .6, .1, '#dfe3e8'); round(x, y, cw, ch, .5, '#191a20'); round(x + .4, y + .4, cw - .8, .5, .2, '#3c3e4a'); disc(x + 1.3, y + ch - 1.3, .45, '#4a4c58'); write(name, x + cw / 2, y + ch / 2, Math.min(2.5, cw / 4), '#c8ccd4'); };
+    const chip = (x, y, cw, ch, name) => { for (let i = .8; i < cw - .6; i += 1.35) { round(x + i, y - .9, .6, ch + 1.8, .1, '#dfe3e8'); }
+          for (let i = .8; i < ch - .6 && ch > 6; i += 1.35) round(x - .9, y + i, cw + 1.8, .6, .1, '#dfe3e8'); round(x, y, cw, ch, .5, '#191a20'); round(x + .4, y + .4, cw - .8, .5, .2, '#3c3e4a');
+          disc(x + 1.3, y + ch - 1.3, .45, '#4a4c58'); write(name, x + cw / 2, y + ch / 2, Math.min(2.5, cw / 4), '#c8ccd4'); };
     chip(42.2, 15, 10.5, 10.5, 'ASH-30'); chip(44, 54, 12, 5, 'RAM'); chip(4, 3, 9, 4.6, 'ROM'); chip(86, 62, 9, 4.6, 'PWR');
     round(56, 5, 7, 2.8, 1.4, '#e4e8ec'); round(56.6, 5.4, 5.8, .7, .3, '#ffffff'); // quartz
     for (const [x, y, c] of [[66, 55, '#3a6ad0'], [69.6, 57, '#3a6ad0'], [95, 15, '#d08a30'], [46, 42, '#3a6ad0'], [49.6, 42, '#d08a30']]) { disc(x, y, 1.7, '#dfe3e8'); disc(x, y, 1.35, c); g.beginPath(); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(X(x - .9), Y(y - .9), .7 * u, .7 * u); }
@@ -66,7 +68,9 @@ function paintShell(g, w, h, u, ox, oy, sh) {
         for (let i = 0; i < 7; i++) { const y = y0 + (i + .5) * bh / 7, d = noise(b, i) * 1.4; line([[left, y], [left + 25, y + d], [60, y - d], [right, y + d * .5]], 'rgba(50,24,8,.28)', .28); }
         line([[left, y0], [right, y0]], 'rgba(30,12,4,.75)', .7); line([[left, y0 + .7], [right, y0 + .7]], 'rgba(255,220,160,.2)', .3); }
       for (const [x, y] of [[48, 20], [8, 60], [93, 62]]) for (let r = 2.2; r > .4; r -= .6) { g.beginPath(); g.ellipse(X(x), Y(y), r * 1.5 * u, r * u, 0, 0, 7); g.strokeStyle = 'rgba(50,24,8,.5)'; g.lineWidth = .3 * u; g.stroke(); }
-      for (const x of [left, right - 9]) for (const y of [top, foot - 9]) { const sx = x === left ? 1 : -1, sy = y === top ? 1 : -1, cx = x === left ? left : right, cy = y === top ? top : foot; g.beginPath(); [[0, 0], [11, 0], [9, 4], [4, 9], [0, 11]].forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](X(cx + a * sx), Y(cy + b * sy))); g.closePath(); g.fillStyle = '#c89a48'; g.fill(); g.strokeStyle = '#6a4418'; g.lineWidth = .5 * u; g.stroke(); }
+      for (const x of [left, right - 9]) for (const y of [top, foot - 9]) { const sx = x === left ? 1 : -1, sy = y === top ? 1 : -1, cx = x === left ? left : right, cy = y === top ? top : foot;
+          g.beginPath(); [[0, 0], [11, 0], [9, 4], [4, 9], [0, 11]].forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](X(cx + a * sx), Y(cy + b * sy))); g.closePath(); g.fillStyle = '#c89a48';
+          g.fill(); g.strokeStyle = '#6a4418'; g.lineWidth = .5 * u; g.stroke(); }
     }
     if (sh.kind === 'stone') {
       for (let i = 0; i < 60; i++) { const x = left + noise(i, 1) * (right - left), y = top + noise(1, i) * (foot - top), r = .6 + noise(i, i) * 2.6; g.beginPath(); g.ellipse(X(x), Y(y), r * 1.6 * u, r * u, 0, 0, 7); g.fillStyle = i % 2 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.09)'; g.fill(); }
@@ -80,7 +84,9 @@ function paintShell(g, w, h, u, ox, oy, sh) {
     if (sh.kind !== 'stone') for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) { const x = 79.5 + c * 2.7 + (r % 2) * 1.35, y = 64.5 + r * 2.5; disc(x, y + .25, .82, 'rgba(255,255,255,.22)'); disc(x, y, .75, toned(lo, -.55)); }
   }
   // light falling on the front, and the lip under the screen
-  if (sh.kind !== 'wood') { const shine = g.createLinearGradient(0, 0, w * .8, h); shine.addColorStop(0, 'rgba(255,255,255,.26)'); shine.addColorStop(.22, 'rgba(255,255,255,.06)'); shine.addColorStop(.23, 'rgba(255,255,255,0)'); shine.addColorStop(.55, 'rgba(255,255,255,0)'); shine.addColorStop(.56, `rgba(255,255,255,${clear ? .09 : .03})`); shine.addColorStop(.7, `rgba(255,255,255,${clear ? .05 : .02})`); shine.addColorStop(.71, 'rgba(255,255,255,0)'); fillAll(shine); }
+  if (sh.kind !== 'wood') { const shine = g.createLinearGradient(0, 0, w * .8, h); shine.addColorStop(0, 'rgba(255,255,255,.26)'); shine.addColorStop(.22, 'rgba(255,255,255,.06)');
+      shine.addColorStop(.23, 'rgba(255,255,255,0)'); shine.addColorStop(.55, 'rgba(255,255,255,0)'); shine.addColorStop(.56, `rgba(255,255,255,${clear ? .09 : .03})`);
+      shine.addColorStop(.7, `rgba(255,255,255,${clear ? .05 : .02})`); shine.addColorStop(.71, 'rgba(255,255,255,0)'); fillAll(shine); }
   g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, w, .8 * u); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(0, .8 * u, w, .45 * u);
   for (const [x, y] of screws) { disc(x, y + .3, 1.75, 'rgba(0,0,0,.4)'); disc(x, y, 1.6, '#b4b6c0'); disc(x - .2, y - .25, 1.1, '#dcdee6'); line([[x - .8, y - .5], [x + .8, y + .5]], '#5a5c68', .4); line([[x + .5, y - .8], [x - .5, y + .8]], '#5a5c68', .4); }
   // the wells the controls sit in
@@ -94,7 +100,8 @@ function paintShell(g, w, h, u, ox, oy, sh) {
 const shellThumb = key => sprite(`url:shell:${key}`, () => {
   const u = 2.4, c = makeCanvas(100 * u, 80 * u), g = c.getContext('2d'), sh = shellOf(key);
   paintShell(g, c.width, c.height, u, 0, 0, sh);
-  const cap = (x, y, r, color) => { const d = g.createRadialGradient((x - r * .3) * u, (y - r * .4) * u, 0, x * u, y * u, r * u); d.addColorStop(0, toned(color, .4)); d.addColorStop(.6, color); d.addColorStop(1, toned(color, -.3)); g.fillStyle = d; g.beginPath(); g.arc(x * u, y * u, r * u, 0, 7); g.fill(); };
+  const cap = (x, y, r, color) => { const d = g.createRadialGradient((x - r * .3) * u, (y - r * .4) * u, 0, x * u, y * u, r * u); d.addColorStop(0, toned(color, .4)); d.addColorStop(.6, color);
+        d.addColorStop(1, toned(color, -.3)); g.fillStyle = d; g.beginPath(); g.arc(x * u, y * u, r * u, 0, 7); g.fill(); };
   ['a', 'b', 'x', 'y'].forEach((k, i) => cap(...KEY_SPOTS[k], 8.5, sh.keys[i])); cap(23, 32, 12, sh.cap); for (const x of [15, 43, 61]) cap(x, 68, 3.4, sh.cap);
   return c.toDataURL();
 });
@@ -103,7 +110,8 @@ let shellDrawn = '';
 function applyShell() {
   const sh = shellOf(OPTIONS.shell), style = document.body.style, set = (k, v) => style.setProperty(k, v);
   set('--shell1', sh.hue[1]); set('--shell2', sh.hue[2]); set('--shell-ink', sh.ink); set('--cap', sh.cap); set('--cap-hi', toned(sh.cap, .28)); set('--cap-lo', toned(sh.cap, -.5));
-  ['a', 'b', 'x', 'y'].forEach((k, i) => { const c = sh.keys[i], n = parseInt(c.slice(1), 16), light = (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 > 135; set(`--${k}1`, c); set(`--${k}-hi`, toned(c, .42)); set(`--${k}-lo`, toned(c, -.42)); set(`--${k}-ink`, light ? toned(c, -.68) : toned(c, .78)); });
+  ['a', 'b', 'x', 'y'].forEach((k, i) => { const c = sh.keys[i], n = parseInt(c.slice(1), 16), light = (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 > 135; set(`--${k}1`, c);
+          set(`--${k}-hi`, toned(c, .42)); set(`--${k}-lo`, toned(c, -.42)); set(`--${k}-ink`, light ? toned(c, -.68) : toned(c, .78)); });
   const box = $('console'), pad = $('pad');
   if (!box || !pad || !box.clientWidth || !box.clientHeight) return; // sideways there is no pad
   const w = box.clientWidth, h = box.clientHeight, now = `${OPTIONS.shell}|${w}|${h}`;

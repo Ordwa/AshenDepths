@@ -3,7 +3,7 @@
 // monsters, nor arrows, nor sight. The hero opens them; they stay open. A tile under a closed
 // door is marked 2 in the map.
 
-const DOOR_REACH = 2.2, DOOR_TIME = .55;
+const DOOR_TIME = .55;
 
 // Shuts every way into a room (there is one: see the floor's path).
 function addDoor(z, room, kind) {
@@ -39,7 +39,7 @@ function keepDoor(z, i) {
   if (!list.includes(i)) list.push(i);
 }
 
-const nearDoor = () => (G.zone.doors || []).find(d => !d.open && dist(d, G.p) < DOOR_REACH);
+const nearDoor = () => (G.zone.doors || []).find(d => !d.open && dist(d, G.p) < REACH.door);
 
 function openDoor(d, told = false) {
   const z = G.zone, i = z.doors.indexOf(d);
@@ -74,7 +74,9 @@ function drawDoors(z, solids) {
         const cx = flip ? sx - img.width * U / 2 + U : sx + img.width * U / 2 - U, foot = sy + (img.height - img.foot) * U;
         blitScenery(img, cx, foot, tx + ty + 1, { flip });
         const t = d.open ? G.t - (d.openedAt || -99) : 99, q = t / DOOR_TIME; // it sinks into the floor, shaking
-        if (q < 1) { const shut = piece(false), h = Math.max(1, Math.round(shut.height * (1 - q * q))); ctx.imageSmoothingEnabled = false; const x = snap(cx - shut.width * U / 2 + Math.round(Math.sin(G.t * 50)) * U / 2), y = snap(foot - h * U); ctx.save(); if (flip) { ctx.translate(2 * x + shut.width * U, 0); ctx.scale(-1, 1); } ctx.drawImage(shut, 0, 0, shut.width, h, x, y, shut.width * U, h * U); ctx.restore(); }
+        if (q < 1) { const shut = piece(false), h = Math.max(1, Math.round(shut.height * (1 - q * q))); ctx.imageSmoothingEnabled = false;
+            const x = snap(cx - shut.width * U / 2 + Math.round(Math.sin(G.t * 50)) * U / 2), y = snap(foot - h * U); ctx.save();
+            if (flip) { ctx.translate(2 * x + shut.width * U, 0); ctx.scale(-1, 1); } ctx.drawImage(shut, 0, 0, shut.width, h, x, y, shut.width * U, h * U); ctx.restore(); }
       } });
     });
   }

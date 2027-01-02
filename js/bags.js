@@ -66,7 +66,8 @@ function bagQuestCard(buttons) {
   const q = bagQuest();
   if (!q) return '';
   const b = BAGS[q.tier];
-  return questBlock({ state: q.state, title: q.title, text: q.text, goal: q.goal, n: q.n, max: q.max, reward: `${b.n}: ${b.size} posti in borsa${coinPrize(q.coins)}`, button: !buttons ? undefined : q.state === 'offer' ? '<button id="bagAccept">Accetta incarico</button>' : q.state === 'done' ? '<button id="bagDeliver">Ritira</button>' : '' });
+  return questBlock({ state: q.state, title: q.title, text: q.text, goal: q.goal, n: q.n, max: q.max, reward: `${b.n}: ${b.size} posti in borsa${coinPrize(q.coins)}`,
+        button: !buttons ? undefined : q.state === 'offer' ? '<button id="bagAccept">Accetta incarico</button>' : q.state === 'done' ? '<button id="bagDeliver">Ritira</button>' : '' });
 }
 function acceptBagQuest() { const q = bagQuest(); if (q) { G.p.bagAccepted = q.tier; sfx('ok'); save(); } }
 function deliverBagQuest() {
@@ -85,7 +86,8 @@ const sack = (g, [dark, mid, light], w, h) => {
   g.r('#e8b42c', 12 - w * .6, 23 - h, w * 1.2, 2); g.r(light, 12 - w * .6, 24 - h / 2, 2, 4);
 };
 const LEATHERS = ['#5a3a20', '#8a5a30', '#bd8752'];
-const pack = (g, colors) => { const [dark, mid, light] = colors; g.r(mid, 5, 6, 14, 16); g.r(dark, 13, 6, 6, 16); g.r(light, 6, 7, 2, 13); g.p(dark, [[5, 6], [8, 2], [16, 2], [19, 6]]); g.r(mid, 7, 13, 10, 7); g.r(dark, 7, 13, 10, 1); g.r('#e8b42c', 11, 15, 2, 2); g.r('#3a2410', 3, 9, 2, 10); g.r('#3a2410', 19, 9, 2, 10); };
+const pack = (g, colors) => { const [dark, mid, light] = colors; g.r(mid, 5, 6, 14, 16); g.r(dark, 13, 6, 6, 16); g.r(light, 6, 7, 2, 13); g.p(dark, [[5, 6], [8, 2], [16, 2], [19, 6]]);
+  g.r(mid, 7, 13, 10, 7); g.r(dark, 7, 13, 10, 1); g.r('#e8b42c', 11, 15, 2, 2); g.r('#3a2410', 3, 9, 2, 10); g.r('#3a2410', 19, 9, 2, 10); };
 Object.assign(ICONS, {
   bag1: g => sack(g, LEATHERS, 7, 13),
   bag2: g => { g.l('#5a3a20', [[4, 12], [8, 3], [16, 3], [20, 12]], 2); g.r('#8a5a30', 3, 10, 18, 11); g.r('#5a3a20', 13, 10, 8, 11); g.p('#bd8752', [[3, 10], [21, 10], [19, 15], [5, 15]]); g.r('#e8b42c', 11, 14, 3, 3); g.r('#bd8752', 4, 16, 2, 4); },

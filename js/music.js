@@ -25,12 +25,14 @@ const SONGS = {
   // the shop: skulls, candles and a smile. A slow crooked waltz on a worn music box, over a low reed that
   // never leaves its place, with the tritone where the ear waits for rest; now and then something knocks.
   shop: { name: 'Bottega di Miriel', gain: 1.5, bpm: 80, steps: 6, chords: 'Em Em A#o B Em C F#o B Am Em A#o Em C A#o B Em',
-    tune: ['E5 - - G5 - F#5', 'E5 - B4 - - .', 'C#5 - - E5 - A#5', 'B5 - - - - .', 'G5 - - B5 - A#5', 'G5 - E5 - C5 -', 'F#5 - - C5 - A4', 'D#5 - - - - .', 'C5 - - E5 - D#5', 'E5 - B4 - G4 -', 'A#4 - C#5 - E5 -', 'E5 - - D#5 E5 -', 'G5 - - F#5 - E5', 'C#5 - - A#4 - -', 'B4 - D#5 - F#5 -', 'E5 - - - - .'],
+    tune: ['E5 - - G5 - F#5', 'E5 - B4 - - .', 'C#5 - - E5 - A#5', 'B5 - - - - .', 'G5 - - B5 - A#5', 'G5 - E5 - C5 -', 'F#5 - - C5 - A4', 'D#5 - - - - .', 'C5 - - E5 - D#5', 'E5 - B4 - G4 -',
+        'A#4 - C#5 - E5 -', 'E5 - - D#5 E5 -', 'G5 - - F#5 - E5', 'C#5 - - A#4 - -', 'B4 - D#5 - F#5 -', 'E5 - - - - .'],
     lead: { v: 'box', peak: .07, dec: .8, echo: .35, ring: 1, vib: 14 }, bass: { v: 'reed', pat: '0 - - - - -', len: 5.6, peak: .075 }, arp: { v: 'hollow', pat: '. . 1 . 2 .', peak: .028, dec: .22, oct: 0 }, drums: '',
     passes: [{}, { lead: { v: 'flute', peak: .085, vib: 22, slide: .4, echo: .3 }, drums: 'k . . c . .' }, { lead: { v: 'box', peak: .06, dec: .8, echo: .45, ring: 1, vib: 14 }, arp: { v: 'box', pat: '3 . 2 . 1 .', peak: .026, dec: .5, oct: 1 }, drums: '. . c . . c' }] },
   // the wood: a jig in six, a bright pipe over an open fifth
   forest: { name: 'Bosco Antico', gain: 1.15, bpm: 138, steps: 6, chords: 'Em A Em D Em A Bm Em G D A Em G D A Em',
-    tune: ['E5 - G5 B5 - G5', 'A5 - E5 C#5 - E5', 'G5 - F#5 E5 - B4', 'D5 - E5 F#5 - -', 'E5 - G5 B5 - G5', 'A5 - B5 C#6 - A5', 'B5 - F#5 D5 - F#5', 'E5 - - - - .', 'B5 - - A5 - G5', 'A5 - F#5 D5 - -', 'C#5 - E5 A5 - G5', 'G5 - E5 B4 - -', 'B5 - - D6 - B5', 'A5 - F#5 A5 - D6', 'C#6 - A5 E5 - C#5', 'E5 - - - - .'],
+    tune: ['E5 - G5 B5 - G5', 'A5 - E5 C#5 - E5', 'G5 - F#5 E5 - B4', 'D5 - E5 F#5 - -', 'E5 - G5 B5 - G5', 'A5 - B5 C#6 - A5', 'B5 - F#5 D5 - F#5', 'E5 - - - - .', 'B5 - - A5 - G5',
+        'A5 - F#5 D5 - -', 'C#5 - E5 A5 - G5', 'G5 - E5 B4 - -', 'B5 - - D6 - B5', 'A5 - F#5 A5 - D6', 'C#6 - A5 E5 - C#5', 'E5 - - - - .'],
     lead: { v: 'p12', peak: .05, vib: 6, echo: .2 }, bass: { v: 'organ', pat: '0 - - 2 - .', len: 2.6, peak: .09 }, arp: { v: 'flute', pat: '. 2 3 . 2 3', peak: .04, dec: .2, oct: 0 }, drums: 'k . h t . h', passes: [{}, { duet: 1 }] },
   // the coal tunnels: a work song, low and heavy, the anvil keeps time
   forge: { name: 'Fucina Sepolta', gain: 1.15, bpm: 96, steps: 8, chords: 'Em Em F Em Em Em G F',
@@ -43,10 +45,13 @@ const SONGS = {
   // the Void: no beat at all, long notes and their echo
   void: { name: 'Guglia del Vuoto', bpm: 66, steps: 8, chords: 'Bm G F# C Bm G Em F#',
     tune: ['F#5 - - - - - D5 -', 'B4 - - - - - . .', 'C#5 - - - A#4 - C#5 -', 'G5 - - - - - E5 -', 'F#5 - - - D5 - B4 -', 'D5 - - - - - . .', 'E5 - - - G5 - B5 -', 'A#5 - - - - - - .'],
-    lead: { v: 'flute', peak: .1, vib: 16, echo: .5 }, bass: { v: 'organ', pat: '0 - - - - - - -', len: 8, peak: .07 }, arp: { v: 'p50', pat: '0 2 4 3 . . . .', rate: 2, peak: .016, dec: .5, echo: .6 }, drums: '', passes: [{}, { arp: { v: 'p12', pat: '4 3 2 1 0 . . .', rate: 1, peak: .022, dec: .9, echo: .6 } }] },
+    lead: { v: 'flute', peak: .1, vib: 16, echo: .5 }, bass: { v: 'organ', pat: '0 - - - - - - -', len: 8, peak: .07 },
+      arp: { v: 'p50', pat: '0 2 4 3 . . . .', rate: 2, peak: .016, dec: .5, echo: .6 }, drums: '',
+      passes: [{}, { arp: { v: 'p12', pat: '4 3 2 1 0 . . .', rate: 1, peak: .022, dec: .9, echo: .6 } }] },
   // the ossuary: a fast dance of bones, dry as a xylophone
   bones: { name: 'Ossario del Re', gain: 1.6, bpm: 186, steps: 6, chords: 'Am Am E Am Dm Am E Am F C E Am Dm Am E Am',
-    tune: ['A4 . C5 . E5 .', 'A5 . E5 . C5 .', 'B4 . E5 . G#5 .', 'A5 G#5 A5 . E5 .', 'D5 . F5 . A5 .', 'E5 . C5 . A4 .', 'G#4 B4 D5 . B4 .', 'A4 . . A4 . .', 'C6 . A5 . F5 .', 'G5 . E5 . C5 .', 'B5 . G#5 . E5 .', 'C6 B5 A5 . . .', 'F5 . A5 . D6 .', 'C6 . A5 . E5 .', 'D5 B4 G#4 . E5 .', 'A4 . E5 . A5 .'],
+    tune: ['A4 . C5 . E5 .', 'A5 . E5 . C5 .', 'B4 . E5 . G#5 .', 'A5 G#5 A5 . E5 .', 'D5 . F5 . A5 .', 'E5 . C5 . A4 .', 'G#4 B4 D5 . B4 .', 'A4 . . A4 . .', 'C6 . A5 . F5 .', 'G5 . E5 . C5 .',
+        'B5 . G#5 . E5 .', 'C6 B5 A5 . . .', 'F5 . A5 . D6 .', 'C6 . A5 . E5 .', 'D5 B4 G#4 . E5 .', 'A4 . E5 . A5 .'],
     lead: { v: 'hollow', peak: .12, dec: .13, knock: 1 }, bass: { v: 'soft', pat: '0 . . . . .', len: .9 }, chop: { v: 'p12', pat: '. . x . x .', peak: .026 }, drums: '. . c . c c', passes: [{}, { drums: 'c . c . c c', duet: 1 }] },
   // the ice: a music box winding down
   ice: { name: 'Abisso di Ghiaccio', gain: 2, bpm: 84, steps: 8, chords: 'C Em Am F C Em F G',
@@ -59,7 +64,8 @@ const SONGS = {
   // the lava: a desert scale, three-three-two
   lava: { name: 'Cuore del Vulcano', gain: 1.25, bpm: 112, steps: 8, chords: 'D Eb D Cm D Eb Cm D',
     tune: ['D5 - - F#5 - - G5 -', 'Bb5 - A5 G5 - - Eb5 -', 'A5 - - G5 F#5 - D5 -', 'Eb5 - D5 C5 - - . .', 'D5 - - F#5 - - A5 -', 'Bb5 - - G5 - - Eb5 -', 'G5 - Eb5 D5 C5 - Eb5 -', 'F#5 - Eb5 D5 - - . .'],
-    lead: { v: 'p25', peak: .05, slide: .3, vib: 12 }, bass: { v: 'reed', pat: '0 . . 0 . . 3 .', len: 1.2, peak: .12 }, arp: { v: 'p12', pat: '3 . . 2 . . 1 .', peak: .024, dec: .15 }, drums: 'k . h k . h s h', passes: [{}, { lead: { v: 'reed', peak: .075, slide: .3, vib: 12 }, drums: 'k h h k h h s s' }] },
+    lead: { v: 'p25', peak: .05, slide: .3, vib: 12 }, bass: { v: 'reed', pat: '0 . . 0 . . 3 .', len: 1.2, peak: .12 }, arp: { v: 'p12', pat: '3 . . 2 . . 1 .', peak: .024, dec: .15 },
+      drums: 'k . h k . h s h', passes: [{}, { lead: { v: 'reed', peak: .075, slide: .3, vib: 12 }, drums: 'k h h k h h s s' }] },
   // the storm: a race of little notes under one long call
   storm: { name: 'Vetta della Tempesta', bpm: 168, steps: 8, chords: 'Em C D Bm Em C D B',
     tune: ['E5 - - - B5 - - -', 'G5 - - - E5 - C5 -', 'F#5 - - - A5 - D6 -', 'B5 - - - - - F#5 -', 'E5 - - - B5 - E6 -', 'C6 - - - G5 - E5 -', 'D6 - - - A5 - F#5 -', 'D#6 - - - B5 - - .'],
@@ -121,7 +127,9 @@ function rattle(out, kind, at, rate, dur, peak, to = rate) {
   s.playbackRate.setValueAtTime(rate, at); if (to !== rate) s.playbackRate.exponentialRampToValueAtTime(to, at + dur);
   g.gain.setValueAtTime(peak, at); g.gain.linearRampToValueAtTime(0, at + dur); s.connect(g).connect(out); s.start(at, kind === 'long' ? Math.random() * .6 : 0); s.stop(at + dur + .02);
 }
-const thump = (out, at, f, to, dur, peak) => { const o = actx.createOscillator(), g = actx.createGain(); g.gain.value = 0; o.type = "triangle"; o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(to, at + dur); g.gain.setValueAtTime(peak, at); g.gain.linearRampToValueAtTime(0, at + dur); o.connect(g).connect(out); o.start(at); o.stop(at + dur + .02); };
+const thump = (out, at, f, to, dur, peak) => { const o = actx.createOscillator(), g = actx.createGain(); g.gain.value = 0; o.type = "triangle"; o.frequency.setValueAtTime(f, at);
+  o.frequency.exponentialRampToValueAtTime(to, at + dur); g.gain.setValueAtTime(peak, at); g.gain.linearRampToValueAtTime(0, at + dur); o.connect(g).connect(out); o.start(at);
+  o.stop(at + dur + .02); };
 const DRUMS = {
   k: (o, t) => { thump(o, t, 170, 42, .15, .3); rattle(o, 'long', t, .22, .03, .05); }, s: (o, t) => { rattle(o, 'long', t, .55, .13, .085, .4); thump(o, t, 210, 120, .05, .08); },
   h: (o, t) => rattle(o, 'long', t, 2.4, .03, .035), o: (o, t) => rattle(o, 'long', t, 2, .14, .035), t: (o, t) => thump(o, t, 130, 62, .18, .24),

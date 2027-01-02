@@ -19,15 +19,18 @@ function mimicSprite(pose = 0, tame = false) {
     g.drawImage(chest, 0, 0, W, cut, X - ox + lean, top - gape - cut, W, cut);
     // teeth on both rims, then what hangs out of the mouth
     const px = (col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
-    for (let i = 0; i < 6; i++) { const x = X + 2 + i * 3, n = i === 0 || i === 5 ? 3 : 2; px(T[1], x + lean, top - gape, 2, n - 1); px(T[0], x + 1 + lean, top - gape, 1, n - 1); px(T[1], x + lean, top - gape + n - 1); px(T[1], x + 1, top - n + 1, 2, n - 1); px(T[0], x + 2, top - n + 1, 1, n - 1); px(T[1], x + 1, top - n); }
+    for (let i = 0; i < 6; i++) { const x = X + 2 + i * 3, n = i === 0 || i === 5 ? 3 : 2; px(T[1], x + lean, top - gape, 2, n - 1); px(T[0], x + 1 + lean, top - gape, 1, n - 1);
+        px(T[1], x + lean, top - gape + n - 1); px(T[1], x + 1, top - n + 1, 2, n - 1); px(T[0], x + 2, top - n + 1, 1, n - 1); px(T[1], x + 1, top - n); }
     for (const x of [6, 13]) { const y = top - gape + (tame ? 2 : 3); px('#a85a10', X + x + lean, y, 3, 3); px('#ffd030', X + x + lean, y, 3, 2); px('#fff6a0', X + x + lean, y); px('#2a0a08', X + x + 1 + lean, y, 1, tame ? 3 : 2); }
     if (!q.wind) {
       const b = q.f, way = q.hit ? [[11, -1], [17, 1], [23, 3], [28, 5]] : [[12, -1], [15, 2], [16, 6 + b], [18, 9 + b]];
-      for (const [pass, col] of [[1, '#180a0c'], [0, F[1]]]) for (let i = 1; i < way.length; i++) for (let k = 0; k <= 8; k++) { const x = X + way[i - 1][0] + (way[i][0] - way[i - 1][0]) * k / 8, y = top + way[i - 1][1] + (way[i][1] - way[i - 1][1]) * k / 8; px(col, x - pass, y - pass, 3 + pass * 2, 2 + pass * 2); }
+      for (const [pass, col] of [[1, '#180a0c'], [0, F[1]]]) for (let i = 1; i < way.length; i++) for (let k = 0; k <= 8; k++) {
+          const x = X + way[i - 1][0] + (way[i][0] - way[i - 1][0]) * k / 8, y = top + way[i - 1][1] + (way[i][1] - way[i - 1][1]) * k / 8; px(col, x - pass, y - pass, 3 + pass * 2, 2 + pass * 2); }
       for (let i = 1; i < way.length; i++) { px(F[2], X + way[i - 1][0], top + way[i - 1][1], 1, 2); px(F[0], X + way[i][0] + 2, top + way[i][1], 1, 2); }
     }
     // the tame one wears a red bow
-    if (tame) { const x = X + 11, y = top - gape - 9; px('#180a0c', x - 5, y - 4, 11, 7); px('#c03838', x - 4, y - 3, 3, 5); px('#c03838', x + 2, y - 3, 3, 5); px('#ec7060', x - 4, y - 3, 3, 1); px('#ec7060', x + 2, y - 3, 3, 1); px('#7a1c24', x - 2, y - 1, 1, 2); px('#7a1c24', x + 2, y - 1, 1, 2); px('#ffd06a', x - 1, y - 2, 3, 3); }
+    if (tame) { const x = X + 11, y = top - gape - 9; px('#180a0c', x - 5, y - 4, 11, 7); px('#c03838', x - 4, y - 3, 3, 5); px('#c03838', x + 2, y - 3, 3, 5); px('#ec7060', x - 4, y - 3, 3, 1);
+        px('#ec7060', x + 2, y - 3, 3, 1); px('#7a1c24', x - 2, y - 1, 1, 2); px('#7a1c24', x + 2, y - 1, 1, 2); px('#ffd06a', x - 1, y - 2, 3, 3); }
     return c;
   });
 }

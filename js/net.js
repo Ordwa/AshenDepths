@@ -44,7 +44,8 @@ function diagnose(reason) {
   const ua = navigator.userAgent;
   const device = (/iPhone|iPad/.test(ua) ? 'IOS' : /Android/.test(ua) ? 'AND' : 'ALTRO') + (/CriOS|Chrome/.test(ua) ? '-CH' : /Safari/.test(ua) ? '-SF' : '') + (matchMedia('(display-mode: standalone)').matches || navigator.standalone ? '-APP' : '');
   const routes = Object.entries(NET.found).map(([k, n]) => k + n).join(',') || '-';
-  return [`V${VERSION}`, NET.role === 'host' ? 'H' : NET.role === 'guest' ? 'G' : '?', `S${NET.server ? 1 : 0}`, reason, `ICE:${NET.ice.join('>') || '-'}`, `R:${routes}`, device, navigator.onLine ? 'ON' : 'OFF', `OS${(/(?:OS|Android) (\d+[._]?\d*)/.exec(ua) || [])[1] || '?'}`, `RTC:${webrtcCheck()}`].join(' ');
+  return [`V${VERSION}`, NET.role === 'host' ? 'H' : NET.role === 'guest' ? 'G' : '?', `S${NET.server ? 1 : 0}`, reason, `ICE:${NET.ice.join('>') || '-'}`, `R:${routes}`, device,
+        navigator.onLine ? 'ON' : 'OFF', `OS${(/(?:OS|Android) (\d+[._]?\d*)/.exec(ua) || [])[1] || '?'}`, `RTC:${webrtcCheck()}`].join(' ');
 }
 const errorText = e => e ? `${e.type || e.name || 'err'}${e.message ? '(' + String(e.message).slice(0, 60) + ')' : ''}` : 'err';
 // A direct link between two phones does not always come up at the first go: a guest
@@ -296,8 +297,9 @@ function replayCast(m, o) {
   const sk = SKILLS[m.skill], z = G.zone;
   if (!sk || !o || !z || o.at !== zoneKey(z) || ![m.x, m.y, m.tx, m.ty].every(Number.isFinite)) return;
   const dmg = { phys: 0, fire: 0, cold: 0, light: 0 };
-  dmg[sk.elem || 'phys'] = .001;
-  const info = { id: m.skill, sk, dmg, ghost: true, radius: sk.radius || 0, proj: sk.count || 1, chains: sk.chains || 0, freeze: 1, stun: 1, leech: 0, crit: 0, critMult: 1 };
+  const elem = skillElem(m.skill, o.equip?.weapon);
+  dmg[elem || 'phys'] = .001;
+  const info = { id: m.skill, sk, dmg, elem, ghost: true, radius: sk.radius || 0, proj: sk.count || 1, chains: sk.chains || 0, freeze: 1, stun: 1, leech: 0, crit: 0, critMult: 1 };
   const actor = { ...o, x: m.x, y: m.y, stats: o.stats };
   asPlayer(actor, z, () => { const from = { x: actor.x, y: actor.y }; castSkill(info, { x: m.tx, y: m.ty }, 1); skillFx(info, from, { x: m.tx, y: m.ty }); });
 }
@@ -621,7 +623,7 @@ function showTravel() {
   const body = NET.role === 'host' ? (linked ? `<p>${n} ${n === 1 ? 'viaggiatore' : 'viaggiatori'} su ${MAX_GUESTS} nel tuo mondo.</p>` : '') + codeBox + `<button id="stop">Chiudi il mondo</button>`
     : NET.role === 'guest' ? (linked ? `<p>Sei nel mondo di un altro.</p><button id="stop">Scollega</button>` : `<button id="stop">Annulla</button>`)
       : `<button id="host">Apri il mio mondo</button><button id="join">Entra in un mondo</button><button id="name">Nome: ${esc(myName() || 'da impostare')}</button>`;
-  screen(`<h2>Pietra del Viaggio</h2><div class="menu">${body}<div class="hint" id="travelStatus">${esc(NET.status)}</div>${NET.diag ? `<div class="diag">${esc(NET.diag)}</div>` : ''}</div>`); // no button to leave: B does it
+  screen(`<h2>Pietra del Viaggio</h2><div class="menu">${body}<div class="hint" id="travelStatus">${esc(NET.status)}</div>${NET.diag ? `<div class="diag">${esc(NET.diag)}</div>` : ''}</div>`, { back: unpause }); // no button to leave: B does it
   if ($('host')) $('host').onclick = () => hostGame();
   if ($('name')) $('name').onclick = () => { askName(); showTravel(); };
   if ($('join')) $('join').onclick = () => {
@@ -634,7 +636,7 @@ function showTravel() {
 
 // A new code with somebody inside sends them away: ask first.
 function confirmNewCode() {
-  screen(`<h2>Nuovo codice?</h2><p>Chi è nel tuo mondo verrà scollegato.</p><button id="yes">Sì, cambia</button><button id="no">Annulla</button>`);
+  screen(`<h2>Nuovo codice?</h2><p>Chi è nel tuo mondo verrà scollegato.</p><button id="yes">Sì, cambia</button><button id="no">Annulla</button>`, { back: showTravel });
   $('yes').onclick = changeCode;
   $('no').onclick = showTravel;
 }

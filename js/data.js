@@ -18,21 +18,21 @@ const CLASSES = {
 const SKILLS = {
   punch:    { name: 'Pugno', icon: '👊', kind: 'attack', mult: .6, cost: 0, cd: 0, time: .5, tags: ['melee', 'area'], radius: 1.4, desc: 'Un colpo a mani nude.' },
   cleave:   { name: 'Fendente', icon: '⚔️', kind: 'attack', mult: 1.2, cost: 0, cd: 0, time: .55, tags: ['melee', 'area'], radius: 2.1, desc: 'Colpo ad arco: ferisce tutti quelli che hai davanti. Non costa mana.' },
-  slam:     { name: 'Schianto Sismico', icon: '💥', kind: 'attack', mult: 2.4, cost: 28, cd: 0, time: .85, tags: ['melee', 'area'], radius: 2.2, stun: 2.5, desc: 'Schianta il terreno: esplosione ritardata che stordisce.' },
-  charge:   { name: 'Carica Furiosa', icon: '🐂', kind: 'attack', mult: 1.7, cost: 28, cd: 0, time: .3, tags: ['melee', 'area'], radius: 1.6, stun: 1.5, desc: 'Scatta verso il cursore travolgendo i nemici.' },
+  slam:     { name: 'Schianto Sismico', icon: '💥', kind: 'attack', mult: 2.4, cost: 16, cd: 0, time: .85, tags: ['melee', 'area'], radius: 2.2, stun: 2.5, desc: 'Schianta il terreno: esplosione ritardata che stordisce.' },
+  charge:   { name: 'Carica Furiosa', icon: '🐂', kind: 'attack', mult: 1.7, cost: 16, cd: 0, time: .3, tags: ['melee', 'area'], radius: 1.6, stun: 1.5, desc: 'Scatta verso il cursore travolgendo i nemici.' },
   warcry:   { name: 'Grido di Guerra', icon: '📣', kind: 'attack', mult: .8, cost: 0, cd: 14, time: .4, tags: ['area'], radius: 4, stun: 1, desc: 'Onda d\'urto. Per 6s: +35% danno e +60% armatura.' },
-  whirl:    { name: 'Vortice d\'Acciaio', icon: '🌪️', kind: 'attack', mult: .65, cost: 5, cd: 0, time: .24, tags: ['melee', 'area'], radius: 2.4, mobile: true, desc: 'Ruota colpendo tutto intorno mentre ti muovi.' },
+  whirl:    { name: 'Vortice d\'Acciaio', icon: '🌪️', kind: 'attack', mult: .6, cost: 2, cd: 0, time: .24, tags: ['melee', 'area'], radius: 2.4, mobile: true, desc: 'Ruota colpendo tutto intorno mentre ti muovi.' },
 
-  spark:    { name: 'Dardo Arcano', icon: '✨', kind: 'spell', mult: .8, elem: 'light', cost: 0, cd: 0, time: .42, tags: ['spell', 'proj', 'area'], speed: 13, radius: 1.3, desc: 'Dardo di energia che scoppia e ferisce chi sta intorno. Non costa mana.' },
-  fireball: { name: 'Palla di Fuoco', icon: '🔥', kind: 'spell', mult: 2.3, elem: 'fire', cost: 26, cd: 0, time: .7, tags: ['spell', 'proj', 'area'], speed: 11, radius: 1.8, desc: 'Esplode all\'impatto e incendia.' },
-  frostnova:{ name: 'Nova di Gelo', icon: '❄️', kind: 'spell', mult: 1.6, elem: 'cold', cost: 40, cd: 0, time: .5, tags: ['spell', 'area'], radius: 3.6, freeze: 2.5, desc: 'Anello di gelo intorno a te: rallenta e congela.' },
-  chain:    { name: 'Catena Folgorante', icon: '⚡', kind: 'spell', mult: 1.7, elem: 'light', cost: 28, cd: 0, time: .6, tags: ['spell', 'proj'], chains: 4, desc: 'Fulmine che salta tra i nemici e li folgora.' },
-  meteor:   { name: 'Meteora', icon: '☄️', kind: 'spell', mult: 7, elem: 'fire', cost: 0, cd: 10, time: .7, tags: ['spell', 'area'], radius: 3, stun: 2, desc: 'Dopo un istante, devastazione sul bersaglio.' },
+  spark:    { name: 'Dardo Arcano', icon: '✨', kind: 'spell', mult: 1.6, elem: 'light', cost: 0, cd: 0, time: .42, tags: ['spell', 'proj'], speed: 13, desc: 'Dardo nell\'elemento del bastone: colpisce un solo nemico. Non costa mana.' },
+  fireball: { name: 'Palla di Fuoco', icon: '🔥', kind: 'spell', mult: 5.5, elem: 'fire', cost: 16, cd: 0, time: .7, tags: ['spell', 'proj'], speed: 11, desc: 'Una palla di fuoco su un solo nemico, che prende fuoco.' },
+  frostnova:{ name: 'Nova di Gelo', icon: '❄️', kind: 'spell', mult: 1.2, elem: 'cold', cost: 16, cd: 0, time: .5, tags: ['spell', 'area'], radius: 3.6, freeze: 2.5, desc: 'Anello di gelo intorno a te: rallenta e congela.' },
+  chain:    { name: 'Fulmine', icon: '⚡', kind: 'spell', mult: 2, elem: 'light', cost: 10, cd: 0, time: .6, tags: ['spell'], desc: 'Un fulmine cade dall\'alto sul nemico: non manca mai.' },
+  meteor:   { name: 'Meteora', icon: '☄️', kind: 'spell', mult: 6, elem: 'fire', cost: 0, cd: 14, time: .7, tags: ['spell', 'area'], radius: 3, stun: 2, desc: 'Dopo un istante, devastazione sul bersaglio.' },
 
   arrow:    { name: 'Freccia', icon: '🏹', kind: 'attack', mult: 1.4, cost: 0, cd: 0, time: .46, tags: ['proj'], speed: 16, desc: 'Tiro rapido e forte su un solo bersaglio. Non costa mana.' },
-  volley:   { name: 'Salva', icon: '🎯', kind: 'attack', mult: .85, cost: 24, cd: 0, time: .6, tags: ['proj'], speed: 15, count: 5, desc: 'Ventaglio di cinque frecce.' },
-  explosive:{ name: 'Freccia Esplosiva', icon: '🧨', kind: 'attack', mult: 2.2, cost: 28, cd: 0, time: .7, tags: ['proj', 'area'], speed: 12, radius: 1.9, elem: 'fire', desc: 'Converte il danno in fuoco ed esplode.' },
-  rain:     { name: 'Pioggia di Frecce', icon: '🌧️', kind: 'attack', mult: .55, cost: 42, cd: 0, time: .5, tags: ['area'], radius: 2.8, desc: 'Bersaglia una zona per 2 secondi.' },
+  volley:   { name: 'Salva', icon: '🎯', kind: 'attack', mult: .85, cost: 16, cd: 0, time: .6, tags: ['proj'], speed: 15, count: 5, desc: 'Ventaglio di cinque frecce.' },
+  explosive:{ name: 'Freccia Esplosiva', icon: '🧨', kind: 'attack', mult: 2.2, cost: 16, cd: 0, time: .7, tags: ['proj', 'area'], speed: 12, radius: 1.9, elem: 'fire', desc: 'Converte il danno in fuoco ed esplode.' },
+  rain:     { name: 'Pioggia di Frecce', icon: '🌧️', kind: 'attack', mult: .45, cost: 16, cd: 0, time: .5, tags: ['area'], radius: 2.8, desc: 'Bersaglia una zona per 2 secondi.' },
   vault:    { name: 'Balzo di Brina', icon: '🦘', kind: 'attack', mult: 1.3, cost: 0, cd: 6, time: .25, tags: ['area'], radius: 2.8, elem: 'cold', freeze: 3, desc: 'Balza in avanti lasciando un\'esplosione gelida dove eri.' },
 };
 
@@ -40,7 +40,7 @@ const SKILLS = {
 // sell: what the shop pays for it, when it is not the usual share of the price. shelved: not in the shop for now.
 // rarity: none written means common.
 const SUPPLIES = {
-  bandage: { name: 'Benda', icon: '🩹', desc: '+35 HP · ricarica 5s', life: 35, price: 10, weight: 55, cd: 5 },
+  bandage: { name: 'Benda', icon: '🩹', desc: '+35 HP', life: 35, price: 10, weight: 55 },
   life: { name: 'Ampolla di vita', icon: '❤️', desc: '+60 HP · ricarica 12s', life: 60, price: 80, sell: 11, weight: 22, cd: 12 },
   mana: { name: 'Ampolla di mana', icon: '💧', desc: '+50 mana · ricarica 12s', mana: 50, price: 65, sell: 9, weight: 21, cd: 12 },
   elixir: { name: 'Elisir', icon: '🧪', desc: 'Vita e mana al massimo · ricarica 45s', life: Infinity, mana: Infinity, price: 1500, sell: 75, shelved: true, weight: 2, cd: 45, rarity: 'rare' },
@@ -55,12 +55,12 @@ const SLOT_ICON = { sword: '🗡️', staff: '🪄', bow: '🏹', helmet: '🪖'
 
 const BASES = {
   sword: [{ n: 'Spada Corta', sec: 'charge', dmg: [5, 9], aps: 1.15 }, { n: 'Spada Lunga', sec: 'whirl', dmg: [8, 15], aps: 1.05 }, { n: 'Spadone', sec: 'slam', dmg: [12, 20], aps: 1.1 }],
-  staff: [{ n: 'Bastone Nodoso', sec: 'fireball', dmg: [3, 6], aps: 1.2, imp: { spellPct: 15 } }, { n: 'Verga di Ossidiana', sec: 'frostnova', dmg: [4, 8], aps: 1.2, imp: { spellPct: 28 } }, { n: 'Scettro Stellare', sec: 'chain', dmg: [6, 10], aps: 1.25, imp: { spellPct: 45 } }],
+  staff: [{ n: 'Bastone Nodoso', sec: 'fireball', elem: 'fire', dmg: [3, 6], aps: 1.2, imp: { spellPct: 15 } }, { n: 'Verga di Ossidiana', sec: 'frostnova', elem: 'cold', dmg: [4, 8], aps: 1.2, imp: { spellPct: 28 } }, { n: 'Scettro Stellare', sec: 'chain', elem: 'light', dmg: [6, 10], aps: 1.25, imp: { spellPct: 45 } }],
   bow:   [{ n: 'Arco Corto', sec: 'volley', dmg: [4, 8], aps: 1.35 }, { n: 'Arco Composito', sec: 'explosive', dmg: [7, 12], aps: 1.3 }, { n: 'Arco di Corno', sec: 'rain', dmg: [10, 17], aps: 1.3 }],
-  helmet:[{ n: 'Elmo di Ferro', imp: { armour: 14 } }, { n: 'Cappuccio di Cuoio', imp: { evasion: 14 } }, { n: 'Diadema Velato', imp: { es: 9 } }],
-  chest: [{ n: 'Corazza a Piastre', imp: { armour: 32 } }, { n: 'Giubba da Cacciatore', imp: { evasion: 32 } }, { n: 'Veste Rituale', imp: { es: 20 } }],
-  gloves:[{ n: 'Guanti Ferrati', imp: { armour: 9 } }, { n: 'Guanti di Pelle', imp: { evasion: 9 } }, { n: 'Guanti di Seta', imp: { es: 6 } }],
-  boots: [{ n: 'Schinieri', imp: { armour: 9 } }, { n: 'Stivali da Viaggio', imp: { evasion: 9 } }, { n: 'Calzari Incantati', imp: { es: 6 } }],
+  helmet:[{ n: 'Elmo di Ferro', imp: { armour: 14, life: 3, swordLife: 7, swordPct: 25 } }, { n: 'Cappuccio di Cuoio', imp: { evasion: 14, atkSpeed: 4, bowPct: 15 } }, { n: 'Diadema Velato', imp: { es: 9, staffPct: 16 } }],
+  chest: [{ n: 'Corazza a Piastre', imp: { armour: 32, life: 5, swordLife: 15, swordPct: 48 } }, { n: 'Giubba da Cacciatore', imp: { evasion: 32, atkSpeed: 5, bowPct: 25 } }, { n: 'Veste Rituale', imp: { es: 20, staffPct: 30 } }],
+  gloves:[{ n: 'Guanti Ferrati', imp: { armour: 9, life: 2, swordLife: 5, swordPct: 19 } }, { n: 'Guanti di Pelle', imp: { evasion: 9, atkSpeed: 3, bowPct: 11 } }, { n: 'Guanti di Seta', imp: { es: 6, staffPct: 12 } }],
+  boots: [{ n: 'Schinieri', imp: { armour: 9, life: 2, swordLife: 5, swordPct: 19 } }, { n: 'Stivali da Viaggio', imp: { evasion: 9, atkSpeed: 3, bowPct: 11 } }, { n: 'Calzari Incantati', imp: { es: 6, staffPct: 12 } }],
   amulet:[{ n: 'Amuleto di Giada', imp: { dex: 8 } }, { n: 'Amuleto d\'Ambra', imp: { str: 8 } }, { n: 'Amuleto di Lapis', imp: { int: 8 } }],
   ring:  [{ n: 'Anello di Ferro', imp: { addPhys: 2 } }, { n: 'Anello di Rubino', imp: { fireRes: 14 } }, { n: 'Anello di Zaffiro', imp: { coldRes: 14 } }, { n: 'Anello di Topazio', imp: { lightRes: 14 } }],
   belt:  [{ n: 'Cintura di Cuoio', imp: { life: 18 } }, { n: 'Fascia Mistica', imp: { es: 10 } }],
@@ -106,7 +106,7 @@ const AFFIXES = [
 const STAT_TEXT = {
   life: '+# vita', lifePct: '#% vita aumentata', mana: '+# mana', manaPct: '#% mana aumentato', es: '+# scudo energetico', esPct: '#% scudo energetico aumentato',
   armour: '+# armatura', armourPct: '#% armatura aumentata', evasion: '+# evasione', evasionPct: '#% evasione aumentata', str: '+# forza', dex: '+# destrezza', int: '+# intelligenza',
-  fireRes: '+#% resistenza fuoco', coldRes: '+#% resistenza gelo', lightRes: '+#% resistenza fulmine', lifeRegen: '+# vita rigenerata al minuto', manaRegen: '#% rigenerazione mana',
+  fireRes: '+#% resistenza fuoco', coldRes: '+#% resistenza gelo', lightRes: '+#% resistenza fulmine', lifeRegen: '+# vita rigenerata al minuto', manaRegen: '#% rigenerazione mana', swordLife: '+# vita con la spada', swordPct: '+#% danno con la spada', bowPct: '+#% danno con l\'arco', staffPct: '+#% danno con il bastone',
   moveSpeed: '#% velocità di movimento', atkSpeed: '#% velocità d\'attacco', castSpeed: '#% velocità di lancio', crit: '#% probabilità critica aumentata', critMulti: '+#% danno critico',
   dmgPct: '#% danno aumentato', physPct: '#% danno fisico aumentato', firePct: '#% danno da fuoco', coldPct: '#% danno da gelo', lightPct: '#% danno da fulmine',
   spellPct: '#% danno degli incantesimi', projPct: '#% danno dei proiettili', aoe: '#% area d\'effetto',
@@ -118,14 +118,14 @@ const STAT_TEXT = {
 const STAT_SHORT = {
   life: ['Vita'], lifePct: ['Vita', '%'], mana: ['Mana'], manaPct: ['Mana', '%'], es: ['Scudo'], esPct: ['Scudo', '%'], armour: ['Armatura'], armourPct: ['Armatura', '%'],
   evasion: ['Evasione'], evasionPct: ['Evasione', '%'], str: ['Forza'], dex: ['Destrezza'], int: ['Intellig.'], fireRes: ['Res. fuoco', '%'], coldRes: ['Res. gelo', '%'], lightRes: ['Res. fulm.', '%'],
-  lifeRegen: ['Vita/min'], manaRegen: ['Rig. mana', '%'], moveSpeed: ['Velocità', '%'], atkSpeed: ['Vel. att.', '%'], castSpeed: ['Vel. lancio', '%'], crit: ['Critico', '%'], critMulti: ['D. critico', '%'],
+  lifeRegen: ['Vita/min'], manaRegen: ['Rig. mana', '%'], swordLife: ['Vita spada'], swordPct: ['D. spada', '%'], bowPct: ['D. arco', '%'], staffPct: ['D. bastone', '%'], moveSpeed: ['Velocità', '%'], atkSpeed: ['Vel. att.', '%'], castSpeed: ['Vel. lancio', '%'], crit: ['Critico', '%'], critMulti: ['D. critico', '%'],
   dmgPct: ['Danno', '%'], physPct: ['D. fisico', '%'], firePct: ['D. fuoco', '%'], coldPct: ['D. gelo', '%'], lightPct: ['D. fulmine', '%'], spellPct: ['D. magia', '%'], projPct: ['D. proiett.', '%'], aoe: ['Area', '%'],
   addPhys: ['Fisico'], addFire: ['Fuoco'], addCold: ['Gelo'], addLight: ['Fulmine'], leech: ['Vita rub.', '%'], rarity: ['Rarità', '%'], lifeOnKill: ['Vita/ucc.'],
 };
 
 const UNIQUES = [
   { n: 'Il Primo Colpo', slot: 'sword', base: 2, mods: { physPct: 90, addFire: 9, atkSpeed: -8, aoe: 20 }, flavor: '"Gorran non colpiva mai due volte."' },
-  { n: 'Lingua di Cenere', slot: 'staff', base: 1, mods: { firePct: 60, castSpeed: 14, addFire: 10, fireRes: 30 }, flavor: '"Parla, e il mondo si annerisce."' },
+  { n: 'Lingua di Cenere', slot: 'staff', base: 0, mods: { firePct: 60, castSpeed: 14, addFire: 10, fireRes: 30 }, flavor: '"Parla, e il mondo si annerisce."' },
   { n: 'Vento Muto', slot: 'bow', base: 1, mods: { physPct: 55, atkSpeed: 18, projPct: 30, moveSpeed: 8 }, flavor: '"La freccia arriva prima del suono."' },
   { n: 'Passi del Fuggiasco', slot: 'boots', base: 1, mods: { moveSpeed: 30, evasionPct: 35, life: 25 }, flavor: '"Non guardarti indietro."' },
   { n: 'Corona del Re Annegato', slot: 'helmet', base: 2, mods: { es: 30, coldPct: 35, manaRegen: 50, coldRes: 30 }, flavor: '"Regna ancora, sotto il fango."' },

@@ -148,9 +148,9 @@ function renderBestiary() {
   panel.dataset.view = 'journal';
   const page = JOURNAL_TABS.findIndex(([id]) => id === journalTab) * 2 + 1;
   panel.innerHTML = `<div class="head"><div class="ribbons">${JOURNAL_TABS.map(([id, label]) => `<button data-journal="${id}" class="${id === journalTab ? 'on' : ''}">${label}</button>`).join('')}</div>
-      <button id="closeBtn">${panelFromMenu ? 'Indietro' : 'Chiudi'}</button></div>
+      ${closeButton()}</div>
     <div class="book"><div class="leaf left">${left}<span class="folio">${page}</span></div><div class="leaf right">${right}<span class="folio">${page + 1}</span></div></div>`;
-  $('closeBtn').onclick = leavePanel;
+  if ($('closeBtn')) $('closeBtn').onclick = leavePanel;
   panel.querySelectorAll('[data-journal]').forEach(b => b.onclick = () => {
     if (b.dataset.journal === journalTab) return;
     const at = id => JOURNAL_TABS.findIndex(t => t[0] === id);

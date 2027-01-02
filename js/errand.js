@@ -48,17 +48,17 @@ function talkErrand(n, again) {
   if (!again) n.line = ((n.line ?? -1) + 1) % CAPTIVE.camp.length; // a new line each time one speaks to him
   n.told = undefined; sfx('ok');
   const e = G.self.world.errand, full = e && loadText(e.load);
-  screen(`<h2>${n.name}</h2><div class="menu"><p class="hint">${full ? `Il deposito è pieno. Tengo io: ${full}.` : CAPTIVE.camp[n.line]}</p>${full ? '' : '<button id="go">Manda in spedizione</button>'}<button id="no">Ciao</button></div>`);
+  screen(`<h2>${n.name}</h2><div class="menu"><p class="hint">${full ? `Il deposito è pieno. Tengo io: ${full}.` : CAPTIVE.camp[n.line]}</p>${full ? '' : '<button id="go">Manda in spedizione</button>'}<button id="no">Ciao</button></div>`, { back: unpause });
   $('no').onclick = unpause; if (!full) $('go').onclick = () => pickPlace(n);
 }
 function pickPlace(n) {
   const places = errandPlaces();
-  screen(`<h2>Dove?</h2><div class="menu">${places.length ? '' : '<p class="hint">Non so cosa cercare. Mettimi prima qualche risorsa nel deposito, così la riconosco.</p>'}${places.map(k => `<button class="two" data-place="${k}">${THEMES[k].name}<small>${errandYield(k).map(r => SUPPLIES[r].name).join(', ')}</small></button>`).join('')}<button id="back">Indietro</button></div>`);
-  $('back').onclick = () => talkErrand(n, true);
+  screen(`<h2>Dove?</h2><div class="menu">${places.length ?
+        '' : '<p class="hint">Non so cosa cercare. Mettimi prima qualche risorsa nel deposito, così la riconosco.</p>'}${places.map(k => `<button class="two" data-place="${k}">${THEMES[k].name}<small>${errandYield(k).map(r => SUPPLIES[r].name).join(', ')}</small></button>`).join('')}</div>`,
+      { back: () => talkErrand(n, true) });
   $('screen').querySelectorAll('[data-place]').forEach(b => b.onclick = () => pickTrip(n, b.dataset.place));
 }
 function pickTrip(n, place) {
-  screen(`<h2>${THEMES[place].name}</h2><div class="menu">${ERRAND.trips.map(([h, c], i) => `<button class="two" data-trip="${i}">${hoursText(h)}<small>${c} risorse</small></button>`).join('')}<button id="back">Indietro</button></div>`);
-  $('back').onclick = () => pickPlace(n);
+  screen(`<h2>${THEMES[place].name}</h2><div class="menu">${ERRAND.trips.map(([h, c], i) => `<button class="two" data-trip="${i}">${hoursText(h)}<small>${c} risorse</small></button>`).join('')}</div>`, { back: () => pickPlace(n) });
   $('screen').querySelectorAll('[data-trip]').forEach(b => b.onclick = () => { unpause(); startErrand(place, +b.dataset.trip); });
 }

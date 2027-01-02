@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '3.13';
+const VERSION = '3.14';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -95,7 +95,7 @@ function computeStats(p) {
   const o = { ...s };
   const k = power(gearDepth(p));
   o.str = g('str'); o.dex = g('dex'); o.int = g('int');
-  o.maxLife = Math.max(20, Math.round((g('life') + o.str * 1.2) * (1 + g('lifePct') / 100) * k));
+  o.maxLife = Math.max(20, Math.round((g('life') + (p.equip.weapon?.slot === 'sword' ? g('swordLife') : 0) + o.str * 1.2) * (1 + g('lifePct') / 100) * k));
   o.maxMana = Math.round((g('mana') + o.int) * (1 + g('manaPct') / 100) * (debuff() === 'void' ? RULES.debuff.void : 1));
   o.maxEs = Math.round(g('es') * (1 + (g('esPct') + o.int / 2) / 100));
   o.armour = Math.round(g('armour') * k * (1 + (g('armourPct') + (p.buff > 0 ? RULES.hero.cryArmour : 0)) / 100));
@@ -121,6 +121,9 @@ function refresh() {
   p.es = Math.min(p.es, p.stats.maxEs);
 }
 
+// the element of a skill in that hand: the plain bolt takes the one of the staff that casts it
+const skillElem = (id, w) => (id === 'spark' && w?.slot === 'staff' && BASES.staff[w.baseIdx || 0].elem) || SKILLS[id].elem;
+
 // Effective numbers of a skill. With levels paused, power comes from the equipped items.
 function skillInfo(id, p = G.p) {
   const sk = SKILLS[id], st = p.stats;
@@ -133,16 +136,19 @@ function skillInfo(id, p = G.p) {
     d.fire = v('addFire') * sk.mult; d.cold = v('addCold') * sk.mult; d.light = v('addLight') * sk.mult;
     if (sk.elem) { d[sk.elem] += d.phys; d.phys = 0; }
   } else {
-    d[sk.elem] = RULES.hero.spellBase * power(w ? w.ilvl : 1) * sk.mult;
+    d[skillElem(id, w)] = RULES.hero.spellBase * power(w ? w.ilvl : 1) * sk.mult;
     d.fire += v('addFire') * sk.mult; d.cold += v('addCold') * sk.mult; d.light += v('addLight') * sk.mult;
   }
   let inc = v('dmgPct') + (sk.kind === 'spell' ? v('spellPct') : 0);
   if (sk.tags.includes('proj')) inc += v('projPct');
+  if (w) inc += v(w.slot + 'Pct'); // what the armour of that weapon's family gives
   const more = (p.buff > 0 ? RULES.hero.cryDamage : 1) * (hasRelic('karg', p) && p.stats && p.life < p.stats.maxLife * RULES.relic.kargBelow ? RULES.relic.kargMore : 1);
-  for (const k in d) d[k] *= Math.max(.1, 1 + (inc + v(k + 'Pct')) / 100) * more;
+  // an elemental staff infused with its own element: a little more from all it casts
+  const attuned = w?.slot === 'staff' && w.infused && w.infused === { fire: 'fire', cold: 'ice', light: 'bolt' }[BASES.staff[w.baseIdx || 0].elem] ? 1.1 : 1;
+  for (const k in d) d[k] *= Math.max(.1, 1 + (inc + v(k + 'Pct')) / 100) * more * attuned;
   const spd = sk.kind === 'attack' ? (w ? w.aps : 1.2) / 1.2 * (1 + v('atkSpeed') / 100) : 1 + v('castSpeed') / 100;
   return {
-    id, sk, dmg: d,
+    id, sk, dmg: d, elem: skillElem(id, w),
     avg: d.phys + d.fire + d.cold + d.light,
     time: sk.time / spd,
     cost: Math.round(sk.cost * (id === secondary(p) && hasRelic('ignar', p) ? RULES.relic.ignarCost : 1)),
@@ -169,7 +175,8 @@ try {
   if (prev && !localStorage.getItem(SAVE_KEY)) localStorage.setItem(SAVE_KEY, prev);
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
-const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft', 'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'met', 'bagAccepted', 'bagStep', 'tutorial', 'life', 'mana', 'order', 'boons', 'hungry', 'rests', 'wards', 'campLook', 'campThings'];
+const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft',
+  'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'met', 'bagAccepted', 'bagStep', 'tutorial', 'life', 'mana', 'order', 'boons', 'hungry', 'rests', 'wards', 'campLook', 'campThings', 'had'];
 // Y keeps only what can be used: a skill goes with the thing that gives it, a stock with its last piece
 function tidySlot(p) {
   const m = p.map?.y;
@@ -178,10 +185,20 @@ function tidySlot(p) {
   if (G.mode === 'play') updateGbc();
 }
 let saveFailed = false; // told once: the browser refuses to keep anything
+// every stock that has ever passed through the bag or the storehouse: the bench shows what can be thought of with it
+function noteStocks(p) {
+  const had = p.had || (p.had = {});
+  for (const box of [p.supplies, !NET.home && p.world?.stashSupplies]) for (const k in box || {}) if (box[k] > 0) had[k] = true;
+  // what an older save has already gathered or picked from a creature, even if it is all spent
+  for (const k in p.dug || {}) had[k] = true;
+  for (const type in p.seenLoot || {}) if (p.seenLoot[type].res) had[MOB_RESOURCE[type]] = true;
+}
+
 function save() {
   const p = G.self;
   if (!p || G.remote) return;
   tidySlot(p);
+  noteStocks(p);
   if (G.zone && p.world && !NET.home) {
     keepZone(G.zone);
     p.pos = { zone: zoneKey(G.zone), x: p.x, y: p.y };

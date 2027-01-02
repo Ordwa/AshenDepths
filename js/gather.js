@@ -35,7 +35,9 @@ Object.assign(SUPPLIES, {
   flint: raw('Selce', 'Il fulmine l\'ha colpita tante volte che ormai fa scintille da sola.'),
 });
 // a lump: three stones of one material
-const lumps = (g, [dark, mid, light]) => { for (const [x, y, r] of [[8, 16, 6], [17, 17, 5], [13, 9, 6]]) { g.p(mid, [[x - r, y + 2], [x - r / 2, y - r], [x + r / 2, y - r + 1], [x + r, y + 1], [x, y + r - 1]]); g.p(dark, [[x + r / 2, y - r + 1], [x + r, y + 1], [x, y + r - 1]]); g.p(light, [[x - r / 2, y - r], [x + 1, y - r + 2], [x - r + 2, y]]); } };
+const lumps = (g, [dark, mid, light]) => { for (const [x, y, r] of [[8, 16, 6], [17, 17, 5], [13, 9, 6]]) {
+    g.p(mid, [[x - r, y + 2], [x - r / 2, y - r], [x + r / 2, y - r + 1], [x + r, y + 1], [x, y + r - 1]]); g.p(dark, [[x + r / 2, y - r + 1], [x + r, y + 1], [x, y + r - 1]]);
+    g.p(light, [[x - r / 2, y - r], [x + 1, y - r + 2], [x - r + 2, y]]); } };
 Object.assign(ICONS, {
   bone: g => { // one thigh bone across the square: two knuckles at each end, lit from above on the left, a crack and a few pits
     const S = [6.6, 17.4], E = [17.4, 6.6], knuckles = [[4.2, 16.4, 3.3], [7.6, 19.8, 3.3], [16.4, 4.2, 3.3], [19.8, 7.6, 3.3]], L = Math.hypot(E[0] - S[0], E[1] - S[1]);
@@ -77,7 +79,7 @@ const hasTool = (k, p = G.p) => !!(p.tools && p.tools[k]);
 
 // ---------- Where the nodes are ----------
 // They stand against the sides of the rooms, never in the open nor across a way through; the two
-// far sides come first, so the hero is never hidden behind them. At most four a floor, none where
+// far sides come first, so the hero is never hidden behind them. One to four a floor, none where
 // the guardian is. Always the same places on the same floor: they are chosen from the map itself.
 function nodesOf(z) {
   if (!z || z.town || !NODES[z.themeKey] || NET.home || z.idx % BOSS_EVERY === BOSS_EVERY - 1) return [];
@@ -100,8 +102,9 @@ function nodesOf(z) {
   spots.sort((a, b) => a.k - b.k);
   const avoid = [z.start, z.exit, ...z.npcs.filter(n => n.type !== 'goblin')];
   z.nodes = [];
+  const many = seeded(700000 + z.idx, () => randi(1, RULES.packs.nodes)); // the same every time the floor is entered
   for (const s of spots) {
-    if (z.nodes.length >= RULES.packs.nodes) break;
+    if (z.nodes.length >= many) break;
     if (avoid.some(o => o && dist(o, s) < 2.8) || z.nodes.some(t => dist(t, s) < 14)) continue;
     z.nodes.push({ x: s.x, y: s.y, i: z.nodes.length, node: true });
   }
@@ -109,7 +112,7 @@ function nodesOf(z) {
 }
 const gathered = (z, t) => !!(G.p.world.chopped && G.p.world.chopped[z.idx] || []).includes(t.i);
 const standingNodes = z => nodesOf(z).filter(t => !gathered(z, t));
-const nearNode = () => !G.p.work ? standingNodes(G.zone).find(t => dist(t, G.p) < 1.7) : null;
+const nearNode = () => !G.p.work ? standingNodes(G.zone).find(t => dist(t, G.p) < REACH.node) : null;
 const nodeBlocks = (e, x, y) => !!G.zone && standingNodes(G.zone).some(t => Math.hypot(x - t.x, y - t.y) < .5 && Math.hypot(e.x - t.x, e.y - t.y) >= .5);
 
 // ---------- The work ----------
@@ -137,16 +140,17 @@ function stepWork(dt) {
   if (c.t >= period * RULES.packs.nodeHits) gather(c.node);
 }
 function gather(t) {
-  const p = G.p, z = G.zone, w = p.world, kind = NODES[z.themeKey], res = kind.res, name = SUPPLIES[res].name;
+  const p = G.p, z = G.zone, w = p.world, kind = NODES[z.themeKey], res = kind.res;
   p.work = null;
   (w.chopped || (w.chopped = {}))[z.idx] = [...(w.chopped[z.idx] || []), t.i];
   t.fallen = G.t; t.dir = isoX(t.x - p.x, t.y - p.y) < 0 ? -1 : 1;
   burst(t.x, t.y, kind.chip, 18); sfx('rare');
-  if (canCarrySupply(res, p)) p.supplies[res] = (p.supplies[res] || 0) + 1;
-  else { z.drops.push({ type: 'supply', kind: res, n: 1, x: p.x, y: p.y, born: G.t, uid: newUid(), dropped: true }); log(`Borsa piena: ${name} resta a terra.`, 'down'); }
+  // it falls beside the node, and waits there to be taken
+  let x = t.x + rand(-1.1, 1.1), y = t.y + rand(-1.1, 1.1);
+  if (!walkable(x, y)) { x = (t.x + p.x) / 2; y = (t.y + p.y) / 2; } // that was into the wall: towards the hero
+  z.drops.push({ type: 'supply', kind: res, n: 1, x, y, from: { x: t.x, y: t.y }, born: G.t, uid: newUid(), dropped: true }); // dropped: taken with A, not by walking over it
   p.gathered = (p.gathered || 0) + 1;
   (p.dug || (p.dug = {}))[res] = true; // the diary writes it down
-  floatText(p.x, p.y, `+1 ${name}`, '#e8c890', 15);
   if (res === 'wood') questWood();
   save();
 }
@@ -175,7 +179,7 @@ function drawNodes(z, solids) {
       // a glint now and then tells it from the scenery
       const wink = (G.t * .55 + t.i * .4) % 1, n = Math.floor(G.t * .55 + t.i * .4);
       if (wink < .22) { const r = wink < .05 || wink > .16 ? 1 : 2, x = snap(sx + (noise(n, t.i) - .5) * 44), y = snap(sy - (tree ? 24 : 18) - noise(t.i, n) * 40); ctx.fillStyle = '#fff6d0'; ctx.fillRect(x - r * U, y, (r * 2 + 1) * U, U); ctx.fillRect(x, y - r * U, U, (r * 2 + 1) * U); }
-      if (dist(t, G.p) < 1.7 && !G.p.work) say(hasTool(kind.tool) ? kind.verb : `Serve: ${TOOLS[kind.tool].name}`, sx, sy - (tree ? 146 : 92), '#ffe2a8', '13px Georgia');
+      if (dist(t, G.p) < REACH.node && !G.p.work) say(hasTool(kind.tool) ? kind.verb : `Serve: ${TOOLS[kind.tool].name}`, sx, sy - (tree ? 146 : 92), '#ffe2a8', '13px Georgia');
     } });
   }
 }

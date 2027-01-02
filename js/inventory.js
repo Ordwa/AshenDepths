@@ -60,7 +60,7 @@ function carryOver() {
   box.innerHTML = `<div class="name">Dove lo metti?</div><div class="sub">${keyName('a', 'A')} lo posa, ${keyName('b', 'B')} lo lascia dov'era.</div>`;
   navMemory[pageKey()] = placeOf(home); // the pointer starts from where the thing was
   for (const side of openPanel === 'stash' ? [true, false] : [false]) pockets(side).forEach((el, i) => {
-    el.quick = null;
+    el.quick = el.carry = null;
     el.onmouseenter = el.peek = () => over(el);
     el.onclick = i < orderOf(side).length ? () => dropAt(side, i) : null;
   });
@@ -137,6 +137,7 @@ function peekItem(it, worn) {
   return `<div class="name r-${it.rarity}">${esc(it.name)}</div><div class="sub">${esc(it.base)} · ${TIERS[tierOf(it.rarity)].label}</div>
     ${it.dmg ? factLine(`Danno ${it.dmg[0]}–${it.dmg[1]} · ${it.aps}/s`, worn ? delta(damage(it) - damage(worn)) : '') : ''}
     ${keys.map(k => factLine(statLine(k, statOf(it, k)), worn ? delta(statOf(it, k) - statOf(worn, k)) : '')).join('')}
+    ${it.slot === 'staff' ? factLine(`Elemento: ${{ fire: 'fuoco', cold: 'ghiaccio', light: 'fulmine' }[BASES.staff[it.baseIdx || 0].elem]}`) : ''}
     ${WPN.includes(it.slot) && secondaryOf(it) ? factLine(`Secondario: ${SKILLS[secondaryOf(it)].name} · ${SKILLS[secondaryOf(it)].cost} mana`) : ''}
     ${it.skill ? factLine(`✦ ${SKILLS[it.skill].name} · ricarica ${SKILLS[it.skill].cd}s`) : ''}
     ${it.relic && RELICS[it.relic] ? `<div class="sub">Cimelio: ${RELICS[it.relic].desc}</div>` : ''}
@@ -207,7 +208,7 @@ function bagHalf({ cell, item, stock }) {
 // pointing at a cell writes its description; written only when it changes, or the menu would redraw forever
 function bindPage(peeks) {
   const root = $('panel'), box = root.querySelector('#invDetail .peek');
-  $('closeBtn').onclick = leavePanel;
+  if ($('closeBtn')) $('closeBtn').onclick = leavePanel;
   fitBag();
   if (root.querySelector('.depot')) root.querySelectorAll('button, .cell').forEach(el => {
     const thing = el.matches('[data-i], [data-sup], [data-box], [data-box-sup]');
@@ -224,7 +225,7 @@ function bindPage(peeks) {
   });
   root.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { carried = null; invFilter = b.dataset.filter; sfx('move'); renderPanel(); });
 }
-const wayOut = title => `<div class="head"><span class="money big">${title}</span><button id="closeBtn">${panelFromMenu ? 'Indietro' : 'Chiudi'}</button></div>`;
+const wayOut = title => `<div class="head"><span class="money big">${title}</span>${closeButton()}</div>`;
 
 function renderInventory() {
   const p = G.p, st = p.stats, page = pageCells(), { peeks, cell } = page;
@@ -267,6 +268,7 @@ function renderInventory() {
   root.querySelectorAll('[data-sup]').forEach(el => {
     el.onclick = () => supplySheet(el.dataset.sup);
     el.quick = () => quickUse(el.dataset.sup);
+    el.carry = () => pickUp('sup:' + el.dataset.sup);
   });
   const quickCell = root.querySelector('[data-quick]');
   if (q && q.supply && SUPPLIES[q.supply] && p.supplies[q.supply]) { quickCell.onclick = () => supplySheet(q.supply); quickCell.quick = () => quickUse(q.supply); }
@@ -277,6 +279,7 @@ function renderInventory() {
     if (!it) return;
     el.onclick = () => itemSheet(it, inBag, el.dataset.eq);
     el.quick = () => toggleWear(it, inBag, el.dataset.eq);
+    if (inBag) el.carry = () => pickUp(String(it.uid));
   });
   carryOver();
 }
@@ -337,6 +340,7 @@ function renderStash() {
   const bindItems = (attr, list, label, transfer) => root.querySelectorAll(`[${attr}]`).forEach(el => {
     const i = +el.getAttribute(attr), it = list[i], mine = list === p.inv;
     el.quick = () => transfer(i);
+    el.carry = () => pickUp(String(it.uid), !mine);
     // your one and only weapon cannot be thrown away, nor can a bag
     const keep = it.slot === 'bag' || lastWeapon(it, w.stash);
     el.onclick = () => actions([['move', label], ['wear', 'Equipaggia'], ...compareAction(it), ['carry', 'Sposta'], ...(keep ? [] : [['drop', 'Getta']])], '', data => {
@@ -351,6 +355,7 @@ function renderStash() {
   const bindStocks = (attr, supplies, label, transfer) => root.querySelectorAll(`[${attr}]`).forEach(el => {
     const k = el.getAttribute(attr), s = SUPPLIES[k], mine = supplies === p.supplies;
     el.quick = () => transfer(k);
+    el.carry = () => pickUp('sup:' + k, !mine);
     // what works only in the dungeon or at its door has no use here
     el.onclick = () => actions([['move', label], ...(s.material || s.gate || s.home || s.frag ? [] : [['use', 'Usa']]), ['carry', 'Sposta'], ['drop', 'Getta']], '', data => {
       if (data.a === 'move') return transfer(k);
