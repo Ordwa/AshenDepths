@@ -52,7 +52,7 @@ function drinkWard(k) {
   w[k] = WARD.time; refresh(); drinkFx('ward_' + k); sfx('potion'); log(`Per 10 minuti ${WARD.cost[k][1]} non ti indebolisce.`, 'up');
   return true;
 }
-const wardText = () => Object.entries(G.p.wards || {}).filter(([, t]) => t > 0).map(([k, t]) => `🧪 ${DEBUFFS[k].name} ${t > 60 ? Math.ceil(t / 60) + ' min' : Math.ceil(t) + 's'}`).join(' · ');
+const wardText = () => Object.entries(G.p.wards || {}).filter(([, t]) => t > 0).map(([k, t]) => `${glyph('flask')} ${DEBUFFS[k].name} ${t > 60 ? Math.ceil(t / 60) + ' min' : Math.ceil(t) + 's'}`).join(' · ');
 
 // ---------- Materials: the bag first, then one's own storehouse ----------
 const ownBox = () => (NET.home ? NET.home.world : G.self.world).stashSupplies;

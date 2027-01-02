@@ -6,8 +6,8 @@ body.gbc #stage {
   position: absolute; transform: translateZ(0); overflow: hidden; background: #07070a;
   top: env(safe-area-inset-top); left: 0; right: 0; height: calc(100% - env(safe-area-inset-top) - var(--padh)); isolation: isolate;
 }
-/* lo schermo non si tocca: si comanda tutto dalla console */
-body.gbc #stage, body.gbc #stage * { pointer-events: none !important; }
+/* lo schermo non si tocca, né con il dito né con il mouse, su nessun dispositivo: solo levetta, tasti, controller e tastiera */
+#stage, #stage * { pointer-events: none !important; }
 body.gbc #console { position: absolute; left: 0; right: 0; bottom: 0; height: var(--padh); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; display: flex; align-items: center; justify-content: center; touch-action: none; }
 #console div { touch-action: none; }
 

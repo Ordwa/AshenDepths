@@ -302,7 +302,7 @@ function drawMob(m) {
   squashed(sx, sy, grow * (1 + give * .14), grow * (1 - give * .16), () => { h = drawCreature(m, sx + wob + (sx - hx) / far * give * 7, sy + (sy - hy) / far * give * 4); });
   if (m.rank === 'boss') glow(m.x, m.y, 50, 4.5, ELEM_COLOR[m.def.elem] || '#ffffff', .1 + (m.wind > 0 ? .14 : 0), .7);
   if (m.wind > 0 && m.def.ai !== 'slam') say('!', sx, sy - h - 10, '#ff5030', 'bold 16px Georgia');
-  if (m.shock > 0) say('⚡', sx + m.r * 24 + 3, sy - h + 6, '#ffe95c', '12px sans-serif');
+  if (m.shock > 0) glyphAt(octx, 'bolt', sx + m.r * 24 + 3, sy - h + 2, Math.max(1, Math.round(deskUi / ZOOM)), '#ffe95c', '#120a10');
   if (m.rank !== 'boss' && !hiding(m) && (m.hp < m.maxHp || m.rank !== 'normal')) {
     const bw = (m.rank === 'rare' ? 20 : 12) * U, y = Math.round((sy - h - 8) / U) * U, x = Math.round((sx - bw / 2) / U) * U;
     ctx.fillStyle = OUT; ctx.fillRect(x - U, y - U, bw + 2 * U, 4 * U);
@@ -677,7 +677,8 @@ function drawDescent() {
     octx.fillStyle = i < step ? '#6fdc7a' : i === step ? '#e0b866' : '#2a2430';
     octx.beginPath(); octx.arc(x, y, (i === step ? 13 : 10) * u, 0, 7); octx.fill(); octx.stroke();
     octx.fillStyle = i < step || i === step ? '#120c14' : '#b0a8b8'; octx.font = `bold ${12 * u}px ${PIXEL}`;
-    octx.fillText(i < step ? '✓' : i === BOSS_EVERY - 1 ? '☠' : String(z.idx - step + i + 1), x, y + 4 * u);
+    if (i >= step && i === BOSS_EVERY - 1) glyphAt(octx, 'skull', x, y, Math.max(1, Math.round(1.4 * u)), octx.fillStyle);
+    else octx.fillText(i < step ? '✓' : String(z.idx - step + i + 1), x, y + 4 * u);
   }
 }
 

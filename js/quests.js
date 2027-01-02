@@ -2,14 +2,14 @@
 // Merchant quests, biome debuffs and sanctuaries.
 
 const DEBUFFS = {
-  forge: { name: 'Calura', icon: '♨', desc: 'il mana torna a metà velocità' },
-  swamp: { name: 'Miasma', icon: '☠', desc: 'la vita cala lentamente' },
-  void: { name: 'Vuoto', icon: '◌', desc: '-30% mana massimo' },
-  bones: { name: 'Maledizione', icon: '✝', desc: '-20% danno inflitto' },
-  ice: { name: 'Gelo', icon: '❄', desc: 'sei più lento' },
-  blood: { name: 'Emorragia', icon: '🩸', desc: 'le cure valgono meno' },
-  lava: { name: 'Arsura', icon: '🔥', desc: '+20% danno subito' },
-  storm: { name: 'Elettricità statica', icon: '⚡', desc: 'la schivata si ricarica più piano' },
+  forge: { name: 'Calura', icon: glyph('heat'), desc: 'il mana torna a metà velocità' },
+  swamp: { name: 'Miasma', icon: glyph('skull'), desc: 'la vita cala lentamente' },
+  void: { name: 'Vuoto', icon: glyph('hollow'), desc: '-30% mana massimo' },
+  bones: { name: 'Maledizione', icon: glyph('grave'), desc: '-20% danno inflitto' },
+  ice: { name: 'Gelo', icon: glyph('snow'), desc: 'sei più lento' },
+  blood: { name: 'Emorragia', icon: glyph('drop'), desc: 'le cure valgono meno' },
+  lava: { name: 'Arsura', icon: glyph('flame'), desc: '+20% danno subito' },
+  storm: { name: 'Elettricità statica', icon: glyph('bolt'), desc: 'la schivata si ricarica più piano' },
 };
 // The debuff on the character right now: a theme key, or null.
 function debuff() {

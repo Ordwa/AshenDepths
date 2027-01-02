@@ -6,17 +6,30 @@ Object.assign(ICONS, {
   play: g => { g.p('#1a120b', [[5, 2], [21, 12], [5, 22]]); g.p('#ffd76a', [[7, 5], [18, 12], [7, 19]]); g.p('#fff6c8', [[7, 5], [18, 12], [7, 11]]); },
   pause: g => { for (const x of [4, 13]) { g.r('#1a120b', x, 3, 8, 18); g.r('#ffd76a', x + 2, 5, 4, 14); g.r('#fff6c8', x + 2, 5, 2, 14); } },
 });
-const radio = { on: false, song: 'camp', trouble: '', player: null, tapes: new Map(), turn: 0 };
-const RADIO_RATE = 24000;
+const radio = { on: false, song: 'camp', trouble: '', player: null, tapes: new Map(), turn: 0, making: new Map() };
+// Drawn at half the rate and written at 48000, the rate of the phone: with a file at another rate next to the
+// sounds of the game, an iPhone changes its own under them, and everything crackles.
+const RADIO_RATE = 24000, FILE_RATE = 48000;
 
+function wavUrl(samples) {
+  const head = new DataView(new ArrayBuffer(44)), word = (at, s) => [...s].forEach((c, i) => head.setUint8(at + i, c.charCodeAt(0))), bytes = samples.length * 2;
+  word(0, 'RIFF'); head.setUint32(4, 36 + bytes, true); word(8, 'WAVEfmt '); head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
+  head.setUint32(24, FILE_RATE, true); head.setUint32(28, FILE_RATE * 2, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true); word(36, 'data'); head.setUint32(40, bytes, true);
+  return URL.createObjectURL(new Blob([head, samples], { type: 'audio/wav' }));
+}
 // one tune, all its variations, as a WAV file
-async function record(name) {
-  if (radio.tapes.has(name)) return radio.tapes.get(name);
+function record(name) {
+  if (radio.tapes.has(name)) return Promise.resolve(radio.tapes.get(name));
+  if (!radio.making.has(name)) radio.making.set(name, makeTape(name).finally(() => radio.making.delete(name)));
+  return radio.making.get(name);
+}
+async function makeTape(name) {
   const song = SONGS[name], step = 30 / song.bpm, steps = song.steps * song.tune.length * Math.max(2, (song.passes || [{}]).length), length = steps * step;
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext, size = Math.ceil(length * RADIO_RATE), mix = new Float32Array(size);
   // a few bars at a time: thousands of notes at once would be slow on a phone
   const part = song.steps * 4, note = lastNote;
   for (let from = 0; from < steps; from += part) {
+    if (from && radio.song !== name) await new Promise(done => setTimeout(done, 400)); // nobody is waiting for it: the one playing comes first
     const many = Math.min(part, steps - from), tape = new Offline(1, Math.ceil((many * step + 5) * RADIO_RATE), RADIO_RATE), live = actx, out = tape.createGain();
     out.gain.value = song.gain || 1; out.connect(tape.destination);
     actx = tape; // the instruments play on whichever context is current
@@ -26,11 +39,10 @@ async function record(name) {
   }
   lastNote = note;
   let top = .01; for (const v of mix) top = Math.max(top, Math.abs(v));
-  const file = new DataView(new ArrayBuffer(44 + size * 2)), word = (at, s) => [...s].forEach((c, i) => file.setUint8(at + i, c.charCodeAt(0)));
-  word(0, 'RIFF'); file.setUint32(4, 36 + size * 2, true); word(8, 'WAVEfmt '); file.setUint32(16, 16, true); file.setUint16(20, 1, true); file.setUint16(22, 1, true);
-  file.setUint32(24, RADIO_RATE, true); file.setUint32(28, RADIO_RATE * 2, true); file.setUint16(32, 2, true); file.setUint16(34, 16, true); word(36, 'data'); file.setUint32(40, size * 2, true);
-  for (let i = 0; i < size; i++) file.setInt16(44 + i * 2, mix[i] / top * 26000, true);
-  const url = URL.createObjectURL(new Blob([file], { type: 'audio/wav' }));
+  // one value in between every two
+  const wide = new Int16Array(size * 2), k = 26000 / top;
+  for (let i = 0; i < size; i++) { const v = mix[i], next = mix[(i + 1) % size]; wide[i * 2] = v * k; wide[i * 2 + 1] = (v + next) / 2 * k; }
+  const url = wavUrl(wide);
   radio.tapes.set(name, url);
   return url;
 }
@@ -40,7 +52,11 @@ function radioPlayer() {
   const a = radio.player = new Audio();
   a.loop = true; // the tune chosen goes on until another is
   // stopped from the lock screen, by a call, by pulled headphones
-  a.onpause = () => { if (radio.on && !a.ended && !radio.loading) { radio.on = false; radioShown(); } };
+  a.onpause = () => {
+    // some browsers of the iPhone stop it in the act of locking: it is started again, once. If that is refused, on the return
+    if (radio.on && !radio.loading && document.hidden && OPTIONS.background && Date.now() - hiddenAt < 3000 && !radio.again) { radio.again = radio.cut = true; a.play().then(() => radio.cut = false).catch(() => { if (radio.on) { radio.on = false; radioShown(); } }); return; }
+    if (radio.on && !a.ended && !radio.loading) { radio.on = false; radioShown(); }
+  };
   a.onplay = () => { if (!radio.on && !radio.loading) { radio.on = true; radioShown(); } };
   const system = navigator.mediaSession;
   if (system) for (const [what, fn] of [['play', () => toggleRadio(true)], ['pause', () => toggleRadio(false)], ['nexttrack', () => nextSong(1)], ['previoustrack', () => nextSong(-1)]]) try { system.setActionHandler(what, fn); } catch (e) { /* not known here */ }
@@ -54,6 +70,8 @@ const radioCover = () => sprite('radio:cover', () => {
 });
 // the page of the settings, if it is the one being looked at, and the controls of the system
 function radioShown() {
+  // told to be a player of music, and not the sounds of a page, it may go on with the phone locked
+  try { if (navigator.audioSession) navigator.audioSession.type = radio.on ? 'playback' : 'auto'; } catch (e) { /* not known here */ }
   if ($('screen').querySelector('[data-song]')) showOptions();
   const system = navigator.mediaSession;
   if (!system || !window.MediaMetadata) return;
@@ -62,18 +80,21 @@ function radioShown() {
 }
 async function tuneIn() {
   const a = radioPlayer(), turn = ++radio.turn, name = radio.song, ready = radio.tapes.has(name);
-  radio.on = true; radio.trouble = ''; a.volume = radioVolume();
+  radio.on = true; radio.cut = false; radio.trouble = ''; a.volume = radioVolume();
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not known here */ }
   if (a.dataset.song !== name) {
     radio.loading = true;
-    // phones let a page play only if it starts inside the press: a moment of silence holds the place
-    if (!ready && !a.src) { a.src = SILENCE; a.play().catch(() => {}); }
+    // phones let a page play only if it starts inside the press: a moment of silence opens the player, then it
+    // stops. Nothing goes round and round while the tune is made.
+    if (!ready && !a.src) { const hush = a.src = wavUrl(new Int16Array(FILE_RATE / 4)); a.play().then(() => { if (a.src === hush) a.pause(); }).catch(() => {}); }
+    else if (!ready) a.pause(); // not the old tune under the name of the new one
     radioShown();
     try { const url = await record(name); if (turn !== radio.turn) return; a.src = url; a.dataset.song = name; }
     catch (e) { radio.on = radio.loading = false; radio.trouble = 'Questo browser non riesce a preparare il brano.'; return radioShown(); }
   }
   try { await a.play(); } catch (e) {
     if (turn !== radio.turn) return;
-    radio.on = false; radio.trouble = e.name === 'NotAllowedError' ? 'Il browser chiede un tocco sullo schermo o un tasto della tastiera prima di suonare: riprova.' : 'Il brano non parte su questo browser.';
+    radio.on = false; radio.trouble = e.name === 'NotAllowedError' ? 'Il brano è pronto: premi di nuovo per avviarlo.' : 'Il brano non parte su questo browser.';
   }
   if (turn === radio.turn) radio.loading = false;
   radioShown();
@@ -83,21 +104,21 @@ async function tuneIn() {
 }
 function toggleRadio(on = !radio.on) {
   if (on) return tuneIn();
-  radio.turn++; radio.on = radio.loading = false; radioPlayer().pause(); radioShown();
+  radio.turn++; radio.on = radio.loading = radio.cut = false; radioPlayer().pause(); radioShown();
 }
 function nextSong(step) {
   const list = Object.keys(SONGS);
   radio.song = list[(list.indexOf(radio.song) + step + list.length) % list.length];
   if (radio.on) tuneIn(); else radioShown();
 }
-// A whole second of it: a few milliseconds going round and round crackle on the iPhone while the tune is made.
-const SILENCE = (() => {
-  const le = (v, n) => Array.from({ length: n }, (_, i) => String.fromCharCode(v >> 8 * i & 255)).join(''), rate = 8000;
-  return 'data:audio/wav;base64,' + btoa('RIFF' + le(36 + rate, 4) + 'WAVEfmt ' + le(16, 4) + le(1, 2) + le(1, 2) + le(rate, 4) + le(rate, 4) + le(1, 2) + le(8, 2) + 'data' + le(rate, 4) + '\x80'.repeat(rate));
-})();
 // with the background turned off it keeps quiet when nobody is looking, and takes up again after
-let radioSlept = false;
+let radioSlept = false, hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    hiddenAt = Date.now(); radio.again = false;
+    // the sounds of the game are silenced by the lock, and would take the radio with them (they are made anew on the return)
+    if (radio.on && OPTIONS.background && actx?.state === 'running') actx.suspend().catch(() => {});
+  } else if (radio.cut) { radio.cut = false; if (!radio.on) toggleRadio(true); }
   if (document.hidden && radio.on && !OPTIONS.background) { radioSlept = true; toggleRadio(false); }
   else if (!document.hidden && radioSlept) { radioSlept = false; toggleRadio(true); }
 });

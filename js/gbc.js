@@ -69,6 +69,9 @@ function menuLayer() {
 const navItems = layer => [...layer.el.querySelectorAll(carried && /^p:(inv|stash)$/.test(layer.key) ? '.bagrid .cell:not(.shut)' : 'button, .cell, .class')]
   .filter(e => e.offsetParent !== null && !e.closest('.turning'));
 
+// what really scrolls: the page itself, or the box inside it (Miriel's counter)
+const scroller = () => [navLayer.el, ...navLayer.el.querySelectorAll('*')].find(e => e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)) || navLayer.el;
+
 function setFocus(el) {
   if (navEl) navEl.classList.remove('focus');
   navEl = el || null;
@@ -78,7 +81,7 @@ function setFocus(el) {
   navEl.scrollIntoView({ block: 'nearest' });
   const items = navItems(navLayer), i = items.indexOf(navEl);
   navMemory[navLayer.key] = i;
-  if (i === 0) navLayer.el.scrollTop = 0;
+  if (i === 0) scroller().scrollTop = 0;
 }
 
 // Richiamata a ogni cambio dei menu: tiene sempre una voce selezionata
@@ -106,24 +109,32 @@ function navMove(dx, dy) {
   if (!navLayer) return;
   if (dx && navEl && navEl.adjust) return navEl.adjust(dx);
   const items = navItems(navLayer);
-  if (!items.length) { navLayer.el.scrollTop += dy * 80; return; } // a page only to be read
+  if (!items.length) { scroller().scrollTop += dy * 80; return; } // a page only to be read
   if (!navEl || !items.includes(navEl)) return setFocus(items[0]);
   const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   const [x, y] = mid(navEl);
   // left and right stay on their row: what is only a few pixels aside, above or below, comes last
   const box = navEl.getBoundingClientRect(), offRow = e => { const r = e.getBoundingClientRect(); return !!dx && (r.bottom <= box.top || r.top >= box.bottom); };
+  // the text has carried the selection out of sight, above: the head, which stays in place, is not what comes next
+  const page = scroller(), gone = page.contains(navEl) && box.bottom < page.getBoundingClientRect().top + 4;
   let best = null, score = Infinity;
   for (const e of items) {
-    if (e === navEl) continue;
+    if (e === navEl || gone && dy > 0 && items.indexOf(e) < items.indexOf(navEl)) continue;
     const [ex, ey] = mid(e);
     const ahead = (ex - x) * dx + (ey - y) * dy, side = Math.abs((ex - x) * dy) + Math.abs((ey - y) * dx);
     if (ahead < 4) continue;
     const s = ahead + side * 2.5 + (offRow(e) ? 1e5 : 0);
     if (s < score) { score = s; best = e; }
   }
+  // what is written between here and the next thing to choose is read first
+  if (dy) {
+    const el = page, view = el.getBoundingClientRect(), r = best?.getBoundingClientRect();
+    if (gone && (dy < 0 || !best)) { el.scrollTop += dy * 80; return; } // up brings it back, and the end of the page is an end
+    if (best && el.contains(best) && (dy > 0 ? r.top - view.bottom : view.top - r.bottom) > 60) { el.scrollTop += dy * 80; return; }
+  }
   if (!best && dy) {
     // long content scrolls first; at the end of a list the selection goes round to the other end
-    const el = navLayer.el, more = dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 4 : el.scrollTop > 4;
+    const el = scroller(), more = dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 4 : el.scrollTop > 4;
     if (more) { el.scrollTop += dy * 80; return; }
     let far = Infinity;
     for (const e of items) {

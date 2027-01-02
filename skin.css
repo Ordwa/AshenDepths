@@ -166,7 +166,7 @@ body.gbc #panel[data-view="journal"] .focus { outline-color: #ffb52e !important;
   .stamps { grid-template-columns: repeat(4, 1fr); gap: 3px; }
   body #panel[data-view="journal"] .ribbons button { padding: 3px 7px 2px; font-size: 10px; } body #panel[data-view="journal"] .ribbons button.on { padding-top: 6px; }
   body #panel[data-view="journal"] .place { font-size: 9.5px; min-height: 27px; } .place canvas { width: 22px; height: 22px; }
-  .leaf .feat b { font-size: 10px; } .leaf .feat small { font-size: 8.5px; } .leaf .feat.done::after { display: none; } .leaf .feat.done b::before { content: '✔ '; color: #a82c20; }
+  .leaf .feat b { font-size: 10px; } .leaf .feat small { font-size: 8.5px; } .leaf .feat.done::after { display: none; } .leaf .feat.done b::before { content: '✓ '; color: #a82c20; }
 
 /* ---------- the first screens, over the picture of the camp (see splash.js) ---------- */
 #splash { position: absolute; left: 0; top: 0; z-index: 9; image-rendering: pixelated; }
