@@ -6,17 +6,15 @@
 #screen button { padding: 3px 8px; min-height: 34px; }
 #panel .acts button, #panel .quest button, #panel .recipe button { padding: 2px 7px !important; min-height: 28px; }
 #panel .tabs button, #panel .head button, #panel .filters button { padding: 1px 4px !important; }
-/* parchment: what closes, and the page one is on */
-#panel .head button, #screen .tabs button.on, #panel .tabs button.on, #panel .filters button.on, #screen .shells button.on { border-image-source: var(--slip) !important; color: #3a2410 !important; text-shadow: none; opacity: 1 !important; }
-#screen .tabs button, #panel .tabs button, #panel .filters button { border-image-source: var(--plank-dark) !important; opacity: 1 !important; color: #cdb48a !important; }
-#screen .tabs button.on, #panel .tabs button.on, #panel .filters button.on { border-image-source: var(--slip) !important; color: #3a2410 !important; }
-#panel:is([data-view="bestiary"],[data-view="stats"],[data-view="map"]) .tabs button { border-image-source: var(--plank) !important; }
-#panel:is([data-view="bestiary"],[data-view="stats"],[data-view="map"]) .tabs button.on { border-image-source: var(--slip) !important; }
+/* parchment is for titles only: a button is wood, and the ember colour means "you are here" and nothing else */
+#screen .tabs button, #panel .tabs button, #panel .filters button { border-image-source: var(--plank-dark) !important; opacity: 1 !important; color: #b9a07c !important; }
+/* the page one is on: lighter wood and a line of ember under it */
+#screen .tabs button.on, #panel .tabs button.on, #panel .filters button.on, #screen .shells button.on { border-image-source: var(--plank) !important; color: #fff3d6 !important; box-shadow: 0 5px 0 -1px #e07c2c !important; }
 /* the one pointed at lights up, instead of wearing a ring */
 body.gbc #screen button.focus, body.gbc #panel .acts button.focus, body.gbc #panel .qty button.focus, body.gbc #panel .recipe button.focus, body.gbc #panel .quest button.focus, body.gbc #tip button.focus, body.gbc #invDetail .sheet button.focus {
   outline: none !important; box-shadow: none !important; filter: none; border-image-source: var(--plank-lit) !important; color: #fffbe0 !important; }
-body.gbc #screen .tabs button.focus, body.gbc #panel .tabs button.focus, body.gbc #panel .filters button.focus { outline: none !important; box-shadow: none !important; filter: none; background: none !important; border-image-source: var(--plank-lit) !important; color: #fffbe0 !important; }
-body.gbc #panel .head button.focus, body.gbc #screen .tabs button.on.focus, body.gbc #panel .tabs button.on.focus, body.gbc #panel .filters button.on.focus { outline: none !important; box-shadow: 0 0 0 2px #1a0e08, 0 0 0 4px #ffcf5a !important; filter: none; background: none !important; border-image-source: var(--slip-lit) !important; color: #3a2410 !important; }
+body.gbc #screen .tabs button.focus, body.gbc #panel .tabs button.focus, body.gbc #panel .filters button.focus, body.gbc #panel .head button.focus,
+body.gbc #screen .tabs button.on.focus, body.gbc #panel .tabs button.on.focus, body.gbc #panel .filters button.on.focus { outline: none !important; box-shadow: none !important; filter: none; background: none !important; border-image-source: var(--plank-lit) !important; color: #fffbe0 !important; }
 /* a wedge of light walks beside the entry of a list */
 @media (min-width: 0) { #screen .menu button.focus::before { content: ''; position: absolute; left: -21px; top: 50%; width: 14px; height: 17px; margin-top: -9px; background: var(--cursor) center / 100% 100% no-repeat; image-rendering: pixelated; animation: nudge .7s steps(3) infinite alternate; } }
 #screen .shells button.focus::before, #screen.home .menu button:not(:first-child).focus::before, #screen .keys button.focus::before { display: none !important; }
