@@ -253,7 +253,7 @@ function netReceive(m, link) {
   if (m.t === 'you') { NET.myId = m.id | 0; return; }
   if (m.t === 'gone') { NET.mates.delete(m.id | 0); return; }
   // whose message this is: a guest's line tells the host, the host tells the guests
-  const id = link ? link.id : Number.isInteger(m.id) && m.t !== 'hit' && m.t !== 'take' ? m.id : 0;
+  const id = link ? link.id : Number.isInteger(m.id) && !['hit', 'hold', 'take'].includes(m.t) ? m.id : 0;
   if (m.t === 'state') {
     receiveState(m, id);
     if (link) sendExcept(link, { ...m, id });
