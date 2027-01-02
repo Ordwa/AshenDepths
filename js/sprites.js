@@ -2,11 +2,7 @@
 // Heroes, weapons, scenery, tiles and item icons.
 
 // ---------- Weapons: drawn pointing right, turned around the grip ----------
-const WEAPON_ART = {
-  sword: { px: 3, py: 3, make: () => paint(13, 5, g => { g.r('#c9a45c', 0, 2); g.r('#6a4228', 1, 2, 2, 1); g.r('#e8c050', 3, 0, 1, 5); g.r('#e8eef8', 4, 1, 7, 2); g.r('#98a8c0', 4, 3, 7, 1); g.r('#e8eef8', 11, 2, 2, 1); g.r('#ffffff', 5, 1, 4, 1); }) },
-  staff: { px: 5, py: 3, make: () => paint(16, 5, g => { g.r('#8a5a30', 0, 2, 12, 1); g.r('#5a3a1c', 0, 3, 12, 1); g.r('#e8c050', 10, 2, 1, 2); g.p('#ffe66b', [[11, 2.5], [13.5, 0], [16, 2.5], [13.5, 5]]); g.r('#fffbe0', 13, 2, 1, 1); }) },
-  bow: { px: 3, py: 7, make: () => paint(7, 13, g => { g.l('#a87040', [[1, 0], [4, 2], [5, 6], [4, 10], [1, 12]], 2); g.l('#e8e2d0', [[1, 0], [1, 12]]); }) },
-};
+const WEAPON_ART = {};
 const weaponSprite = (slot, angle) => {
   const step = (Math.round(angle / (Math.PI / 16)) % 32 + 32) % 32;
   return sprite(`weapon:${slot}:${step}`, () => { const w = WEAPON_ART[slot]; return rotated(w.make(), step * Math.PI / 16, w.px, w.py); });
@@ -212,17 +208,6 @@ const gemstone = (g, x, y, rx, ry, [dark, mid, light]) => {
   g.p(mid, [[x, y - ry], [x + rx, y], [x, y + ry], [x - rx, y]]); g.p(dark, [[x, y - ry], [x + rx, y], [x, y + ry]]);
   g.p(light, [[x, y - ry], [x, y], [x - rx, y]]); g.r('#ffffff', x - 2, y - Math.round(ry / 2), 2, 2);
 };
-// A bow and its arrow, laid one over the other like an X: the wood and the string run down to the right,
-// the arrow crosses them right in the middle of the picture.
-const crossed = (g, wood, tips, { string = '#e8e2d0', grip = LEATHER[0], head = STEEL, shaft = WOOD[2], feather = '#d8d0b4', curl = 0 } = {}) => {
-  g.l(string, [[3, 4], [19, 20]]);
-  const limb = [[curl ? 5 : 2, curl ? 1 : 3], [3, 3], [9, 3], [15, 8], [20, 14], [20, 20], [curl ? 22 : 20, curl ? 18 : 21]];
-  g.l(wood[0], limb.map(([x, y]) => [x + 1, y]), 3); g.l(wood[1], limb, 3); g.l(wood[2], [[3, 2], [9, 2], [15, 7], [19, 13]]);
-  g.l(tips[1], [[2, 2], [4, 4]], 2); g.l(tips[1], [[19, 19], [21, 21]], 2); g.l(grip, [[13, 7], [17, 11]], 4);
-  g.l(shaft, [[3, 20], [19, 4]], 2); g.l('#3a2414', [[5, 20], [19, 6]]);
-  g.p(head[1], [[16, 3], [23, 0], [20, 7]]); g.p(head[0], [[19, 4], [23, 0], [20, 7]]); g.r(head[2], 18, 2, 2, 1);
-  g.l(feather, [[1, 19], [4, 16]], 2); g.l(feather, [[4, 22], [7, 19]], 2);
-};
 const ICONS = {
   bandage: g => {
     g.e('#d8ccb0', 8, 12, 6, 8); g.r('#f4ecdc', 8, 4, 10, 17); g.e('#f4ecdc', 17, 12, 4, 8); g.e('#cbbd9c', 17, 12, 3, 6); g.e('#f4ecdc', 17, 12, 2, 4); g.e('#cbbd9c', 17, 12, 1, 2);
@@ -259,65 +244,6 @@ const ICONS = {
     pile(8, 15, 4); pile(1, 20, 3); pile(14, 20, 2);
     g.r(GOLD[1], 10, 21, 4, 2); g.r(GOLD[2], 10, 21, 2, 1);
   },
-  sword: g => {
-    g.p(STEEL[1], [[18, 1], [23, 1], [23, 6], [11, 18], [6, 13]]); g.p(STEEL[0], [[23, 3], [23, 6], [11, 18], [9, 16]]); g.l(STEEL[2], [[19, 2], [7, 13]]); g.l(STEEL[0], [[21, 3], [10, 14]]);
-    g.l(GOLD[1], [[3, 11], [13, 21]], 3); g.l(GOLD[2], [[3, 10], [8, 15]]); g.r(GOLD[0], 12, 21, 2, 2);
-    g.l(LEATHER[1], [[7, 17], [4, 20]], 3); g.l(LEATHER[2], [[6, 17], [3, 20]]); g.l(LEATHER[0], [[5, 18], [7, 20]]);
-    g.e(GOLD[1], 2, 21, 2); g.r(GOLD[2], 1, 20, 1, 1);
-  },
-  staff: g => {
-    g.l(WOOD[1], [[3, 22], [14, 9]], 3); g.l(WOOD[2], [[2, 22], [13, 9]]); g.l(WOOD[0], [[5, 22], [15, 11]]);
-    for (const [x, y] of [[6, 18], [10, 13]]) g.l(GOLD[1], [[x - 2, y - 1], [x + 1, y + 2]], 2);
-    g.l(GOLD[1], [[13, 10], [11, 5], [14, 2]], 2); g.l(GOLD[0], [[13, 10], [19, 11], [22, 8]], 2);
-    g.e('#1d6fb4', 17, 6, 5); g.e('#45c4ff', 16, 5, 4); g.e('#b8ecff', 15, 4, 2); g.r('#ffffff', 14, 3, 1, 1);
-    for (const [x, y] of [[9, 2], [22, 2], [22, 15]]) { g.r('#e8fbff', x, y - 1, 1, 3); g.r('#e8fbff', x - 1, y, 3, 1); }
-  },
-  bow: g => crossed(g, WOOD, GOLD),
-  helmet: g => {
-    g.e(STEEL[1], 12, 11, 9, 9); g.r(STEEL[1], 3, 11, 19, 8); g.e(STEEL[0], 16, 13, 4, 7); g.r(STEEL[0], 17, 11, 5, 8);
-    g.e(STEEL[2], 8, 7, 3, 3); g.r(GOLD[1], 3, 12, 19, 2); g.r(GOLD[2], 3, 12, 8, 1);
-    g.r(GOLD[1], 11, 0, 3, 12); g.r(GOLD[2], 11, 0, 1, 12);
-    g.r('#1a0f14', 5, 15, 5, 2); g.r('#1a0f14', 15, 15, 5, 2); g.r('#1a0f14', 11, 15, 3, 8);
-    g.r(STEEL[1], 3, 19, 7, 3); g.r(STEEL[0], 15, 19, 7, 3); g.r(STEEL[2], 4, 18, 4, 1); for (const x of [5, 8, 16, 19]) g.r(STEEL[2], x, 20, 1, 1);
-  },
-  chest: g => {
-    g.p(STEEL[1], [[5, 2], [9, 1], [12, 5], [15, 1], [19, 2], [23, 7], [20, 11], [18, 9], [18, 22], [6, 22], [6, 9], [4, 11], [1, 7]]);
-    g.p(STEEL[0], [[13, 5], [15, 1], [19, 2], [23, 7], [20, 11], [18, 9], [18, 22], [13, 22]]);
-    g.r(STEEL[2], 3, 5, 4, 2); g.r(STEEL[2], 7, 8, 2, 7); g.l(STEEL[0], [[12, 6], [12, 21]]); g.l(GOLD[1], [[9, 1], [12, 5], [15, 1]], 2);
-    g.r(GOLD[1], 6, 16, 12, 3); g.r(GOLD[2], 6, 16, 6, 1); g.r(GOLD[0], 6, 18, 12, 1); g.r(GOLD[2], 11, 16, 3, 3);
-    g.r(GOLD[1], 2, 8, 3, 2); g.r(GOLD[1], 20, 8, 3, 2); for (const [x, y] of [[8, 20], [15, 20], [15, 9], [8, 6]]) g.r(STEEL[2], x, y, 1, 1);
-  },
-  gloves: g => {
-    for (const [x, top] of [[5, 4], [9, 1], [13, 2], [17, 5]]) { g.r(LEATHER[1], x, top + 1, 4, 13 - top); g.r(LEATHER[1], x + 1, top, 2, 1); g.r(LEATHER[2], x, top + 1, 1, 10 - top); g.r(LEATHER[0], x + 3, top + 1, 1, 12 - top); }
-    g.p(LEATHER[1], [[5, 11], [21, 11], [20, 18], [7, 18]]); g.p(LEATHER[1], [[7, 12], [2, 9], [1, 12], [7, 18]]); g.r(LEATHER[2], 2, 10, 2, 2);
-    g.r(LEATHER[2], 7, 12, 4, 2); g.p(LEATHER[0], [[16, 12], [21, 11], [20, 18], [15, 18]]);
-    g.r(STEEL[0], 6, 18, 15, 5); g.r(STEEL[1], 6, 18, 11, 4); g.r(STEEL[2], 7, 18, 5, 1); for (const x of [8, 12, 16]) g.r(GOLD[1], x, 20, 2, 2);
-  },
-  boots: g => {
-    g.p(LEATHER[1], [[6, 3], [15, 3], [15, 12], [22, 16], [22, 20], [5, 20]]); g.p(LEATHER[0], [[12, 3], [15, 3], [15, 12], [22, 16], [22, 20], [16, 20], [12, 13]]);
-    g.r(LEATHER[2], 7, 5, 2, 12); g.r(LEATHER[2], 17, 15, 3, 1);
-    g.r(STEEL[1], 5, 1, 11, 4); g.r(STEEL[2], 5, 1, 6, 1); g.r(STEEL[0], 12, 1, 4, 4);
-    for (const y of [8, 11, 14]) { g.r(GOLD[1], 9, y, 6, 1); g.r(GOLD[2], 9, y, 2, 1); }
-    g.r('#2a1a10', 4, 20, 19, 3); g.r(STEEL[0], 19, 16, 4, 4); g.r(STEEL[2], 19, 16, 2, 1); g.r(LEATHER[0], 4, 19, 19, 1);
-  },
-  amulet: g => {
-    g.l(GOLD[1], [[4, 1], [5, 7], [9, 11], [12, 12]], 2); g.l(GOLD[0], [[20, 1], [19, 7], [15, 11], [12, 12]], 2);
-    for (const [x, y] of [[4, 4], [7, 9], [17, 9], [20, 4]]) g.r(GOLD[2], x, y, 1, 1);
-    g.e(GOLD[0], 12, 17, 7, 6); g.e(GOLD[1], 11, 16, 6, 5); g.r(GOLD[2], 7, 13, 4, 1);
-    gemstone(g, 12, 17, 4, 5, ['#1b8a78', '#48d8c0', '#c8fff0']);
-  },
-  ring: g => {
-    g.e(GOLD[1], 12, 15, 9, 8); g.e(GOLD[0], 13, 16, 7, 6); g.e('#1a0f14', 12, 15, 5, 4); g.r(GOLD[2], 4, 12, 2, 6); g.r(GOLD[2], 7, 9, 3, 1); g.r(GOLD[2], 7, 21, 4, 1);
-    g.r(GOLD[1], 7, 7, 11, 3); g.r(GOLD[2], 7, 7, 5, 1);
-    gemstone(g, 12, 6, 5, 6, ['#a81c48', '#ff4f78', '#ffc0d0']);
-  },
-  belt: g => {
-    g.r(LEATHER[1], 1, 8, 22, 9); g.r(LEATHER[2], 1, 8, 22, 1); g.r(LEATHER[0], 1, 15, 22, 2);
-    for (let x = 2; x < 23; x += 3) { g.r(LEATHER[2], x, 10, 1, 1); g.r(LEATHER[2], x, 13, 1, 1); }
-    g.r(GOLD[1], 7, 5, 11, 15); g.r(GOLD[2], 7, 5, 11, 2); g.r(GOLD[2], 7, 5, 2, 15); g.r(GOLD[0], 16, 7, 2, 13); g.r(GOLD[0], 9, 18, 9, 2);
-    g.r(LEATHER[0], 10, 9, 5, 7); g.r(GOLD[1], 12, 11, 7, 2); g.r(GOLD[2], 12, 11, 7, 1);
-    for (const x of [2, 20]) g.r(STEEL[1], x, 11, 2, 3);
-  },
 };
 // The light of the place on every picture: muted colours, cold in the shade, warm where the light falls,
 // worn by a dither. The dark outline is left alone.
@@ -338,7 +264,8 @@ function patina(c) {
   g.putImageData(im, 0, 0);
   return c;
 }
-const icon = name => sprite(`icon:${name}`, () => patina(paint(24, 24, ICONS[name])));
+const FORGED = {}; // the things modelled in clay, 32 x 32: see wrought.js, they take the place of the picture here
+const icon = name => sprite(`icon:${name}`, () => FORGED[name] ? FORGED[name]() : patina(paint(24, 24, ICONS[name])));
 const iconImg = name => `<img class="px" alt="" src="${sprite(`url:${name}`, () => icon(name).toDataURL())}">`;
 // the same pictures replace the symbols of the consumables everywhere in the menus
 for (const kind in SUPPLIES) if (ICONS[kind]) SUPPLIES[kind].icon = iconImg(kind);

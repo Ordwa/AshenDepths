@@ -203,7 +203,7 @@ body #panel:is([data-view="inv"],[data-view="stash"]) { --s: clamp(25px, 7.9vw, 
 .hands { display: flex; justify-content: center; gap: 6px; margin-bottom: 4px; }
 .wornbox .body { display: flex; justify-content: space-between; align-items: center; }
 .wornbox .col { display: flex; flex-direction: column; gap: 3px; }
-.wornbox canvas { width: calc(var(--s) * 2); height: calc(var(--s) * 2); image-rendering: pixelated; }
+.wornbox canvas { width: calc(var(--s) * 2.8); height: calc(var(--s) * 2.8); image-rendering: pixelated; }
 .vitals { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; margin-top: 4px; font: 10px system-ui, sans-serif; color: #f7e8c4; } .vitals span { display: flex; justify-content: space-between; gap: 4px; }
 .gearrow { display: flex; justify-content: center; align-items: center; gap: 3px; margin-top: 5px; padding-top: 5px; border-top: 1px dashed #a8834c; }
 .gearrow i { width: 1px; align-self: stretch; background: #a8834c; margin: 0 2px; }

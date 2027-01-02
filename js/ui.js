@@ -239,8 +239,8 @@ function renderStats() {
   // the hero as he is dressed now, weapon in hand
   const g = $('panel').querySelector('.who canvas').getContext('2d'), img = heroSprite(lookOf(p), false, 0), w = p.equip.weapon;
   g.imageSmoothingEnabled = false;
-  g.drawImage(img, 18 - img.width / 2, 33 - img.height);
-  if (w) { const held = infusedSprite(w, -Math.PI / 2 - .5); g.drawImage(held, 13 - held.width / 2, 27 - held.height / 2); }
+  g.drawImage(img, Math.floor(18 - img.width / 2), 34 - img.height);
+  if (w) { const held = infusedSprite(w, -Math.PI / 2 - .5); g.drawImage(held, 13 - held.width / 2, 24 - held.height / 2); }
 }
 // ---------- Bestiary and diary (see journal.js) ----------
 // a few lines for every biome, for the diary
