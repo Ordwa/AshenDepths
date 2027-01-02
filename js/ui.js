@@ -318,7 +318,7 @@ function renderVendor() {
   // the quest tab calls for attention when there is something to take or to hand in
   const mark = q.state === 'offer' || q.state === 'done' || side ? ' <i class="news">!</i>' : '';
   // Miriel on top, her shop below
-  $('panel').innerHTML = `<canvas class="portrait" width="220" height="130"></canvas><div class="counter">
+  $('panel').innerHTML = `<canvas class="portrait" width="400" height="180"></canvas><div class="counter">
     <div class="head"><h2>Miriel <span class="money">${p.gold} ${COIN}</span></h2><button id="closeBtn">Chiudi</button></div>
     <div class="tabs">${VENDOR_TABS.map(([id, label]) => `<button data-tab="${id}" class="${id === vendorTab ? 'on' : ''}">${label}${id === 'quest' ? mark : ''}</button>`).join('')}</div>
     ${vendorTab === 'buy' ? buying() : vendorTab === 'sell' ? selling() : sideQuestCard(true) + bagQuestCard(true) + questCard(q, true)}</div>`;

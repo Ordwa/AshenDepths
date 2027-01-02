@@ -1,31 +1,65 @@
 'use strict';
-// Miriel at her counter, for the shop: 120 x 260, in the hand of the title picture.
+// Miriel in her wagon, for the shop: 400 x 260, in the hand of the title picture. She stands in the middle,
+// and is drawn with x counted from OX, where her own 120 columns begin.
 // The dark comes first, and only what the lantern reaches is told.
 function mirielScene() {
-  const { N, rnd, pick, board, dith } = WILD, W = 120, H = 260, P = board(W, H), lx = 96, ly = 84, R = 74;
-  const warm = (x, y) => Math.max(0, 1.12 - Math.hypot(x - lx, (y - ly) * .92) / R), tones = (ramp, fold = 1, sx = 2, sy = .32, s = 1) => (x, y) => pick(ramp, warm(x, y) * .82 + .1 + (N(x * sx, y * sy, s) - .5) * .5 * fold, x, y, .7);
+  const { N, rnd, pick, board, dith } = WILD, W = 120, H = 260, OX = 140, full = board(W + 2 * OX, H), lx = 96, ly = 84, R = 74;
+  const P = { set: (x, y, c) => full.set(x + OX, y, c), rect: (c, x, y, w, h) => full.rect(c, x + OX, y, w, h),
+    area: (pts, fill, rag, seed) => full.area(pts.map(([x, y]) => [x + OX, y]), typeof fill === 'function' ? (x, y) => fill(x - OX, y) : fill, rag, seed) };
+  // the lantern at her side, and two candles far off that just tell the ends of the shelves
+  const warm = (x, y) => Math.max(0, 1.12 - Math.hypot(x - lx, (y - ly) * .92) / R, .8 - Math.hypot(x + 62, y - 104) / 52, .72 - Math.hypot(x - 186, y - 100) / 50), tones = (ramp, fold = 1, sx = 2, sy = .32, s = 1) => (x, y) => pick(ramp, warm(x, y) * .82 + .1 + (N(x * sx, y * sy, s) - .5) * .5 * fold, x, y, .7);
   const CLOAK = ['#0a1018', '#1a1628', '#33203a', '#5e2f3c', '#984a34', '#d87a36', '#ffb860'], DARKCLOTH = ['#080d14', '#121522', '#241a2c', '#46242e', '#74382c', '#b05c30'],
       SKIN = ['#2a1420', '#5a2a2c', '#96503a', '#d48450', '#ffbc78', '#ffe0a4'], HAIR = ['#1c0c14', '#45181c', '#7c2c20', '#b84e24', '#ee8a34', '#ffc868'],
       WOODR = ['#0c0c12', '#20161a', '#3c2420', '#643a26', '#9a6030', '#dc9a48'], LINEN = ['#1a2028', '#38383c', '#6a5c4c', '#a88c60', '#e4c080', '#fff0b8'];
-  const flask = (x, y, c, big = 0) => { const w = 5 + big; P.rect('#9a7a4a', x + 1, y - 2, w - 2, 2); P.rect('#1a2a30', x + 1, y, w - 2, 2);
-        for (let j = 0; j < 6 + big; j++) for (let i = 0; i < w; i++) { if ((j === 0 || j === 5 + big) && (i === 0 || i === w - 1)) continue;
-          P.set(x + i, y + 2 + j, j < 2 ? '#2c4448' : i === w - 1 ? c[0] : i > w - 3 && j < 4 ? c[3] : c[1 + (i + j > 4)]); } };
   const RED = ['#4a1018', '#8c1e24', '#d8402c', '#ffa070'], BLU = ['#102a50', '#1f5890', '#3c9cc8', '#a8f0f0'], GRN = ['#16381c', '#2f6a2c', '#74a838', '#dcf088'], VIO = ['#2a1648', '#54308c', '#9060d0', '#dcb8ff'];
+  const GLASS = '#3a5a5c', DARK = '#06080c', CORK = '#9a7a4a';
+  // a round flask standing on y: r is its belly
+  const flask = (x, y, c, r = 5) => {
+    for (let j = -r - 1; j <= r + 1; j++) for (let i = -r - 1; i <= r + 1; i++) { const q = Math.hypot(i, j); if (q > r + 1) continue;
+      P.set(x + i, y - r - 1 + j, q > r ? DARK : j < -r * .35 ? '#12262a' : c[i > r * .45 || j > r * .6 ? 1 : i < -r * .2 && j < r * .3 ? 3 : 2]); }
+    P.rect(DARK, x - 2, y - 2 * r - 6, 5, 6); P.rect(GLASS, x - 1, y - 2 * r - 5, 3, 5); P.rect(CORK, x - 1, y - 2 * r - 7, 3, 2);
+    P.rect('#f4fffa', x - Math.round(r * .5), y - r - 2, 1, 3); P.set(x - Math.round(r * .5) + 1, y - r - 4, '#f4fffa');
+  };
+  const bottle = (x, y, c, h = 16) => {
+    P.rect(DARK, x - 4, y - h, 9, h); P.rect(c[2], x - 3, y - h + 5, 7, h - 6); P.rect(c[1], x + 1, y - h + 5, 3, h - 6); P.rect('#12262a', x - 3, y - h + 1, 7, 4);
+    P.rect(DARK, x - 2, y - h - 5, 5, 6); P.rect(GLASS, x - 1, y - h - 4, 3, 5); P.rect(CORK, x - 1, y - h - 6, 3, 2); P.rect(c[3], x - 2, y - h + 5, 1, h - 7);
+    P.rect('#c8b890', x - 3, y - h + 8, 7, 4); P.rect('#6a5c4c', x - 2, y - h + 9, 5, 1);
+  };
+  const jar = (x, y, c) => {
+    P.rect(DARK, x - 6, y - 13, 13, 13); P.rect('#1c3034', x - 5, y - 12, 11, 11); P.rect(c[1], x - 5, y - 7, 11, 6); P.rect(c[2], x - 5, y - 7, 7, 5);
+    P.rect(DARK, x - 5, y - 17, 11, 4); P.rect('#6a4a30', x - 4, y - 16, 9, 3); P.rect('#9a7a4a', x - 4, y - 16, 5, 1); P.rect('#8ab0a8', x - 4, y - 11, 1, 8);
+  };
+  const books = (x, y, n) => { let at = x; for (let k = 0; k < n; k++) { const w = 3 + (k * 5 + 1) % 3, h = 13 + (k * 7) % 6, c = [RED, BLU, GRN, VIO][(k + x + 400) % 4];
+        P.rect(DARK, at - 1, y - h - 1, w + 2, h + 1); P.rect(c[1], at, y - h, w, h); P.rect(c[2], at, y - h, 1, h); P.rect('#d89a44', at, y - h + 3, w, 1); at += w + 2; } };
+  const herbs = (x, y) => { P.rect('#5a4028', x, y, 1, 8); for (let k = 0; k < 26; k++) { const t = k / 26, i = Math.round((rnd(k, x) - .5) * 12 * t), j = 8 + Math.round(t * 16 + rnd(x, k) * 5);
+        P.rect(k % 3 ? '#3a5a2c' : k % 2 ? '#74a838' : '#8a6a34', x + i, y + j, 2, 3); } P.rect('#c8a060', x - 1, y + 7, 3, 2); };
+  // what stands on the two shelves, from one end of the wagon to the other, around her
+  const stock = () => {
+    const A = 88, B = 136;
+    bottle(-94, A, VIO, 15); flask(-81, A, BLU, 5); books(-71, A, 4); jar(-42, A, GRN); flask(-27, A, RED, 6); bottle(-11, A, GRN, 13); flask(3, A, RED, 4); bottle(16, A, BLU, 14);
+    flask(112, A, GRN, 5); jar(128, A, VIO); bottle(143, A, RED, 17); flask(157, A, BLU, 4); books(166, A, 4); flask(197, A, VIO, 6); bottle(212, A, GRN, 14);
+    books(-101, B, 3); jar(-76, B, RED); flask(-60, B, GRN, 6); bottle(-45, B, BLU, 16); flask(-32, B, VIO, 4); jar(-15, B, BLU); flask(2, B, VIO, 5); bottle(17, B, RED, 12);
+    bottle(108, B, VIO, 13); flask(121, B, RED, 5); books(131, B, 5); flask(166, B, GRN, 6); jar(182, B, RED); bottle(197, B, BLU, 16); flask(211, B, RED, 4);
+    flask(-112, A, RED, 5); jar(-128, A, BLU); flask(226, A, BLU, 5); books(238, A, 4); bottle(-113, B, GRN, 14); flask(-128, B, VIO, 5); jar(226, B, VIO); bottle(241, B, GRN, 15); flask(254, B, BLU, 4);
+    for (const [x, y] of [[-116, 36], [226, 37], [-66, 36], [-52, 38], [140, 37], [172, 35]]) herbs(x, y);
+    for (const x of [-62, 186]) { P.rect('#d8c090', x - 2, 127, 4, 9); P.rect('#ffd070', x - 1, 122, 2, 5); P.rect('#fffbe4', x - 1, 125, 1, 2); P.rect('#4a2410', x - 4, 135, 8, 2); }
+  };
   const lantern = (x, y, k = 1) => { const w = Math.round(6 * k), h = Math.round(15 * k); P.rect('#0a0c10', x, y - 9 * k, 1, Math.ceil(9 * k)); P.rect('#3a2a20', x - w + 2, y - 2, w * 2 - 3, 2);
         P.rect('#0e0c10', x - w, y, w * 2 + 1, h); for (let j = 1; j < h - 2; j++) for (let i = -w + 1; i < w; i++) { const q = 1.15 - Math.hypot(i / w, (j - h * .55) / h * 1.5);
           P.set(x + i, y + j, pick(['#a83c1c', '#e8742a', '#ffb648', '#ffe89a', '#fffbe4'], q, x + i, y + j)); } P.rect('#1a1216', x - Math.round(w * .4), y + 1, 1, h - 2);
         P.rect('#1a1216', x + Math.round(w * .4), y + 1, 1, h - 2); P.rect('#7a5230', x - w, y + h - 2, w * 2 + 1, 2); P.rect('#e8a850', x - w, y + h - 2, w, 1);
         P.rect('#e8a850', x - w + 2, y - 2, 4, 1); };
-  const halo = () => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = 1 - Math.hypot(x - lx, y - ly) / (R * .72);
-          if (q > 0 && q * .5 > dith(x, y)) { const k = y * W + x, c = P.d[k], r = c & 255, g = c >> 8 & 255, b = c >> 16 & 255;
-          P.d[k] = (255 << 24 | Math.min(255, b + 6) << 16 | Math.min(255, g + 26) << 8 | Math.min(255, r + 52)) >>> 0; } } };
-  // behind the counter of her wagon: shelves in the dark, the lantern hanging, hood and braid
-  for (let y = 34; y < 200; y++) for (let x = 0; x < W; x++) { const q = warm(x, y) * .72 + (N(x * .7, y * 2.6, 3) - .5) * .28; P.set(x, y, x % 20 < 1 ? '#080a10' : pick(WOODR, q, x, y)); }
-  for (const y of [88, 136]) { const row = y < 100 ? [[6, RED, 2], [17, GRN, 1], [30, BLU, 3]] : [[3, VIO, 3], [15, BLU, 1], [108, RED, 2]]; for (const [x, c, b] of row) flask(x, y - 8 - b, c, b);
-      for (let x = 0; x < W; x++) { P.set(x, y, pick(WOODR, warm(x, y) + .3, x, y)); for (let k = 1; k < 4; k++) P.set(x, y + k, pick(WOODR, warm(x, y) * .5, x, y)); } }
+  const halo = () => { for (let y = 0; y < H; y++) for (let x = -OX; x < W + OX; x++) { const q = 1 - Math.hypot(x - lx, y - ly) / (R * .72);
+          if (q > 0 && q * .5 > dith(x + OX, y)) { const k = y * full.w + x + OX, c = full.d[k], r = c & 255, g = c >> 8 & 255, b = c >> 16 & 255;
+          full.d[k] = (255 << 24 | Math.min(255, b + 6) << 16 | Math.min(255, g + 26) << 8 | Math.min(255, r + 52)) >>> 0; } } };
+  // behind the counter of her wagon: planks in the dark, two long shelves on their brackets
+  for (let y = 34; y < 200; y++) for (let x = -OX; x < W + OX; x++) { const q = warm(x, y) * .62 + (N(x * .7, y * 2.6, 3) - .5) * .28; P.set(x, y, (x + 400) % 20 < 1 ? '#080a10' : pick(WOODR, q, x, y)); }
+  for (const y of [88, 136]) { for (let x = -OX; x < W + OX; x++) { P.set(x, y, pick(WOODR, warm(x, y) + .34, x, y)); for (let k = 1; k < 5; k++) P.set(x, y + k, k === 4 ? '#06080c' : pick(WOODR, warm(x, y) * .5 + .08, x, y)); }
+    for (const x of [-136, -88, -38, 8, 118, 176, 234]) for (let k = 0; k < 9; k++) P.rect(k < 2 ? '#3c2420' : '#14100f', x, y + 5 + k, Math.max(1, 6 - k), 1); }
+  stock();
   halo();
   // awning: cloth heavy with night, lit from below
-  for (let x = 0; x < W; x++) { const fold = x % 24, band = Math.floor(x / 24) % 2, end = 36 + Math.sin(fold / 24 * Math.PI) * 7 + N(x * 1.5, 2) * 3;
+  for (let x = -OX; x < W + OX; x++) { const fold = (x + 240) % 24, band = Math.floor((x + 240) / 24) % 2, end = 36 + Math.sin(fold / 24 * Math.PI) * 7 + N(x * 1.5, 2) * 3;
       for (let y = 0; y < end; y++) P.set(x, y, pick(band ? LINEN : CLOAK, warm(x, y) * .75 + (band ? .12 : .06) + (y / 40) * .12 + (N(x * 1.8, y * .3, 9) - .5) * .4, x, y));
       P.set(x, end, '#05080c'); }
   // shoulders under the cloak
@@ -56,10 +90,12 @@ function mirielScene() {
     P.area([[34, 186], [45, 186], [44, 191], [35, 191]], tones(LINEN, .4), .4);
   P.area([[60, 146], [67, 146], [69, 152], [64, 158], [59, 152]], tones(['#5a3018', '#a86828', '#f0b848', '#fff0b0'], .5), .3); P.rect('#3c9c90', 62, 150, 4, 4); P.rect('#c8fff0', 63, 150, 1, 1);
   // the counter: worn planks, hands at rest, coins, a skull with a candle
-  for (let y = 198; y < H; y++) for (let x = 0; x < W; x++) { const top = y < 212;
-      P.set(x, y, top ? pick(WOODR, warm(x, y - 24) * .8 + .34 + (N(x * .5, y * 4, 8) - .5) * .4, x, y) : x % 24 < 1 || y === 212 ? '#080a10' : pick(WOODR,
+  for (let y = 198; y < H; y++) for (let x = -OX; x < W + OX; x++) { const top = y < 212;
+      P.set(x, y, top ? pick(WOODR, warm(x, y - 24) * .8 + .34 + (N(x * .5, y * 4, 8) - .5) * .4, x, y) : (x + 240) % 24 < 1 || y === 212 ? '#080a10' : pick(WOODR,
           .3 - (y - 212) * .004 + (N(x * 2.6, y * .4, 3) - .5) * .5, x, y)); }
-  for (let x = 0; x < W; x++) P.set(x, 198, pick(WOODR, warm(x, 180) + .55, x, 198));
+  for (let x = -OX; x < W + OX; x++) P.set(x, 198, pick(WOODR, warm(x, 180) + .55, x, 198));
+  // and her wares go on along the counter
+  flask(-74, 206, RED, 6); flask(-58, 208, BLU, 4); books(-42, 207, 3); jar(132, 208, GRN); flask(150, 206, VIO, 6); bottle(166, 207, BLU, 12); flask(-92, 207, GRN, 5); jar(190, 208, RED); bottle(-110, 207, VIO, 13); jar(-127, 208, BLU); flask(210, 206, GRN, 5); books(224, 207, 4);
   P.area([[22, 196], [34, 184], [50, 186], [60, 194], [58, 203], [30, 205]], tones(CLOAK, .9, 1, .6, 21), 1, 3);
     P.area([[98, 196], [88, 184], [74, 186], [62, 195], [66, 204], [92, 205]], tones(CLOAK, .9, 1, .6, 22), 1, 4);
     P.area([[52, 195], [60, 192], [70, 194], [72, 200], [64, 204], [53, 202]], tones(SKIN, .4, 2, 2, 2), .4); for (const x of [57, 61, 65]) P.rect('#96503a', x, 199, 1, 4);
@@ -70,14 +106,11 @@ function mirielScene() {
     for (const [x, y, w, h] of [[59, 220, 2, 20], [54, 240, 12, 1], [47, 223, 26, 1], [47, 224, 1, 6], [72, 224, 1, 6], [43, 230, 9, 1], [45, 231, 5, 1], [68, 230, 9, 1],
       [70, 231, 5, 1]]) P.rect('#d89a44', x, y, w, h);
   lantern(lx, ly - 24, 1.35);
-  return P.done();
+  return full.done();
 }
 function drawMerchantPortrait(canvas) {
-  canvas.width = 220; canvas.height = 130;
-  const art = sprite('portrait:miriel', mirielScene), g = canvas.getContext('2d'), side = (canvas.width - art.width) / 2, top = -48;
+  canvas.width = 400; canvas.height = 180; // from above her hood down to the counter
+  const g = canvas.getContext('2d');
   g.imageSmoothingEnabled = false;
-  g.drawImage(art, side, top);
-  // beyond her, the shelves of her left go on, turned back and forth: a strip narrow enough to leave her out
-  const strip = 22, tile = (x, turned) => { g.save(); g.translate(turned ? x + strip : x, top); g.scale(turned ? -1 : 1, 1); g.drawImage(art, 0, 0, strip, art.height, 0, 0, strip, art.height); g.restore(); };
-  for (let i = 0; i * strip < side; i++) { tile(side - (i + 1) * strip, i % 2 === 0); tile(side + art.width + i * strip, i % 2 === 0); }
+  g.drawImage(sprite('portrait:miriel', mirielScene), 0, -48);
 }
