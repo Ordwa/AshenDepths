@@ -91,14 +91,21 @@ const WAVES = {
   flute: '8abcdeefffeedcba8754321001123456', hollow: 'ffffffff8888888800000000ffff8888', box: '8cefeca8430123468acdca9865434567',
 };
 let waveCache = new Map(), waveCtx = null;
+const harmonicCache = new Map();
+function harmonics(v) {
+  if (harmonicCache.has(v)) return harmonicCache.get(v);
+  const n = 32, duty = { p12: 4, p25: 8, p50: 16 }[v], shape = duty ? Array.from({ length: n }, (_, i) => i < duty ? 1 : -1) : [...WAVES[v]].map(c => parseInt(c, 16) / 7.5 - 1), many = duty ? 40 : 15, re = new Float32Array(many + 1), im = new Float32Array(many + 1);
+  for (let k = 1; k <= many; k++) for (let i = 0; i < n * 4; i++) { const a = 2 * Math.PI * k * (i + .5) / (n * 4); re[k] += shape[i >> 2] * Math.cos(a) / (n * 2); im[k] += shape[i >> 2] * Math.sin(a) / (n * 2); }
+  harmonicCache.set(v, { re, im }); return { re, im };
+}
 function waveOf(v) {
   if (waveCtx !== actx) { waveCtx = actx; waveCache = new Map(); noiseLoops = null; } // a new context after coming back from another app
   if (waveCache.has(v)) return waveCache.get(v);
-  const n = 32, duty = { p12: 4, p25: 8, p50: 16 }[v], shape = duty ? Array.from({ length: n }, (_, i) => i < duty ? 1 : -1) : [...WAVES[v]].map(c => parseInt(c, 16) / 7.5 - 1), many = duty ? 40 : 15, re = new Float32Array(many + 1), im = new Float32Array(many + 1);
-  for (let k = 1; k <= many; k++) for (let i = 0; i < n * 4; i++) { const a = 2 * Math.PI * k * (i + .5) / (n * 4); re[k] += shape[i >> 2] * Math.cos(a) / (n * 2); im[k] += shape[i >> 2] * Math.sin(a) / (n * 2); }
+  const { re, im } = harmonics(v);
   const w = actx.createPeriodicWave(re, im); waveCache.set(v, w); return w;
 }
 function blip(out, { v, f, from, at, dur, peak, dec, vib, slide = 0, seq }) {
+  if (out.tape) return tapeBlip(out, arguments[1]);
   const o = actx.createOscillator(), g = actx.createGain(), end = at + dur, a = g.gain; a.value = 0; // else one sample slips out at full volume
   o.setPeriodicWave(waveOf(v)); o.frequency.setValueAtTime(from && slide ? from : f, at);
   if (from && slide) o.frequency.exponentialRampToValueAtTime(f, at + Math.min(.16, dur * slide));
@@ -111,23 +118,25 @@ function blip(out, { v, f, from, at, dur, peak, dec, vib, slide = 0, seq }) {
 }
 // the noise channel: a shift register, long (a hiss) or short (almost a note)
 let noiseLoops = null;
+const NOISE = {};
+for (const [name, bits, size] of [['long', 15, 32767], ['short', 7, 127 * 64]]) {
+  const d = NOISE[name] = new Float32Array(size); let r = 32767;
+  for (let i = 0; i < size; i++) { const x = (r ^ (r >> 1)) & 1; r = (r >> 1) | (x << 14); if (bits === 7) r = (r & ~64) | (x << 6); d[i] = r & 1 ? .8 : -.8; }
+}
 function registers() {
   waveOf('p50'); // notices a new context
   if (noiseLoops) return noiseLoops;
   noiseLoops = {};
-  for (const [name, bits, size] of [['long', 15, 32767], ['short', 7, 127 * 64]]) {
-    const b = actx.createBuffer(1, size, 32768), d = b.getChannelData(0); let r = 32767;
-    for (let i = 0; i < size; i++) { const x = (r ^ (r >> 1)) & 1; r = (r >> 1) | (x << 14); if (bits === 7) r = (r & ~64) | (x << 6); d[i] = r & 1 ? .8 : -.8; }
-    noiseLoops[name] = b;
-  }
+  for (const name in NOISE) { const b = noiseLoops[name] = actx.createBuffer(1, NOISE[name].length, 32768); b.getChannelData(0).set(NOISE[name]); }
   return noiseLoops;
 }
 function rattle(out, kind, at, rate, dur, peak, to = rate) {
+  if (out.tape) return tapeRattle(out, kind, at, rate, dur, peak, to);
   const s = actx.createBufferSource(), g = actx.createGain(); g.gain.value = 0; s.buffer = registers()[kind]; s.loop = true;
   s.playbackRate.setValueAtTime(rate, at); if (to !== rate) s.playbackRate.exponentialRampToValueAtTime(to, at + dur);
   g.gain.setValueAtTime(peak, at); g.gain.linearRampToValueAtTime(0, at + dur); s.connect(g).connect(out); s.start(at, kind === 'long' ? Math.random() * .6 : 0); s.stop(at + dur + .02);
 }
-const thump = (out, at, f, to, dur, peak) => { const o = actx.createOscillator(), g = actx.createGain(); g.gain.value = 0; o.type = "triangle"; o.frequency.setValueAtTime(f, at);
+const thump = (out, at, f, to, dur, peak) => { if (out.tape) return tapeThump(out, at, f, to, dur, peak); const o = actx.createOscillator(), g = actx.createGain(); g.gain.value = 0; o.type = "triangle"; o.frequency.setValueAtTime(f, at);
   o.frequency.exponentialRampToValueAtTime(to, at + dur); g.gain.setValueAtTime(peak, at); g.gain.linearRampToValueAtTime(0, at + dur); o.connect(g).connect(out); o.start(at);
   o.stop(at + dur + .02); };
 const DRUMS = {

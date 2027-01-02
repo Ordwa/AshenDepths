@@ -17,35 +17,26 @@ function wavUrl(samples) {
   head.setUint32(24, FILE_RATE, true); head.setUint32(28, FILE_RATE * 2, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true); word(36, 'data'); head.setUint32(40, bytes, true);
   return URL.createObjectURL(new Blob([head, samples], { type: 'audio/wav' }));
 }
-// one tune, all its variations, as a WAV file
-function record(name) {
-  if (radio.tapes.has(name)) return Promise.resolve(radio.tapes.get(name));
-  if (!radio.making.has(name)) radio.making.set(name, makeTape(name).finally(() => radio.making.delete(name)));
-  return radio.making.get(name);
-}
-async function makeTape(name) {
-  const song = SONGS[name], step = 30 / song.bpm, steps = song.steps * song.tune.length * Math.max(2, (song.passes || [{}]).length), length = steps * step;
-  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext, size = Math.ceil(length * RADIO_RATE), mix = new Float32Array(size);
-  // a few bars at a time: thousands of notes at once would be slow on a phone
-  const part = song.steps * 4, note = lastNote;
-  for (let from = 0; from < steps; from += part) {
-    if (from && radio.song !== name) await new Promise(done => setTimeout(done, 400)); // nobody is waiting for it: the one playing comes first
-    const many = Math.min(part, steps - from), tape = new Offline(1, Math.ceil((many * step + 5) * RADIO_RATE), RADIO_RATE), live = actx, out = tape.createGain();
-    out.gain.value = song.gain || 1; out.connect(tape.destination);
-    actx = tape; // the instruments play on whichever context is current
-    try { if (!from) lastNote = 0; for (let i = 0; i < many; i++) playStep(song, from + i, i * step + ((from + i) % 2 ? (song.swing || 0) * step : 0) + .01, out); } finally { actx = live; }
-    const sound = (await tape.startRendering()).getChannelData(0), at = Math.round(from * step * RADIO_RATE);
-    for (let i = 0; i < sound.length; i++) mix[(at + i) % size] += sound[i]; // the last notes ring on over the first ones: no gap when it starts again
+// one tune, all its variations, as a WAV file: a few bars at each step, and the address of the file at the end
+function* makeTape(name) {
+  const song = SONGS[name], step = 30 / song.bpm, steps = song.steps * song.tune.length * Math.max(2, (song.passes || [{}]).length);
+  const size = Math.ceil(steps * step * RADIO_RATE), mix = new Float32Array(size), out = { tape: mix, rate: RADIO_RATE }; let sung = 0;
+  for (let i = 0; i < steps; i++) {
+    const live = lastNote; lastNote = sung; // the music of the game keeps its own
+    playStep(song, i, i * step + (i % 2 ? (song.swing || 0) * step : 0) + .01, out); sung = lastNote; lastNote = live;
+    if (i % song.steps === song.steps - 1) yield;
   }
-  lastNote = note;
   let top = .01; for (const v of mix) top = Math.max(top, Math.abs(v));
   // one value in between every two
   const wide = new Int16Array(size * 2), k = 26000 / top;
   for (let i = 0; i < size; i++) { const v = mix[i], next = mix[(i + 1) % size]; wide[i * 2] = v * k; wide[i * 2 + 1] = (v + next) / 2 * k; }
-  const url = wavUrl(wide);
-  radio.tapes.set(name, url);
-  return url;
+  radio.tapes.set(name, wavUrl(wide)); radio.making.delete(name);
 }
+const taping = name => radio.making.get(name) || (radio.making.set(name, makeTape(name)), radio.making.get(name));
+// at once, in the press itself: then the phone lets it play
+function record(name) { if (!radio.tapes.has(name)) for (const _ of taping(name)); return radio.tapes.get(name); }
+// a little at a time, while another one plays
+function recordSlowly(name) { if (!radio.tapes.has(name) && radio.on && !taping(name).next().done) setTimeout(recordSlowly, 120, name); }
 const radioVolume = () => clamp(Math.pow(OPTIONS.volMaster / 10, 1.3) * Math.pow(OPTIONS.volMusic / 10, 1.3) * 1.6, 0, 1);
 function radioPlayer() {
   if (radio.player) return radio.player;
@@ -79,28 +70,19 @@ function radioShown() {
   system.playbackState = radio.on ? 'playing' : 'paused';
 }
 async function tuneIn() {
-  const a = radioPlayer(), turn = ++radio.turn, name = radio.song, ready = radio.tapes.has(name);
-  radio.on = true; radio.cut = false; radio.trouble = ''; a.volume = radioVolume();
+  const a = radioPlayer(), turn = ++radio.turn, name = radio.song;
+  radio.on = radio.loading = true; radio.cut = false; radio.trouble = ''; a.volume = radioVolume();
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not known here */ }
-  if (a.dataset.song !== name) {
-    radio.loading = true;
-    // phones let a page play only if it starts inside the press: a moment of silence opens the player, then it
-    // stops. Nothing goes round and round while the tune is made.
-    if (!ready && !a.src) { const hush = a.src = wavUrl(new Int16Array(FILE_RATE / 4)); a.play().then(() => { if (a.src === hush) a.pause(); }).catch(() => {}); }
-    else if (!ready) a.pause(); // not the old tune under the name of the new one
-    radioShown();
-    try { const url = await record(name); if (turn !== radio.turn) return; a.src = url; a.dataset.song = name; }
-    catch (e) { radio.on = radio.loading = false; radio.trouble = 'Questo browser non riesce a preparare il brano.'; return radioShown(); }
-  }
+  if (a.dataset.song !== name) { a.src = record(name); a.dataset.song = name; }
   try { await a.play(); } catch (e) {
     if (turn !== radio.turn) return;
     radio.on = false; radio.trouble = e.name === 'NotAllowedError' ? 'Il brano è pronto: premi di nuovo per avviarlo.' : 'Il brano non parte su questo browser.';
   }
-  if (turn === radio.turn) radio.loading = false;
-  radioShown();
+  if (turn !== radio.turn) return;
+  radio.loading = false; radioShown();
   // the next one is made ready while this plays: in the background there may be no time for it
   const list = Object.keys(SONGS);
-  if (radio.on) setTimeout(() => record(list[(list.indexOf(name) + 1) % list.length]).catch(() => {}), 1500);
+  setTimeout(recordSlowly, 1500, list[(list.indexOf(name) + 1) % list.length]);
 }
 function toggleRadio(on = !radio.on) {
   if (on) return tuneIn();
