@@ -38,7 +38,7 @@ const LABELS = {
   relic: { gorranPool: 'Guanti di Gorran: pozza, quota del colpo %', stormeyeBolt: 'Stivali della Tempesta: fulmine, quota del colpo %', ossanHeal: 'Corona d\'Ossa: vita e mana per uccisione %',
       wormmotherBurst: 'Cintura della Madre: scoppio, quota del colpo %', kargBelow: 'Uncino di Karg: sotto questa vita %', kargMore: 'Uncino di Karg: danno ×',
       ignarCost: 'Cuore Ardente: costo del secondario ×', vaelithRoll: 'Amuleto del Vuoto: schivata ×' },
-  skill: { mult: 'Danno ×', cost: 'Mana', cd: 'Ricarica (s)', time: 'Durata del colpo (s)', radius: 'Raggio', speed: 'Velocità del proiettile', count: 'Proiettili', chains: 'Rimbalzi', stun: 'Stordimento ×', freeze: 'Gelo ×' },
+  skill: { mult: 'Danno ×', cost: 'Mana', cd: 'Ricarica (s)', time: 'Durata del colpo (s)', radius: 'Raggio', speed: 'Velocità del proiettile', count: 'Proiettili', chains: 'Rimbalzi', stun: 'Stordimento ×', freeze: 'Gelo ×', hold: 'Congela per (s)' },
   base: { dmg: '~Danno', aps: 'Colpi al secondo' },
   foe: { hp: 'Vita', dmg: 'Danno', spd: 'Velocità', range: 'Portata', wind: 'Preavviso del colpo (s)', pspd: 'Velocità del proiettile' },
   supplyOne: { life: 'Vita', mana: 'Mana', cd: 'Ricarica (s)', price: 'Prezzo', weight: 'Frequenza a terra (peso)' },

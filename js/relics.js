@@ -86,7 +86,7 @@ Object.assign(SKILLS,
   relicSkill('wormmother', 'Marea Velenosa', '🐛', { mult: .9, cd: 10, radius: 3, desc: 'Il veleno dilaga intorno a te per 4 secondi.' }),
   relicSkill('vaelith', 'Passo nel Vuoto', '🌀', { mult: 2.2, cd: 7, time: .25, radius: 2, desc: 'Svanisci e ricompari addosso al nemico più vicino.' }),
   relicSkill('ossan', "Raffica d'Ossa", '🦴', { mult: 1.3, cd: 8, speed: 12, count: 14, tags: ['proj'], desc: 'Schegge d\'ossa in ogni direzione.' }),
-  relicSkill('brina', 'Nova di Gelo', '❄️', { elem: 'cold', mult: 1.6, cd: 10, radius: 3.8, freeze: 2.5, desc: 'Un anello di gelo che congela chi ti sta intorno.' }),
+  relicSkill('brina', 'Nova di Gelo', '❄️', { elem: 'cold', mult: 0, hold: 3, cd: 10, radius: 5, desc: 'Un anello di gelo che blocca per 3 secondi chi ti sta intorno, senza ferirlo. I guardiani si fermano un istante.' }),
   relicSkill('karg', 'Uncino del Macellaio', '⚓', { mult: 1.4, cd: 9, radius: 7, stun: 2, desc: 'Trascini verso di te i nemici vicini (non i guardiani).' }),
   relicSkill('ignar', 'Meteora del Cuore', '☄️', { elem: 'fire', mult: 6, cd: 14, time: .7, radius: 3, stun: 2, desc: 'Dopo un istante, devastazione sul bersaglio.' }),
   relicSkill('stormeye', 'Catena Folgorante', '⚡', { elem: 'light', mult: 1.8, cd: 6, chains: 5, tags: ['proj'], desc: 'Un fulmine che salta da un nemico all\'altro.' }));

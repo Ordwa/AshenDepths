@@ -253,7 +253,7 @@ function netReceive(m, link) {
   if (m.t === 'you') { NET.myId = m.id | 0; return; }
   if (m.t === 'gone') { NET.mates.delete(m.id | 0); return; }
   // whose message this is: a guest's line tells the host, the host tells the guests
-  const id = link ? link.id : Number.isInteger(m.id) && m.t !== 'hit' && m.t !== 'take' ? m.id : 0;
+  const id = link ? link.id : Number.isInteger(m.id) && !['hit', 'hold', 'take'].includes(m.t) ? m.id : 0;
   if (m.t === 'state') {
     receiveState(m, id);
     if (link) sendExcept(link, { ...m, id });
@@ -392,8 +392,12 @@ const HOST_MESSAGES = {
   hit(m) {
     const z = guestZone(), mob = z && z.mobs.find(o => o.id === m.id);
     if (!mob || !m.dmg || !['phys', 'fire', 'cold', 'light'].every(k => Number.isFinite(m.dmg[k]))) return;
-    const info = { dmg: m.dmg, crit: +m.crit || 0, critMult: +m.critMult || 1.5, stun: +m.stun || 1, freeze: +m.freeze || 1, leech: 0, infuse: INFUSE[m.infuse] ? m.infuse : undefined };
+    const info = { dmg: m.dmg, crit: +m.crit || 0, critMult: +m.critMult || 1.5, stun: +m.stun || 1, freeze: +(m.freeze ?? 1) || 0, leech: 0, infuse: INFUSE[m.infuse] ? m.infuse : undefined };
     asPlayer(NET.other, z, () => hitMob(mob, info, +m.scale || 1));
+  },
+  hold(m) {
+    const z = guestZone(), mob = z && z.mobs.find(o => o.id === m.id);
+    if (mob && mob.hp > 0 && !hiding(mob)) asPlayer(NET.other, z, () => holdMob(mob, clamp(+m.time || 0, 0, 5)));
   },
   take(m) {
     const z = guestZone(), i = z ? z.drops.findIndex(d => d.uid === m.uid && !(d.type === 'supply' && essenceOf(d.kind))) : -1;

@@ -16,20 +16,20 @@ const CLASSES = {
 // The second attack of a weapon costs mana and never waits; an ability given by a worn thing (button Y)
 // costs nothing and has to recharge.
 const SKILLS = {
-  punch:    { name: 'Pugno', icon: '👊', kind: 'attack', mult: .6, cost: 0, cd: 0, time: .5, tags: ['melee', 'area'], radius: 1.4, desc: 'Un colpo a mani nude.' },
-  cleave:   { name: 'Fendente', icon: '⚔️', kind: 'attack', mult: 1.2, cost: 0, cd: 0, time: .55, tags: ['melee', 'area'], radius: 2.1, desc: 'Colpo ad arco: ferisce tutti quelli che hai davanti. Non costa mana.' },
+  punch:    { name: 'Pugno', icon: '👊', kind: 'attack', mult: .6, freeze: 0, cost: 0, cd: 0, time: .5, tags: ['melee', 'area'], radius: 1.4, desc: 'Un colpo a mani nude.' },
+  cleave:   { name: 'Fendente', icon: '⚔️', kind: 'attack', mult: 1.2, freeze: 0, cost: 0, cd: 0, time: .55, tags: ['melee', 'area'], radius: 2.1, desc: 'Colpo ad arco: ferisce tutti quelli che hai davanti. Non costa mana.' },
   slam:     { name: 'Schianto Sismico', icon: '💥', kind: 'attack', mult: 2.4, cost: 16, cd: 0, time: .85, tags: ['melee', 'area'], radius: 2.2, stun: 2.5, desc: 'Schianta il terreno: esplosione ritardata che stordisce.' },
   charge:   { name: 'Carica Furiosa', icon: '🐂', kind: 'attack', mult: 1.7, cost: 16, cd: 0, time: .3, tags: ['melee', 'area'], radius: 1.6, stun: 1.5, desc: 'Scatta verso il cursore travolgendo i nemici.' },
   warcry:   { name: 'Grido di Guerra', icon: '📣', kind: 'attack', mult: .8, cost: 0, cd: 14, time: .4, tags: ['area'], radius: 4, stun: 1, desc: 'Onda d\'urto. Per 6s: +35% danno e +60% armatura.' },
   whirl:    { name: 'Vortice d\'Acciaio', icon: '🌪️', kind: 'attack', mult: .6, cost: 2, cd: 0, time: .24, tags: ['melee', 'area'], radius: 2.4, mobile: true, desc: 'Ruota colpendo tutto intorno mentre ti muovi.' },
 
-  spark:    { name: 'Dardo Arcano', icon: '✨', kind: 'spell', mult: 1.6, elem: 'light', cost: 0, cd: 0, time: .42, tags: ['spell', 'proj'], speed: 13, desc: 'Dardo nell\'elemento del bastone: colpisce un solo nemico. Non costa mana.' },
+  spark:    { name: 'Dardo Arcano', icon: '✨', kind: 'spell', mult: 1.6, freeze: 0, elem: 'light', cost: 0, cd: 0, time: .42, tags: ['spell', 'proj'], speed: 13, desc: 'Dardo nell\'elemento del bastone: colpisce un solo nemico. Non costa mana.' },
   fireball: { name: 'Palla di Fuoco', icon: '🔥', kind: 'spell', mult: 5.5, elem: 'fire', cost: 16, cd: 0, time: .7, tags: ['spell', 'proj'], speed: 11, desc: 'Una palla di fuoco su un solo nemico, che prende fuoco.' },
-  frostnova:{ name: 'Nova di Gelo', icon: '❄️', kind: 'spell', mult: 1.2, elem: 'cold', cost: 16, cd: 0, time: .5, tags: ['spell', 'area'], radius: 3.6, freeze: 2.5, desc: 'Anello di gelo intorno a te: rallenta e congela.' },
+  frostnova:{ name: 'Nova di Gelo', icon: '❄️', kind: 'spell', mult: 0, hold: 3, elem: 'cold', cost: 16, cd: 0, time: .5, tags: ['spell', 'area'], radius: 5, desc: 'Un anello di gelo che blocca per 3 secondi chi ti sta intorno, senza ferirlo. I guardiani si fermano un istante.' },
   chain:    { name: 'Fulmine', icon: '⚡', kind: 'spell', mult: 2, elem: 'light', cost: 10, cd: 0, time: .6, tags: ['spell'], desc: 'Un fulmine cade dall\'alto sul nemico: non manca mai.' },
   meteor:   { name: 'Meteora', icon: '☄️', kind: 'spell', mult: 6, elem: 'fire', cost: 0, cd: 14, time: .7, tags: ['spell', 'area'], radius: 3, stun: 2, desc: 'Dopo un istante, devastazione sul bersaglio.' },
 
-  arrow:    { name: 'Freccia', icon: '🏹', kind: 'attack', mult: 1.4, cost: 0, cd: 0, time: .46, tags: ['proj'], speed: 16, desc: 'Tiro rapido e forte su un solo bersaglio. Non costa mana.' },
+  arrow:    { name: 'Freccia', icon: '🏹', kind: 'attack', mult: 1.4, freeze: 0, cost: 0, cd: 0, time: .46, tags: ['proj'], speed: 16, desc: 'Tiro rapido e forte su un solo bersaglio. Non costa mana.' },
   volley:   { name: 'Salva', icon: '🎯', kind: 'attack', mult: .85, cost: 16, cd: 0, time: .6, tags: ['proj'], speed: 15, count: 5, desc: 'Ventaglio di cinque frecce.' },
   explosive:{ name: 'Freccia Esplosiva', icon: '🧨', kind: 'attack', mult: 2.2, cost: 16, cd: 0, time: .7, tags: ['proj', 'area'], speed: 12, radius: 1.9, elem: 'fire', desc: 'Converte il danno in fuoco ed esplode.' },
   rain:     { name: 'Pioggia di Frecce', icon: '🌧️', kind: 'attack', mult: .45, cost: 16, cd: 0, time: .5, tags: ['area'], radius: 2.8, desc: 'Bersaglia una zona per 2 secondi.' },

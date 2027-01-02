@@ -126,7 +126,7 @@ function skillFx(info, from, target) {
         stroke2([[sx + Math.cos(a) * d * .5, sy - 18 + Math.sin(a) * d * .35], [sx + Math.cos(a) * d, sy - 18 + Math.sin(a) * d * .7]], bone ? '#f7f2e0' : '#dff0c0', U); }
       if (bone) { dotAt(sx, sy - 52 - k * 20, '#f7f2e0', 6); dotAt(sx - 3, sy - 53 - k * 20, '#1c1418', 1.5); dotAt(sx + 3, sy - 53 - k * 20, '#1c1418', 1.5); }
       ctx.globalAlpha = 1; } });
-  } else if (id === 'frostnova' || id === 'relic_brina') iceSpikes(to.x, to.y, r, id === 'relic_brina' ? 22 : 14);
+  } else if (id === 'frostnova' || id === 'relic_brina') iceSpikes(to.x, to.y, r, id === 'relic_brina' ? 28 : 22);
   else if (id === 'vault') {
     // a frost circle opens where the hero stood and stays on the floor while he is away
     iceSpikes(from.x, from.y, r * .85, 18, 1.2);

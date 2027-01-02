@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '3.17.2';
+const VERSION = '3.17.3';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -156,7 +156,7 @@ function skillInfo(id, p = G.p) {
     radius: (sk.radius || 0) * (1 + v('aoe') / 100),
     proj: sk.count || 1,
     chains: sk.chains || 0,
-    freeze: sk.freeze || 1, stun: sk.stun || 1,
+    hold: sk.hold || 0, freeze: sk.freeze ?? 1, stun: sk.stun || 1,
     leech: v('leech'),
     infuse: p.equip.weapon?.infused,
     crit: st.critChance, critMult: st.critMult,
