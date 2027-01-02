@@ -19,7 +19,7 @@ const RULES = {
     melee: 1.2, slam: 1.3, ring: .7, spiral: .55, pools: 1, meteor: 1.5, meteors: 1.2, cross: 1.2, volley: .7, nova: 1, leap: 1.6, blink: 1.3,
   },
   packs: { rareChance: .1, rareDeeper: .006, magicChance: .18, budget: 3, budgetDeeper: .7, budgetMax: 15, cost: { small: 1, even: 2, big: 5 }, bigFrom: 4, bigChance: .12, bigDeeper: .02,
-      bigMax: .65, evenChance: .25, evenDeeper: .015, evenMax: .7, crowd: 10, evenCrowd: 6, sanctuary: .5, nodes: 4, nodeHits: 3 },
+      bigMax: .65, evenChance: .25, evenDeeper: .015, evenMax: .7, crowd: 10, evenCrowd: 6, sanctuary: .5, mimic: .5, nodes: 4, nodeHits: 3 },
   loot: {
     goldChance: .1, gold: [1, 4], goldGrowth: .02, goldRare: 3, goldBoss: 8,
     supply: { normal: .04, big: .12, magic: .12, rare: .4 }, item: { normal: .025, big: .12, magic: .1, rare: .6 },

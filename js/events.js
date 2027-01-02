@@ -87,9 +87,10 @@ const STATION_MENU = {
             go() { if (!pay(TAN.cost)) return; G.p.equip.bag = makeBag(TAN.to); unpause(); eventDone(n, `${BAGS[TAN.to].n}: ora hai ${BAGS[TAN.to].size} posti.`, '#c08a58'); } }]);
   },
   cauldron(n) {
-    eventMenu(n.name, 'Ogni pozione annulla per 10 minuti il malus di un bioma.', Object.entries(WARD.cost).map(([k, [what, name]]) => {
+    const felt = sufferedWeaknesses(G.self), known = Object.entries(WARD.cost).filter(([k]) => felt[k]);
+    eventMenu(n.name, known.length ? 'Ogni pozione annulla per 10 minuti il malus di un bioma.' : 'Non hai ancora subìto il malus di nessun bioma: qui non c\'è niente da preparare.', known.map(([k, [what, name]]) => {
       const cost = { shroom: 1, [what]: 2 }, id = 'ward_' + k;
-      return { text: `${SUPPLIES[id].icon} Contro ${name}${G.p.supplies[id] ? ` (ne hai ${G.p.supplies[id]})` : ''}`, small: costText(cost), off: !canPay(cost), go() {
+      return { text: `${SUPPLIES[id].icon} Contro ${name}`, small: costText(cost), off: !canPay(cost), go() {
         if (!canCarrySupply(id)) return log('Borsa piena.', 'down');
         if (!pay(cost)) return; G.p.supplies[id] = (G.p.supplies[id] || 0) + 1; eventDone(n, `Creata: ${SUPPLIES[id].name}.`, '#8ae04a'); STATION_MENU.cauldron(n); } };
     }));

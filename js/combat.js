@@ -12,7 +12,7 @@ const mastered = kind => (G.self.bestiary[kind] || 0) >= RULES.hero.masteryKills
 const masteryOf = m => mastered(m.rank === 'boss' ? m.def.id : m.type) ? 1 + RULES.hero.masteryBonus : 1;
 
 function hitMob(m, info, scale = 1) {
-  if (m.hp <= 0 || info.ghost) return;
+  if (m.hp <= 0 || info.ghost || hiding(m)) return; // one does not strike a chest
   const p = G.p;
   // a guest reports the blow to the host, who decides what it does
   if (NET.home && !G.remote) {
@@ -262,7 +262,7 @@ function updateShots(dt) {
       }
       let impact = blocked;
       if (!blocked) for (const m of z.mobs) {
-        if (m.hp <= 0 || s.hit.has(m) || dist(s, m) > s.r + m.r) continue;
+        if (m.hp <= 0 || hiding(m) || s.hit.has(m) || dist(s, m) > s.r + m.r) continue;
         s.hit.add(m);
         if (s.explode) { impact = true; break; }
         hitMob(m, s.info, s.scale); shotHit(s);
@@ -467,9 +467,9 @@ function updateMob(m, dt, p, z) {
     if (m.mods.includes('regen') && m.hp < m.maxHp) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * RULES.foes.regen * dt);
     const d = dist(m, p);
     if (!m.aggro) {
-      if (d < (m.def.sight || (m.rank === 'boss' ? RULES.foes.bossSight : RULES.foes.sight)) && lineClear(m, p)) {
+      if (!hiding(m) && d < (m.rank === 'boss' ? RULES.foes.bossSight : RULES.foes.sight) && lineClear(m, p)) {
         m.aggro = true;
-        if (m.rank !== 'boss') z.mobs.forEach(o => { if (dist(o, m) < 4 && o.rank !== 'boss' && !o.def.sight) o.aggro = true; });
+        if (m.rank !== 'boss') z.mobs.forEach(o => { if (dist(o, m) < 4 && o.rank !== 'boss' && o.type !== 'mimic') o.aggro = true; });
       }
       return;
     }
@@ -517,7 +517,7 @@ function updateMob(m, dt, p, z) {
 }
 function separateMobs(z) {
   // separazione tra mostri
-  const live = z.mobs.filter(m => m.hp > 0 && m.aggro);
+  const live = z.mobs.filter(m => !hiding(m)).filter(m => m.hp > 0 && m.aggro);
   for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
     const a = live[i], b = live[j], dx = b.x - a.x, dy = b.y - a.y, min = (a.r + b.r) * .85;
     const d2 = dx * dx + dy * dy;

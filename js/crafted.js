@@ -274,7 +274,14 @@ function drawThread() {
 const benchHere = () => benchBuilt(G.self) || matesIn(G.zone).some(o => o.bench);
 
 // ---------- The mimic pretends ----------
-const hiding = m => !!m.def?.sight && !m.aggro && m.hp > 0;
+const hiding = m => m.type === 'mimic' && !m.aggro && m.hp > 0;
+const nearMimic = () => G.zone.mobs.find(m => hiding(m) && dist(m, G.p) < REACH.npc.other);
+// the hand on the lid: it bites before it can be looked at
+function wakeMimic(m) {
+  m.aggro = true; m.cd = .8;
+  burst(m.x, m.y, '#c8505e', 18); sfx('crit'); hurtPlayer(m.dmg, 'phys');
+  log('Non era un forziere!', 'down');
+}
 // what is at work on this floor, for the line under the bars
 const BOON_NAMES = { talisman: 'Talismano', fury: 'Furia', pact: 'Patto' };
 const boonText = () => Object.keys(BOON_NAMES).filter(boon).map(k => BOON_NAMES[k]).concat(G.p.hungry ? ['Chiave'] : []).join(' · ');

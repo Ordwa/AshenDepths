@@ -154,7 +154,7 @@ const MONSTERS = {
   imp:      { name: 'Diavoletto', threat: 'small', size: 0.88, hp: 12, dmg: 6, spd: 3.6, r: .26, color: '#cc4428', h: 18, ai: 'ranged', range: 5, wind: .5, pspd: 6.5, elem: 'fire' },
   skeleton: { name: 'Scheletro', threat: 'even', size: 0.78, hp: 27, dmg: 8, spd: 2.5, r: .32, color: '#d2c6a0', h: 23, ai: 'melee', range: 1.2, wind: .5 },
   zombie:   { name: 'Zombie', threat: 'even', size: 0.84, hp: 36, dmg: 9, spd: 1.5, r: .34, color: '#829878', h: 22, ai: 'melee', range: 1.15, wind: .7 },
-  mimic:    { name: 'Mimic', threat: 'even', size: 0.86, hp: 30, dmg: 11, spd: 2.6, r: .38, color: '#bc9238', h: 21, ai: 'lunge', range: 2.8, leap: .3, wind: .45, sight: 2.4 }, // sight: how near before it stops pretending
+  mimic:    { name: 'Mimic', threat: 'even', size: 0.86, hp: 90, dmg: 18, spd: 2.6, r: .38, color: '#bc9238', h: 21, ai: 'lunge', range: 2.8, leap: .3, wind: .45 }, // one a floor at most, sitting still as a chest until it is opened
   spectre:  { name: 'Spettro', threat: 'even', size: 0.72, hp: 22, dmg: 8, spd: 2.4, r: .32, color: '#8ff0e0', h: 25, ai: 'lunge', range: 4.5, leap: .5, wind: .7, elem: 'cold', clear: .78 }, // clear: how much of it is there
   werewolf: { name: 'Lupo mannaro', threat: 'big', size: 1, hp: 74, dmg: 15, spd: 3.2, r: .55, color: '#a08a70', h: 35, ai: 'lunge', range: 5, leap: .46, wind: .6 },
   orc:      { name: 'Orco', threat: 'big', size: 1, hp: 96, dmg: 18, spd: 2, r: .6, color: '#6e8670', h: 38, ai: 'slam', range: 2, wind: .9 },
@@ -210,7 +210,7 @@ const THEMES = {
     bg: ['#1c0f08', '#070403'], floor: ['#33291f', '#3a2e22'], wall: ['#7a5638', '#4f3826', '#3f2c1e'], deco: 'bricks', mark: '#1d160f', air: { color: '#ff9a3c', dy: -18, n: 26 } },
   swamp:  { name: 'Palude Livida', deep: true, mobs: ['bloat', 'slime', 'skitter', 'zombie', 'brute'],
     bg: ['#10210f', '#040804'], floor: ['#20301f', '#263823'], wall: ['#4c6b3c', '#31482a', '#27391f'], deco: 'puddles', mark: '#4c6e22', air: { color: '#bfe36a', dy: -7, n: 22 } },
-  void:   { name: 'Guglia del Vuoto', deep: true, mobs: ['cultist', 'skitter', 'spider', 'mimic', 'golem'],
+  void:   { name: 'Guglia del Vuoto', deep: true, mobs: ['cultist', 'spectre', 'spider', 'mimic', 'golem'],
     bg: ['#1a0d33', '#05030c'], floor: ['#241f3d', '#2b2447'], wall: ['#6a55a8', '#463878', '#382c62'], deco: 'runes', mark: '#8f6cff', air: { color: '#cbb6ff', dy: 0, n: 40 } },
   bones:  { name: 'Ossario del Re', deep: true, mobs: ['archer', 'skeleton', 'hound', 'skitter', 'werewolf'],
     bg: ['#1d1a12', '#080704'], floor: ['#4a4436', '#524b3c'], wall: ['#b3a98c', '#7d745c', '#665e4a'], deco: 'bones', mark: '#d8d0b4', air: { color: '#cfc6a8', dy: 5, n: 18 } },

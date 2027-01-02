@@ -233,7 +233,8 @@ function renderStats() {
     ['Combattimento', [['Danno base', Math.round(skillInfo(CLASSES[p.cls].skills[0]).avg)], ['Critico', (st.critChance * 100).toFixed(1) + '%'], ['Movimento', '+' + st.moveSpeed + '%'], ['Schivata', '+' + Math.round((rollPower() - 1) * 100) + '%'], ['Rarità oggetti', '+' + (st.rarity || 0) + '%']]],
     ['Difesa', [['Armatura', st.armour], ['Evasione', st.evasion], ['Res. fuoco', st.fireRes + '%'], ['Res. gelo', st.coldRes + '%'], ['Res. fulmine', st.lightRes + '%']]],
     ['Imprese', [['Uccisioni', p.kills], ['Morti', p.deaths], ['Piano più fondo', (p.world.deepest || 0) + 1]]]];
-  panelShell('Statistiche', `<div class="charsheet"><div class="who"><canvas width="36" height="36"></canvas><b>${esc(p.name || 'Senza nome')}</b><small>${CLASSES[p.cls].name}</small></div>
+  const weak = debuff(), told = weak ? `<div class="hint weakness"><b>${DEBUFFS[weak].icon} ${DEBUFFS[weak].name}</b>: il bioma ti indebolisce, ${DEBUFFS[weak].desc}. Lo togli pregando a un santuario di questo bioma, o bevendo la pozione del Calderone.</div>` : '';
+  panelShell('Statistiche', `${told}<div class="charsheet"><div class="who"><canvas width="36" height="36"></canvas><b>${esc(p.name || 'Senza nome')}</b><small>${CLASSES[p.cls].name}</small></div>
     <div class="pages">${blocks.map(([title, rows]) => `<div class="block"><h4>${title}</h4>${rows.map(r => `<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>`).join('')}</div></div>`);
   // the hero as he is dressed now, weapon in hand
   const g = $('panel').querySelector('.who canvas').getContext('2d'), img = heroSprite(lookOf(p), false, 0), w = p.equip.weapon;

@@ -4,7 +4,7 @@
 // Shown on the title screen. Bump it on every push, together with the ?v= in index.html.
 // testing aid, not a secret: anyone can read it in the source
 const GOD_PASSWORD = 'GameMaster';
-const VERSION = '3.14';
+const VERSION = '3.15';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -176,7 +176,7 @@ try {
   localStorage.removeItem('cenereProfonda.v1');
 } catch (e) { /* salvataggio non disponibile */ }
 const SAVE_FIELDS = ['gold', 'zoneIdx', 'deaths', 'kills', 'atCamp', 'god', 'godKey', 'pos', 'bagBonus', 'equip', 'inv', 'supplies', 'map', 'world', 'name', 'quest', 'bestiary', 'biomes', 'craft',
-  'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'met', 'bagAccepted', 'bagStep', 'tutorial', 'life', 'mana', 'order', 'boons', 'hungry', 'rests', 'wards', 'campLook', 'campThings', 'had'];
+  'sold', 'tools', 'achievements', 'gathered', 'dug', 'seenLoot', 'met', 'bagAccepted', 'bagStep', 'tutorial', 'life', 'mana', 'order', 'boons', 'hungry', 'rests', 'wards', 'campLook', 'campThings', 'had', 'suffered'];
 // Y keeps only what can be used: a skill goes with the thing that gives it, a stock with its last piece
 function tidySlot(p) {
   const m = p.map?.y;
@@ -194,11 +194,21 @@ function noteStocks(p) {
   for (const type in p.seenLoot || {}) if (p.seenLoot[type].res) had[MOB_RESOURCE[type]] = true;
 }
 
+// the weaknesses the hero has felt: the cauldron offers a remedy only for those
+function sufferedWeaknesses(p) {
+  const had = p.suffered || (p.suffered = {}), now = p === G.p && debuff();
+  if (now) had[now] = true;
+  // an older save: every biome reached from the floors where they weaken
+  if (p === G.self) for (let g = HARD_GROUP; g <= groupOf(p.world?.deepest || 0); g++) { const k = BOSSES[bossFor(g)]?.theme; if (DEBUFFS[k]) had[k] = true; }
+  return had;
+}
+
 function save() {
   const p = G.self;
   if (!p || G.remote) return;
   tidySlot(p);
   noteStocks(p);
+  sufferedWeaknesses(p);
   if (G.zone && p.world && !NET.home) {
     keepZone(G.zone);
     p.pos = { zone: zoneKey(G.zone), x: p.x, y: p.y };

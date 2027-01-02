@@ -163,7 +163,8 @@ function usePortal(o) {
 const nearNpc = () => G.zone.npcs.filter(n => !n.open && !n.used && dist(n, G.p) < (REACH.npc[n.type] || REACH.npc.other)).sort((a, b) => dist(a, G.p) - dist(b, G.p))[0];
 function interact() {
   if (G.p.rite) return;
-  const p = G.p, z = G.zone, npc = nearNpc();
+  const p = G.p, z = G.zone, npc = nearNpc(), mimic = !npc && nearMimic();
+  if (mimic) return NET.home ? netSend({ t: 'wake', id: mimic.id }) : wakeMimic(mimic);
   if (npc) {
     if (npc.type === 'vendor') return togglePanel('vendor');
     if (npc.type === 'stash') return togglePanel('stash');

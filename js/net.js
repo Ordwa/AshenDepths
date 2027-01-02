@@ -414,6 +414,7 @@ const HOST_MESSAGES = {
     NET.other.hungry = !!m.hungry;
     asPlayer(NET.other, z, () => dropLoot(chest.x, chest.y, z.level, 'chest'));
   },
+  wake(m) { const z = guestZone(), foe = z && z.mobs.find(o => o.id === m.id && hiding(o)); if (foe) asPlayer(NET.other, z, () => wakeMimic(foe)); },
   pray() {
     const z = guestZone(), statue = z && z.npcs.find(n => n.type === 'statue');
     if (!statue || statue.used) return;

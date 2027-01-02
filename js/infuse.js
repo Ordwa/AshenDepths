@@ -67,7 +67,7 @@ function infusedHit(m, elem, total) {
   if (elem === 'fire') { m.ignite = { dps: Math.max(m.ignite?.dps || 0, total * INFUSE_RULE.burn / INFUSE_RULE.burnFor), t: INFUSE_RULE.burnFor }; burst(m.x, m.y, '#ff8a2a', 6); }
   if (elem === 'ice') { m.chill = Math.max(m.chill, INFUSE_RULE.slowFor); burst(m.x, m.y, '#c4f2ff', 6); }
   if (elem === 'bolt') { const done = new Set([m]); let from = m; for (let i = 0; i < INFUSE_RULE.leaps; i++) {
-        const next = G.zone.mobs.filter(o => o.hp > 0 && !done.has(o) && dist(from, o) < INFUSE_RULE.reach).sort((a, b) => dist(from, a) - dist(from, b))[0]; if (!next) break; leap(from, next);
+        const next = G.zone.mobs.filter(o => o.hp > 0 && !hiding(o) && !done.has(o) && dist(from, o) < INFUSE_RULE.reach).sort((a, b) => dist(from, a) - dist(from, b))[0]; if (!next) break; leap(from, next);
         done.add(next); const d = total * INFUSE_RULE.leapShare; next.hp -= d; next.flash = .08; next.struckBy = { elem, t: G.t }; floatText(next.x, next.y, Math.round(d), '#ffe95c');
         if (next.hp <= 0) killMob(next); from = next; } }
 }

@@ -175,3 +175,6 @@ body.gbc #panel[data-view] #invDetail .versus .name { font-size: 1.08em; line-he
 #panel .depot #invDetail .versus h6, #panel .depot #invDetail .versus .name { display: inline; margin: 0 2px; }
 #invDetail .versus .r-normal { color: #3a2410; } #invDetail .versus .r-magic { color: #1c7a30; } #invDetail .versus .r-rare { color: #1d4fa8; } #invDetail .versus .r-epic { color: #6b2aa8; } #invDetail .versus .r-legendary { color: #8a6200; } #invDetail .versus .r-unique { color: #b01818; } 
 #invDetail .versus.tight h6 { display: none !important; } #invDetail .versus.tight .vs { border: none; line-height: 1.02; } #invDetail .versus.tight > div { border-width: 3px; }
+/* what cannot be used can still be pointed at: it stays dim, and framed so that one sees where the pointer is */
+body.gbc #screen button.focus:disabled, body.gbc #panel button.focus:disabled { opacity: .75; box-shadow: 0 0 0 2px #1a0e08, 0 0 0 4px #ffcf5a !important; }
+#panel .weakness { color: var(--ink); text-align: left; margin: 2px 4px 6px; } #panel .weakness b { color: #a3261c; }
