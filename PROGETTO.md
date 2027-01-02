@@ -130,6 +130,7 @@ Permanente
 - Cassa rinforzata: 8 Cuoi spessi + 6 Rivetti + 2 Travi. Deposito da 40 a 60, una volta sola.
 
 ## Come sono fatti nel codice
+- **Regola: niente touch sullo schermo e niente mouse**, su nessun dispositivo. Ogni pagina si comanda e si scorre solo con levetta, tasti, controller o tastiera (`#stage` in `gbc.css`, `navMove` in `js/gbc.js`).
 - Disegni, risorse e note delle creature: `js/fantasy.js`. Oggetti creati, effetti e ricette: `js/crafted.js` (numeri in `MADE`).
 - Gli effetti "per quel piano" restano se si esce e si rientra nello stesso piano; finiscono scendendo.
 - **In due** (v3.7): gli oggetti creati li usano tutti, e tutti ne vedono l'effetto. Chi li usa decide dove vanno, chi ospita li applica ai mostri (`shareMade`, `SHOWN`, `FELT`). Campana e Clessidra restano a chi ospita, perché riscrivono il suo dungeon. Le risorse cadono se almeno uno dei presenti ha il Workbench.

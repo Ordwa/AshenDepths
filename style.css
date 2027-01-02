@@ -16,9 +16,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #07070a; c
 .maps span { width: 100%; text-align: center; }
 .maps button.active { border-color: #7dff8a; background: #1f3524; }
 body.no-messages #log { display: none; }
-button { font: inherit; color: #e8dfcc; background: #26212b; border: 1px solid #5b4d38; border-radius: 4px; padding: 5px 12px; cursor: pointer; }
-button:hover:not(:disabled) { background: #3a3040; border-color: #c9a45c; }
-button:disabled { opacity: .4; cursor: default; }
+button { font: inherit; color: #e8dfcc; background: #26212b; border: 1px solid #5b4d38; border-radius: 4px; padding: 5px 12px; }
+button:disabled { opacity: .4; }
 h1, h2, h3 { font-family: Georgia, serif; color: #e0b866; font-weight: normal; letter-spacing: 1px; }
 
 #zoneInfo { position: fixed; top: 10px; left: 14px; pointer-events: none; text-shadow: 0 1px 3px #000; }
@@ -46,7 +45,7 @@ h1, h2, h3 { font-family: Georgia, serif; color: #e0b866; font-weight: normal; l
 .cols > div:last-child { width: 444px; }
 .equip { display: grid; grid-template-columns: repeat(3, 62px); gap: 6px; align-content: start; }
 .grid { display: grid; grid-template-columns: repeat(8, 52px); gap: 4px; align-content: start; }
-.cell { position: relative; width: 52px; height: 52px; background: #1c1822; border: 1px solid #3c3428; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; }
+.cell { position: relative; width: 52px; height: 52px; background: #1c1822; border: 1px solid #3c3428; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 26px; }
 .equip .cell { width: 62px; height: 62px; }
 .cell small { position: absolute; bottom: 0; right: 2px; font-size: 9px; color: #777; }
 .cell.magic { border-color: #46c95c; background: #14301b; }
@@ -76,8 +75,7 @@ h1, h2, h3 { font-family: Georgia, serif; color: #e0b866; font-weight: normal; l
 #screen:empty { display: none; }
 #screen h1 { font-size: 52px; }
 .classes { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
-.class { width: 230px; padding: 18px; border: 1px solid #5b4d38; border-radius: 8px; background: #15111a; cursor: pointer; }
-.class:hover { border-color: #e0b866; transform: translateY(-3px); }
+.class { width: 230px; padding: 18px; border: 1px solid #5b4d38; border-radius: 8px; background: #15111a; }
 .class .ico { font-size: 46px; }
 
 #debuff { display: none; }

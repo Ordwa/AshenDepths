@@ -61,7 +61,7 @@ function carryOver() {
   navMemory[pageKey()] = placeOf(home); // the pointer starts from where the thing was
   for (const side of openPanel === 'stash' ? [true, false] : [false]) pockets(side).forEach((el, i) => {
     el.quick = el.carry = null;
-    el.onmouseenter = el.peek = () => over(el);
+    el.peek = () => over(el);
     el.onclick = i < orderOf(side).length ? () => dropAt(side, i) : null;
   });
 }
@@ -212,13 +212,13 @@ function bindPage(peeks) {
   fitBag();
   if (root.querySelector('.depot')) root.querySelectorAll('button, .cell').forEach(el => {
     const thing = el.matches('[data-i], [data-sup], [data-box], [data-box-sup]');
-    el.onmouseenter = el.peek = () => {
+    el.peek = () => {
       box.classList.toggle('none', !thing);
       if (thing && box.dataset.of !== el.dataset.key) { box.dataset.of = el.dataset.key; box.innerHTML = peeks.get(el.dataset.key); fitPeek(box); }
     };
   });
   else root.querySelectorAll('[data-key]').forEach(el => {
-    el.onmouseenter = el.peek = () => {
+    el.peek = () => {
       const html = peeks.get(el.dataset.key);
       if (html && box.dataset.of !== el.dataset.key) { box.dataset.of = el.dataset.key; box.innerHTML = html; fitPeek(box); }
     };

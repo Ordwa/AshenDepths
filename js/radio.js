@@ -94,7 +94,7 @@ async function tuneIn() {
   }
   try { await a.play(); } catch (e) {
     if (turn !== radio.turn) return;
-    radio.on = false; radio.trouble = e.name === 'NotAllowedError' ? 'Il browser chiede un tocco sullo schermo o un tasto della tastiera prima di suonare: riprova.' : 'Il brano non parte su questo browser.';
+    radio.on = false; radio.trouble = e.name === 'NotAllowedError' ? 'Il brano è pronto: premi di nuovo per avviarlo.' : 'Il brano non parte su questo browser.';
   }
   if (turn === radio.turn) radio.loading = false;
   radioShown();
