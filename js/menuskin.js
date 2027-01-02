@@ -1,10 +1,11 @@
 'use strict';
 // The buttons and frames of the menus, drawn pixel by pixel like the rest of the world and given to the
 // stylesheet (menus.css) as borders in nine pieces: corners stay whole, sides and middle stretch.
+// outline, shadow, low face, face, raised edge, light: the night of the splash page for what rests, the fire of its gate for what is chosen
 const SKIN_PALS = {
-  wood: ['#1a0e08', '#3a2112', '#54331b', '#6b4526', '#855a33', '#a87a48'],
-  lit: ['#2a1408', '#6a3a14', '#8f5620', '#b0742e', '#d09a46', '#ffe08a'],
-  dark: ['#120a06', '#24150c', '#301d11', '#3c2616', '#4a301c', '#5e4026'],
+  wood: ['#0e0908', '#24150f', '#33201a', '#442c22', '#5e3f2e', '#8c6546'],
+  lit: ['#1a0a05', '#6e2715', '#93391a', '#b9521f', '#e07c2c', '#ffd27a'],
+  dark: ['#080809', '#15100f', '#1d1715', '#26201c', '#352c26', '#4d4238'],
   paper: ['#3a2410', '#b2935c', '#d6bf8a', '#e6d4a4', '#f1e5c4', '#fff6dc'],
   paperlit: ['#5a2c08', '#d09a46', '#f3dc9a', '#fbebb8', '#fff6d4', '#ffffff'],
 };
@@ -14,26 +15,32 @@ function skinPiece(w, h, fn) {
   fn(put); return `url(${c.toDataURL()})`;
 }
 const fleck9 = (x, y, s) => { const n = Math.sin(x * 12.9898 + y * 78.233 + s * 37.7) * 43758.5453; return n - Math.floor(n); };
-// a board with chipped corners, a lit upper edge, grain and two nails
-function plankSkin(pal, seed, nails = true) {
-  const W = 32, H = 16, p = SKIN_PALS[pal];
+// A plate of wood in relief, iron on its corners. The middle rows and columns are stretched to the size of the
+// button, so nothing may vary along them: whatever is drawn there turns into stripes.
+const IRON = { wood: ['#15181c', '#3c464c', '#6b7a80', '#a4b4b6'], lit: ['#2a1408', '#9a6a22', '#e0a83a', '#fff0a8'], dark: ['#0c0e10', '#242a2e', '#3c464c', '#5a686e'] };
+function plankSkin(pal, corners = true) {
+  const W = 24, H = 16, p = SKIN_PALS[pal], iron = IRON[pal];
   return skinPiece(W, H, put => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const dx = Math.min(x, W - 1 - x), dy = Math.min(y, H - 1 - y);
+      const dx = Math.min(x, W - 1 - x), dy = Math.min(y, H - 1 - y), d = Math.min(dx, dy), top = y === dy, left = x === dx;
       if (dx + dy < 2) continue; // the cut corner
-      if (dx === 0 || dy === 0 || dx + dy === 2) { put(x, y, p[0]); continue; }
       let v = 3;
-      const grain = fleck9(0, y, seed); if (grain > .66) v = 2; else if (grain < .2) v = 4; // the grain runs the whole length
-      if (dx < 5 && fleck9(x, y, seed) > .8) v = 2;
-      if (y === 1) v = 5; else if (y === 2 || x === 1) v = Math.max(v, 4);
-      if (y === H - 2) v = 1; else if (y === H - 3 || x === W - 2) v = Math.min(v, 2);
+      if (d === 0 || dx + dy === 2) v = 0;
+      else if (d === 1) v = dy <= dx ? (top ? 5 : 1) : (left ? 4 : 2); // the edge catches the light from above
+      else if (d === 2 && dy === 2) v = top ? 4 : 2;
       put(x, y, p[v]);
     }
-    for (const [x, y, v] of [[6, 1, 0], [7, 1, 0], [6, 2, 2], [24, H - 2, 0], [25, H - 2, 0]]) put(x, y, p[v]); // splinters
-    if (nails) for (const x of [3, W - 4]) { put(x, 4, '#c9b184'); put(x, 5, p[0]); put(x, H - 6, '#9a8258'); put(x, H - 5, p[0]); }
+    // an iron cap over each corner, with its rivet
+    if (corners) for (const [cx, cy, sx, sy] of [[1, 1, 1, 1], [W - 2, 1, -1, 1], [1, H - 2, 1, -1], [W - 2, H - 2, -1, -1]]) {
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 4 - j; i++) {
+        if (i + j === 0) { put(cx, cy, p[0]); continue; }
+        put(cx + i * sx, cy + j * sy, i + j === 3 ? iron[0] : sy > 0 ? iron[2] : iron[1]);
+      }
+      put(cx + sx, cy + sy, iron[3]);
+    }
   });
 }
-// a strip of parchment with a worn rim
+// a strip of parchment with a worn rim; the wear stays in the corners, which are not stretched
 function slipSkin(pal) {
   const W = 32, H = 16, p = SKIN_PALS[pal];
   return skinPiece(W, H, put => {
@@ -41,17 +48,16 @@ function slipSkin(pal) {
       const dx = Math.min(x, W - 1 - x), dy = Math.min(y, H - 1 - y); if (dx + dy < 1) continue;
       if (dx === 0 || dy === 0 || dx + dy === 1) { put(x, y, p[0]); continue; }
       let v = y === 1 ? 5 : y >= H - 2 ? 1 : x === W - 2 ? 2 : 4;
-      if (v === 4 && Math.min(dx, dy) < 5 && fleck9(x, y, 5) > .8) v = 3; if (y === H - 3 && fleck9(x, y, 2) > .5) v = 2;
+      if (v === 4 && dx < 5 && dy < 5 && fleck9(x, y, 5) > .7) v = 3;
       put(x, y, p[v]);
     }
-    for (const [x, y] of [[9, 1], [21, H - 2], [22, H - 2]]) put(x, y, p[0]);
   });
 }
 // the frame of a page: two beams of wood with iron on the corners; the middle is boards
 function frameSkin(inner, rim, line, iron = ['#15181c', '#3c464c', '#6b7a80', '#a4b4b6']) {
   const S = 48; return skinPiece(S, S, put => {
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-      const dx = Math.min(x, S - 1 - x), dy = Math.min(y, S - 1 - y), d = Math.min(dx, dy), low = y > S / 2 && dy === d, n = fleck9(x >> 2, y >> 1, 9);
+      const dx = Math.min(x, S - 1 - x), dy = Math.min(y, S - 1 - y), d = Math.min(dx, dy), low = y > S / 2 && dy === d, n = dx < 11 && dy < 11 ? fleck9(x >> 2, y >> 1, 9) : .75; // the beams are stretched between their corners: plain there
       let c = inner[d >= 11 || n < .8 ? 0 : 1];
       if (dx + dy < 2) continue;
       if (d === 0 || dx + dy === 2) c = rim[0]; else if (d === 1) c = low ? rim[1] : rim[4]; else if (d < 5) c = rim[n > .7 ? 2 : 3]; else if (d === 5) c = rim[1]; else if (d === 6) c = rim[0]; else if (d === 7 && line) c = line;
@@ -72,7 +78,7 @@ function pocketSkin(rim, glow, deep) {
 }
 (function dress() {
   const css = document.documentElement.style, set = (k, v) => css.setProperty('--' + k, v);
-  set('plank', plankSkin('wood', 3)); set('plank-lit', plankSkin('lit', 3)); set('plank-dark', plankSkin('dark', 7, false));
+  set('plank', plankSkin('wood')); set('plank-lit', plankSkin('lit')); set('plank-dark', plankSkin('dark', false));
   set('slip', slipSkin('paper')); set('slip-lit', slipSkin('paperlit'));
   const beam = ['#140b06', '#2e1a0e', '#4a2e18', '#5f3d20', '#8f6636'];
   set('frame', frameSkin(['#2a190e', '#25150b'], beam)); set('frame-crate', frameSkin(['#1a100a', '#160d08'], ['#140b06', '#3a2412', '#6a4622', '#7d5529', '#b58a4e']));
