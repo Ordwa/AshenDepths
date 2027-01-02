@@ -40,3 +40,6 @@ const REACH = {
 // The guardians, one step for each group of floors (3, 6, 9 ... 24; deeper ones keep the last): how much more
 // life and damage than their own numbers, because what the hero wears grows faster than they do.
 const BOSS_CURVE = { hp: [3, 2.2, 4, 4.8, 5, 6, 6, 6.5], dmg: [1.3, 1, 1.5, 2.2, 2.2, 3, 3, 3.5] };
+
+// The same for every other creature, life only: the hero had come to fell most of them with a single blow.
+const FOE_CURVE = { hp: [1.6, 1.8, 1.8, 2.5, 2.5, 2.5, 2.9, 2.9] };
