@@ -4,8 +4,8 @@
 const ERRAND = { trips: [[1, 5], [3, 12], [8, 25]], common: 3 }; // hours, things brought back; common: how much likelier what grows there is than what its creatures leave
 // what a biome can give: what one gathers there, then what its creatures leave. Never an essence
 const biomeYield = k => [...new Set([NODES[k]?.res, ...THEMES[k].mobs.map(id => MOB_RESOURCE[id])])].filter(r => r && SUPPLIES[r]?.material && !SUPPLIES[r].made && !essenceOf(r));
-// he only looks for what he can compare with something already in the storehouse
-const errandYield = k => biomeYield(k).filter(r => G.self.world.stashSupplies[r] > 0);
+// he only looks for what has been in one's hands at least once, even if it is all spent
+const errandYield = k => { noteStocks(G.self); return biomeYield(k).filter(r => G.self.had[r]); };
 const errandPlaces = () => BIOMES().filter(k => G.self.biomes?.[k] && errandYield(k).length);
 const errandOut = () => { const e = G.self.world.errand; return !!e && !e.back; };
 const skrizzoHome = () => !!G.self.world.captive && !errandOut();
@@ -54,7 +54,7 @@ function talkErrand(n, again) {
 function pickPlace(n) {
   const places = errandPlaces();
   screen(`<h2>Dove?</h2><div class="menu">${places.length ?
-        '' : '<p class="hint">Non so cosa cercare. Mettimi prima qualche risorsa nel deposito, così la riconosco.</p>'}${places.map(k => `<button class="two" data-place="${k}">${THEMES[k].name}<small>${errandYield(k).map(r => SUPPLIES[r].name).join(', ')}</small></button>`).join('')}</div>`,
+        '' : '<p class="hint">Non so cosa cercare. Portami prima qualche risorsa, così la riconosco.</p>'}${places.map(k => `<button class="two" data-place="${k}">${THEMES[k].name}<small class="finds">${errandYield(k).map(r => SUPPLIES[r].icon).join('')}</small></button>`).join('')}</div>`,
       { back: () => talkErrand(n, true) });
   $('screen').querySelectorAll('[data-place]').forEach(b => b.onclick = () => pickTrip(n, b.dataset.place));
 }

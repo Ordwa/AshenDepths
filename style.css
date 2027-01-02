@@ -256,3 +256,6 @@ body.gbc .compare .tip { font-size: 10px; }
 .glyph { display: inline-block; height: .95em; text-decoration: none; vertical-align: -.02em; background: currentColor; -webkit-mask: var(--g) center / 100% 100% no-repeat; mask: var(--g) center / 100% 100% no-repeat; image-rendering: pixelated; }
 .set .glyph, #qtyBtn .glyph { height: 14px; margin: 0 3px; vertical-align: -2px; }
 #screen .keybar i:has(.glyph) { display: flex; align-items: center; justify-content: center; gap: 4px; } .keybar .glyph { height: 9px; }
+#screen .menu button.two small.finds { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; opacity: 1; } .finds img { width: 22px; height: 22px; }
+#screen .menu button.two:has(.finds) { flex-direction: row; justify-content: space-between; gap: 8px; width: min(360px, 92vw); white-space: nowrap; }
+#screen .menu button.two small.finds { flex-wrap: nowrap; gap: 3px; } .finds img { width: 20px; height: 20px; }
