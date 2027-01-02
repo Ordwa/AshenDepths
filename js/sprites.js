@@ -266,6 +266,25 @@ function patina(c) {
 }
 const FORGED = {}; // the things modelled in clay, 32 x 32: see wrought.js, they take the place of the picture here
 const icon = name => sprite(`icon:${name}`, () => FORGED[name] ? FORGED[name]() : patina(paint(24, 24, ICONS[name])));
+// Small signs drawn by hand: as characters, an iPhone would show them as coloured emoji. They take the colour of the text.
+const GLYPHS = {
+  left: ['.....#', '...###', '.#####', '######', '.#####', '...###', '.....#'], right: ['#.....', '###...', '#####.', '######', '#####.', '###...', '#.....'],
+  skull: ['..#####..', '.#######.', '#########', '#..###..#', '#..###..#', '####.####', '.#######.', '..#.#.#..', '..#.#.#..'],
+  heat: ['..#...#..', '.#...#...', '.#...#...', '..#...#..', '...#...#.', '...#...#.', '..#...#..', '.........', '#########'],
+  hollow: ['...###...', '.##...##.', '.#.....#.', '#.......#', '#...#...#', '#.......#', '.#.....#.', '.##...##.', '...###...'],
+  grave: ['...###...', '...###...', '.#######.', '.#######.', '...###...', '...###...', '...###...', '...###...', '..#####..'],
+  snow: ['....#....', '.#..#..#.', '..#.#.#..', '...###...', '#########', '...###...', '..#.#.#..', '.#..#..#.', '....#....'],
+  drop: ['....#....', '....#....', '...###...', '..#####..', '..#####..', '.#.#####.', '.#.#####.', '.##..###.', '..#####..'],
+  flame: ['....#....', '....##...', '.#..###..', '.#.####..', '.#######.', '.###.###.', '.##...##.', '.##...##.', '..#####..'],
+  bolt: ['.....##..', '....##...', '...##....', '..######.', '.######..', '....##...', '...##....', '..##.....', '..#......'],
+  flask: ['..#####..', '...#.#...', '...#.#...', '..#...#..', '.#.....#.', '#########', '#########', '#########', '.#######.'],
+};
+for (const [name, rows] of Object.entries(GLYPHS)) document.documentElement.style.setProperty(`--g-${name}`, `url(${paint(rows[0].length, rows.length, g => rows.forEach((r, y) => [...r].forEach((c, x) => c === '#' && g.r('#000000', x, y, 1, 1)))).toDataURL()})`);
+const glyph = name => `<u class="glyph" style="--g:var(--g-${name});aspect-ratio:${GLYPHS[name][0].length}/${GLYPHS[name].length}"></u>`;
+function glyphAt(g, name, x, y, px, color, rim) { // its middle on x, y
+  const rows = GLYPHS[name], X = Math.round(x - rows[0].length * px / 2), Y = Math.round(y - rows.length * px / 2), all = d => rows.forEach((r, j) => [...r].forEach((c, i) => c === '#' && g.fillRect(X + i * px - d, Y + j * px - d, px + 2 * d, px + 2 * d)));
+  if (rim) { g.fillStyle = rim; all(px); } g.fillStyle = color; all(0);
+}
 const iconImg = name => `<img class="px" alt="" src="${sprite(`url:${name}`, () => icon(name).toDataURL())}">`;
 // the same pictures replace the symbols of the consumables everywhere in the menus
 for (const kind in SUPPLIES) if (ICONS[kind]) SUPPLIES[kind].icon = iconImg(kind);

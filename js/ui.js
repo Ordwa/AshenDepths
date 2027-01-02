@@ -23,7 +23,7 @@ function updateHud() {
   $('manaFill').style.width = clamp(p.mana / Math.max(1, st.maxMana) * 100, 0, 100) + '%';
   $('manaText').textContent = frac(Math.floor(p.mana), st.maxMana);
   const weak = debuff(), mark = [weak ? `${DEBUFFS[weak].icon} ${DEBUFFS[weak].name}` : '', boonText(), wardText()].filter(Boolean).join(' · ');
-  if ($('debuff').textContent !== mark) $('debuff').textContent = mark;
+  if ($('debuff').dataset.of !== mark) { $('debuff').dataset.of = mark; $('debuff').innerHTML = mark; }
   $('zoneName').textContent = z.name;
   updateFloors(z);
   const b = z.boss;
@@ -435,9 +435,9 @@ function screen(html, { side = false, back = null } = {}) {
   const polished = /class="logo"|class="menu settings/.test(html) || side;
   $('screen').classList.toggle('polished', polished);
   $('screen').classList.toggle('enter', polished && title() !== was);
-  if (polished) $('screen').insertAdjacentHTML('beforeend', keyBar([['a', 'A', 'Scegli'], ...(/data-vol|data-song/.test(html) ? [['', '◀▶', 'Cambia']] : []), ...(back ? [['b', 'B', 'Indietro']] : [])]));
+  if (polished) $('screen').insertAdjacentHTML('beforeend', keyBar([['a', 'A', 'Scegli'], ...(/data-vol|data-song/.test(html) ? [['', glyph('left') + glyph('right'), 'Cambia']] : []), ...(back ? [['b', 'B', 'Indietro']] : [])]));
 }
-const keyBar = keys => `<div class="keybar">${keys.map(([k, label, what]) => `<span><i data-k="${k}" data-b="${label}">${k ? keyName(k, label) : label}</i>${what}</span>`).join('')}</div>`;
+const keyBar = keys => `<div class="keybar">${keys.map(([k, label, what]) => `<span><i data-k="${k}" data-b="${k ? label : ''}">${k ? keyName(k, label) : label}</i>${what}</span>`).join('')}</div>`;
 // the bar names what is in the player's hands now: it is written again when that changes
 const paintKeys = () => document.querySelectorAll('.keybar i[data-k]').forEach(i => { if (i.dataset.k) i.textContent = keyName(i.dataset.k, i.dataset.b); });
 
@@ -609,12 +609,12 @@ window.addEventListener('keydown', e => {
 const SETTING_TABS = [['audio', 'Audio'], ['game', 'Gioco'], ['controls', 'Comandi'], ['save', 'Salvataggi'], ['look', 'Aspetto']];
 let settingsTab = 'audio';
 // an entry changed with left and right shows its value between two arrows, and says what a step does with `adjust`
-const arrows = value => `◀ ${value} ▶`;
+const arrows = (value = '') => `${glyph('left')} ${value} ${glyph('right')}`;
 const settingRow = (attr, label, value) => `<button class="set" ${attr}><span>${label}</span><b>${value}</b></button>`;
 
 function settingsPage() {
   if (settingsTab === 'audio') return Object.entries(VOLUME_LABELS).map(([k, label]) => settingRow(`data-vol="${k}"`, label, arrows(OPTIONS[k]))).join('')
-    + `<button class="set radio ${radio.on ? 'on' : ''}" data-song="1">${iconImg(radio.on ? 'pause' : 'play')}<span>Radio<small>${SONGS[radio.song].name}</small></span><b>◀ ▶</b></button>`
+    + `<button class="set radio ${radio.on ? 'on' : ''}" data-song="1">${iconImg(radio.on ? 'pause' : 'play')}<span>Radio<small>${SONGS[radio.song].name}</small></span><b>${arrows()}</b></button>`
     + settingRow('data-opt="background"', 'Radio in background', OPTIONS.background ? 'sì' : 'no')
     + `<div class="hint">${radio.trouble || `Radio: ${keyName('a', 'A')} avvia e mette in pausa, destra e sinistra cambiano brano.`}</div>`;
   if (settingsTab === 'game') return Object.entries(OPTION_LABELS).map(([k, label]) => settingRow(`data-opt="${k}"`, label, OPTIONS[k] ? 'sì' : 'no')).join('')

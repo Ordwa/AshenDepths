@@ -133,4 +133,6 @@
   });
   // the three unique weapons keep the shape of their base, in their own colour
   for (const [key, base, color] of [['u_primo', 'sword2', '#c8501c'], ['u_cenere', 'staff0', '#4a2018'], ['u_vento', 'bow1', '#5fa898']]) { const a = WEAPON_ART[base]; WEAPON_ART[key] = { px: a.px, py: a.py, make: () => tinted(a.make(), color, .45) }; }
+  // the plain blows show what gives them
+  for (const [id, name] of [['punch', 'gloves'], ['cleave', 'sword'], ['slam', 'sword2'], ['spark', 'staff2'], ['fireball', 'staff0'], ['arrow', 'bow'], ['volley', 'bow1']]) SKILLS[id].icon = iconImg(name);
 }

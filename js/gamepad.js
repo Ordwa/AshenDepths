@@ -250,7 +250,7 @@ function drawSetup() {
   const [action, text] = PAD_STEPS[setup.step], left = 10 - Math.floor((performance.now() - setup.since) / 1000);
   const dots = PAD_STEPS.map((_, i) => `<i class="${i < setup.step ? (setup.seen[i].size ? 'done' : 'skipped') : i === setup.step ? 'now' : ''}"></i>`).join('');
   $('padsetup').innerHTML = `<div><div class="dots">${dots}</div>${padPicture(action)}<p class="ask">${text}</p>
-    <p class="skip">${action === 'menu' ? '' : '⏱ ' + left}</p><p class="seen">${lastSignals.join('  ')}</p></div>`;
+    <p class="skip">${action === 'menu' ? '' : 'Tra ' + left + ' s'}</p><p class="seen">${lastSignals.join('  ')}</p></div>`;
 }
 
 // Back (menus only): leaves a screen like B, without ever dodging.
