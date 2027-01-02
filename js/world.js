@@ -347,6 +347,11 @@ function generateFloor(idx, meta) {
     const n = { x: r.cx - 1.5, y: r.cy + 1.5, name: 'Santuario', type: 'statue' };
     z.npcs.push(n); (z.blocks || (z.blocks = [])).push(around(n, -.6, -.6, .6, .6)); // solid, like the camp's structures
   }
+  // the mimic: one a floor at most, where a chest would stand, in a room that has not got the real one
+  if (z.theme.mobs.includes('mimic') && !inWood(idx) && Math.random() < RULES.packs.mimic) {
+    const others = rooms.slice(1, -1).filter(r => r !== any);
+    if (others.length) { const r = others[randi(0, others.length - 1)]; spawnMob(z, 'mimic', r.x + 1.5, r.y + 1.5, 'normal'); }
+  }
   return z;
 }
 
@@ -374,7 +379,7 @@ function planRoom(level, area, mobs) {
   return plan;
 }
 function fillRoom(z, r, few) {
-  const R = RULES.packs, L = z.level, plan = few ? Array(few).fill(pick(z.theme.mobs.filter(k => MONSTERS[k].threat !== 'big'))) : planRoom(L, r.w * r.h, z.theme.mobs);
+  const R = RULES.packs, L = z.level, plan = few ? Array(few).fill(pick(z.theme.mobs.filter(k => MONSTERS[k].threat !== 'big' && k !== 'mimic'))) : planRoom(L, r.w * r.h, z.theme.mobs.filter(k => k !== 'mimic'));
   const led = plan.some(k => MONSTERS[k].threat === 'big'), roll = Math.random();
   // a yellow creature leads the rooms where there is nobody dangerous; none on floor 1
   const rare = L === 1 || few || led ? 0 : (R.rareChance + Math.min(.15, (L - 1) * R.rareDeeper)) * 1.5 * ramp(L, .2), magic = R.magicChance * ramp(L, .4);

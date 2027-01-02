@@ -67,7 +67,7 @@ function menuLayer() {
 }
 
 const navItems = layer => [...layer.el.querySelectorAll(carried && /^p:(inv|stash)$/.test(layer.key) ? '.bagrid .cell:not(.shut)' : 'button, .cell, .class')]
-  .filter(e => !e.disabled && e.offsetParent !== null && !e.closest('.turning'));
+  .filter(e => e.offsetParent !== null && !e.closest('.turning'));
 
 function setFocus(el) {
   if (navEl) navEl.classList.remove('focus');
@@ -137,7 +137,7 @@ function navMove(dx, dy) {
 }
 
 function navConfirm() {
-  if (navEl) { if (!navEl.dataset.vol) sfx('ok'); navEl.click(); }
+  if (navEl) { if (!navEl.dataset.vol && !navEl.disabled) sfx('ok'); navEl.click(); }
   else if (navLayer.key === 'sheet') navBack(); // a page with nothing to choose, like the comparison
 }
 

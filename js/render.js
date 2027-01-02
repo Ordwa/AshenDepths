@@ -285,6 +285,7 @@ function drawPlayer(p = G.p) {
 }
 
 function drawMob(m) {
+  if (hiding(m)) return drawNpc(m); // drawn by the very hand that draws a chest
   const [sx, sy] = scr(m.x, m.y);
   shadow(m.x, m.y, m.r);
   if (m.rank !== 'normal') {
@@ -381,7 +382,8 @@ function drawNpc(n) {
     squashed(sx, sy, 1 - j * .12, 1 + j * .2, () => blit(prop('chest', !!n.open), sx, sy - j * 6, { lift: 3 }));
     if (!n.open && (G.t + n.x) % 4 < .35) { const k = Math.floor((G.t + n.x) % 4 / .12); dotAt(sx - 14 + k * 5, sy - 34 - k * 2, '#fff8d0', k === 1 ? 2 : 1); } // a glint
   }
-  if (!n.open) say(n.name, sx, sy - ({ vendor: 222, goblin: 74 }[n.type] || 52), '#e8dcb8');
+  // a chest carries no name, or the mimic would give itself away
+  if (!n.open && n.type !== 'chest' && n.type !== 'mimic') say(n.name, sx, sy - ({ vendor: 222, goblin: 74 }[n.type] || 52), '#e8dcb8');
 }
 
 function drawPortal(o) {
@@ -398,9 +400,11 @@ function drawPortal(o) {
 // What A would act on right now (null = it attacks). `lift` = how high the prompt floats.
 function interactTarget() {
   const p = G.p, z = G.zone;
-  if (z.mobs.some(m => m.hp > 0 && dist(m, p) < 6 && lineClear(p, m))) return null;
+  if (z.mobs.some(m => m.hp > 0 && !hiding(m) && dist(m, p) < 6 && lineClear(p, m))) return null;
   const npc = nearNpc();
   if (npc) return { o: npc, talk: ['vendor', 'goblin', 'captive', 'freed', 'station'].includes(npc.type) };
+  const mimic = nearMimic();
+  if (mimic) return { o: mimic };
   const door = nearDoor();
   if (door) return { o: door };
   const gate = [z.portal, z.campPortal, z.up, z.out].find(o => o && arrived(o) && dist(o, p) < REACH.gate);
