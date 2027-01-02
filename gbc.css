@@ -120,10 +120,6 @@ body.gbc #debuff { display: block; position: absolute; left: 10px; bottom: 68px;
 body.gbc #panel.shopview { padding: 0; }
 body.gbc #panel .portrait { min-height: 0; }
 body.gbc #panel.shopview .counter { min-width: 0; padding: 5px; }
-body.gbc #panel.shopview .head { background: #e3d3ac; top: -5px; }
-body.gbc #panel.shopview .head button { border: 1px solid #8a6a3a; }
-body.gbc #panel.shopview .focus { background: #6b4426 !important; color: #fff3d6 !important; outline-color: #ffcf5a !important; }
-body.gbc #panel.shopview .focus b { color: #ffd76a !important; }
 body.gbc #panel.shopview .sheet { left: 50%; max-height: 100%; top: 0; justify-content: center; }
 body.gbc #lessBtn, body.gbc #moreBtn { display: none; } /* on the phone left and right on the stick change the quantity */
 .cell .ymark { position: absolute; top: 0; left: 0; font: 800 9px system-ui, sans-serif; font-style: normal; color: #fff; background: #17151d; border-radius: 4px 0 4px 0; padding: 0 3px; }

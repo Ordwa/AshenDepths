@@ -1,6 +1,6 @@
 'use strict';
-// The map of the Menu: a chart inked on parchment. It frames what has been explored, draws the
-// walls with a pen, leaves dotted the ways not yet walked, and explains its own signs.
+// The map of the Menu: an old sheet, burnt at the edges, on the black stone of the menus. It frames what
+// has been explored, draws the walls with a fine pen, leaves dotted the ways not yet walked, and explains its signs.
 
 const MAP_SIGNS = { hero: 'Tu', boss: 'Guardiano', foe: 'Nemici', stairs: 'Discesa', upstairs: 'Salita', camp: 'Ritorno', door: 'Ingresso', chest: 'Forziere', node: 'Risorsa',
   statue: 'Santuario', shop: 'Mercante', stash: 'Deposito', fire: 'Falò', travel: 'Pietra', loot: 'Bottino', event: 'Evento' };
@@ -24,20 +24,37 @@ function drawMini(g, img, x, y, width) {
   g.imageSmoothingEnabled = false;
   g.drawImage(img, x - width / 2, y - h * .62, width, h);
 }
+// the sheet, made once for its size: a few tones of aged paper with dithered seams, the edges ragged and scorched
+const MAP_PAPER = ['#2a160c', '#5a3418', '#8a5c30', '#b48a54', '#c9a56c', '#dcc08c', '#e8d2a4'], MAP_DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const paperMade = new Map();
+function mapPaper(w, h) {
+  const key = w + 'x' + h;
+  if (paperMade.has(key)) return paperMade.get(key);
+  const c = makeCanvas(w, h), g = c.getContext('2d');
+  const soft = (x, y, s) => { const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, mix2 = (p, q, t) => p + (q - p) * t;
+    return mix2(mix2(noise(a + s * 31, b), noise(a + 1 + s * 31, b), u), mix2(noise(a + s * 31, b + 1), noise(a + 1 + s * 31, b + 1), u), v); };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const edge = Math.min(x, w - 1 - x, y, h - 1 - y) + (soft(x / 9, y / 9, 1) - .5) * 16;
+    if (edge < 1) continue;
+    const v = 4.4 + (soft(x / 26, y / 26, 2) - .5) * 1.8 + (soft(x / 5, y / 5, 3) - .5) * .7 - Math.max(0, 14 - edge) * .3;
+    g.fillStyle = MAP_PAPER[Math.round(clamp(v + (MAP_DITHER[(y & 3) * 4 + (x & 3)] / 16 - .5) * .9, 0, MAP_PAPER.length - 1))];
+    g.fillRect(x, y, 1, 1);
+  }
+  if (paperMade.size > 3) paperMade.clear();
+  paperMade.set(key, c);
+  return c;
+}
+
 function drawBigMap(canvas) {
   const z = G.zone, p = G.p, g = canvas.getContext('2d'), W = canvas.width, H = canvas.height, u = W / 1200;
   if (!W || !H) return;
   explore(z, p);
   const at = (x, y) => x < 0 || y < 0 || x >= z.w || y >= z.h ? 0 : z.map[y * z.w + x];
   const known = (x, y) => (at(x, y) === 1 || at(x, y) === 2) && (z.town || !!z.seen[y * z.w + x]);
-  // paper, its stains and a faint ruling
-  const paper = g.createRadialGradient(W / 2, H / 2, H * .15, W / 2, H / 2, W * .65);
-  paper.addColorStop(0, '#f1e4be'); paper.addColorStop(1, '#c9b07a');
-  g.fillStyle = paper; g.fillRect(0, 0, W, H);
-  g.strokeStyle = 'rgba(110,80,35,.10)'; g.lineWidth = u;
-  for (let x = 0; x < W; x += 60 * u) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
-  for (let y = 0; y < H; y += 60 * u) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(110,80,35,${.05 + noise(i, 3) * .1})`; g.fillRect(noise(i, 1) * W, noise(1, i) * H, (1 + noise(i, 2) * 3) * u, (1 + noise(2, i) * 3) * u); }
+  const dot = Math.max(1, Math.round(W / 368)), sheet = mapPaper(Math.ceil(W / dot), Math.ceil((H - 64 * u) / dot));
+  g.clearRect(0, 0, W, H);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(sheet, 0, 0, sheet.width * dot, sheet.height * dot);
   // frame what is known: on screen a tile goes to ((x - y), (x + y) / 2)
   const tiles = [];
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -51,19 +68,24 @@ function drawBigMap(canvas) {
   const pt = (x, y) => [ox + (x - y) * k, oy + (x + y) / 2 * k];
   const path = pts => { pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); };
   const diamondAt = (x, y) => { path([pt(x, y), pt(x + 1, y), pt(x + 1, y + 1), pt(x, y + 1)]); g.closePath(); };
-  // the shadow the rock casts round the rooms, then the floor washed with the colour of the biome
-  g.save(); g.translate(0, k * .55); g.beginPath(); tiles.forEach(([x, y]) => diamondAt(x, y)); g.fillStyle = 'rgba(74,46,23,.35)'; g.fill(); g.restore();
-  g.beginPath(); tiles.forEach(([x, y]) => diamondAt(x, y)); g.fillStyle = '#e3cd94'; g.fill();
-  g.globalAlpha = .18; g.fillStyle = z.theme.mark; g.fill(); g.globalAlpha = 1;
-  for (const [x, y] of tiles) if (noise(x * 5, y * 7) > .82) { const [a, b] = pt(x + .5, y + .5); g.fillStyle = 'rgba(74,46,23,.28)'; g.fillRect(a - k * .12, b, k * .24, Math.max(1, u * 2)); }
+  // the floor washed pale, with a breath of the colour of the biome
+  g.beginPath(); tiles.forEach(([x, y]) => diamondAt(x, y)); g.fillStyle = '#f1ddb0'; g.fill();
+  g.globalAlpha = .14; g.fillStyle = z.theme.mark; g.fill(); g.globalAlpha = 1;
   // walls in ink; a way not yet walked stays dotted
   const walls = [], open = [];
   for (const [x, y] of tiles) for (const [nx, ny, a, b] of [[x, y - 1, [x, y], [x + 1, y]], [x + 1, y, [x + 1, y], [x + 1, y + 1]], [x, y + 1, [x, y + 1], [x + 1, y + 1]], [x - 1, y, [x, y], [x, y + 1]]]) {
     if (known(nx, ny)) continue;
     (at(nx, ny) === 1 || at(nx, ny) === 2 ? open : walls).push([pt(...a), pt(...b)]);
   }
-  g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = Math.max(2 * u, k * .22);
-  g.beginPath(); walls.forEach(path); g.stroke();
+  g.lineCap = 'round'; g.strokeStyle = INK;
+  // a few short strokes of the pen outside each wall, then the wall itself, fine
+  g.lineWidth = Math.max(1.5 * u, k * .05); g.globalAlpha = .55; g.beginPath();
+  for (const [[ax, ay], [bx, by]] of walls) for (const t of [.25, .5, .75]) {
+    const x = ax + (bx - ax) * t, y = ay + (by - ay) * t, out = (ax - bx) * (ay - by) > 0 ? 1 : -1;
+    g.moveTo(x, y); g.lineTo(x + out * k * .16, y + k * .16);
+  }
+  g.stroke(); g.globalAlpha = 1;
+  g.lineWidth = Math.max(2 * u, k * .1); g.beginPath(); walls.forEach(path); g.stroke();
   g.setLineDash([k * .2, k * .35]); g.strokeStyle = '#a8702a'; g.lineWidth = Math.max(2 * u, k * .18); g.beginPath(); open.forEach(path); g.stroke(); g.setLineDash([]);
   g.beginPath(); for (const d of z.doors || []) for (const [x, y] of d.tiles) if (!d.open && known(x, y)) diamondAt(x, y); g.fillStyle = '#8a4a1c'; g.fill();
   // signs
@@ -94,16 +116,14 @@ function drawBigMap(canvas) {
       g.lineTo(cx + Math.cos(a - .35) * R * .24, cy + Math.sin(a - .35) * R * .24); g.fill(); }
   g.fillStyle = INK; g.font = `700 ${18 * u}px Georgia`; g.textAlign = 'center'; g.fillText('N', cx, cy - R - 5 * u);
   // what the signs mean, only those that are on the chart
-  g.fillStyle = 'rgba(247,237,208,.92)'; g.fillRect(0, H - legend, W, legend);
-  g.fillStyle = INK; g.fillRect(0, H - legend, W, 2 * u);
   const list = Object.keys(MAP_SIGNS).filter(s => used.has(s)), cell = Math.min(170 * u, (W - 20 * u) / list.length);
-  g.font = `700 ${Math.min(21 * u, cell * .16)}px Georgia`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.font = `${Math.min(22 * u, cell * .17)}px ${getComputedStyle(document.body).getPropertyValue('--pixel') || 'monospace'}`; g.textAlign = 'left'; g.textBaseline = 'middle';
   list.forEach((s, i) => {
     const x = (W - cell * list.length) / 2 + cell * i + 18 * u, y = H - legend / 2;
     const img = miniature(z, s);
     if (img) drawMini(g, img, x, y, 40 * u);
     else drawSign(g, x, y, s, { foe: '#b8301c', door: '#1d6fb4', loot: '#c99a14' }[s], 1.6 * u, 0);
-    g.fillStyle = INK; g.fillText(MAP_SIGNS[s], x + 25 * u, y);
+    g.fillStyle = '#e9ddc4'; g.fillText(MAP_SIGNS[s], x + 25 * u, y);
   });
   g.textBaseline = 'alphabetic';
 }

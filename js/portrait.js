@@ -73,6 +73,11 @@ function mirielScene() {
   return P.done();
 }
 function drawMerchantPortrait(canvas) {
-  canvas.width = 120; canvas.height = 260;
-  canvas.getContext('2d').drawImage(sprite('portrait:miriel', mirielScene), 0, 0);
+  canvas.width = 220; canvas.height = 130;
+  const art = sprite('portrait:miriel', mirielScene), g = canvas.getContext('2d'), side = (canvas.width - art.width) / 2, top = -48;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(art, side, top);
+  // beyond her, the shelves of her left go on, turned back and forth: a strip narrow enough to leave her out
+  const strip = 22, tile = (x, turned) => { g.save(); g.translate(turned ? x + strip : x, top); g.scale(turned ? -1 : 1, 1); g.drawImage(art, 0, 0, strip, art.height, 0, 0, strip, art.height); g.restore(); };
+  for (let i = 0; i * strip < side; i++) { tile(side - (i + 1) * strip, i % 2 === 0); tile(side + art.width + i * strip, i % 2 === 0); }
 }
