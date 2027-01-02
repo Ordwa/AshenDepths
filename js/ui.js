@@ -437,7 +437,9 @@ function screen(html, { side = false, back = null } = {}) {
   $('screen').classList.toggle('enter', polished && title() !== was);
   if (polished) $('screen').insertAdjacentHTML('beforeend', keyBar([['a', 'A', 'Scegli'], ...(/data-vol|data-song/.test(html) ? [['', '◀▶', 'Cambia']] : []), ...(back ? [['b', 'B', 'Indietro']] : [])]));
 }
-const keyBar = keys => `<div class="keybar">${keys.map(([k, label, what]) => `<span><i class="${k}">${k ? keyName(k, label) : label}</i>${what}</span>`).join('')}</div>`;
+const keyBar = keys => `<div class="keybar">${keys.map(([k, label, what]) => `<span><i data-k="${k}" data-b="${label}">${k ? keyName(k, label) : label}</i>${what}</span>`).join('')}</div>`;
+// the bar names what is in the player's hands now: it is written again when that changes
+const paintKeys = () => document.querySelectorAll('.keybar i[data-k]').forEach(i => { if (i.dataset.k) i.textContent = keyName(i.dataset.k, i.dataset.b); });
 
 const saveIn = n => loadSave(n);
 function showTitle() {
