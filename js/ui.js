@@ -239,8 +239,8 @@ function renderStats() {
   // the hero as he is dressed now, weapon in hand
   const g = $('panel').querySelector('.who canvas').getContext('2d'), img = heroSprite(lookOf(p), false, 0), w = p.equip.weapon;
   g.imageSmoothingEnabled = false;
-  g.drawImage(img, 18 - img.width / 2, 33 - img.height);
-  if (w) { const held = infusedSprite(w, -Math.PI / 2 - .5); g.drawImage(held, 13 - held.width / 2, 27 - held.height / 2); }
+  g.drawImage(img, Math.floor(18 - img.width / 2), 34 - img.height);
+  if (w) { const held = infusedSprite(w, -Math.PI / 2 - .5); g.drawImage(held, 13 - held.width / 2, 24 - held.height / 2); }
 }
 // ---------- Bestiary and diary (see journal.js) ----------
 // a few lines for every biome, for the diary
@@ -317,9 +317,9 @@ function renderVendor() {
     ${sold.length ? `<h3>Riacquista (ultimi venduti)</h3>${sold.map((it, i) => itemRow(it, `data-back="${i}"`, p.gold < sellPrice(it))).join('')}` : ''}</div>`;
   // the quest tab calls for attention when there is something to take or to hand in
   const mark = q.state === 'offer' || q.state === 'done' || side ? ' <i class="news">!</i>' : '';
-  // Miriel on the left, the shop on the right
-  $('panel').innerHTML = `<canvas class="portrait" width="120" height="260"></canvas><div class="counter">
-    <div class="head"><h2>Bottega <span class="money">${p.gold} ${COIN}</span></h2><button id="closeBtn">Chiudi</button></div>
+  // Miriel on top, her shop below
+  $('panel').innerHTML = `<canvas class="portrait" width="400" height="180"></canvas><div class="counter">
+    <div class="head"><h2>Miriel <span class="money">${p.gold} ${COIN}</span></h2><button id="closeBtn">Chiudi</button></div>
     <div class="tabs">${VENDOR_TABS.map(([id, label]) => `<button data-tab="${id}" class="${id === vendorTab ? 'on' : ''}">${label}${id === 'quest' ? mark : ''}</button>`).join('')}</div>
     ${vendorTab === 'buy' ? buying() : vendorTab === 'sell' ? selling() : sideQuestCard(true) + bagQuestCard(true) + questCard(q, true)}</div>`;
   $('panel').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { vendorTab = b.dataset.tab; renderPanel(); });
@@ -426,11 +426,20 @@ function buySheet({ icon, name, desc, price, room, buy }) {
 let screenBack = null;
 function screen(html, { side = false, back = null } = {}) {
   screenBack = back;
+  const title = () => $('screen').querySelector('h1, h2')?.textContent, was = title();
   $('screen').classList.toggle('side', side);
   $('screen').classList.toggle('over', G.mode === 'menu'); // the first screens lie over the picture
   $('screen').classList.remove('home');
   $('screen').innerHTML = html;
+  // prototype: the title, the pause list and the settings slide in when they are new, and tell their keys below
+  const polished = /class="logo"|class="menu settings/.test(html) || side;
+  $('screen').classList.toggle('polished', polished);
+  $('screen').classList.toggle('enter', polished && title() !== was);
+  if (polished) $('screen').insertAdjacentHTML('beforeend', keyBar([['a', 'A', 'Scegli'], ...(/data-vol|data-song/.test(html) ? [['', '◀▶', 'Cambia']] : []), ...(back ? [['b', 'B', 'Indietro']] : [])]));
 }
+const keyBar = keys => `<div class="keybar">${keys.map(([k, label, what]) => `<span><i data-k="${k}" data-b="${label}">${k ? keyName(k, label) : label}</i>${what}</span>`).join('')}</div>`;
+// the bar names what is in the player's hands now: it is written again when that changes
+const paintKeys = () => document.querySelectorAll('.keybar i[data-k]').forEach(i => { if (i.dataset.k) i.textContent = keyName(i.dataset.k, i.dataset.b); });
 
 const saveIn = n => loadSave(n);
 function showTitle() {

@@ -249,7 +249,7 @@ function drawPlayer(p = G.p) {
   // the body goes with the blow: into an attack, and with every stroke of work
   const lunge = p.work ? workLean(p) : t === null ? 0 : Math.sin(t * Math.PI) * (w && w.slot === 'bow' ? -3 : 5);
   const lx = Math.cos(a) * lunge, ly = Math.sin(a) * lunge * .5;
-  const fx = sx + hand * (back ? 11 : 12) + lx, fy = sy - 12 + bob * U + ly;
+  const fx = sx + hand * HOLD.x + lx, fy = sy - HOLD.y + bob * U + ly;
   let fist = [fx, fy]; // where the hand ends up, moving with the blow
   const resting = !p.work && t === null && !p.sitting;
   const weapon = () => {
@@ -280,7 +280,7 @@ function drawPlayer(p = G.p) {
   // the sleeve from the shoulder to the grip, over the weapon, then the fist (from behind the body hides them)
   if (back || !busy) return;
   if (bowAtRest) fist[0] += hand * BOW_OUT;
-  drawSleeve(sx + lx + hand * 11, sy + ly + bob * U - 19, ...fist, (BODIES[lookOf(p)[1]] || BODIES.none).body, hand);
+  drawSleeve(sx + lx + hand * HOLD.shoulderX, sy + ly + bob * U - HOLD.shoulderY, ...fist, (BODIES[lookOf(p)[1]] || BODIES.none).body, hand);
   drawFist(...fist);
 }
 
@@ -524,7 +524,7 @@ function render() {
     // drawn finer than the world around, so they keep their detail at about the same size
     const coins = name === 'coins';
     if (coins || air > 0) shadow(at.x, at.y, .34);
-    blit(icon(name), sx, sy + 12, { scale: .6, lift: coins || k < 1 ? 0 : Math.floor(G.t * 2 + d.x) % 2 ? -1 : 0 });
+    blit(icon(name), sx, sy + 12, { scale: 15.6 / icon(name).width, lift: coins || k < 1 ? 0 : Math.floor(G.t * 2 + d.x) % 2 ? -1 : 0 });
     const glint = (G.t * 1.6 + d.x * 7) % 3; // now and then the gold catches the light
     if (coins && glint < .5) { const gx = sx + (glint < .25 ? -8 : 9), gy = sy + 12 - 22; ctx.fillStyle = '#fff8d0'; ctx.fillRect(snap(gx), snap(gy - U), U / 2, U * 2.5); ctx.fillRect(snap(gx - U), snap(gy), U * 2.5, U / 2); }
   }

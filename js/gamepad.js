@@ -113,7 +113,7 @@ function inputUp(signal) {
 // ---------- Keys (TV browsers turn a controller into these) ----------
 // everything the browser says about a key: two buttons may differ in just one of these
 let lastPad = false; // was the last thing pressed on a controller?
-const setPad = on => { if (lastPad !== on) { lastPad = on; document.body.classList.toggle('on-pad', on); } };
+const setPad = on => { if (lastPad !== on) { lastPad = on; document.body.classList.toggle('on-pad', on); paintKeys(); } };
 window.addEventListener('pointerdown', () => setPad(false), true); // a finger on the glass brings the buttons back
 const heldKeys = new Map(); // key -> the signal it was pressed with
 const keySignal = e => 'k:' + [e.code, e.key, e.keyCode].join('|');

@@ -115,8 +115,8 @@ function blitScenery(img, sx, sy, depth, o = {}) {
   const p = G.p;
   if (depth > p.x + p.y) {
     const b = paintedBox(img), left = sx - img.width * U / 2, top = sy - img.height * U + (o.lift || 0) * U, [px, py] = scr(p.x, p.y);
-    // the hero's body: about 24 wide and 44 tall above the feet
-    const w = Math.min(left + b.x1 * U, px + 12) - Math.max(left + b.x0 * U, px - 12), h = Math.min(top + b.y1 * U, py - 2) - Math.max(top + b.y0 * U, py - 44);
+    // the hero's body: about 24 wide and 60 tall above the feet
+    const w = Math.min(left + b.x1 * U, px + 12) - Math.max(left + b.x0 * U, px - 12), h = Math.min(top + b.y1 * U, py - 2) - Math.max(top + b.y0 * U, py - 60);
     if (w > 5 && h > 8) o = { ...o, alpha: .35 };
   }
   blit(img, sx, sy, o);

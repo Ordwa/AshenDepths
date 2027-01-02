@@ -1,34 +1,38 @@
-/* Buttons, frames and pockets of every menu, drawn in js/menuskin.js. Loaded last. */
-#screen button, #panel .acts button, #panel .head button, #panel .qty button, #panel .tabs button, #panel .filters button, #panel .recipe button, #panel .quest button, body #tip button, #invDetail .sheet button {
-  border: 6px solid transparent !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; image-rendering: pixelated;
-  border-image: var(--plank) 20 fill / 10px / 0 stretch !important; color: #f9ebc8 !important; text-shadow: 0 1px 0 #1a0e08, 0 2px 0 rgba(0,0,0,.35); transition: none; position: relative; }
+/* The look of every menu: the crypt. Black stone with embers rising from below, a thread of gold, and fire
+   only on what is pointed at. Only the diary stays paper: it is a thing the hero holds. Loaded last. */
+:root { --c-stone: #0b0a0e; --c-box: rgba(0,0,0,.36); --c-line: #5a4a30; --c-gold: #e8c170; --c-text: #e9ddc4; --c-dim: #b9ad94; --c-fire: #e8702a; --c-spark: #ffd27a;
+  --c-ground: radial-gradient(120% 80% at 50% 108%, rgba(160,66,16,.5), transparent 62%), #0b0a0e;
+  --c-veil: linear-gradient(90deg, transparent, rgba(255,255,255,.085) 22%, rgba(255,255,255,.085) 78%, transparent);
+  --c-lit: linear-gradient(90deg, transparent, rgba(232,112,42,.82) 18%, rgba(232,112,42,.82) 82%, transparent);
+  --c-edge: linear-gradient(90deg, transparent, #ffd27a, transparent); }
+/* the pages that are not the diary speak light on dark, whatever colours they were first written with */
+#screen, #panel:not([data-view="journal"]) { --paper: #17131a; --paper2: #221c24; --ink: #e9ddc4; --ink2: #b9ad94; --edge: #6a5634; --wood: #e8c170; --stain: linear-gradient(transparent, transparent); --grain: linear-gradient(transparent, transparent); }
+body #panel[data-view]:not([data-view="journal"]) { background: var(--c-ground) !important; border: 1px solid var(--c-line) !important; border-radius: 0 !important; border-image: none !important; box-shadow: none !important; outline: none; color: var(--c-text); }
+body #screen:not(.home):not(:empty) { background: radial-gradient(120% 80% at 50% 108%, rgba(160,66,16,.55), rgba(8,7,11,.93) 62%); }
+
+/* whatever can be pressed: a veil of light with a line above and below, which take fire when pointed at */
+#screen button, #panel .acts button, #panel .head button, #panel .qty button, #panel .recipe button, #panel .quest button, body #tip button, #invDetail .sheet button {
+  border: 0 !important; border-top: 2px solid transparent !important; border-bottom: 2px solid transparent !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important;
+  background: var(--c-veil) !important; color: var(--c-text) !important; text-shadow: 0 1px 0 #000; transition: none; position: relative; }
 #screen button:active, #panel .acts button:active { transform: translateY(2px); }
 #screen button { padding: 3px 8px; min-height: 34px; }
-#panel .acts button, #panel .quest button, #panel .recipe button { padding: 2px 7px !important; min-height: 28px; }
-#panel .tabs button, #panel .head button, #panel .filters button { padding: 1px 4px !important; }
-/* parchment: what closes, and the page one is on */
-#panel .head button, #screen .tabs button.on, #panel .tabs button.on, #panel .filters button.on, #screen .shells button.on { border-image-source: var(--slip) !important; color: #3a2410 !important; text-shadow: none; opacity: 1 !important; }
-#screen .tabs button, #panel .tabs button, #panel .filters button { border-image-source: var(--plank-dark) !important; opacity: 1 !important; color: #cdb48a !important; }
-#screen .tabs button.on, #panel .tabs button.on, #panel .filters button.on { border-image-source: var(--slip) !important; color: #3a2410 !important; }
-#panel:is([data-view="bestiary"],[data-view="stats"],[data-view="map"]) .tabs button { border-image-source: var(--plank) !important; }
-#panel:is([data-view="bestiary"],[data-view="stats"],[data-view="map"]) .tabs button.on { border-image-source: var(--slip) !important; }
-/* the one pointed at lights up, instead of wearing a ring */
-body.gbc #screen button.focus, body.gbc #panel .acts button.focus, body.gbc #panel .qty button.focus, body.gbc #panel .recipe button.focus, body.gbc #panel .quest button.focus, body.gbc #tip button.focus, body.gbc #invDetail .sheet button.focus {
-  outline: none !important; box-shadow: none !important; filter: none; border-image-source: var(--plank-lit) !important; color: #fffbe0 !important; }
-body.gbc #screen .tabs button.focus, body.gbc #panel .tabs button.focus, body.gbc #panel .filters button.focus { outline: none !important; box-shadow: none !important; filter: none; background: none !important; border-image-source: var(--plank-lit) !important; color: #fffbe0 !important; }
-body.gbc #panel .head button.focus, body.gbc #screen .tabs button.on.focus, body.gbc #panel .tabs button.on.focus, body.gbc #panel .filters button.on.focus { outline: none !important; box-shadow: 0 0 0 2px #1a0e08, 0 0 0 4px #ffcf5a !important; filter: none; background: none !important; border-image-source: var(--slip-lit) !important; color: #3a2410 !important; }
+#panel .acts button, #panel .quest button, #panel .recipe button { padding: 2px 10px !important; min-height: 28px; }
+#panel .head button { padding: 1px 8px !important; }
+#screen .tabs button, #panel .tabs button, #panel .filters button { border: 0 !important; border-bottom: 2px solid #3a3038 !important; border-image: none !important; border-radius: 0 !important; background: rgba(255,255,255,.05) !important; box-shadow: none !important; color: var(--c-dim) !important; opacity: 1 !important; padding: 2px 4px !important; }
+#screen .tabs button.on, #panel .tabs button.on, #panel .filters button.on, #screen .shells button.on { border-bottom: 2px solid var(--c-fire) !important; background: rgba(232,112,42,.18) !important; color: var(--c-spark) !important; }
+body.gbc #screen button.focus, body.gbc #panel button.focus, body.gbc #tip button.focus, body.gbc #invDetail .sheet button.focus {
+  outline: none !important; filter: none; box-shadow: none !important; border-top: 2px solid !important; border-bottom: 2px solid !important; border-image: var(--c-edge) 1 !important; background: var(--c-lit) !important; color: #fff3d0 !important; }
+body.gbc #screen .tabs button.focus, body.gbc #panel .tabs button.focus, body.gbc #panel .filters button.focus { border-top: 0 !important; background: rgba(232,112,42,.82) !important; color: #fff3d0 !important; }
 /* a wedge of light walks beside the entry of a list */
-@media (min-width: 0) { #screen .menu button.focus::before { content: ''; position: absolute; left: -21px; top: 50%; width: 14px; height: 17px; margin-top: -9px; background: var(--cursor) center / 100% 100% no-repeat; image-rendering: pixelated; animation: nudge .7s steps(3) infinite alternate; } }
+@media (min-width: 0) { #screen .menu button.focus::before { content: ''; position: absolute; left: -17px; top: 50%; width: 14px; height: 17px; margin-top: -9px; background: var(--cursor) center / 100% 100% no-repeat; image-rendering: pixelated; animation: nudge .7s steps(3) infinite alternate; } }
 #screen .shells button.focus::before, #screen.home .menu button:not(:first-child).focus::before, #screen .keys button.focus::before { display: none !important; }
 @keyframes nudge { to { transform: translateX(4px); } }
-/* frames of wood and iron around the lists and the pages made of wood */
-#screen:not(.home):not(.side) .menu { border: 12px solid transparent !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; border-image: var(--frame) 44 fill / 22px / 0 stretch !important; image-rendering: pixelated; padding: 7px 14px !important; }
-#screen:not(.home):not(.side) .menu:not(.settings) { padding-left: 20px !important; }
-#screen .menu.settings button.focus::before { left: -17px; }
-#screen h2 { border: 8px solid transparent; border-radius: 0; background: none; box-shadow: none; border-image: var(--slip) 20 fill / 10px / 0 stretch; image-rendering: pixelated; padding: 1px 16px; }
-body #screen .menu .hint { font: 13px/1.25 var(--pixel); }
-#screen.side button { padding-left: 6px; }
-#screen.side .menu button.focus::before { left: -17px; }
+/* lists stand on the dark itself, under a title in gold */
+#screen .menu, #screen:not(.home):not(.side) .menu { border: 0 !important; border-image: none !important; background: none !important; box-shadow: none !important; }
+#screen:not(.home):not(.side) .menu { padding: 7px 20px !important; }
+#screen:not(.home) h2, #panel:not([data-view="journal"]) .head h2 { border: 0; border-image: none; border-radius: 0; box-shadow: none; text-shadow: none; color: var(--c-gold); text-transform: uppercase; letter-spacing: 3px;
+  background: var(--c-edge) bottom / 100% 2px no-repeat; padding: 2px 18px 6px; }
+body #screen .menu .hint { font: 13px/1.25 var(--pixel); color: var(--c-dim); }
 /* the two arrows of a setting are their own thing */
 .menu button.set { align-items: center; } .menu button.set b { color: #ffd76a; white-space: nowrap; } .menu button.set.focus b { color: #fff; }
 .menu button.radio { justify-content: flex-start; } .menu button.radio > span { flex: 1; line-height: 1.05; } .menu button.radio small { display: block; font-size: 11px; color: #d8c08c; } .menu button.radio img.px { width: 20px; height: 20px; }
@@ -44,12 +48,18 @@ body #screen .menu .hint { font: 13px/1.25 var(--pixel); }
 #panel .cell.supply { background-image: var(--cell-stock); } #panel .cell.magic { background-image: var(--cell-magic); } #panel .cell.rare { background-image: var(--cell-rare); } #panel .cell.epic { background-image: var(--cell-epic); }
 #panel .cell.legendary { background-image: var(--cell-legendary); } #panel .cell.unique { background-image: var(--cell-unique); } #panel .inv2 .cell.shut { background: var(--cell-shut) center / 100% 100% no-repeat; }
 #panel .cell b { font: 400 13px/1 var(--pixel); right: 4px; bottom: 3px; color: #fff6dc; text-shadow: var(--line); } #panel .inv2 .bagrid .cell b { font-size: 13px; }
-body.gbc #panel .cell.focus { outline: 2px solid #ffcf5a !important; outline-offset: 0; box-shadow: 0 0 0 4px #1a0e08 !important; z-index: 2; }
-/* the pages built like furniture: inventory, storehouse, workbench, errands */
-body #panel:is([data-view="inv"],[data-view="stash"],[data-view="craft"],[data-view="quest"]) { border: 12px solid transparent !important; border-radius: 0 !important; outline: none; background: none !important; box-shadow: none !important; border-image: var(--frame) 44 fill / 22px / 0 stretch !important; image-rendering: pixelated; padding: 8px 10px !important; }
-body #panel:is([data-view="craft"],[data-view="quest"]) .head { background: #2a190e !important; border-bottom: 2px solid #140b06 !important; box-shadow: none !important; top: -8px; }
-.wornbox, .inv2 .store { border: none; border-radius: 0; background: rgba(8,4,2,.42); box-shadow: inset 0 2px 0 #120a06, inset 2px 0 0 #120a06, inset 0 -2px 0 #4a3018, inset -2px 0 0 #4a3018; }
-#invDetail .peek, #invDetail .sheet, #panel .label .peek { border: 7px solid transparent !important; border-radius: 0 !important; background: none !important; border-image: var(--slip) 20 fill / 10px / 0 stretch !important; image-rendering: pixelated; }
+body.gbc #panel .cell.focus { outline: 2px solid var(--c-spark) !important; outline-offset: 0; box-shadow: 0 0 10px 3px rgba(232,112,42,.85) !important; z-index: 2; }
+/* worn gear, crate and what is read: darker boxes with a thin line */
+body #panel:is([data-view="inv"],[data-view="stash"],[data-view="craft"],[data-view="quest"]) { padding: 8px 10px !important; }
+body #panel:is([data-view="craft"],[data-view="quest"]) .head { background: var(--c-stone) !important; border-bottom: 0 !important; box-shadow: none !important; top: -8px; }
+.wornbox, .inv2 .store { border: 1px solid #3f3428; border-radius: 0; background: rgba(0,0,0,.3); box-shadow: none; }
+#invDetail .peek, #panel .label .peek { border: 1px solid var(--c-line) !important; border-radius: 0 !important; border-image: none !important; background: var(--c-box) !important; color: var(--c-text); }
+.inv2 .count, .crate .count { color: var(--c-text); }
+#panel:not([data-view="journal"]) .block, #panel .recipe, #panel .quest, #screen .quest, #panel .who { background: var(--c-box); border: 1px solid var(--c-line); border-radius: 0; color: var(--c-text); box-shadow: none; transform: none; }
+#panel:not([data-view="journal"]) .block h4, #panel .recipe b, #panel .quest b, #screen .quest b, #panel .who b { color: var(--c-gold); }
+#panel:not([data-view="journal"]) .block div { border-color: rgba(233,221,196,.18); }
+#panel .who small, #panel .recipe small { color: var(--c-dim); }
+#panel .recipe em { color: #8ee07a; } #panel .recipe em.miss { color: #ff7a6a; } #panel .quest .prize, #panel .quest .count, #screen .quest .prize { color: var(--c-gold); }
 #invDetail .sheet { border: none !important; border-image: none !important; } #invDetail .sheet .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; } #invDetail .sheet .hint { color: #e8d4a0; }
 #panel #invDetail .sheet button { padding: 1px 4px !important; min-height: 26px; }
 body #invDetail .name, body .label .name { font: 400 16px/1.1 var(--pixel); }
@@ -59,9 +69,8 @@ body #invDetail .name, body .label .name { font: 400 16px/1.1 var(--pixel); }
 .inv2 .inhand { position: absolute; left: 0; top: 0; z-index: 5; display: flex; align-items: center; justify-content: center; pointer-events: none; transition: transform .13s steps(5); filter: drop-shadow(0 7px 0 rgba(0,0,0,.45)); }
 .inv2 .inhand img.px { width: 92%; height: 92%; animation: carry .5s steps(3) infinite alternate; } .inv2 .inhand i, .inv2 .inhand b { display: none; }
 @keyframes carry { from { transform: translateY(-5px); } to { transform: translateY(-9px) rotate(4deg); } }
-#panel .label { margin-top: 6px; } #panel .label .peek { color: var(--ink); font: 11px/1.3 system-ui, sans-serif; text-align: center; min-height: 64px; } #panel .label .peek .sub { color: var(--ink2); } #panel .label .peek img.px { width: 16px; height: 16px; }
-#panel .label .peek .r-normal { color: #3a2410; } #panel .label .peek .r-magic { color: #1c7a30; } #panel .label .peek .r-rare { color: #1d4fa8; } #panel .label .peek .r-epic { color: #6b2aa8; } #panel .label .peek .r-legendary { color: #8a6200; } #panel .label .peek .r-unique { color: #b01818; }
-#panel .label .peek .up { color: #1c7a30; } #panel .label .peek .down { color: #a3261c; } #panel .label .peek .fact { display: inline-flex; border: none; margin: 0 7px; }
+#panel .label { margin-top: 6px; } #panel .label .peek { color: var(--c-text); font: 11px/1.3 system-ui, sans-serif; text-align: center; min-height: 64px; } #panel .label .peek .sub { color: var(--c-dim); } #panel .label .peek img.px { width: 16px; height: 16px; }
+#panel .label .peek .fact { display: inline-flex; border: none; margin: 0 7px; }
 
 body #panel:is([data-view="craft"],[data-view="quest"]) .head h2 { font: 400 22px/1 var(--pixel) !important; }
 #panel .filters { width: 0; min-width: 100%; }
@@ -81,7 +90,7 @@ body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) #invDetail .sheet 
 body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) .cell b { font-size: clamp(9px, calc(var(--g, 30px) * .36), 13px); right: 2px; bottom: 2px; }
   body.gbc #panel:is([data-view="inv"],[data-view="stash"]) .head .money.big { padding: 2px 6px; font-size: 12px; } body.gbc #panel:is([data-view="inv"],[data-view="stash"]) .head button { font-size: 11px; }
   body.gbc #panel #invDetail .sheet button { font-size: 12px; min-width: 76px; }
-  #panel .filters button { border-image-width: 6px !important; border-width: 2px !important; padding: 2px 0 !important; } #panel .filters button img.px { width: 17px !important; height: 17px !important; max-width: none !important; flex: none; }
+  #panel .filters button { padding: 2px 0 !important; } #panel .filters button img.px { width: 17px !important; height: 17px !important; max-width: none !important; flex: none; }
 #panel .filters button img.px { object-fit: contain; max-width: none !important; flex: none; }
 /* the hands between the two columns of gear, not over them: a row less, a row more for the description */
 body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) .wornbox { position: relative; } body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) .hands { position: absolute; left: 0; right: 0; top: 4px; margin: 0; pointer-events: none; } body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) .hands > * { pointer-events: auto; }
@@ -98,7 +107,11 @@ body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) .gearrow { margin-
 #panel .cell .ymark ~ .gives, #panel .cell .gives:has(~ .ymark) { top: auto; bottom: 1px; }
 /* the storehouse */
 .crate .count { display: flex; justify-content: space-between; margin: 0 2px 5px; } .crate .bagrid { justify-content: center; }
-#invDetail .told { font-style: italic; margin: 2px 0; }
+#invDetail .told { font-style: italic; margin: 2px 0; color: var(--c-dim); }
+body #invDetail :is(.peek, .versus) .r-normal, #panel .label .peek .r-normal { color: #f4ecd8; } body #invDetail :is(.peek, .versus) .r-magic, #panel .label .peek .r-magic { color: #7ee08a; } body #invDetail :is(.peek, .versus) .r-rare, #panel .label .peek .r-rare { color: #8ab8ff; }
+body #invDetail :is(.peek, .versus) .r-epic, #panel .label .peek .r-epic { color: #c9a0ff; } body #invDetail :is(.peek, .versus) .r-legendary, #panel .label .peek .r-legendary { color: #ffd250; } body #invDetail :is(.peek, .versus) .r-unique, #panel .label .peek .r-unique { color: #ff7a6a; }
+body #invDetail :is(.peek, .versus) .up, #panel .label .peek .up { color: #8ee07a; } body #invDetail :is(.peek, .versus) .down, #panel .label .peek .down { color: #ff7a6a; }
+#invDetail .peek .sub, #invDetail .peek .fact { color: var(--c-dim); border-color: rgba(233,221,196,.18); }
 #panel .money.big img.px { width: 20px; height: 20px; vertical-align: middle; }
 /* what Miriel does not take */
 #panel .row.kept { opacity: .62; } #panel .row.kept small { font-size: 11px; }
@@ -144,7 +157,7 @@ body.gbc #panel[data-view="stash"] .depot #invDetail .peek { flex: 1; min-width:
 body.gbc.gbc #panel[data-view="stash"] .inv2.depot { grid-template-columns: 1fr 1fr; }
 @media (max-width: 520px) and (max-height: 660px) {
   body.gbc #panel[data-view="stash"] .inv2.depot { gap: 3px 6px; } body #panel[data-view="stash"] .depot .crate, body #panel[data-view="stash"] .depot .store { padding: 3px; }
-  #panel .depot #invDetail .peek { border-width: 3px !important; border-image-width: 6px !important; padding: 0 !important; }
+  #panel .depot #invDetail .peek { padding: 0 !important; }
   .depot .count { margin: 0 2px 2px !important; }
 }
 /* the right page never scrolls: the picture takes whatever the writing leaves */
@@ -164,17 +177,60 @@ body.gbc.gbc #panel[data-view="stash"] .inv2.depot { grid-template-columns: 1fr 
 .inv2 { position: relative; }
 /* two things side by side: what is worn and what was chosen */
 body.gbc.gbc #panel:is([data-view="inv"],[data-view="stash"]) #invDetail .sheet.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 0; margin: 0; width: auto; max-width: none; align-self: stretch; align-items: stretch; align-content: stretch; flex: 1; font-size: var(--told, 11px); line-height: 1.2; }
-#invDetail .versus > div { min-width: 0; min-height: 0; overflow: hidden; border: 5px solid transparent; border-image: var(--slip) 20 fill / 9px / 0 stretch; image-rendering: pixelated; color: var(--ink); text-align: center; }
-#invDetail .versus h6 { margin: 0; font: 400 .9em/1.1 var(--pixel); color: #7a5208; }
+#invDetail .versus > div { min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--c-line); background: var(--c-box); padding: 3px; color: var(--c-text); text-align: center; }
+#invDetail .versus h6 { margin: 0; font: 400 .9em/1.1 var(--pixel); color: var(--c-gold); }
 body.gbc #panel[data-view] #invDetail .versus .name { font-size: 1.08em; line-height: 1.05; margin-bottom: 2px; }
-#invDetail .vs { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; overflow: hidden; border-top: 1px dotted #b79c66; text-align: left; }
-#invDetail .vs span { flex: 1; } #invDetail .vs em { font-style: normal; font-weight: 700; } #invDetail .vs b { font-size: .85em; } #invDetail .vs .up { color: #1c7a30; } #invDetail .vs .down { color: #a3261c; }
-#invDetail .vs.gift { color: #7a5208; justify-content: center; }
+#invDetail .vs { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; overflow: hidden; border-top: 1px dotted rgba(233,221,196,.25); text-align: left; }
+#invDetail .vs span { flex: 1; } #invDetail .vs em { font-style: normal; font-weight: 700; } #invDetail .vs b { font-size: .85em; } #invDetail .vs .up { color: #8ee07a; } #invDetail .vs .down { color: #ff7a6a; }
+#invDetail .vs.gift { color: var(--c-gold); justify-content: center; }
 /* in the storehouse the strip is low and wide: the rows run in two columns, title and name on one line */
 #panel .depot #invDetail .versus .rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7px; }
 #panel .depot #invDetail .versus h6, #panel .depot #invDetail .versus .name { display: inline; margin: 0 2px; }
-#invDetail .versus .r-normal { color: #3a2410; } #invDetail .versus .r-magic { color: #1c7a30; } #invDetail .versus .r-rare { color: #1d4fa8; } #invDetail .versus .r-epic { color: #6b2aa8; } #invDetail .versus .r-legendary { color: #8a6200; } #invDetail .versus .r-unique { color: #b01818; } 
-#invDetail .versus.tight h6 { display: none !important; } #invDetail .versus.tight .vs { border: none; line-height: 1.02; } #invDetail .versus.tight > div { border-width: 3px; }
+#invDetail .versus.tight h6 { display: none !important; } #invDetail .versus.tight .vs { border: none; line-height: 1.02; } #invDetail .versus.tight > div { padding: 1px; }
 /* what cannot be used can still be pointed at: it stays dim, and framed so that one sees where the pointer is */
-body.gbc #screen button.focus:disabled, body.gbc #panel button.focus:disabled { opacity: .75; box-shadow: 0 0 0 2px #1a0e08, 0 0 0 4px #ffcf5a !important; }
-#panel .weakness { color: var(--ink); text-align: left; margin: 2px 4px 6px; } #panel .weakness b { color: #a3261c; }
+body.gbc #screen button.focus:disabled, body.gbc #panel button.focus:disabled { opacity: .7; }
+#panel .weakness { color: var(--c-text); text-align: left; margin: 2px 4px 6px; } #panel .weakness b { color: #ff7a6a; }
+
+/* ---- prototype: title, pause list and settings ---- */
+#screen.polished .menu { gap: 8px; } #screen.polished .menu.settings { gap: 5px; }
+#screen.polished button { scroll-margin-bottom: 36px; } /* never left under the key bar */
+/* the chosen one breathes, larger than the rest */
+body.gbc #screen.polished button.focus { animation: breathe .9s ease-in-out infinite; z-index: 1; }
+@keyframes breathe { 0%, 100% { scale: 1.02; } 50% { scale: 1.055; } }
+#screen.polished.enter .menu > * { animation: rise .18s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+#screen.polished.enter .menu > :nth-child(2) { animation-delay: .025s; } #screen.polished.enter .menu > :nth-child(3) { animation-delay: .05s; } #screen.polished.enter .menu > :nth-child(4) { animation-delay: .075s; }
+#screen.polished.enter .menu > :nth-child(5) { animation-delay: .1s; } #screen.polished.enter .menu > :nth-child(6) { animation-delay: .125s; } #screen.polished.enter .menu > :nth-child(n+7) { animation-delay: .15s; }
+body.gbc #screen.polished.enter .menu > button.focus { animation: rise .18s ease-out backwards, breathe .9s .18s ease-in-out infinite; }
+@keyframes rise { from { opacity: 0; translate: 0 14px; } }
+/* what the keys do, always in the same place */
+#screen .keybar { position: sticky; bottom: 0; flex: none; align-self: stretch; padding: 5px 0 6px; background: rgba(8,5,6,.86); display: flex; justify-content: center; gap: 14px; margin-top: 6px !important; margin-left: 0; margin-right: 0; font: 400 12px/1 var(--pixel); color: #f9ebc8; text-shadow: 0 1px 0 #000; pointer-events: none; }
+#screen .keybar span { display: flex; align-items: center; gap: 5px; }
+#screen .keybar i { font-style: normal; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; border-radius: 9px; background: #d9d6d0; color: #17151a; text-shadow: none; box-shadow: 0 2px 0 #000; } /* neutral: the shells of the console are the player's choice */
+#screen.polished { padding-bottom: 0 !important; }
+@media (prefers-reduced-motion: reduce) { #screen.polished * { animation: none !important; } }
+
+/* ---------- statistics and map ---------- */
+body.gbc #panel:is([data-view="stats"],[data-view="map"]) .head { background: transparent; border-bottom: 0; }
+body #panel[data-view="map"] #bigMap { background: transparent; border: 0; border-radius: 0; box-shadow: none; image-rendering: pixelated; }
+/* ---------- Miriel: she fills the top of the page, her shop lies under ---------- */
+#panel.shopview { flex-direction: column; }
+body #panel.shopview .portrait { width: 100%; height: 52%; min-height: 0; flex: none; object-fit: cover; object-position: 50% 0;
+  -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
+body #panel.shopview .counter, body.gbc #panel.shopview .counter { flex: 1; min-width: 0; min-height: 0; margin-top: -20px; padding: 0 8px 6px; background: transparent; color: var(--c-text); border: 0; position: relative; }
+body #panel.shopview .head, body.gbc #panel.shopview .head { background: var(--c-stone); top: 0; border: 0; }
+body #panel.shopview h2, body #panel.shopview h3 { color: var(--c-gold); } body #panel.shopview .money { color: var(--c-spark); }
+body #panel.shopview button { color: var(--c-text) !important; border: 0; border-bottom: 2px solid transparent; background: var(--c-veil); }
+body #panel.shopview .shop .row { min-height: 38px; } body #panel.shopview .shop .row b { color: var(--c-spark); }
+body.gbc #panel.shopview button.focus { background: var(--c-lit) !important; } body.gbc #panel.shopview .focus b { color: #fff3d0 !important; }
+body #panel.shopview .tabs button { border-bottom: 2px solid #3a3038 !important; background: rgba(255,255,255,.05) !important; color: var(--c-dim) !important; }
+body #panel.shopview .tabs button.on { border-bottom-color: var(--c-fire) !important; background: rgba(232,112,42,.18) !important; color: var(--c-spark) !important; }
+body.gbc #panel.shopview .tabs button.focus { background: rgba(232,112,42,.82) !important; color: #fff3d0 !important; }
+body #panel.shopview .quest { background: var(--c-box); border: 1px solid var(--c-line); } body #panel.shopview .quest b { color: var(--c-gold); } body #panel.shopview .quest .prize, body #panel.shopview .quest .count, body #panel.shopview .quest .goal i { color: var(--c-gold); }
+body #panel.shopview .sheet, body.gbc #panel.shopview .sheet { left: 0; right: 0; top: auto; bottom: 0; background: var(--c-ground); color: var(--c-text); border-top: 2px solid var(--c-line); }
+body #panel.shopview .sheet .tip { background: var(--c-box); border-color: var(--c-line); } body #panel.shopview .sheet .tip .name { color: var(--c-gold); }
+body #panel.shopview .sheet .tip .sub, body #panel.shopview .sheet .hint, body #panel.shopview .sheet .tip .imp { color: var(--c-dim); } body #panel.shopview .sheet .tip .mod { color: #8ab8ff; } body #panel.shopview .sheet .down { color: #ff7a6a; }
+body #panel.shopview .r-normal { color: #f4ecd8; } body #panel.shopview .r-magic { color: #7ee08a; } body #panel.shopview .r-rare { color: #8ab8ff; } body #panel.shopview .r-epic { color: #c9a0ff; } body #panel.shopview .r-legendary { color: #ffd250; } body #panel.shopview .r-unique { color: #ff7a6a; }
+/* the cards of actions and of comparison lie on the stone too */
+body #invDetail .sheet { background: none !important; color: var(--c-text); border: 0 !important; }
+body #panel:not([data-view="journal"]) .sheet:not(.diary) .tip, body #invDetail .versus > div { background: var(--c-box) !important; border-color: var(--c-line); color: var(--c-text); }
+body #panel:not([data-view="journal"]) .sheet:not(.diary) .tip .sub, body #panel:not([data-view="journal"]) .sheet:not(.diary) .hint { color: var(--c-dim); } body #panel:not([data-view="journal"]) .sheet:not(.diary) .tip .mod { color: #8ab8ff; } body #panel:not([data-view="journal"]) .sheet:not(.diary) .tip .imp { color: var(--c-dim); }

@@ -136,8 +136,11 @@ function navMove(dx, dy) {
   if (best) { setFocus(best); sfx('move'); }
 }
 
+// prototype: squashed and sprung back
+const bounce = () => { if (navEl?.closest('.polished') && !navEl.disabled) navEl.animate([{ scale: '.93' }, { scale: '1.06' }, { scale: '1' }], { duration: 200, easing: 'ease-out' }); };
+
 function navConfirm() {
-  if (navEl) { if (!navEl.dataset.vol && !navEl.disabled) sfx('ok'); navEl.click(); }
+  if (navEl) { if (!navEl.dataset.vol && !navEl.disabled) sfx('ok'); navEl.click(); setTimeout(bounce); } // what is in front after the press answers it
   else if (navLayer.key === 'sheet') navBack(); // a page with nothing to choose, like the comparison
 }
 

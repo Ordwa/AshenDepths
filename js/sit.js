@@ -38,8 +38,8 @@ function drawSitting(p, sx, sy) {
   blit(img, sx, y - breath * U, { flip, lift: 1 });
   // arms stretched to the warmth, rubbed together every so often
   if (!back && !dozing) {
-    const rub = (since % 5) > 3.6 ? (Math.floor(G.t * 10) % 2) * U : 0, hx = sx + dir * (22 + rub), hy = y - 6 * U - breath * U + rub;
-    drawSleeve(sx + dir * 12, y - 7 * U - breath * U, hx, hy, (BODIES[lookOf(p)[1]] || BODIES.none).body, -dir);
+    const rub = (since % 5) > 3.6 ? (Math.floor(G.t * 10) % 2) * U : 0, hx = sx + dir * (22 + rub), hy = y - 8 * U - breath * U + rub;
+    drawSleeve(sx + dir * 10, y - 9 * U - breath * U, hx, hy, (BODIES[lookOf(p)[1]] || BODIES.none).body, -dir);
     drawFist(hx, hy);
   }
   if (dozing) for (let i = 0; i < 3; i++) { // dozing off

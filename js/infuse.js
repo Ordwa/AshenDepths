@@ -110,11 +110,11 @@ function drawRite(o) {
   const up = ease(q / .18), into = sky ? 0 : ease((q - .22) / .1) * (1 - ease((q - .62) / .1)), full = sky ? (q > .5 ? 1 : 0) : clamp((q - .34) / .26, 0, 1), show = ease((q - .74) / .08);
   const sx = sky ? ax : ax - 32, sy = sky ? ay - 16 : ay + 15, body = heroSprite(lookOf(p), false, 0, false, -1, true), down = Math.PI / 2, high = -Math.PI / 2;
   const [wx, wy] = [o.x + (sky ? 0 : -.25), o.y + (sky ? 0 : 1.05)]; shadow(wx, wy, .4);
-  const shake = into > .9 && q < .6 ? Math.round(Math.random()) * U : 0, hx = sx + (sky ? 8 : 12 + (1 - show) * 16 * up) + shake, hy = sy - 16 - up * 28 + (sky ? 0 : into * 5), turn = sky ? high : high + Math.PI * ease((q - .1) / .1) * (1 - show);
+  const shake = into > .9 && q < .6 ? Math.round(Math.random()) * U : 0, hx = sx + (sky ? 8 : 12 + (1 - show) * 16 * up) + shake, hy = sy - HOLD.y - up * 28 + (sky ? 0 : into * 5), turn = sky ? high : high + Math.PI * ease((q - .1) / .1) * (1 - show);
   blit(body, sx, sy, { lift: 2, flip: true });
   let img = weaponSprite(artKey(w), turn); if (full > 0) img = charged(img, elem, undefined, full);
   ctx.save(); if (into > 0) { ctx.beginPath(); ctx.rect(ax - 300, ay - 400, 600, 400 - TOP); ctx.clip(); } blit(img, hx, hy + img.height * U / 2); ctx.restore();
-  drawSleeve(sx + 8, sy - 19, hx, hy, (BODIES[lookOf(p)[1]] || BODIES.none).body, 1); drawFist(hx, hy);
+  drawSleeve(sx + HOLD.shoulderX, sy - HOLD.shoulderY, hx, hy, (BODIES[lookOf(p)[1]] || BODIES.none).body, 1); drawFist(hx, hy);
   // the thing it costs flies in first
   if (q > 0 && q < .2) { const k = q / .2, x = sx + (ax - sx) * k + (sky ? 0 : 6), y = sy - 34 - Math.sin(k * Math.PI) * 34 + (sky ? k * 26 : 0);
       for (const [i, r] of [3, 4, 5, 4, 3, 2, 1].entries()) for (let d = -r + 1; d < r; d++) dotAt(x + d * U, y + (i - 3) * U, d < 0 ? c.light : d > r - 2 ? c.dark : c.mid);
