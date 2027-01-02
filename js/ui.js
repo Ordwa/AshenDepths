@@ -426,11 +426,18 @@ function buySheet({ icon, name, desc, price, room, buy }) {
 let screenBack = null;
 function screen(html, { side = false, back = null } = {}) {
   screenBack = back;
+  const title = () => $('screen').querySelector('h1, h2')?.textContent, was = title();
   $('screen').classList.toggle('side', side);
   $('screen').classList.toggle('over', G.mode === 'menu'); // the first screens lie over the picture
   $('screen').classList.remove('home');
   $('screen').innerHTML = html;
+  // prototype: the title, the pause list and the settings slide in when they are new, and tell their keys below
+  const polished = /class="logo"|class="menu settings/.test(html) || side;
+  $('screen').classList.toggle('polished', polished);
+  $('screen').classList.toggle('enter', polished && title() !== was);
+  if (polished) $('screen').insertAdjacentHTML('beforeend', keyBar([['a', 'A', 'Scegli'], ...(/data-vol|data-song/.test(html) ? [['', '◀▶', 'Cambia']] : []), ...(back ? [['b', 'B', 'Indietro']] : [])]));
 }
+const keyBar = keys => `<div class="keybar">${keys.map(([k, label, what]) => `<span><i class="${k}">${k ? keyName(k, label) : label}</i>${what}</span>`).join('')}</div>`;
 
 const saveIn = n => loadSave(n);
 function showTitle() {
