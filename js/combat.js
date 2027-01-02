@@ -11,8 +11,20 @@ const ring = (x, y, r, color, t = .25) => G.zone.fx.push({ type: 'ring', x, y, r
 const mastered = kind => (G.self.bestiary[kind] || 0) >= RULES.hero.masteryKills;
 const masteryOf = m => mastered(m.rank === 'boss' ? m.def.id : m.type) ? 1 + RULES.hero.masteryBonus : 1;
 
+// ice that holds and does not wound. A guardian stops for a moment, and not again for ten seconds
+function holdMob(m, time) {
+  m.aggro = true; m.chill = Math.max(m.chill, time + 1);
+  if (m.rank === 'boss') { if (m.freezeAcc < 0) return; m.freeze = 1; m.freezeAcc = -1; }
+  else { m.freeze = Math.max(m.freeze, time); m.freezeAcc = 0; m.wind = 0; m.lunge = null; }
+  floatText(m.x, m.y, 'CONGELATO', '#aee6ff'); burst(m.x, m.y, '#c4f2ff', 6);
+}
+
 function hitMob(m, info, scale = 1) {
   if (m.hp <= 0 || info.ghost || hiding(m)) return; // one does not strike a chest
+  if (info.hold) {
+    if (NET.home && !G.remote) { netSend({ t: 'hold', id: m.id, time: info.hold }); burst(m.x, m.y, '#c4f2ff', 6); return; }
+    return holdMob(m, info.hold);
+  }
   const p = G.p;
   // a guest reports the blow to the host, who decides what it does
   if (NET.home && !G.remote) {
@@ -43,7 +55,7 @@ function hitMob(m, info, scale = 1) {
   const boss = m.rank === 'boss';
   // afflizioni
   if (d.fire > 0 && Math.random() < (crit ? 1 : RULES.hero.igniteChance)) m.ignite = { dps: Math.max(m.ignite ? m.ignite.dps : 0, d.fire * k * RULES.hero.igniteShare), t: 3 };
-  if (d.cold > 0) {
+  if (d.cold > 0) { // the plain blow of a weapon (freeze: 0) slows, and never freezes
     m.chill = 2;
     m.freezeAcc += d.cold * k / m.maxHp * info.freeze * (boss ? 3 : 1);
     if (m.freezeAcc >= .5) { m.freeze = boss ? 1 : 1.8; m.freezeAcc = boss ? -1 : 0; floatText(m.x, m.y, 'CONGELATO', '#aee6ff'); }
